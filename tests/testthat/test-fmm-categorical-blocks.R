@@ -301,3 +301,93 @@ test_that("simulate() draws the block factors: items of a block share them, bloc
   expect_lt(agreement("t1_i1", "t2_i1"), 0.65)
   expect_identical(simulate(loud, seed = 4, n = 50), simulate(loud, seed = 4, n = 50))
 })
+
+test_that("a start with blocks is the latent class model's, perturbed, with weak factors", {
+  spec <- small_fit$spec
+  design <- small_fit$design
+  set.seed(5)
+  start <- latents:::.fmc_start(spec, design)
+  expect_named(start, names(coef(small_fit)))
+  expect_true(all(is.finite(start)))
+  parameters <- latents:::.fmc_unpack(start, spec)
+  expect_true(all(parameters$loadings >= 0.1 & parameters$loadings <= 0.5))
+  expect_identical(parameters$variances, c(1, 1))
+  expect_true(parameters$block_variances >= 0.25 && parameters$block_variances <= 1)
+  # The latent class model's EM written here, item by item, from the same
+  # random shares: 25 iterations, a half added to each response count.
+  set.seed(5)
+  n <- design$n_patterns
+  shares <- matrix(rexp(n * 2)^2, n, 2)
+  shares <- shares / rowSums(shares)
+  u <- design$values
+  proportion <- function(shares) {
+    vapply(seq_len(ncol(u)), function(item) {
+      vapply(1:2, function(k) {
+        seen <- !is.na(u[, item])
+        (sum(design$weights[seen] * shares[seen, k] * (u[seen, item] == 2)) + 0.5) /
+          (sum(design$weights[seen] * shares[seen, k]) + 1)
+      }, numeric(1))
+    }, numeric(2))
+  }
+  for (iteration in 1:25) {  # EM is a recursion on the last shares
+    p <- proportion(shares)
+    size <- colSums(design$weights * shares) / sum(design$weights)
+    joint <- vapply(1:2, function(k) {
+      size[k] * apply(u, 1, function(row) {
+        prod(ifelse(is.na(row), 1, ifelse(row == 2, p[k, ], 1 - p[k, ])))
+      })
+    }, numeric(n))
+    shares <- joint / rowSums(joint)
+  }
+  expected <- -qlogis(proportion(shares))
+  # The perturbation, drawn next: one standard deviation between 0 and 0.75,
+  # then a normal value for every threshold.
+  spread <- runif(1, 0, 0.75)
+  noise <- matrix(rnorm(2 * ncol(u), 0, spread), 2)
+  expect_equal(unname(vapply(parameters$thresholds, function(cuts) cuts[, 1], numeric(2))),
+               expected + noise, tolerance = 1e-10)
+  expect_equal(exp(parameters$log_pi),
+               colSums(design$weights * shares) / sum(design$weights), tolerance = 1e-10)
+  # The profiles of a start are apart (the sample's classes are two logits
+  # apart), not the same up to the partition's noise.
+  expect_gt(mean(abs(expected[1, ] - expected[2, ])), 0.5)
+  # With Rasch loadings the factor's variance is the weak one.
+  rasch <- quietly(fmm(small, unname(fmb_blocks(small, 3)), n_profiles = 2,
+                       categorical = names(small), loadings = "rasch", max_iter = 0,
+                       n_starts = 1, n_screen = 1, seed = 3))
+  set.seed(5)
+  weak <- latents:::.fmc_unpack(latents:::.fmc_start(rasch$spec, rasch$design), rasch$spec)
+  expect_true(all(weak$loadings == 1))
+  expect_true(all(weak$variances >= 0.01 & weak$variances <= 0.25))
+  expect_true(weak$block_variances >= 0.25 * weak$variances[1] &&
+                weak$block_variances <= weak$variances[1])
+})
+
+test_that("the start of a model without blocks is the one it always was", {
+  flat <- quietly(fmm(small, names(small), n_profiles = 2, categorical = names(small),
+                      max_iter = 0, n_starts = 1, n_screen = 1, seed = 3))
+  set.seed(5)
+  start <- latents:::.fmc_unpack(latents:::.fmc_start(flat$spec, flat$design), flat$spec)
+  # Loadings between 0.5 and 1.5, as released; the same seed, the same start.
+  expect_true(all(start$loadings >= 0.5 & start$loadings <= 1.5))
+  set.seed(5)
+  again <- latents:::.fmc_unpack(latents:::.fmc_start(flat$spec, flat$design), flat$spec)
+  expect_identical(start, again)
+})
+
+test_that("the search is not below a climb from the generating values", {
+  spec <- small_fit$spec
+  design <- small_fit$design
+  truth <- coef(small_fit)
+  truth[] <- 0
+  truth[["logit.profile_2"]] <- qlogis(0.4)
+  thresholds <- rbind(rep(c(-1.5, -0.5), 3), rep(c(0.5, 1.5), 3))
+  truth[sprintf("threshold.profile_%d.%s.1", rep(1:2, 6), rep(names(small), each = 2))] <-
+    as.vector(thresholds)
+  truth[c("loading.shared.t1_i1", "loading.shared.t1_i2")] <- c(1.2, 0.8)
+  truth[["log_block_variance.shared"]] <- log(0.8)
+  climbed <- latents:::.fmb_ascent(truth, spec, design, latents:::.quadrature_rule(31L),
+                                   max_iter = 500L, tolerance = 0.05,
+                                   min_factor_variance = 1e-4)
+  expect_gte(as.numeric(logLik(small_fit)), climbed$log_likelihood - 1e-3)
+})

@@ -1661,8 +1661,9 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
 #'   of one length, one per block, the same item at each position. Each
 #'   subject then has, beside `f`, a normal block factor `g_b` for each block,
 #'   of one free variance `omega` (`"block"` in `"factor_covariances"`), and
-#'   item `j` at position `l` of block `b` has `logit P(u = 2) = lambda_l (f
-#'   + g_b) - tau_kj`: a loading per position, shared by blocks and profiles,
+#'   item `j` at position `l` of block `b` has
+#'   `logit P(u = 2) = lambda_l (f + g_b) - tau_kj`:
+#'   a loading per position, shared by blocks and profiles,
 #'   and thresholds in every profile. This is the latent class model with a
 #'   random effect at a second level, randomLCA's `level2 = TRUE` (Beath,
 #'   2017; its `constload = TRUE` is `loadings = "rasch"`) and, on one row
@@ -1672,7 +1673,12 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
 #'   `factor_variances = "equal"`; a block a subject did not answer is
 #'   missing (`missing = "fiml"`). The block factors are integrated by an
 #'   inner equally spaced rule within the subject factor's adaptive one, and
-#'   quasi-Newton runs on the marginal likelihood take the place of EM.
+#'   quasi-Newton runs on the marginal likelihood take the place of EM. Each
+#'   random start is first improved by a few EM iterations of the latent
+#'   class model of the items, with both factors weak, as randomLCA starts
+#'   from the latent class model: from profiles that are nearly the same the
+#'   subject factor takes up their difference and the climb ends where the
+#'   profiles coincide.
 #'
 #'   The factor is integrated out of each response pattern in each profile by
 #'   adaptive quadrature, equally spaced nodes at the pattern's posterior

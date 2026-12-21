@@ -392,6 +392,80 @@
   structure(max(refinement, spacing), refinement = refinement, spacing = spacing)
 }
 
+#' Latent class iterations of a start with blocks
+#' @noRd
+.fmb_start_iterations <- 25L
+
+#' Starting values for one start of the model with blocks
+#'
+#' The model nests the latent class model (no factor at either level), and
+#' a start is taken from it, as randomLCA's are (Beath, 2017): the random
+#' soft partition of `.fmc_start()` is improved by `.fmb_start_iterations` EM
+#' iterations of the latent class model of the items (closed form; a missing
+#' response left out, a half added to each response count), each profile's
+#' thresholds are read off its response proportions, and both factors start
+#' weak: free loadings between 0.1 and 0.5 (Rasch loadings: a factor
+#' variance between 0.01 and 0.25), the block variance between a quarter of
+#' the subject factor's and all of it. The latent class iterations take most
+#' partitions of a data set to one point, so the starts are told apart by a
+#' normal perturbation of every threshold, its standard deviation drawn for
+#' each start between 0 and 0.75 (Mplus perturbs its one set of starting
+#' values in the same way): some starts are nearly the latent class model's,
+#' others lie well around it.
+#'
+#' The starts of `.fmc_start()`, whose profiles differ by the partition's
+#' noise only and whose factor is strong, do not serve here: the items of a
+#' subject share a factor that can take up the difference between the
+#' profiles (a normal factor in place of a mixture of two), and a climb from
+#' profiles that are nearly the same ends where they are the same, a
+#' stationary point of this likelihood that is not its maximum (on the kit's
+#' simulated-c data 20 of 22 such starts; equivalence/lca-level2). From
+#' profiles as far apart as the latent class model puts them, with the
+#' factors weak, the profiles keep the first claim on the associations.
+#' @param spec,design As for `.fmc_start()`, with blocks.
+#' @return A named packed vector.
+#' @references Beath, K. J. (2017). randomLCA: An R package for latent class
+#'   with random effects analysis. Journal of Statistical Software, 81(13),
+#'   1-25.
+#' @noRd
+.fmb_start <- function(spec, design) {
+  n_profiles <- spec$n_profiles
+  n_patterns <- design$n_patterns
+  shares <- matrix(stats::rexp(n_patterns * n_profiles)^2, n_patterns, n_profiles)
+  shares <- shares / rowSums(shares)
+  seen <- !is.na(design$values)
+  second <- (seen & design$values == 2) + 0
+  second[!seen] <- 0
+  first <- seen - second
+  moments <- function(shares) {
+    weighted <- design$weights * shares
+    list(pi = colSums(weighted) / sum(weighted),
+         # Profiles by items: the proportion of the second category.
+         response = (crossprod(weighted, second) + 0.5) / (crossprod(weighted, seen + 0) + 1))
+  }
+  latent_class <- function(shares, iteration) {
+    current <- moments(shares)
+    log_joint <- sweep(second %*% t(log(current$response)) +
+                         first %*% t(log1p(-current$response)), 2L, log(current$pi), `+`)
+    exp(log_joint - .latents_log_sum_exp(log_joint))
+  }
+  final <- moments(Reduce(latent_class, seq_len(.fmb_start_iterations), shares))
+  spread <- stats::runif(1L, 0, 0.75)
+  # Profiles by items.
+  moved <- -stats::qlogis(final$response) +
+    matrix(stats::rnorm(n_profiles * spec$n_items, 0, spread), n_profiles, spec$n_items)
+  thresholds <- lapply(seq_len(spec$n_items), function(item) {
+    matrix(moved[, item], n_profiles, 1L)
+  })
+  subject <- if (spec$rasch) stats::runif(1L, 0.1, 0.5)^2 else 1
+  .fmc_pack(spec, list(
+    pi = final$pi, thresholds = thresholds,
+    loadings = if (spec$rasch) matrix(1, n_profiles, spec$n_items) else
+      matrix(stats::runif(n_profiles * spec$n_items, 0.1, 0.5), n_profiles, spec$n_items),
+    means = rep(0, n_profiles), variances = rep(subject, n_profiles),
+    block_variances = subject * stats::runif(1L, 0.25, 1)))
+}
+
 #' Climb from one start: quasi-Newton runs with the nodes held
 #'
 #' Stands in for `.fmc_em()`, with its arguments and value. Each run of

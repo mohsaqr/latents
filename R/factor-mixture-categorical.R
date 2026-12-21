@@ -1195,11 +1195,12 @@
 #' which each profile's thresholds are read off its weighted response
 #' proportions (a half added to every category); free loadings between 0.5
 #' and 1.5, free factor variances between 0.5 and 2 and free factor means
-#' standard normal; with blocks, a block variance between 0.25 and 1.
+#' standard normal. With blocks the start is `.fmb_start()`'s.
 #' @param spec,design As for `.fmc_evaluate()`.
 #' @return A named packed vector.
 #' @noRd
 .fmc_start <- function(spec, design) {
+  if (!is.null(spec$blocks)) return(.fmb_start(spec, design))
   n_profiles <- spec$n_profiles
   shares <- matrix(stats::rexp(design$n_patterns * n_profiles)^2,
                    design$n_patterns, n_profiles)
@@ -1235,7 +1236,6 @@
                                   n_profiles, spec$n_items),
                 means = c(0, stats::rnorm(n_profiles - 1L)),
                 variances = stats::runif(n_profiles, 0.5, 2))
-  if (!is.null(spec$blocks)) start$block_variances <- stats::runif(1L, 0.25, 1)
   .fmc_pack(spec, start)
 }
 
