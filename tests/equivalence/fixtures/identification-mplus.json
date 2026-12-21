@@ -1,0 +1,38 @@
+{
+  "fit": [
+    {
+      "case": "ident_values_2",
+      "log_likelihood": -504.468,
+      "n_parameters": 9,
+      "n_fixed": 0,
+      "condition_number": 0.00183
+    },
+    {
+      "case": "ident_values_3",
+      "log_likelihood": -503.301,
+      "n_parameters": 14,
+      "n_fixed": 1,
+      "condition_number": 0.000249
+    },
+    {
+      "case": "ident_values3_3",
+      "log_likelihood": -393.887,
+      "n_parameters": 11,
+      "n_fixed": 4,
+      "condition_number": 3.33e-06
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-se-identification-references.R",
+    "generated_at": "2026-12-21T21:49:53+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/se-identification/values.csv",
+        "sha256": "4497e6350e5133a2ccdb90460b94fb9e41bfc8277f27648903c81bfa0a3909ee"
+      }
+    ],
+    "source": "Mplus run on the inputs kit/mplus/ident_values*.inp of equivalence/se-identification: TYPE = MIXTURE, ESTIMATOR = ML, STARTS = 200 50; the log likelihood, the number of free parameters, the condition number of the information matrix and the number of parameters listed under ONE OR MORE PARAMETERS WERE FIXED TO AVOID SINGULARITY OF THE INFORMATION MATRIX (THE SINGULARITY IS MOST LIKELY BECAUSE THE MODEL IS NOT IDENTIFIED)"
+  }
+}

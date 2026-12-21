@@ -189,3 +189,57 @@ test_that("a profile fit's rank is that of the unit scores of an independent lik
     expect_true(table$identified)
   }))
 })
+
+# ---- Latent GOLD 6.1 and Mplus 9.1.1 ----------------------------------------
+# Latent GOLD's output option `identification` computes the rank of the
+# Jacobian at 10 random parameter sets and prints the rank deficiency at each
+# (LG-Syntax User's Guide, section 7.12); its model summary gives the number
+# of non-identified parameters. The same 44 models on the same data; the
+# random sets are each program's own, and the rank is the same at every
+# regular point, so the deficiencies are compared as integers.
+test_that("the rank deficiency at random points is the one Latent GOLD's identification check prints", {
+  latentgold <- reference_fixture("fixtures/identification-latentgold.json")
+  compared <- vapply(identification_tables, \(entry) {
+    row <- latentgold$cases[latentgold$cases$case == entry$case$case, ]
+    stopifnot("the case has one Latent GOLD model" = nrow(row) == 1L)
+    expect_reference(unique(entry$random$n_parameters), row$n_parameters, reference = latentgold, covers = covers,
+                     quantity = sprintf("free parameters, %s", case_label(entry)), tolerance = 0,
+                     measure = "absolute")
+    expect_reference(c(least = min(entry$random$deficiency), most = max(entry$random$deficiency)),
+                     c(least = row$deficiency_min, most = row$deficiency_max), reference = latentgold,
+                     covers = covers,
+                     quantity = sprintf("smallest and largest rank deficiency over 10 random points, %s",
+                                        case_label(entry)),
+                     tolerance = 0, measure = "absolute")
+    expect_reference(modal_deficiency(entry$random), row$non_identified, reference = latentgold, covers = covers,
+                     quantity = sprintf("non-identified parameters of the model summary, %s", case_label(entry)),
+                     tolerance = 0, measure = "absolute")
+    TRUE
+  }, logical(1))
+  expect_gte(sum(compared), 40L)
+})
+
+# Mplus has no identification check; at its estimate it fixes the parameters
+# that make the information matrix singular and lists them ("ONE OR MORE
+# PARAMETERS WERE FIXED TO AVOID SINGULARITY OF THE INFORMATION MATRIX. THE
+# SINGULARITY IS MOST LIKELY BECAUSE THE MODEL IS NOT IDENTIFIED"). Their
+# number is the rank deficiency: none for two classes of the four
+# Stouffer-Toby items, one for three classes (Goodman's example), four for
+# three classes of three items.
+test_that("the rank deficiency is the number of parameters Mplus fixes to avoid a singular information", {
+  mplus <- reference_fixture("fixtures/identification-mplus.json")
+  models <- list(ident_values_2 = c(items = 4L, classes = 2L), ident_values_3 = c(items = 4L, classes = 3L),
+                 ident_values3_3 = c(items = 3L, classes = 3L))
+  invisible(lapply(names(models), \(name) {
+    model <- models[[name]]
+    entry <- Filter(\(entry) entry$case$data == "values" && entry$case$items == model[["items"]] &&
+                      entry$case$classes == model[["classes"]], identification_tables)[[1L]]
+    row <- mplus$fit[mplus$fit$case == name, ]
+    expect_reference(unique(entry$random$n_parameters), row$n_parameters, reference = mplus, covers = covers,
+                     quantity = sprintf("free parameters, %s", case_label(entry)), tolerance = 0,
+                     measure = "absolute")
+    expect_reference(modal_deficiency(entry$random), row$n_fixed, reference = mplus, covers = covers,
+                     quantity = sprintf("rank deficiency against the parameters Mplus fixed, %s", case_label(entry)),
+                     tolerance = 0, measure = "absolute")
+  }))
+})

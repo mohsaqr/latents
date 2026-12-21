@@ -1,0 +1,425 @@
+{
+  "cases": [
+    {
+      "case": "id01",
+      "n_parameters": 5,
+      "log_likelihood": -253.8675,
+      "non_identified": 2,
+      "deficiency_min": 2,
+      "deficiency_max": 2,
+      "deficiency": "2 2 2 2 2 2 2 2 2 2"
+    },
+    {
+      "case": "id02",
+      "n_parameters": 7,
+      "log_likelihood": -393.8873,
+      "non_identified": 0,
+      "deficiency_min": 0,
+      "deficiency_max": 0,
+      "deficiency": "0 0 0 0 0 0 0 0 0 0"
+    },
+    {
+      "case": "id03",
+      "n_parameters": 9,
+      "log_likelihood": -504.4677,
+      "non_identified": 0,
+      "deficiency_min": 0,
+      "deficiency_max": 0,
+      "deficiency": "0 0 0 0 0 0 0 0 0 0"
+    },
+    {
+      "case": "id04",
+      "n_parameters": 8,
+      "log_likelihood": -253.8675,
+      "non_identified": 5,
+      "deficiency_min": 5,
+      "deficiency_max": 5,
+      "deficiency": "5 5 5 5 5 5 5 5 5 5"
+    },
+    {
+      "case": "id05",
+      "n_parameters": 11,
+      "log_likelihood": -393.8873,
+      "non_identified": 4,
+      "deficiency_min": 4,
+      "deficiency_max": 4,
+      "deficiency": "4 4 4 4 4 4 4 4 4 4"
+    },
+    {
+      "case": "id06",
+      "n_parameters": 14,
+      "log_likelihood": -503.3011,
+      "non_identified": 1,
+      "deficiency_min": 1,
+      "deficiency_max": 1,
+      "deficiency": "1 1 1 1 1 1 1 1 1 1"
+    },
+    {
+      "case": "id07",
+      "n_parameters": 11,
+      "log_likelihood": -253.8675,
+      "non_identified": 8,
+      "deficiency_min": 8,
+      "deficiency_max": 8,
+      "deficiency": "8 8 8 8 8 8 8 8 8 8"
+    },
+    {
+      "case": "id08",
+      "n_parameters": 15,
+      "log_likelihood": -393.8873,
+      "non_identified": 8,
+      "deficiency_min": 8,
+      "deficiency_max": 8,
+      "deficiency": "8 8 8 8 8 8 8 8 8 8"
+    },
+    {
+      "case": "id09",
+      "n_parameters": 19,
+      "log_likelihood": -503.1077,
+      "non_identified": 4,
+      "deficiency_min": 4,
+      "deficiency_max": 4,
+      "deficiency": "4 4 4 4 4 4 4 4 4 4"
+    },
+    {
+      "case": "id10",
+      "n_parameters": 14,
+      "log_likelihood": -253.8675,
+      "non_identified": 11,
+      "deficiency_min": 11,
+      "deficiency_max": 11,
+      "deficiency": "11 11 11 11 11 11 11 11 11 11"
+    },
+    {
+      "case": "id11",
+      "n_parameters": 19,
+      "log_likelihood": -393.8873,
+      "non_identified": 12,
+      "deficiency_min": 12,
+      "deficiency_max": 12,
+      "deficiency": "12 12 12 12 12 12 12 12 12 12"
+    },
+    {
+      "case": "id12",
+      "n_parameters": 24,
+      "log_likelihood": -503.1077,
+      "non_identified": 9,
+      "deficiency_min": 9,
+      "deficiency_max": 9,
+      "deficiency": "9 9 9 9 9 9 9 9 9 9"
+    },
+    {
+      "case": "id13",
+      "n_parameters": 11,
+      "log_likelihood": -249.6805,
+      "non_identified": 0,
+      "deficiency_min": 0,
+      "deficiency_max": 0,
+      "deficiency": "0 0 0 0 0 0 0 0 0 0"
+    },
+    {
+      "case": "id14",
+      "n_parameters": 15,
+      "log_likelihood": -317.2568,
+      "non_identified": 0,
+      "deficiency_min": 0,
+      "deficiency_max": 0,
+      "deficiency": "0 0 0 0 0 0 0 0 0 0"
+    },
+    {
+      "case": "id15",
+      "n_parameters": 17,
+      "log_likelihood": -238.5086,
+      "non_identified": 0,
+      "deficiency_min": 0,
+      "deficiency_max": 0,
+      "deficiency": "0 0 0 0 0 0 0 0 0 0"
+    },
+    {
+      "case": "id16",
+      "n_parameters": 23,
+      "log_likelihood": -293.705,
+      "non_identified": 0,
+      "deficiency_min": 0,
+      "deficiency_max": 0,
+      "deficiency": "0 0 0 0 0 0 0 0 0 0"
+    },
+    {
+      "case": "id17",
+      "n_parameters": 23,
+      "log_likelihood": -236.6664,
+      "non_identified": 0,
+      "deficiency_min": 0,
+      "deficiency_max": 0,
+      "deficiency": "0 0 0 0 0 0 0 0 0 0"
+    },
+    {
+      "case": "id18",
+      "n_parameters": 31,
+      "log_likelihood": -289.2858,
+      "non_identified": 0,
+      "deficiency_min": 0,
+      "deficiency_max": 0,
+      "deficiency": "0 0 0 0 0 0 0 0 0 0"
+    },
+    {
+      "case": "id19",
+      "n_parameters": 29,
+      "log_likelihood": -235.7695,
+      "non_identified": 0,
+      "deficiency_min": 0,
+      "deficiency_max": 0,
+      "deficiency": "0 0 0 0 0 0 0 0 0 0"
+    },
+    {
+      "case": "id20",
+      "n_parameters": 39,
+      "log_likelihood": -286.8843,
+      "non_identified": 0,
+      "deficiency_min": 0,
+      "deficiency_max": 0,
+      "deficiency": "0 0 0 0 0 0 0 0 0 0"
+    },
+    {
+      "case": "id21",
+      "n_parameters": 7,
+      "log_likelihood": -1609.3996,
+      "non_identified": 2,
+      "deficiency_min": 2,
+      "deficiency_max": 2,
+      "deficiency": "2 2 2 2 2 2 2 2 2 2"
+    },
+    {
+      "case": "id22",
+      "n_parameters": 9,
+      "log_likelihood": -1446.6632,
+      "non_identified": 2,
+      "deficiency_min": 2,
+      "deficiency_max": 2,
+      "deficiency": "2 2 2 2 2 2 2 2 2 2"
+    },
+    {
+      "case": "id23",
+      "n_parameters": 9,
+      "log_likelihood": -2183.4728,
+      "non_identified": 0,
+      "deficiency_min": 0,
+      "deficiency_max": 0,
+      "deficiency": "0 0 0 0 0 0 0 0 0 0"
+    },
+    {
+      "case": "id24",
+      "n_parameters": 11,
+      "log_likelihood": -2210.9595,
+      "non_identified": 0,
+      "deficiency_min": 0,
+      "deficiency_max": 0,
+      "deficiency": "0 0 0 0 0 0 0 0 0 0"
+    },
+    {
+      "case": "id25",
+      "n_parameters": 5,
+      "log_likelihood": -1407.152,
+      "non_identified": 2,
+      "deficiency_min": 2,
+      "deficiency_max": 2,
+      "deficiency": "2 2 2 2 2 2 2 2 2 2"
+    },
+    {
+      "case": "id26",
+      "n_parameters": 13,
+      "log_likelihood": -2783.268,
+      "non_identified": 0,
+      "deficiency_min": 0,
+      "deficiency_max": 0,
+      "deficiency": "0 0 0 0 0 0 0 0 0 0"
+    },
+    {
+      "case": "id27",
+      "n_parameters": 11,
+      "log_likelihood": -1609.3996,
+      "non_identified": 6,
+      "deficiency_min": 6,
+      "deficiency_max": 6,
+      "deficiency": "6 6 6 6 6 6 6 6 6 6"
+    },
+    {
+      "case": "id28",
+      "n_parameters": 14,
+      "log_likelihood": -1446.6589,
+      "non_identified": 6,
+      "deficiency_min": 6,
+      "deficiency_max": 6,
+      "deficiency": "6 6 6 6 6 6 6 6 6 6"
+    },
+    {
+      "case": "id29",
+      "n_parameters": 14,
+      "log_likelihood": -2182.303,
+      "non_identified": 3,
+      "deficiency_min": 3,
+      "deficiency_max": 3,
+      "deficiency": "3 3 3 3 3 3 3 3 3 3"
+    },
+    {
+      "case": "id30",
+      "n_parameters": 17,
+      "log_likelihood": -2209.6941,
+      "non_identified": 0,
+      "deficiency_min": 0,
+      "deficiency_max": 0,
+      "deficiency": "0 0 0 0 0 0 0 0 0 0"
+    },
+    {
+      "case": "id31",
+      "n_parameters": 8,
+      "log_likelihood": -1407.152,
+      "non_identified": 5,
+      "deficiency_min": 5,
+      "deficiency_max": 5,
+      "deficiency": "5 5 5 5 5 5 5 5 5 5"
+    },
+    {
+      "case": "id32",
+      "n_parameters": 20,
+      "log_likelihood": -2754.5454,
+      "non_identified": 0,
+      "deficiency_min": 0,
+      "deficiency_max": 0,
+      "deficiency": "0 0 0 0 0 0 0 0 0 0"
+    },
+    {
+      "case": "id33",
+      "n_parameters": 15,
+      "log_likelihood": -1609.3996,
+      "non_identified": 10,
+      "deficiency_min": 10,
+      "deficiency_max": 10,
+      "deficiency": "10 10 10 10 10 10 10 10 10 10"
+    },
+    {
+      "case": "id34",
+      "n_parameters": 19,
+      "log_likelihood": -1446.6589,
+      "non_identified": 11,
+      "deficiency_min": 11,
+      "deficiency_max": 11,
+      "deficiency": "11 11 11 11 11 11 11 11 11 11"
+    },
+    {
+      "case": "id35",
+      "n_parameters": 19,
+      "log_likelihood": -2182.292,
+      "non_identified": 8,
+      "deficiency_min": 8,
+      "deficiency_max": 8,
+      "deficiency": "8 8 8 8 8 8 8 8 8 8"
+    },
+    {
+      "case": "id36",
+      "n_parameters": 23,
+      "log_likelihood": -2208.9085,
+      "non_identified": 6,
+      "deficiency_min": 6,
+      "deficiency_max": 6,
+      "deficiency": "6 6 6 6 6 6 6 6 6 6"
+    },
+    {
+      "case": "id37",
+      "n_parameters": 11,
+      "log_likelihood": -1407.152,
+      "non_identified": 8,
+      "deficiency_min": 8,
+      "deficiency_max": 8,
+      "deficiency": "8 8 8 8 8 8 8 8 8 8"
+    },
+    {
+      "case": "id38",
+      "n_parameters": 27,
+      "log_likelihood": -2746.6208,
+      "non_identified": 0,
+      "deficiency_min": 0,
+      "deficiency_max": 0,
+      "deficiency": "0 0 0 0 0 0 0 0 0 0"
+    },
+    {
+      "case": "id39",
+      "n_parameters": 19,
+      "log_likelihood": -1609.3996,
+      "non_identified": 14,
+      "deficiency_min": 14,
+      "deficiency_max": 14,
+      "deficiency": "14 14 14 14 14 14 14 14 14 14"
+    },
+    {
+      "case": "id40",
+      "n_parameters": 24,
+      "log_likelihood": -1446.6589,
+      "non_identified": 16,
+      "deficiency_min": 16,
+      "deficiency_max": 16,
+      "deficiency": "16 16 16 16 16 16 16 16 16 16"
+    },
+    {
+      "case": "id41",
+      "n_parameters": 24,
+      "log_likelihood": -2182.292,
+      "non_identified": 13,
+      "deficiency_min": 13,
+      "deficiency_max": 13,
+      "deficiency": "13 13 13 13 13 13 13 13 13 13"
+    },
+    {
+      "case": "id42",
+      "n_parameters": 29,
+      "log_likelihood": -2208.9084,
+      "non_identified": 12,
+      "deficiency_min": 12,
+      "deficiency_max": 12,
+      "deficiency": "12 12 12 12 12 12 12 12 12 12"
+    },
+    {
+      "case": "id43",
+      "n_parameters": 14,
+      "log_likelihood": -1407.152,
+      "non_identified": 11,
+      "deficiency_min": 11,
+      "deficiency_max": 11,
+      "deficiency": "11 11 11 11 11 11 11 11 11 11"
+    },
+    {
+      "case": "id44",
+      "n_parameters": 34,
+      "log_likelihood": -2744.8308,
+      "non_identified": 1,
+      "deficiency_min": 1,
+      "deficiency_max": 1,
+      "deficiency": "1 1 1 1 1 1 1 1 1 1"
+    }
+  ],
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-se-identification-references.R",
+    "generated_at": "2026-12-21T21:49:53+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/se-identification/values.csv",
+        "sha256": "4497e6350e5133a2ccdb90460b94fb9e41bfc8277f27648903c81bfa0a3909ee"
+      },
+      {
+        "path": "tests/equivalence/data/se-identification/carcinoma.csv",
+        "sha256": "f83ee3135173130c92d66c9a6e491953938bf1fc47eeff779542610398db0e9e"
+      },
+      {
+        "path": "tests/equivalence/data/se-identification/gss82.csv",
+        "sha256": "53133958cb10204d06002c9307740f6fe2a890e8393d36631be36400c92a8c7f"
+      },
+      {
+        "path": "tests/equivalence/data/se-identification/identification-cases.csv",
+        "sha256": "1d8badc807a777e0f4e0e81a95f58d4d1e844ff6798d67bfbc2e1c70f27fbcd6"
+      }
+    ],
+    "source": "Latent GOLD 6.1 Syntax module under Wine on kit/latentgold/ident_*.lgs of equivalence/se-identification, output option `identification` (the rank of the Jacobian at 10 random parameter sets): per model the number of parameters, the number of non-identified parameters of the model summary and the rank deficiency at each random set"
+  }
+}
