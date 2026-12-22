@@ -564,3 +564,13 @@ test_that("a stayer class and a second-order chain are refused with each option,
   # tests above), and without the options each of the two is.
   expect_no_error(.lta_ri_check_options(c("`order = 2` with `direct_effects`" = FALSE)))
 })
+
+test_that("get_group_tna() refuses a stayer class and a second-order chain by class", {
+  skip_if_not_installed("tna")
+  # The method reads these two fields before anything else of the fit.
+  fitted_with <- function(...) structure(list(...), class = "multilpa_ri_lta")
+  expect_error(get_group_tna(fitted_with(mover_stayer = TRUE, order = 1L)),
+               class = "latents_unsupported_tna")
+  expect_error(get_group_tna(fitted_with(mover_stayer = FALSE, order = 2L)),
+               class = "latents_unsupported_tna")
+})

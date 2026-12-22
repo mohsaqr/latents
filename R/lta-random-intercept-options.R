@@ -1674,6 +1674,20 @@ get_group_tna.multilpa_ri_lta <- function(x, label = "Group class", ...) {
   if (isTRUE(x$by_occasion) || length(x$transition_covariates) > 0L) {
     .lta_refuse_tna("get_group_tna()")
   }
+  # As get_tna(): the stayer class has no transitions, and a second-order
+  # chain no first-order network.
+  if (isTRUE(x$mover_stayer)) {
+    stop(errorCondition(paste(
+      "get_group_tna() gives one network per group class of the fitted",
+      "transitions, which are the movers' alone; the stayer class has none."),
+      class = "latents_unsupported_tna", call = NULL))
+  }
+  if (identical(x$order, 2L)) {
+    stop(errorCondition(paste(
+      "get_group_tna() gives networks of first-order transitions; a second-order",
+      "chain has none. Read get_results(fit, \"second_order_transitions\")."),
+      class = "latents_unsupported_tna", call = NULL))
+  }
   one <- is.null(x$class_transition_probabilities)
   transitions <- if (one) list(x$transition_probabilities) else x$class_transition_probabilities
   initial <- if (one) list(x$initial_probabilities) else x$class_initial_probabilities
