@@ -1994,8 +1994,9 @@ plot.multilpa_transitions <-function(x, what = c("transitions", "profiles",
 #' with `measurement = "occasion"` the measurement is estimated at each
 #' occasion as without the second order. `direct_effects` are taken beside a
 #' stayer class and beside a second-order chain, and `measurement =
-#' "occasion"` beside a stayer class. A second-order chain is not offered
-#' with a stayer class, `n_group_classes` above 1, `group_covariates` or
+#' "occasion"` beside a stayer class. With `order = 2` and `mover_stayer =
+#' TRUE` the movers' chain is of second order. A second-order chain is not
+#' offered with `n_group_classes` above 1, `group_covariates` or
 #' `measurement` of a part of the indicators per occasion, nor a stayer
 #' class with `measurement` of a part of the indicators per occasion: these
 #' pairs are refused (`latents_bad_argument`). A

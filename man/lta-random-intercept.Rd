@@ -94,8 +94,8 @@ with \code{transition_covariates} each of them a slope
 \code{"second_order_transitions"} table is then by occasion moved into, and
 with \code{measurement = "occasion"} the measurement is estimated at each
 occasion as without the second order. \code{direct_effects} are taken beside a
-stayer class and beside a second-order chain, and \code{measurement = "occasion"} beside a stayer class. A second-order chain is not offered
-with a stayer class, \code{n_group_classes} above 1, \code{group_covariates} or
+stayer class and beside a second-order chain, and \code{measurement = "occasion"} beside a stayer class. With \code{order = 2} and \code{mover_stayer = TRUE} the movers' chain is of second order. A second-order chain is not
+offered with \code{n_group_classes} above 1, \code{group_covariates} or
 \code{measurement} of a part of the indicators per occasion, nor a stayer
 class with \code{measurement} of a part of the indicators per occasion: these
 pairs are refused (\code{latents_bad_argument}). A
