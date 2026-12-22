@@ -1,0 +1,1422 @@
+{
+  "models": ["ex84", "slopes4"],
+  "fit": [
+    {
+      "model": "ex84",
+      "run": "gh40",
+      "program": "Mplus",
+      "draws": null,
+      "seed": null,
+      "log_likelihood": -3463.895,
+      "n_parameters": 14
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s1",
+      "program": "Mplus",
+      "draws": 2000,
+      "seed": 1,
+      "log_likelihood": -3464.907,
+      "n_parameters": 14
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s2",
+      "program": "Mplus",
+      "draws": 2000,
+      "seed": 2,
+      "log_likelihood": -3464.535,
+      "n_parameters": 14
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s3",
+      "program": "Mplus",
+      "draws": 2000,
+      "seed": 3,
+      "log_likelihood": -3464.796,
+      "n_parameters": 14
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s4",
+      "program": "Mplus",
+      "draws": 2000,
+      "seed": 4,
+      "log_likelihood": -3464.759,
+      "n_parameters": 14
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s5",
+      "program": "Mplus",
+      "draws": 2000,
+      "seed": 5,
+      "log_likelihood": -3464.531,
+      "n_parameters": 14
+    },
+    {
+      "model": "slopes4",
+      "run": "gh9",
+      "program": "Mplus",
+      "draws": null,
+      "seed": null,
+      "log_likelihood": -4782.217,
+      "n_parameters": 11
+    },
+    {
+      "model": "slopes4",
+      "run": "gh7",
+      "program": "Mplus",
+      "draws": null,
+      "seed": null,
+      "log_likelihood": -4782.236,
+      "n_parameters": 11
+    },
+    {
+      "model": "slopes4",
+      "run": "gh5",
+      "program": "Mplus",
+      "draws": null,
+      "seed": null,
+      "log_likelihood": -4782.784,
+      "n_parameters": 11
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s1",
+      "program": "Mplus",
+      "draws": 2000,
+      "seed": 1,
+      "log_likelihood": -4790.999,
+      "n_parameters": 11
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s2",
+      "program": "Mplus",
+      "draws": 2000,
+      "seed": 2,
+      "log_likelihood": -4780.804,
+      "n_parameters": 11
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s3",
+      "program": "Mplus",
+      "draws": 2000,
+      "seed": 3,
+      "log_likelihood": -4784.838,
+      "n_parameters": 11
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s4",
+      "program": "Mplus",
+      "draws": 2000,
+      "seed": 4,
+      "log_likelihood": -4784.548,
+      "n_parameters": 11
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s5",
+      "program": "Mplus",
+      "draws": 2000,
+      "seed": 5,
+      "log_likelihood": -4783.793,
+      "n_parameters": 11
+    }
+  ],
+  "parameters": [
+    {
+      "model": "ex84",
+      "run": "gh40",
+      "key": "coefficients|common|x",
+      "estimate": 0.128,
+      "se": 0.166
+    },
+    {
+      "model": "ex84",
+      "run": "gh40",
+      "key": "coefficients|common|time:x",
+      "estimate": 0.425,
+      "se": 0.083
+    },
+    {
+      "model": "ex84",
+      "run": "gh40",
+      "key": "random|common|(Intercept) ~ time|Covariance",
+      "estimate": 0.262,
+      "se": 0.122
+    },
+    {
+      "model": "ex84",
+      "run": "gh40",
+      "key": "coefficients|class_2|(Intercept)",
+      "estimate": -3.046,
+      "se": 0.296
+    },
+    {
+      "model": "ex84",
+      "run": "gh40",
+      "key": "coefficients|class_2|time",
+      "estimate": 0.503,
+      "se": 0.099
+    },
+    {
+      "model": "ex84",
+      "run": "gh40",
+      "key": "coefficients|common|threshold:0|1",
+      "estimate": -3.464,
+      "se": 0.306
+    },
+    {
+      "model": "ex84",
+      "run": "gh40",
+      "key": "coefficients|common|threshold:1|2",
+      "estimate": -2.952,
+      "se": 0.302
+    },
+    {
+      "model": "ex84",
+      "run": "gh40",
+      "key": "coefficients|common|threshold:2|3",
+      "estimate": -2.52,
+      "se": 0.296
+    },
+    {
+      "model": "ex84",
+      "run": "gh40",
+      "key": "coefficients|common|threshold:3|4",
+      "estimate": -1.966,
+      "se": 0.288
+    },
+    {
+      "model": "ex84",
+      "run": "gh40",
+      "key": "random|common|(Intercept)|Variance",
+      "estimate": 0.239,
+      "se": 0.325
+    },
+    {
+      "model": "ex84",
+      "run": "gh40",
+      "key": "random|common|time|Variance",
+      "estimate": 0.43,
+      "se": 0.123
+    },
+    {
+      "model": "ex84",
+      "run": "gh40",
+      "key": "coefficients|class_1|time",
+      "estimate": 0.984,
+      "se": 0.179
+    },
+    {
+      "model": "ex84",
+      "run": "gh40",
+      "key": "membership|class_2|x",
+      "estimate": -1.21,
+      "se": 0.303
+    },
+    {
+      "model": "ex84",
+      "run": "gh40",
+      "key": "membership|class_2|(Intercept)",
+      "estimate": -0.007,
+      "se": 0.208
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s1",
+      "key": "coefficients|common|x",
+      "estimate": 0.118,
+      "se": 0.165
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s1",
+      "key": "coefficients|common|time:x",
+      "estimate": 0.422,
+      "se": 0.082
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s1",
+      "key": "random|common|(Intercept) ~ time|Covariance",
+      "estimate": 0.256,
+      "se": 0.092
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s1",
+      "key": "coefficients|class_2|(Intercept)",
+      "estimate": -3.055,
+      "se": 0.293
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s1",
+      "key": "coefficients|class_2|time",
+      "estimate": 0.501,
+      "se": 0.098
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s1",
+      "key": "coefficients|common|threshold:0|1",
+      "estimate": -3.468,
+      "se": 0.304
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s1",
+      "key": "coefficients|common|threshold:1|2",
+      "estimate": -2.956,
+      "se": 0.3
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s1",
+      "key": "coefficients|common|threshold:2|3",
+      "estimate": -2.524,
+      "se": 0.294
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s1",
+      "key": "coefficients|common|threshold:3|4",
+      "estimate": -1.97,
+      "se": 0.286
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s1",
+      "key": "random|common|(Intercept)|Variance",
+      "estimate": 0.234,
+      "se": 0.185
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s1",
+      "key": "random|common|time|Variance",
+      "estimate": 0.431,
+      "se": 0.12
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s1",
+      "key": "coefficients|class_1|time",
+      "estimate": 0.985,
+      "se": 0.175
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s1",
+      "key": "membership|class_2|x",
+      "estimate": -1.222,
+      "se": 0.3
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s1",
+      "key": "membership|class_2|(Intercept)",
+      "estimate": -0.009,
+      "se": 0.206
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s2",
+      "key": "coefficients|common|x",
+      "estimate": 0.136,
+      "se": 0.169
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s2",
+      "key": "coefficients|common|time:x",
+      "estimate": 0.413,
+      "se": 0.089
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s2",
+      "key": "random|common|(Intercept) ~ time|Covariance",
+      "estimate": 0.219,
+      "se": 0.191
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s2",
+      "key": "coefficients|class_2|(Intercept)",
+      "estimate": -3.025,
+      "se": 0.301
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s2",
+      "key": "coefficients|class_2|time",
+      "estimate": 0.488,
+      "se": 0.103
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s2",
+      "key": "coefficients|common|threshold:0|1",
+      "estimate": -3.46,
+      "se": 0.301
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s2",
+      "key": "coefficients|common|threshold:1|2",
+      "estimate": -2.945,
+      "se": 0.297
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s2",
+      "key": "coefficients|common|threshold:2|3",
+      "estimate": -2.512,
+      "se": 0.291
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s2",
+      "key": "coefficients|common|threshold:3|4",
+      "estimate": -1.957,
+      "se": 0.283
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s2",
+      "key": "random|common|(Intercept)|Variance",
+      "estimate": 0.347,
+      "se": 0.451
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s2",
+      "key": "random|common|time|Variance",
+      "estimate": 0.434,
+      "se": 0.14
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s2",
+      "key": "coefficients|class_1|time",
+      "estimate": 1.01,
+      "se": 0.196
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s2",
+      "key": "membership|class_2|x",
+      "estimate": -1.221,
+      "se": 0.308
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s2",
+      "key": "membership|class_2|(Intercept)",
+      "estimate": -0.005,
+      "se": 0.209
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s3",
+      "key": "coefficients|common|x",
+      "estimate": 0.12,
+      "se": 0.184
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s3",
+      "key": "coefficients|common|time:x",
+      "estimate": 0.422,
+      "se": 0.092
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s3",
+      "key": "random|common|(Intercept) ~ time|Covariance",
+      "estimate": 0.254,
+      "se": 0.244
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s3",
+      "key": "coefficients|class_2|(Intercept)",
+      "estimate": -3.05,
+      "se": 0.309
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s3",
+      "key": "coefficients|class_2|time",
+      "estimate": 0.5,
+      "se": 0.13
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s3",
+      "key": "coefficients|common|threshold:0|1",
+      "estimate": -3.456,
+      "se": 0.298
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s3",
+      "key": "coefficients|common|threshold:1|2",
+      "estimate": -2.944,
+      "se": 0.296
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s3",
+      "key": "coefficients|common|threshold:2|3",
+      "estimate": -2.512,
+      "se": 0.291
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s3",
+      "key": "coefficients|common|threshold:3|4",
+      "estimate": -1.957,
+      "se": 0.284
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s3",
+      "key": "random|common|(Intercept)|Variance",
+      "estimate": 0.236,
+      "se": 0.451
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s3",
+      "key": "random|common|time|Variance",
+      "estimate": 0.435,
+      "se": 0.126
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s3",
+      "key": "coefficients|class_1|time",
+      "estimate": 0.982,
+      "se": 0.234
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s3",
+      "key": "membership|class_2|x",
+      "estimate": -1.219,
+      "se": 0.3
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s3",
+      "key": "membership|class_2|(Intercept)",
+      "estimate": -0.02,
+      "se": 0.203
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s4",
+      "key": "coefficients|common|x",
+      "estimate": 0.183,
+      "se": 0.2
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s4",
+      "key": "coefficients|common|time:x",
+      "estimate": 0.42,
+      "se": 0.085
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s4",
+      "key": "random|common|(Intercept) ~ time|Covariance",
+      "estimate": 0.197,
+      "se": 0.275
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s4",
+      "key": "coefficients|class_2|(Intercept)",
+      "estimate": -3.024,
+      "se": 0.318
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s4",
+      "key": "coefficients|class_2|time",
+      "estimate": 0.488,
+      "se": 0.114
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s4",
+      "key": "coefficients|common|threshold:0|1",
+      "estimate": -3.494,
+      "se": 0.352
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s4",
+      "key": "coefficients|common|threshold:1|2",
+      "estimate": -2.98,
+      "se": 0.35
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s4",
+      "key": "coefficients|common|threshold:2|3",
+      "estimate": -2.546,
+      "se": 0.347
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s4",
+      "key": "coefficients|common|threshold:3|4",
+      "estimate": -1.991,
+      "se": 0.342
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s4",
+      "key": "random|common|(Intercept)|Variance",
+      "estimate": 0.344,
+      "se": 0.306
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s4",
+      "key": "random|common|time|Variance",
+      "estimate": 0.435,
+      "se": 0.159
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s4",
+      "key": "coefficients|class_1|time",
+      "estimate": 1.032,
+      "se": 0.232
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s4",
+      "key": "membership|class_2|x",
+      "estimate": -1.138,
+      "se": 0.336
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s4",
+      "key": "membership|class_2|(Intercept)",
+      "estimate": 0.032,
+      "se": 0.261
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s5",
+      "key": "coefficients|common|x",
+      "estimate": 0.131,
+      "se": 0.159
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s5",
+      "key": "coefficients|common|time:x",
+      "estimate": 0.419,
+      "se": 0.08
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s5",
+      "key": "random|common|(Intercept) ~ time|Covariance",
+      "estimate": 0.209,
+      "se": 0.11
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s5",
+      "key": "coefficients|class_2|(Intercept)",
+      "estimate": -3.027,
+      "se": 0.285
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s5",
+      "key": "coefficients|class_2|time",
+      "estimate": 0.487,
+      "se": 0.096
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s5",
+      "key": "coefficients|common|threshold:0|1",
+      "estimate": -3.417,
+      "se": 0.282
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s5",
+      "key": "coefficients|common|threshold:1|2",
+      "estimate": -2.902,
+      "se": 0.279
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s5",
+      "key": "coefficients|common|threshold:2|3",
+      "estimate": -2.468,
+      "se": 0.273
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s5",
+      "key": "coefficients|common|threshold:3|4",
+      "estimate": -1.911,
+      "se": 0.265
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s5",
+      "key": "random|common|(Intercept)|Variance",
+      "estimate": 0.271,
+      "se": 0.228
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s5",
+      "key": "random|common|time|Variance",
+      "estimate": 0.447,
+      "se": 0.123
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s5",
+      "key": "coefficients|class_1|time",
+      "estimate": 0.987,
+      "se": 0.163
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s5",
+      "key": "membership|class_2|x",
+      "estimate": -1.2,
+      "se": 0.287
+    },
+    {
+      "model": "ex84",
+      "run": "mc2000-s5",
+      "key": "membership|class_2|(Intercept)",
+      "estimate": -0.06,
+      "se": 0.189
+    },
+    {
+      "model": "slopes4",
+      "run": "gh9",
+      "key": "coefficients|class_2|(Intercept)",
+      "estimate": -0.029,
+      "se": 0.122
+    },
+    {
+      "model": "slopes4",
+      "run": "gh9",
+      "key": "coefficients|class_2|time",
+      "estimate": 0.846,
+      "se": 0.168
+    },
+    {
+      "model": "slopes4",
+      "run": "gh9",
+      "key": "coefficients|common|a",
+      "estimate": 0.318,
+      "se": 0.023
+    },
+    {
+      "model": "slopes4",
+      "run": "gh9",
+      "key": "coefficients|common|b",
+      "estimate": -0.199,
+      "se": 0.023
+    },
+    {
+      "model": "slopes4",
+      "run": "gh9",
+      "key": "random|common|(Intercept)|Variance",
+      "estimate": 0.25,
+      "se": 0.045
+    },
+    {
+      "model": "slopes4",
+      "run": "gh9",
+      "key": "random|common|time|Variance",
+      "estimate": 0.144,
+      "se": 0.049
+    },
+    {
+      "model": "slopes4",
+      "run": "gh9",
+      "key": "random|common|a|Variance",
+      "estimate": 0.085,
+      "se": 0.013
+    },
+    {
+      "model": "slopes4",
+      "run": "gh9",
+      "key": "random|common|b|Variance",
+      "estimate": 0.081,
+      "se": 0.013
+    },
+    {
+      "model": "slopes4",
+      "run": "gh9",
+      "key": "coefficients|class_1|(Intercept)",
+      "estimate": 1.137,
+      "se": 0.091
+    },
+    {
+      "model": "slopes4",
+      "run": "gh9",
+      "key": "coefficients|class_1|time",
+      "estimate": -0.478,
+      "se": 0.089
+    },
+    {
+      "model": "slopes4",
+      "run": "gh9",
+      "key": "membership|class_2|(Intercept)",
+      "estimate": -0.331,
+      "se": 0.311
+    },
+    {
+      "model": "slopes4",
+      "run": "gh7",
+      "key": "coefficients|class_2|(Intercept)",
+      "estimate": -0.03,
+      "se": 0.122
+    },
+    {
+      "model": "slopes4",
+      "run": "gh7",
+      "key": "coefficients|class_2|time",
+      "estimate": 0.852,
+      "se": 0.164
+    },
+    {
+      "model": "slopes4",
+      "run": "gh7",
+      "key": "coefficients|common|a",
+      "estimate": 0.319,
+      "se": 0.023
+    },
+    {
+      "model": "slopes4",
+      "run": "gh7",
+      "key": "coefficients|common|b",
+      "estimate": -0.2,
+      "se": 0.023
+    },
+    {
+      "model": "slopes4",
+      "run": "gh7",
+      "key": "random|common|(Intercept)|Variance",
+      "estimate": 0.252,
+      "se": 0.042
+    },
+    {
+      "model": "slopes4",
+      "run": "gh7",
+      "key": "random|common|time|Variance",
+      "estimate": 0.143,
+      "se": 0.046
+    },
+    {
+      "model": "slopes4",
+      "run": "gh7",
+      "key": "random|common|a|Variance",
+      "estimate": 0.085,
+      "se": 0.013
+    },
+    {
+      "model": "slopes4",
+      "run": "gh7",
+      "key": "random|common|b|Variance",
+      "estimate": 0.081,
+      "se": 0.013
+    },
+    {
+      "model": "slopes4",
+      "run": "gh7",
+      "key": "coefficients|class_1|(Intercept)",
+      "estimate": 1.133,
+      "se": 0.087
+    },
+    {
+      "model": "slopes4",
+      "run": "gh7",
+      "key": "coefficients|class_1|time",
+      "estimate": -0.477,
+      "se": 0.089
+    },
+    {
+      "model": "slopes4",
+      "run": "gh7",
+      "key": "membership|class_2|(Intercept)",
+      "estimate": -0.34,
+      "se": 0.305
+    },
+    {
+      "model": "slopes4",
+      "run": "gh5",
+      "key": "coefficients|class_2|(Intercept)",
+      "estimate": -0.039,
+      "se": 0.123
+    },
+    {
+      "model": "slopes4",
+      "run": "gh5",
+      "key": "coefficients|class_2|time",
+      "estimate": 0.907,
+      "se": 0.145
+    },
+    {
+      "model": "slopes4",
+      "run": "gh5",
+      "key": "coefficients|common|a",
+      "estimate": 0.318,
+      "se": 0.022
+    },
+    {
+      "model": "slopes4",
+      "run": "gh5",
+      "key": "coefficients|common|b",
+      "estimate": -0.2,
+      "se": 0.022
+    },
+    {
+      "model": "slopes4",
+      "run": "gh5",
+      "key": "random|common|(Intercept)|Variance",
+      "estimate": 0.271,
+      "se": 0.03
+    },
+    {
+      "model": "slopes4",
+      "run": "gh5",
+      "key": "random|common|time|Variance",
+      "estimate": 0.127,
+      "se": 0.031
+    },
+    {
+      "model": "slopes4",
+      "run": "gh5",
+      "key": "random|common|a|Variance",
+      "estimate": 0.081,
+      "se": 0.011
+    },
+    {
+      "model": "slopes4",
+      "run": "gh5",
+      "key": "random|common|b|Variance",
+      "estimate": 0.077,
+      "se": 0.011
+    },
+    {
+      "model": "slopes4",
+      "run": "gh5",
+      "key": "coefficients|class_1|(Intercept)",
+      "estimate": 1.101,
+      "se": 0.071
+    },
+    {
+      "model": "slopes4",
+      "run": "gh5",
+      "key": "coefficients|class_1|time",
+      "estimate": -0.466,
+      "se": 0.089
+    },
+    {
+      "model": "slopes4",
+      "run": "gh5",
+      "key": "membership|class_2|(Intercept)",
+      "estimate": -0.431,
+      "se": 0.279
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s1",
+      "key": "coefficients|class_2|(Intercept)",
+      "estimate": -0.019,
+      "se": 0.165
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s1",
+      "key": "coefficients|class_2|time",
+      "estimate": 0.823,
+      "se": 0.228
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s1",
+      "key": "coefficients|common|a",
+      "estimate": 0.318,
+      "se": 0.023
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s1",
+      "key": "coefficients|common|b",
+      "estimate": -0.2,
+      "se": 0.023
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s1",
+      "key": "random|common|(Intercept)|Variance",
+      "estimate": 0.306,
+      "se": 0.061
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s1",
+      "key": "random|common|time|Variance",
+      "estimate": 0.151,
+      "se": 0.048
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s1",
+      "key": "random|common|a|Variance",
+      "estimate": 0.084,
+      "se": 0.013
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s1",
+      "key": "random|common|b|Variance",
+      "estimate": 0.078,
+      "se": 0.013
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s1",
+      "key": "coefficients|class_1|(Intercept)",
+      "estimate": 1.146,
+      "se": 0.104
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s1",
+      "key": "coefficients|class_1|time",
+      "estimate": -0.423,
+      "se": 0.094
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s1",
+      "key": "membership|class_2|(Intercept)",
+      "estimate": -0.347,
+      "se": 0.414
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s2",
+      "key": "coefficients|class_2|(Intercept)",
+      "estimate": 0.063,
+      "se": 0.128
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s2",
+      "key": "coefficients|class_2|time",
+      "estimate": 0.707,
+      "se": 0.161
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s2",
+      "key": "coefficients|common|a",
+      "estimate": 0.316,
+      "se": 0.023
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s2",
+      "key": "coefficients|common|b",
+      "estimate": -0.198,
+      "se": 0.023
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s2",
+      "key": "random|common|(Intercept)|Variance",
+      "estimate": 0.235,
+      "se": 0.027
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s2",
+      "key": "random|common|time|Variance",
+      "estimate": 0.173,
+      "se": 0.049
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s2",
+      "key": "random|common|a|Variance",
+      "estimate": 0.087,
+      "se": 0.014
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s2",
+      "key": "random|common|b|Variance",
+      "estimate": 0.084,
+      "se": 0.012
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s2",
+      "key": "coefficients|class_1|(Intercept)",
+      "estimate": 1.243,
+      "se": 0.083
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s2",
+      "key": "coefficients|class_1|time",
+      "estimate": -0.555,
+      "se": 0.092
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s2",
+      "key": "membership|class_2|(Intercept)",
+      "estimate": -0.027,
+      "se": 0.313
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s3",
+      "key": "coefficients|class_2|(Intercept)",
+      "estimate": -0.03,
+      "se": 0.128
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s3",
+      "key": "coefficients|class_2|time",
+      "estimate": 0.869,
+      "se": 0.194
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s3",
+      "key": "coefficients|common|a",
+      "estimate": 0.317,
+      "se": 0.023
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s3",
+      "key": "coefficients|common|b",
+      "estimate": -0.199,
+      "se": 0.023
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s3",
+      "key": "random|common|(Intercept)|Variance",
+      "estimate": 0.261,
+      "se": 0.053
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s3",
+      "key": "random|common|time|Variance",
+      "estimate": 0.126,
+      "se": 0.06
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s3",
+      "key": "random|common|a|Variance",
+      "estimate": 0.084,
+      "se": 0.013
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s3",
+      "key": "random|common|b|Variance",
+      "estimate": 0.08,
+      "se": 0.013
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s3",
+      "key": "coefficients|class_1|(Intercept)",
+      "estimate": 1.125,
+      "se": 0.107
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s3",
+      "key": "coefficients|class_1|time",
+      "estimate": -0.47,
+      "se": 0.093
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s3",
+      "key": "membership|class_2|(Intercept)",
+      "estimate": -0.365,
+      "se": 0.343
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s4",
+      "key": "coefficients|class_2|(Intercept)",
+      "estimate": -0.053,
+      "se": 0.126
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s4",
+      "key": "coefficients|class_2|time",
+      "estimate": 0.895,
+      "se": 0.223
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s4",
+      "key": "coefficients|common|a",
+      "estimate": 0.319,
+      "se": 0.023
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s4",
+      "key": "coefficients|common|b",
+      "estimate": -0.199,
+      "se": 0.023
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s4",
+      "key": "random|common|(Intercept)|Variance",
+      "estimate": 0.259,
+      "se": 0.094
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s4",
+      "key": "random|common|time|Variance",
+      "estimate": 0.128,
+      "se": 0.104
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s4",
+      "key": "random|common|a|Variance",
+      "estimate": 0.084,
+      "se": 0.012
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s4",
+      "key": "random|common|b|Variance",
+      "estimate": 0.081,
+      "se": 0.013
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s4",
+      "key": "coefficients|class_1|(Intercept)",
+      "estimate": 1.11,
+      "se": 0.137
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s4",
+      "key": "coefficients|class_1|time",
+      "estimate": -0.461,
+      "se": 0.092
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s4",
+      "key": "membership|class_2|(Intercept)",
+      "estimate": -0.417,
+      "se": 0.379
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s5",
+      "key": "coefficients|class_2|(Intercept)",
+      "estimate": -0.039,
+      "se": 0.124
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s5",
+      "key": "coefficients|class_2|time",
+      "estimate": 0.838,
+      "se": 0.226
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s5",
+      "key": "coefficients|common|a",
+      "estimate": 0.318,
+      "se": 0.023
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s5",
+      "key": "coefficients|common|b",
+      "estimate": -0.199,
+      "se": 0.023
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s5",
+      "key": "random|common|(Intercept)|Variance",
+      "estimate": 0.241,
+      "se": 0.067
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s5",
+      "key": "random|common|time|Variance",
+      "estimate": 0.155,
+      "se": 0.077
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s5",
+      "key": "random|common|a|Variance",
+      "estimate": 0.084,
+      "se": 0.013
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s5",
+      "key": "random|common|b|Variance",
+      "estimate": 0.081,
+      "se": 0.012
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s5",
+      "key": "coefficients|class_1|(Intercept)",
+      "estimate": 1.145,
+      "se": 0.123
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s5",
+      "key": "coefficients|class_1|time",
+      "estimate": -0.474,
+      "se": 0.092
+    },
+    {
+      "model": "slopes4",
+      "run": "mc2000-s5",
+      "key": "membership|class_2|(Intercept)",
+      "estimate": -0.327,
+      "se": 0.384
+    }
+  ],
+  "spread": [
+    {
+      "model": "ex84",
+      "n_random": 2,
+      "draws": 500,
+      "n_seeds": 20,
+      "gauss_hermite": -3463.89044530965,
+      "mean_error": -0.0208730022159216,
+      "sd": 0.0346269096001213,
+      "rmse": 0.0396831695626627,
+      "mean_reported_se": 0.0481036162547314
+    },
+    {
+      "model": "ex84",
+      "n_random": 2,
+      "draws": 1000,
+      "n_seeds": 20,
+      "gauss_hermite": -3463.89044530965,
+      "mean_error": 0.00562119161713781,
+      "sd": 0.0276075221775525,
+      "rmse": 0.0274893490636365,
+      "mean_reported_se": 0.0286215053875958
+    },
+    {
+      "model": "ex84",
+      "n_random": 2,
+      "draws": 2000,
+      "n_seeds": 20,
+      "gauss_hermite": -3463.89044530965,
+      "mean_error": -0.00442313959865714,
+      "sd": 0.0195233627100931,
+      "rmse": 0.0195363192757431,
+      "mean_reported_se": 0.0166451208010061
+    },
+    {
+      "model": "slopes4",
+      "n_random": 4,
+      "draws": 500,
+      "n_seeds": 20,
+      "gauss_hermite": -4782.22748622233,
+      "mean_error": 0.00407995855584886,
+      "sd": 0.0267790304604089,
+      "rmse": 0.0264179240402816,
+      "mean_reported_se": 0.035579188424721
+    },
+    {
+      "model": "slopes4",
+      "n_random": 4,
+      "draws": 1000,
+      "n_seeds": 20,
+      "gauss_hermite": -4782.22748622233,
+      "mean_error": 0.00405383171710127,
+      "sd": 0.0207578664442807,
+      "rmse": 0.0206343916784915,
+      "mean_reported_se": 0.0233408978721019
+    },
+    {
+      "model": "slopes4",
+      "n_random": 4,
+      "draws": 2000,
+      "n_seeds": 20,
+      "gauss_hermite": -4782.22748622233,
+      "mean_error": 0.00397346689260303,
+      "sd": 0.0126275027012388,
+      "rmse": 0.0129332738466404,
+      "mean_reported_se": 0.0131584080470842
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-monte-carlo-integration.R",
+    "generated_at": "2026-12-22T01:47:58+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/growth-integrated-ex8.4.dat",
+        "sha256": "c781b2d0a00793424c5638551c587a0b72e165873a12d7abe63ca05bd3241791"
+      },
+      {
+        "path": "tests/equivalence/data/monte-carlo-integration-slopes4.csv",
+        "sha256": "e99da802f8c143f06fee55501905f0153554da0fed21283957f3d2e7eec8e612"
+      }
+    ],
+    "source": "Mplus 9.1.1 runs of the kit equivalence/monte-carlo-integration/mplus: User's Guide example 8.4 and a simulated two-class Poisson growth mixture with four random effects, each with a Gauss-Hermite rule (INTEGRATION = 40; 9, 7 and 5) and with INTEGRATION = MONTECARLO (2000) under MCSEED 1 to 5, STARTS = 0 from the same values; estimator MLR. `spread` is latents' own (error-by-draws.R of the kit)."
+  }
+}
