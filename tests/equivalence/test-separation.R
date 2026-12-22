@@ -733,7 +733,7 @@ test_that("log odds ratios and their errors match Latent GOLD's effects of the c
 # and diabetes with three profiles an overlap or a coefficient below 0.01.
 # faithful was meant to be compared and failed the rule in the first run
 # (20261222-111338); its bootstrap is in the kit
-# (equivalence/separation-effects/probe-bootstrap-faithful.R), not a
+# (equivalence/separation-effects/probe-bootstrap-profiles.R), not a
 # declared comparison.
 # `known` names, by "<vcov_type> <error|lower|upper>", the comparisons of a
 # fit whose difference is declared known, each with its reason.
