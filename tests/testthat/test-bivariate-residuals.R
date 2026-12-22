@@ -182,3 +182,144 @@ test_that("the residual table corrects for the number of pairs it tests", {
 
   expect_error(get_results(fit, "residuals", adjust = "not_a_method"))
 })
+
+# ---- a Gaussian and a categorical indicator ------------------------------------
+# Under by = "overall" such a pair has a score statistic: an effect of each
+# category on the mean of the Gaussian indicator, the same in every profile,
+# is left out of the model, and the statistic is sum_m g_m^2 / (-h_mm) with
+# g_m and h_mm the first and second derivative of the log likelihood in the
+# effect of category m at zero (Latent GOLD's bivariate residual times its
+# df; kit equivalence/bivariate-residuals).
+
+.mixed_pair_data <- function(n = 500L, seed = 11L, effect = 0) {
+  set.seed(seed)
+  class <- sample(1:2, n, replace = TRUE, prob = c(0.45, 0.55))
+  u <- vapply(class, function(k) sample.int(3L, 1L, prob = if (k == 1L) c(0.6, 0.3, 0.1) else c(0.1, 0.3, 0.6)),
+              integer(1))
+  shared <- stats::rnorm(n)
+  data.frame(a = stats::rnorm(n, c(-1.5, 1.5)[class]) + 0.5 * shared + effect * (u == 2L),
+             b = stats::rnorm(n, c(1, -1)[class], c(1, 1.4)[class]) + 0.5 * shared,
+             u = c("low", "mid", "high")[u],
+             v = c("no", "yes")[1L + (stats::runif(n) < c(0.2, 0.7)[class])],
+             stringsAsFactors = FALSE)
+}
+
+.mixed_pair_fit <- function(data, ...) {
+  quietly(lpa(data, vars = c("a", "b", "u", "v"), n_profiles = 2L, categorical = c("u", "v"),
+              n_starts = 4L, seed = 1L, tol = 1e-12, max_iter = 20000L, ...))
+}
+
+# The statistic from its definition: the log likelihood with an effect of
+# each category of `item` on the mean of `outcome`, differentiated by numDeriv.
+.mixed_pair_definition <- function(fit, data, outcome, item) {
+  continuous <- c("a", "b")
+  levels_of <- colnames(fit$response_probabilities[[item]])
+  dummy <- outer(data[[item]], levels_of, `==`) * 1
+  observed <- which(!is.na(data[[item]]) & !is.na(data[[outcome]]))
+  log_likelihood <- function(effect) {
+    shift <- matrix(0, nrow(data), length(continuous), dimnames = list(NULL, continuous))
+    shift[observed, outcome] <- drop(dummy[observed, , drop = FALSE] %*% effect)
+    total <- vapply(seq_len(fit$n_profiles), function(k) {
+      sigma <- if (identical(fit$covariance_model, "full")) {
+        matrix(fit$covariances[continuous, continuous, k], 2L, 2L)
+      } else diag(fit$variances[k, continuous], 2L)
+      vapply(seq_len(nrow(data)), function(i) {
+        seen <- which(!is.na(unlist(data[i, continuous])))
+        gaussian <- if (length(seen) == 0L) 0 else {
+          residual <- unlist(data[i, continuous[seen]]) - fit$means[k, continuous[seen]] -
+            shift[i, seen]
+          part <- sigma[seen, seen, drop = FALSE]
+          -0.5 * (length(seen) * log(2 * pi) + log(det(part)) +
+                    drop(residual %*% solve(part) %*% residual))
+        }
+        discrete <- sum(vapply(c("u", "v"), function(name) {
+          if (is.na(data[[name]][[i]])) 0 else
+            log(fit$response_probabilities[[name]][k, data[[name]][[i]]])
+        }, numeric(1)))
+        log(fit$profile_probabilities[[k]]) + gaussian + discrete
+      }, numeric(1))
+    }, numeric(nrow(data)))
+    sum(log(rowSums(exp(total))))
+  }
+  kept <- colSums(dummy[observed, , drop = FALSE]) > 0
+  # Steps of 0.05 and less: numDeriv's default at zero, 1e-4, leaves a
+  # second difference of a log likelihood of hundreds five digits.
+  steps <- list(eps = 0.05)
+  gradient <- numDeriv::grad(log_likelihood, numeric(length(levels_of)), method.args = steps)[kept]
+  curvature <- diag(numDeriv::hessian(log_likelihood, numeric(length(levels_of)),
+                                      method.args = steps))[kept]
+  c(statistic = sum(gradient^2 / -curvature), df = sum(kept) - 1)
+}
+
+test_that("a Gaussian and a categorical indicator have the score statistic of the definition", {
+  skip_if_not_installed("numDeriv")
+  data <- .mixed_pair_data(n = 200L)
+  invisible(lapply(c("diagonal", "full"), function(covariance) {
+    fit <- .mixed_pair_fit(data, variance_model = "varying", covariance_model = covariance)
+    table <- get_results(fit, "residuals", by = "overall", adjust = "none")
+    mixed <- table[table$kind == "mixed", ]
+    expect_identical(nrow(mixed), 4L)
+    invisible(lapply(seq_len(nrow(mixed)), function(row) {
+      reference <- .mixed_pair_definition(fit, data, mixed$indicator_1[[row]], mixed$indicator_2[[row]])
+      expect_equal(mixed$statistic[[row]], reference[["statistic"]], tolerance = 1e-6,
+                   info = paste(covariance, mixed$indicator_1[[row]], mixed$indicator_2[[row]]))
+      expect_identical(mixed$df[[row]], as.integer(reference[["df"]]))
+    }))
+    # Categories less one; no reference distribution, so no p-value.
+    expect_identical(mixed$df[match(c("u", "v"), mixed$indicator_2)], c(2L, 1L))
+    expect_true(all(is.na(mixed$p_value)) && all(is.na(mixed$p_adjusted)))
+    expect_true(all(mixed$statistic >= 0))
+  }))
+})
+
+test_that("the statistic of a mixed pair leaves every other number of the table as it was", {
+  data <- .mixed_pair_data()
+  fit <- .mixed_pair_fit(data)
+  with_statistic <- get_results(fit, "residuals", by = "overall")
+  local_mocked_bindings(.multilpa_mean_scores = function(...) NULL)
+  without <- get_results(fit, "residuals", by = "overall")
+  mixed <- with_statistic$kind == "mixed"
+  expect_true(all(is.na(without$statistic[mixed])) && all(is.na(without$df[mixed])))
+  expect_true(all(is.finite(with_statistic$statistic[mixed])))
+  expect_identical(with_statistic[!mixed, ], without[!mixed, ])
+  unchanged <- setdiff(names(without), c("statistic", "df"))
+  expect_identical(with_statistic[unchanged], without[unchanged])
+})
+
+test_that("the statistic of a mixed pair is given for the whole model only, and finds a planted effect", {
+  plain <- .mixed_pair_fit(.mixed_pair_data())
+  by_profile <- get_results(plain, "residuals")
+  expect_true(all(is.na(by_profile$statistic[by_profile$kind == "mixed"])))
+  expect_true(all(is.na(by_profile$df[by_profile$kind == "mixed"])))
+  # The middle category of `u` moves the mean of `a` by 1.2 in both classes.
+  planted <- .mixed_pair_data(effect = 1.2)
+  table <- get_results(.mixed_pair_fit(planted), "residuals", by = "overall")
+  of <- function(first, second) {
+    table$statistic[table$indicator_1 == first & table$indicator_2 == second]
+  }
+  expect_gt(of("a", "u"), 20)
+  expect_lt(of("b", "v"), 8)
+  # Missing values: a unit enters a pair when it has both indicators.
+  holes <- .mixed_pair_data()
+  holes$a[c(3L, 40L, 77L)] <- NA
+  holes$u[c(5L, 40L, 120L)] <- NA
+  fit <- .mixed_pair_fit(holes, missing = "fiml")
+  with_holes <- get_results(fit, "residuals", by = "overall")
+  expect_true(all(is.finite(with_holes$statistic[with_holes$kind == "mixed"])))
+  skip_if_not_installed("numDeriv")
+  reference <- .mixed_pair_definition(fit, holes, "a", "u")
+  expect_equal(with_holes$statistic[with_holes$indicator_1 == "a" & with_holes$indicator_2 == "u"],
+               reference[["statistic"]], tolerance = 1e-6)
+  expect_identical(with_holes$effective_n[with_holes$indicator_1 == "a" & with_holes$indicator_2 == "u"],
+                   nrow(holes) - 5)
+})
+
+test_that("a fit of another family has no statistic for its mixed pairs", {
+  data <- .mixed_pair_data(n = 400L)
+  data$school <- rep(seq_len(40L), each = 10L)
+  fit <- quietly(multilpa(data, c("a", "b", "u"), "school", n_profiles = 2L, n_group_classes = 2L,
+                          categorical = "u", n_starts = 2L, seed = 1L))
+  table <- get_results(fit, "residuals", data = data, by = "overall")
+  expect_true(all(is.na(table$statistic[table$kind == "mixed"])))
+  expect_true(all(is.na(table$df[table$kind == "mixed"])))
+})

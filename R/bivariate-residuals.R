@@ -417,8 +417,10 @@
 #' effects enters as its departure from each row's class expectation
 #' (`.multilpa_pair_expectations()`). The model makes the indicators
 #' independent within a profile, so the model-implied correlation is zero.
-#' No reference distribution is attached: `statistic`, `df` and `p_value`
-#' are `NA`.
+#' No reference distribution is attached: `p_value` is `NA`. A pair of a
+#' Gaussian and a categorical indicator has, under `by = "overall"`, the
+#' score statistic of `.multilpa_mixed_score()` and its `df`; every other
+#' pair has `statistic` and `df` `NA`.
 #' @param values From `.multilpa_pair_values()`.
 #' @return One row per such pair, or `NULL` when there is none.
 #' @noRd
@@ -433,6 +435,7 @@
   sampling <- .multilpa_level_weights(object, "individuals", object$n_observations)
   profiles <- if (identical(by, "profile"))
     as.integer(sub("^profile_", "", label)) else seq_len(object$n_profiles)
+  scores <- if (identical(by, "overall")) .multilpa_mean_scores(object, values)
   rows <- lapply(seq_len(ncol(pairs)), function(index) {
     pair <- pairs[, index]
     v <- values$values[, pair, drop = FALSE]
@@ -450,13 +453,124 @@
     }))
     observed <- if (all(diag(scatter) > 0))
       scatter[1L, 2L] / sqrt(prod(diag(scatter))) else NA_real_
+    score <- if (identical(by, "overall") && !is.null(scores)) {
+      .multilpa_mixed_score(object, values, scores, pair)
+    } else list(statistic = NA_real_, df = NA_integer_)
     data.frame(profile = label, indicator_1 = colnames(values$values)[pair[1L]],
       indicator_2 = colnames(values$values)[pair[2L]],
       kind = if (any(kind[pair] == "count")) "count" else "mixed",
       observed = observed, expected = 0, residual = observed,
-      effective_n = sum(weight[complete]), statistic = NA_real_,
-      df = NA_integer_, p_value = NA_real_,
+      effective_n = sum(weight[complete]), statistic = score$statistic,
+      df = score$df, p_value = NA_real_,
       row.names = NULL, stringsAsFactors = FALSE)
   })
   do.call(rbind, rows)
+}
+
+#' Each unit's score and curvature in a shift of the mean of each Gaussian
+#' indicator
+#'
+#' With `b` added to the mean of indicator `y` in every profile, the log
+#' likelihood of unit `i` has first derivative `a_i = sum_k w_ik s_ik` at
+#' `b = 0` and second derivative `sum_k w_ik (s_ik^2 - p_ik) - a_i^2`, where
+#' `w_ik` is the posterior, `s_ik` the element for `y` of
+#' `Sigma_k^-1 (x_i - mu_k)` and `p_ik` that diagonal element of
+#' `Sigma_k^-1`, both over the indicators the unit has observed. These are
+#' the derivatives of the plain profile model on one level: a fit of another
+#' family (group classes, covariates, transitions, a factor or other
+#' covariance structure, direct effects, sampling weights) has none here.
+#'
+#' @param object A fitted model.
+#' @param values From `.multilpa_pair_values()`.
+#' @return `NULL` when the fit is of a family without these derivatives, or a
+#'   list of two units-by-indicators matrices over the Gaussian indicators:
+#'   `score` and `curvature` (`NA` where the indicator is unobserved).
+#' @noRd
+.multilpa_mean_scores <- function(object, values) {
+  gaussian <- names(values$kind)[values$kind == "gaussian"]
+  plain <- inherits(object, "multilpa") &&
+    !inherits(object, c("multilpa_covariates", "multilpa_transitions")) &&
+    identical(as.integer(object$n_group_classes %||% 1L), 1L) &&
+    !.latents_is_factor_structure(object$covariance_structure) &&
+    !.latents_is_clark_structure(object$covariance_structure) &&
+    is.null(object$extra_data$direct) && is.null(object$extra_data$location_direct) &&
+    is.null(values$by_profile) && is.null(object$covariance_pattern) &&
+    is.null(.multilpa_level_weights(object, "individuals", object$n_observations))
+  if (!plain || length(gaussian) == 0L) return(NULL)
+  full <- identical(object$covariance_model, "full")
+  x <- values$values[, gaussian, drop = FALSE]
+  posterior <- object$subject_posteriors
+  profiles <- seq_len(object$n_profiles)
+  means <- object$means[, gaussian, drop = FALSE]
+  empty <- matrix(NA_real_, nrow(x), length(gaussian), dimnames = list(NULL, gaussian))
+  # The units are taken a pattern of observed indicators at a time: a full
+  # covariance is inverted over the indicators the pattern has.
+  seen <- !is.na(x)
+  pattern <- apply(seen, 1L, function(row) paste(which(row), collapse = " "))
+  parts <- lapply(split(seq_len(nrow(x)), pattern), function(units) {
+    here <- which(seen[units[[1L]], ])
+    if (length(here) == 0L) return(NULL)
+    by_profile <- lapply(profiles, function(profile) {
+      residual <- sweep(x[units, here, drop = FALSE], 2L, means[profile, here], "-")
+      precision <- if (full) {
+        chol2inv(chol(matrix(object$covariances[gaussian[here], gaussian[here], profile],
+                             length(here), length(here))))
+      } else diag(1 / object$variances[profile, gaussian[here]], length(here))
+      standardised <- residual %*% precision
+      list(first = posterior[units, profile] * standardised,
+           second = posterior[units, profile] *
+             (standardised^2 - matrix(diag(precision), length(units), length(here), byrow = TRUE)))
+    })
+    first <- Reduce(`+`, lapply(by_profile, `[[`, "first"))
+    list(units = units, here = here, score = first,
+         curvature = Reduce(`+`, lapply(by_profile, `[[`, "second")) - first^2)
+  })
+  parts <- Filter(Negate(is.null), parts)
+  fill <- function(field) {
+    Reduce(function(filled, part) {
+      filled[part$units, part$here] <- part[[field]]
+      filled
+    }, parts, empty)
+  }
+  list(score = fill("score"), curvature = fill("curvature"))
+}
+
+#' Score statistic of a Gaussian and a categorical indicator
+#'
+#' Latent GOLD's bivariate residual of such a pair, times its `df` (no manual
+#' gives the formula; it was found and checked against 24 printed values in
+#' the kit `equivalence/bivariate-residuals`): an effect of each category of
+#' the categorical indicator on the mean of the Gaussian one, the same in
+#' every profile, is left out of the model, and the statistic is
+#' `sum_m g_m^2 / (-h_mm)` over the categories `m`, with `g_m` and `h_mm` the
+#' first and second derivative of the log likelihood in the effect of
+#' category `m`, at zero. `df` is the number of categories less one. The
+#' categories are taken one at a time, against the diagonal of the
+#' information, and the estimation of the model's own parameters is ignored,
+#' so the statistic has no exact chi-square reference: no p-value is given.
+#'
+#' @param object A fitted model.
+#' @param values From `.multilpa_pair_values()`.
+#' @param scores From `.multilpa_mean_scores()`.
+#' @param pair The two columns of `values$values`.
+#' @return A list: `statistic` and `df`, `NA` when the pair is not one
+#'   Gaussian and one categorical indicator, or the curvature of a category
+#'   is not negative.
+#' @noRd
+.multilpa_mixed_score <- function(object, values, scores, pair) {
+  none <- list(statistic = NA_real_, df = NA_integer_)
+  kind <- values$kind[pair]
+  names_of <- names(kind)
+  nominal <- kind == "discrete" & names_of %in% (object$categorical %||% character())
+  if (sum(kind == "gaussian") != 1L || sum(nominal) != 1L) return(none)
+  continuous <- names_of[kind == "gaussian"]
+  codes <- values$values[, names_of[nominal]]
+  first <- scores$score[, continuous]
+  second <- scores$curvature[, continuous]
+  complete <- !is.na(codes) & !is.na(first)
+  if (!any(complete)) return(none)
+  gradient <- tapply(first[complete], codes[complete], sum)
+  information <- -tapply(second[complete], codes[complete], sum)
+  if (length(gradient) < 2L || any(!is.finite(information)) || any(information <= 0)) return(none)
+  list(statistic = sum(gradient^2 / information), df = length(gradient) - 1L)
 }

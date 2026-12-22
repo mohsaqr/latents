@@ -205,11 +205,18 @@ test_that("df is a column that does not apply to a Gaussian pair", {
   # A chi-square does, and every categorical row reports it.
   expect_false(any(is.na(subset(residuals, kind == "categorical")$df)))
   # `statistic` and `p_value`, unlike `df`, apply to both tested kinds; a
-  # mixed pair has an association but no test.
+  # mixed pair has an association and, pooled over the profiles, a score
+  # statistic with its df, but no test (BEY-04, 2026-12-22: the statistic
+  # was missing before).
   tested <- subset(residuals, kind %in% c("gaussian", "categorical"))
   expect_false(any(is.na(tested$statistic)))
   expect_false(any(is.na(tested$p_value)))
-  expect_true(all(is.na(subset(residuals, kind == "mixed")$statistic)))
+  mixed <- subset(residuals, kind == "mixed")
+  expect_true(all(is.finite(mixed$statistic) & mixed$statistic >= 0))
+  expect_identical(mixed$df, rep(1L, nrow(mixed)))
+  expect_true(all(is.na(mixed$p_value) & is.na(mixed$p_adjusted)))
+  by_profile <- subset(get_results(fit, "residuals", data = data), kind == "mixed")
+  expect_true(all(is.na(by_profile$statistic) & is.na(by_profile$df)))
   # The empty table declares the same column types as a populated one.
   single <- multilpa(data, "a", "school", n_profiles = 2, n_group_classes = 1,
                      n_starts = 1, seed = 1)
