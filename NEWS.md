@@ -1,3 +1,63 @@
+# latents 1.8.8
+
+Refit if a model has
+
+* `lpa(proportion = )` with a profile on one repeated value: the likelihood
+  is unbounded there and the fit was returned as converged. A beta precision
+  is now held at a ceiling, and a fit at it is a flagged boundary fit;
+* `mixture_regression(random = )` with a membership covariate that divides
+  the classes: there was no separation flag, no warning and no standard
+  errors. The fit is now flagged, warns `latents_separation`, and the other
+  parameters have standard errors;
+* replicate weights in `lpa()`, `lca()` or `multilpa()`: each replicate was
+  fitted from new starts and could end at another maximum, which inflates the
+  standard errors. Replicates now start from the full-sample estimates, and
+  `latents_replicate_far` counts those that still end elsewhere.
+
+Compute again
+
+* `simulate()` of a piecewise exponential mixture: the draws followed the
+  Cox form. `simulate()` of a discrete-time survival mixture now returns one
+  row per person (`time`, `status`, `true_class`), as the other survival fits.
+
+New models
+
+* `fmm(vars = <list of blocks>, categorical = )`: the latent class model with
+  a random effect of each repeated block of items.
+* `lpa(distribution = "skew_t")`, and `enumerate_lpa(distribution = )`, which
+  crosses numbers of profiles, covariance structures and the normal, t,
+  skew-normal and skew-t distributions; `get_best()` names an unfinished
+  candidate with a lower BIC in `unfinished_below`.
+* `mixture_regression(family = "beta")` for a proportion, also with `random`,
+  `known_class`, `restrict` and as one of several outcomes.
+* `lta(random_intercept = TRUE)` takes `mover_stayer = TRUE`, `order = 2`,
+  `measurement = "occasion"` or a list, `direct_effects`, `n_group_classes`
+  above 1 and `group_covariates`; a stayer class or a second-order chain
+  together with one of the last four is refused.
+* `mixture_regression()` with `random_membership` and `n_group_classes`
+  together, and occasion residual variances with `cluster_random` (Mplus
+  User's Guide examples 10.9 and 10.10).
+* `estimator = "bayes"` in `multilca()` and `multilpa()` with group classes,
+  and in `lta()` with `transitions = "occasion"`, `initial_covariates` and
+  `transition_covariates`.
+* `integration_points = "montecarlo"` or `c(montecarlo = n)`: Monte Carlo
+  integration of random effects, and integration over more than three.
+
+New in existing verbs
+
+* `score_tests(covariates = )`: the score test and expected parameter change
+  of each omitted direct effect of a covariate on an indicator, in one class,
+  shared by the classes and class-varying, without refitting.
+* `replicate_weights` and `replicate_scale` in `mixture_regression()`,
+  `lta()` and `fmm()`; `vcov()`, `confint()`, `summary()` and the tables
+  report the replicate covariance. `strata`, `fpc` and `subpopulation` in the
+  enumeration of transition and factor mixtures.
+* `simulate()` for joint survival models, mixtures with random effects of
+  clusters, random-logit transition models, two-level factor mixtures and
+  sequential-process mixtures.
+* The integration rule of a two-level growth mixture is doubled until the log
+  likelihood settles, and its search is restarted from where it stopped.
+
 # latents 1.8.7
 
 * `mixture_regression(list(y ~ time, Surv(period, event) ~ x), family =
