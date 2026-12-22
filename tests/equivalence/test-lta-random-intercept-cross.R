@@ -5,13 +5,14 @@ testthat::local_edition(3)
 # lta(random_intercept = TRUE) with a second-order chain or a stayer class
 # beside the other options, against Mplus 9.1.1: a second-order chain with
 # transitions per occasion, with a covariate of the initial logit, with a
-# covariate of the moves and with measurement per occasion; a stayer class
-# with a covariate of the initial logits, with a covariate of its share, and
-# beside two group classes of movers with their covariate. TYPE = MIXTURE,
-# ESTIMATOR = ML, ALGORITHM = INTEGRATION, INTEGRATION = GAUSSHERMITE(50).
-# The other pairs (a second-order chain with a stayer class, a direct effect
-# or group classes; a stayer class with measurement per occasion or a direct
-# effect) have their Mplus inputs in the kit, not run: lta() refuses them.
+# covariate of the moves, with measurement per occasion and with a direct
+# effect; a stayer class with a covariate of the initial logits, with a
+# covariate of its share, with measurement per occasion, with a direct
+# effect, and beside two group classes of movers with their covariate.
+# TYPE = MIXTURE, ESTIMATOR = ML, ALGORITHM = INTEGRATION, INTEGRATION =
+# GAUSSHERMITE(50). The other pairs (a second-order chain with a stayer
+# class or group classes; either with measurement of a part of the
+# indicators per occasion) have no finished Mplus run: lta() refuses them.
 # The runs are in the kit equivalence/ri-lta-cross/ (2026-12-22); every
 # compared quantity is a NEW parameter of the run's MODEL CONSTRAINT, so
 # that the fixture holds Mplus's own standard error of it
@@ -160,6 +161,17 @@ test_that("a second-order random-intercept model with measurement per occasion e
                     list(occasion_items = cross_items, order = 2L))
 })
 
+cross_direct <- data.frame(indicator = "u1", covariate = "z", varying = FALSE)
+
+test_that("a second-order random-intercept model with a direct effect equals Mplus's", {
+  data <- cross_read("so")
+  fit <- cross_fit(data, order = 2, direct_effects = "u1 ~ z")
+  expect_cross_case(fit, cross_fixture("so-direct"), data,
+                    "second-order panel, direct effect",
+                    list(direct = cross_direct, order = 2L),
+                    known = "loadings of the random intercept")
+})
+
 test_that("a random-intercept model with stayers and an initial covariate equals Mplus's", {
   data <- cross_read("st")
   fit <- cross_fit(data, mover_stayer = TRUE, initial_covariates = "x")
@@ -177,6 +189,27 @@ test_that("a random-intercept model with a covariate of the stayers' share equal
                     "panel with stayers, covariate of their share",
                     list(group_covariates = "w", mover_stayer = TRUE),
                     known = "loadings of the random intercept")
+})
+
+# Mplus reached this maximum from one of its twelve final starts (the others
+# end at -18425.080 and below); latents reaches the same one.
+test_that("a random-intercept model with stayers and measurement per occasion equals Mplus's", {
+  data <- cross_read("st")
+  fit <- cross_fit(data, mover_stayer = TRUE, measurement = "occasion")
+  expect_cross_case(fit, cross_fixture("st-measurement"), data,
+                    "panel with stayers, measurement per occasion",
+                    list(occasion_items = cross_items, mover_stayer = TRUE),
+                    known = "loadings of the random intercept")
+})
+
+test_that("a random-intercept model with stayers and a direct effect equals Mplus's", {
+  data <- cross_read("st")
+  fit <- cross_fit(data, mover_stayer = TRUE, direct_effects = "u1 ~ z")
+  expect_cross_case(fit, cross_fixture("st-direct"), data,
+                    "panel with stayers, direct effect",
+                    list(direct = cross_direct, mover_stayer = TRUE),
+                    known = c("loadings of the random intercept",
+                              "logits of the classes of persons and their slopes"))
 })
 
 test_that("a random-intercept model with stayers and two classes of movers equals Mplus's", {

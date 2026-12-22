@@ -15,7 +15,7 @@ import datetime, hashlib, json, os, re, shutil
 kit = os.path.join("equivalence", "ri-lta-cross")
 cases = ["so_occasion", "so_initial", "so_transition", "so_measurement", "so_direct",
          "st_initial", "st_measurement", "st_direct", "st_covariate", "sg_group",
-         "og_group", "ss_second", "sh_group", "sp_second"]
+         "og_group", "ss_second", "sh_group", "sp_second", "so_partial", "st_partial"]
 
 
 def sha256(path):
