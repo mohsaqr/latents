@@ -218,7 +218,11 @@ test_that("transitions per occasion: simulate() and get_tna() follow the fit", {
 })
 
 test_that("options a random intercept still does not take are refused by class", {
-  expect_error(chain_fit(transitions = "occasion", order = 2),
+  # Transitions per occasion with a second-order chain are taken now (their
+  # tests are in test-lta-random-intercept-cross.R); these are not.
+  expect_error(chain_fit(transitions = "occasion", measurement = "perfect"),
+               class = "latents_bad_argument")
+  expect_error(chain_fit(transitions = "occasion", covariance_model = "full"),
                class = "latents_bad_argument")
 })
 
@@ -409,9 +413,14 @@ test_that("a stayer class: tables, simulate() and get_tna()", {
   expect_error(get_tna(stayer_fit), class = "latents_unsupported_tna")
 })
 
-test_that("a stayer class with initial covariates is refused by class", {
-  expect_error(stayer_fit_with(mover_stayer = TRUE, initial_covariates = "x"),
-               class = "latents_bad_argument")
+test_that("a stayer class takes initial covariates, with slopes for the stayers too", {
+  # The likelihood, the score and the tables of this model are tested in
+  # test-lta-random-intercept-cross.R.
+  fit <- quietly(stayer_fit_with(mover_stayer = TRUE, initial_covariates = "x",
+                                 max_iter = 3),
+                 c("latents_boundary", "latents_unconverged"))
+  expect_identical(setdiff(names(coef(fit)), names(coef(stayer_fit))),
+                   c("initial.x.profile_1", "stayer.initial.x.profile_1"))
 })
 
 # Binary panel data from a second-order chain: after the first move, the
@@ -546,12 +555,26 @@ test_that("second order: tables, simulate() and get_tna()", {
   expect_error(get_tna(second_fit), class = "latents_unsupported_tna")
 })
 
-test_that("second order with a stayer class or covariates is refused by class", {
-  expect_error(second_fit_with(order = 2, mover_stayer = TRUE),
-               class = "latents_bad_argument")
+test_that("second order takes covariates of the moves; a stayer class is refused by class", {
+  # The likelihood, the score and the tables of the model with covariates
+  # are tested in test-lta-random-intercept-cross.R, with those of the model
+  # with a stayer class, which is not offered until it has been compared
+  # with another program.
+  short <- function(...) {
+    quietly(lta(second_data, vars = chain_items, id = "id", time = "time", n_profiles = 2,
+                categorical = chain_items, random_intercept = TRUE, order = 2,
+                n_starts = 1, max_iter = 3, seed = 4, ...),
+            c("latents_boundary", "latents_unconverged"))
+  }
+  expect_error(short(mover_stayer = TRUE), class = "latents_bad_argument")
   second_data$x <- as.numeric(second_data$id %% 7L)
-  expect_error(lta(second_data, vars = chain_items, id = "id", time = "time",
-                   n_profiles = 2, categorical = chain_items, random_intercept = TRUE,
-                   order = 2, transition_covariates = "x", n_starts = 1),
-               class = "latents_bad_argument")
+  expect_identical(
+    setdiff(names(coef(short(transition_covariates = "x"))), names(coef(second_fit))),
+    c("transition.x.profile_1->profile_2", "transition.x.profile_2->profile_1",
+      sub("transition2.", "transition2.x.", second_names, fixed = TRUE)))
+  # Two occasions hold no second-order move.
+  expect_error(lta(second_data[second_data$time <= 2, ], vars = chain_items, id = "id",
+                   time = "time", n_profiles = 2, categorical = chain_items,
+                   random_intercept = TRUE, order = 2, n_starts = 1),
+               class = "latents_bad_transition")
 })

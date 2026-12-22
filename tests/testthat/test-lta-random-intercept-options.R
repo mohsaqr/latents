@@ -533,35 +533,49 @@ test_that("options a random intercept does not take, or that are ill formed, are
                class = "latents_bad_data")
 })
 
-test_that("a stayer class and a second-order chain are refused with each option, by class", {
-  # Neither is written in the model with these options: each pair is refused
-  # before anything is fitted, and the message names the pair.
-  refused <- function(...) {
-    lta(options_data, vars = options_binary, id = "id", time = "time", n_profiles = 2,
-        categorical = options_binary, random_intercept = TRUE, n_starts = 1, ...)
+test_that("a stayer class and a second-order chain with each option: taken or refused by class", {
+  # The model holds every pair (their likelihoods, scores and tables are
+  # tested in test-lta-random-intercept-cross.R); lta() offers the pairs that
+  # have been compared with Mplus and refuses the others before anything is
+  # fitted, the message naming the pair.
+  asked <- function(...) {
+    quietly(lta(class_data, vars = options_binary, id = "id", time = "time", n_profiles = 2,
+                categorical = options_binary, random_intercept = TRUE, n_starts = 1,
+                max_iter = 2, seed = 4, ...),
+            c("latents_boundary", "latents_unconverged", "latents_small_classes"))
   }
-  chains <- list("`mover_stayer = TRUE`" = list(mover_stayer = TRUE),
-                 "`order = 2`" = list(order = 2))
-  options <- list(
-    "`measurement` other than" = list(measurement = "occasion"),
-    "`measurement` other than" = list(measurement = list(occasion = "u1")),
-    "`direct_effects`" = list(direct_effects = "u1 ~ z"),
-    "`n_group_classes` above 1 or `group_covariates`" = list(n_group_classes = 2),
-    "`n_group_classes` above 1 or `group_covariates`" =
-      list(n_group_classes = 2, group_covariates = "w"))
-  pairs <- expand.grid(chain = seq_along(chains), option = seq_along(options))
-  messages <- vapply(seq_len(nrow(pairs)), \(pair) {
-    chain <- pairs$chain[pair]
-    option <- pairs$option[pair]
-    condition <- expect_error(do.call(refused, c(chains[[chain]], options[[option]])),
-                              class = "latents_bad_argument")
-    expect_match(conditionMessage(condition),
-                 paste(names(chains)[chain], "with", names(options)[option]), fixed = TRUE)
-    conditionMessage(condition)
-  }, character(1))
-  expect_length(messages, 10L)
-  # Without the stayer class or the second order each option is fitted (the
-  # tests above), and without the options each of the two is.
+  taken <- list(
+    list(order = 2, measurement = "occasion"),
+    list(mover_stayer = TRUE, n_group_classes = 2),
+    list(mover_stayer = TRUE, n_group_classes = 2, group_covariates = "w"))
+  marks <- list(c("^transition2\\.", "^intercept\\.occasion_4\\.profile_2\\.u3$"),
+                c("^stayer\\.class$", "^group\\.group_class_2$"),
+                c("^stayer\\.w\\.class$", "^group\\.w\\.group_class_2$"))
+  held <- vapply(seq_along(taken), \(pair) {
+    fit <- do.call(asked, taken[[pair]])
+    all(vapply(marks[[pair]], \(mark) any(grepl(mark, names(coef(fit)))), logical(1))) &&
+      is.finite(as.numeric(logLik(fit)))
+  }, logical(1))
+  expect_identical(held, rep(TRUE, 3L))
+  refused <- list(
+    "`mover_stayer = TRUE` with `measurement` other than" =
+      list(mover_stayer = TRUE, measurement = "occasion"),
+    "`mover_stayer = TRUE` with `measurement` other than" =
+      list(mover_stayer = TRUE, measurement = list(occasion = "u1")),
+    "`mover_stayer = TRUE` with `direct_effects`" =
+      list(mover_stayer = TRUE, direct_effects = "u1 ~ z"),
+    "`order = 2` with `measurement` of a part" =
+      list(order = 2, measurement = list(occasion = "u1")),
+    "`order = 2` with `direct_effects`" = list(order = 2, direct_effects = "u1 ~ z"),
+    "`order = 2` with `n_group_classes` above 1 or `group_covariates`" =
+      list(order = 2, n_group_classes = 2),
+    "`order = 2` with `n_group_classes` above 1 or `group_covariates`" =
+      list(order = 2, n_group_classes = 2, group_covariates = "w"))
+  named <- vapply(seq_along(refused), \(pair) {
+    condition <- expect_error(do.call(asked, refused[[pair]]), class = "latents_bad_argument")
+    grepl(names(refused)[pair], conditionMessage(condition), fixed = TRUE)
+  }, logical(1))
+  expect_identical(named, rep(TRUE, 7L))
   expect_no_error(.lta_ri_check_options(c("`order = 2` with `direct_effects`" = FALSE)))
 })
 

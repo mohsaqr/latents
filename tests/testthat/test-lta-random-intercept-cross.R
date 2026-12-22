@@ -49,7 +49,14 @@ cross_data <- cross_simulate(220L, 4L, seed = 31)
 # The checks of the likelihood, the score and the tables hold wherever the
 # search ends: on 220 persons a share or a probability is often at its
 # boundary, which the fit says and no test below is about.
+#
+# The model holds every pair of these options; lta() offers a pair once it
+# has been compared with another program and refuses the others by class
+# (`.lta_ri_uncompared()`). The likelihood of every pair is tested here all
+# the same: `cross_fit()` fits with that refusal set aside.
 cross_fit <- function(..., data = cross_data) {
+  testthat::local_mocked_bindings(.lta_ri_uncompared = function(...) logical(),
+                                  .package = "latents")
   fit <- quietly(lta(data, vars = cross_items, id = "id", time = "time",
                      n_profiles = 2, categorical = cross_items, random_intercept = TRUE,
                      n_starts = 1, seed = 4, ...),
@@ -265,11 +272,27 @@ test_that("what the combinations still do not take is refused by class", {
   expect_error(lta(cross_data, vars = cross_items, id = "id", time = "time", n_profiles = 2,
                    categorical = cross_items, random_intercept = TRUE, mover_stayer = TRUE,
                    group_covariates = "z", n_starts = 1), class = "latents_bad_data")
-  # As without the stayer class.
-  expect_error(lta(cross_data, vars = cross_items, id = "id", time = "time", n_profiles = 2,
-                   categorical = cross_items, random_intercept = TRUE, mover_stayer = TRUE,
-                   measurement = list(occasion = "u1"), direct_effects = "u2 ~ z",
-                   n_starts = 1), class = "latents_bad_argument")
+  # The pairs not yet compared with another program, each named in its message.
+  refused <- function(...) {
+    lta(cross_data, vars = cross_items, id = "id", time = "time", n_profiles = 2,
+        categorical = cross_items, random_intercept = TRUE, n_starts = 1, ...)
+  }
+  pairs <- list(
+    "`order = 2` with `mover_stayer = TRUE`" = list(order = 2, mover_stayer = TRUE),
+    "`order = 2` with `measurement` of a part" =
+      list(order = 2, measurement = list(occasion = "u1")),
+    "`order = 2` with `direct_effects`" = list(order = 2, direct_effects = "u1 ~ z"),
+    "`order = 2` with `n_group_classes` above 1 or `group_covariates`" =
+      list(order = 2, n_group_classes = 2),
+    "`mover_stayer = TRUE` with `measurement` other than" =
+      list(mover_stayer = TRUE, measurement = "occasion"),
+    "`mover_stayer = TRUE` with `direct_effects`" =
+      list(mover_stayer = TRUE, direct_effects = "u1 ~ z"))
+  named <- vapply(names(pairs), \(pair) {
+    condition <- expect_error(do.call(refused, pairs[[pair]]), class = "latents_bad_argument")
+    grepl(pair, conditionMessage(condition), fixed = TRUE)
+  }, logical(1))
+  expect_identical(unname(named), rep(TRUE, length(pairs)))
   skip_if_not_installed("tna")
   fit <- cross_fit(mover_stayer = TRUE, n_group_classes = 2, max_iter = 5)
   expect_error(get_tna(fit), class = "latents_unsupported_tna")
