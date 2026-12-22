@@ -394,3 +394,39 @@ test_that("the mean response over four random effects is the one-dimensional int
                           monte_carlo_classes)
   expect_true(all(is.finite(trajectories$marginal_response)))
 })
+
+test_that("a beta outcome is integrated by a Monte Carlo rule as by a product rule", {
+  # The beta family finds its posterior modes from a stand-in of its own
+  # (`.gi_beta_working()`); the rule placed there is any rule. At the
+  # estimates of a 15-point Gauss-Hermite fit, a Monte Carlo rule of 2000
+  # draws gives the same log likelihood within four of its standard errors.
+  set.seed(2103)
+  persons <- 60L
+  id <- rep(seq_len(persons), each = 5L)
+  time <- rep(0:4, persons)
+  mean <- stats::plogis(-0.4 + 0.3 * time + stats::rnorm(persons, 0, 0.8)[id])
+  data <- data.frame(id = id, time = time,
+                     y = stats::rbeta(length(mean), mean * 12, (1 - mean) * 12))
+  product <- mixture_regression(y ~ time, data, 1L, family = "beta", id = "id",
+                                class_level = "group", random = ~ 1, seed = 1,
+                                vcov_type = "none")
+  at <- function(seed) {
+    spec <- product$spec
+    spec$rule <- latents:::.agh_rule_monte_carlo(2000L, spec$n_random, seed,
+                                                 n_sets = spec$n_groups)
+    latents:::.gi_evaluate(spec, product$params, latents:::.gi_locate(spec, product$params))
+  }
+  first <- at(1L)
+  second <- at(2L)
+  se <- latents:::.gi_monte_carlo_se(first, second)
+  expect_gt(se, 0)
+  expect_lt(abs(first$log_likelihood - product$log_likelihood), 4 * se + 1e-3)
+  expect_lt(abs(second$log_likelihood - product$log_likelihood), 4 * se + 1e-3)
+  sampled <- mixture_regression(y ~ time, data, 1L, family = "beta", id = "id",
+                                class_level = "group", random = ~ 1, seed = 1,
+                                integration_points = "montecarlo", vcov_type = "none")
+  expect_true(sampled$converged)
+  expect_lt(abs(sampled$log_likelihood - product$log_likelihood),
+            4 * sampled$integration_se + 1e-3)
+  expect_lt(max(abs(unlist(sampled$params) - unlist(product$params))), 0.02)
+})
