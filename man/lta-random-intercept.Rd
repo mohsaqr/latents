@@ -92,11 +92,11 @@ logits (\verb{transition2.occasion_<t>.<before>.<origin>-><destination>}), and
 with \code{transition_covariates} each of them a slope
 (\verb{transition2.<covariate>.<before>.<origin>-><destination>}); the
 \code{"second_order_transitions"} table is then by occasion moved into, and
-with \code{measurement = "occasion"} the measurement is estimated at each
-occasion as without the second order. \code{direct_effects} are taken beside a
+with \code{measurement = "occasion"}, or a list naming a part of the
+indicators, the measurement is estimated at each occasion as without the
+second order. \code{direct_effects} are taken beside a
 stayer class and beside a second-order chain, and \code{measurement = "occasion"} beside a stayer class. With \code{order = 2} and \code{mover_stayer = TRUE} the movers' chain is of second order. A second-order chain is not
-offered with \code{n_group_classes} above 1, \code{group_covariates} or
-\code{measurement} of a part of the indicators per occasion, nor a stayer
+offered with \code{n_group_classes} above 1 or \code{group_covariates}, nor a stayer
 class with \code{measurement} of a part of the indicators per occasion: these
 pairs are refused (\code{latents_bad_argument}). A
 fit with a stayer class or a second-order chain has no
