@@ -1,3 +1,28 @@
+# latents 1.8.9
+
+New models
+
+* `lta(random_intercept = TRUE)` takes a stayer class or a second-order
+  chain together with other options. Compared with Mplus and offered:
+  `order = 2` with `transitions = "occasion"`, `initial_covariates`,
+  `transition_covariates` or `measurement = "occasion"`; and
+  `mover_stayer = TRUE` with `initial_covariates`, `group_covariates` or
+  `n_group_classes` above 1. The other pairs (`order = 2` with a stayer
+  class, direct effects, group classes or partial measurement; a stayer
+  class with direct effects or non-invariant measurement) are still refused
+  with `latents_bad_argument` until their comparison is made.
+
+New in existing verbs
+
+* `get_results(fit, "separation")` adds, after the differences and
+  distances, the overlapping coefficient of each continuous indicator and
+  the Bhattacharyya coefficient; for categorical indicators the log odds
+  ratio, odds ratio and risk difference (two categories) or the total
+  variation distance. A class fit (`lca()`) has the table too. The overlap
+  measures are biased downward in small samples.
+* `get_results(fit, "residuals")` has a statistic for a pair of one
+  categorical and one continuous indicator, equal to Latent GOLD's.
+
 # latents 1.8.8
 
 Refit if a model has
