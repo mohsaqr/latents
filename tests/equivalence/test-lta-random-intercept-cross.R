@@ -8,11 +8,12 @@ testthat::local_edition(3)
 # covariate of the moves, with measurement per occasion and with a direct
 # effect; a stayer class with a covariate of the initial logits, with a
 # covariate of its share, with measurement per occasion, with a direct
-# effect, and beside two group classes of movers with their covariate.
-# TYPE = MIXTURE, ESTIMATOR = ML, ALGORITHM = INTEGRATION, INTEGRATION =
-# GAUSSHERMITE(50). The other pairs (a second-order chain with a stayer
-# class or group classes; either with measurement of a part of the
-# indicators per occasion) have no finished Mplus run: lta() refuses them.
+# effect, and beside two group classes of movers with their covariate; a
+# stayer class beside movers of second order. TYPE = MIXTURE, ESTIMATOR =
+# ML, ALGORITHM = INTEGRATION, INTEGRATION = GAUSSHERMITE(50). The other
+# pairs (a second-order chain with group classes; a second-order chain or
+# a stayer class with measurement of a part of the indicators per occasion)
+# have no finished Mplus run: lta() refuses them.
 # The runs are in the kit equivalence/ri-lta-cross/ (2026-12-22); every
 # compared quantity is a NEW parameter of the run's MODEL CONSTRAINT, so
 # that the fixture holds Mplus's own standard error of it
@@ -223,3 +224,17 @@ test_that("a random-intercept model with stayers and two classes of movers equal
                               "logits of the classes of persons and their slopes"))
 })
 
+# Mplus reached this maximum from one of its twelve final starts (the others
+# end at -27618.316 and -27623.229); latents reaches the same one. In the
+# Mplus input the stayers' logit of class 1 at the later occasions is -20
+# plus 40 from class 1 two occasions back plus the movers' slope on the
+# class one back (equivalence/ri-lta-cross/make-inputs.py, `dotted`).
+test_that("a random-intercept model with stayers and second-order movers equals Mplus's", {
+  data <- cross_read("sp")
+  fit <- cross_fit(data, order = 2, mover_stayer = TRUE)
+  expect_cross_case(fit, cross_fixture("sp-second"), data,
+                    "panel with stayers and second-order movers",
+                    list(mover_stayer = TRUE, order = 2L),
+                    known = c("loadings of the random intercept",
+                              "logits of the classes of persons and their slopes"))
+})
