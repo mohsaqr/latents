@@ -1,0 +1,1537 @@
+{
+  "fit": [
+    {
+      "case": "faithful_vvv",
+      "log_likelihood": -1130.264,
+      "n_parameters": 11
+    },
+    {
+      "case": "iris_vvi",
+      "log_likelihood": -386.185,
+      "n_parameters": 17
+    },
+    {
+      "case": "diabetes_vvi",
+      "log_likelihood": -2364.137,
+      "n_parameters": 20
+    },
+    {
+      "case": "iris_eei",
+      "log_likelihood": -361.426,
+      "n_parameters": 18
+    },
+    {
+      "case": "values_2",
+      "log_likelihood": -504.468,
+      "n_parameters": 9
+    },
+    {
+      "case": "cheating_2",
+      "log_likelihood": -440.027,
+      "n_parameters": 9
+    },
+    {
+      "case": "gss82_2",
+      "log_likelihood": -2783.268,
+      "n_parameters": 13
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "log_likelihood": -4371.489,
+      "n_parameters": 17
+    },
+    {
+      "case": "mixsim_eei_2",
+      "log_likelihood": -4373.123,
+      "n_parameters": 15
+    },
+    {
+      "case": "pima_vvi_2",
+      "log_likelihood": -2582.71,
+      "n_parameters": 17
+    }
+  ],
+  "classes": [
+    {
+      "case": "faithful_vvv",
+      "class": 1,
+      "block": "Means",
+      "name": "Y1",
+      "estimate": 2.036,
+      "se": 0.027
+    },
+    {
+      "case": "faithful_vvv",
+      "class": 1,
+      "block": "Means",
+      "name": "Y2",
+      "estimate": 54.479,
+      "se": 0.592
+    },
+    {
+      "case": "faithful_vvv",
+      "class": 2,
+      "block": "Means",
+      "name": "Y1",
+      "estimate": 4.29,
+      "se": 0.031
+    },
+    {
+      "case": "faithful_vvv",
+      "class": 2,
+      "block": "Means",
+      "name": "Y2",
+      "estimate": 79.968,
+      "se": 0.456
+    },
+    {
+      "case": "iris_vvi",
+      "class": 1,
+      "block": "Means",
+      "name": "Y1",
+      "estimate": 5.006,
+      "se": 0.049
+    },
+    {
+      "case": "iris_vvi",
+      "class": 1,
+      "block": "Means",
+      "name": "Y2",
+      "estimate": 3.428,
+      "se": 0.053
+    },
+    {
+      "case": "iris_vvi",
+      "class": 1,
+      "block": "Means",
+      "name": "Y3",
+      "estimate": 1.462,
+      "se": 0.024
+    },
+    {
+      "case": "iris_vvi",
+      "class": 1,
+      "block": "Means",
+      "name": "Y4",
+      "estimate": 0.246,
+      "se": 0.015
+    },
+    {
+      "case": "iris_vvi",
+      "class": 2,
+      "block": "Means",
+      "name": "Y1",
+      "estimate": 6.262,
+      "se": 0.066
+    },
+    {
+      "case": "iris_vvi",
+      "class": 2,
+      "block": "Means",
+      "name": "Y2",
+      "estimate": 2.872,
+      "se": 0.033
+    },
+    {
+      "case": "iris_vvi",
+      "class": 2,
+      "block": "Means",
+      "name": "Y3",
+      "estimate": 4.906,
+      "se": 0.082
+    },
+    {
+      "case": "iris_vvi",
+      "class": 2,
+      "block": "Means",
+      "name": "Y4",
+      "estimate": 1.676,
+      "se": 0.042
+    },
+    {
+      "case": "diabetes_vvi",
+      "class": 1,
+      "block": "Means",
+      "name": "Y1",
+      "estimate": 239.211,
+      "se": 13.658
+    },
+    {
+      "case": "diabetes_vvi",
+      "class": 1,
+      "block": "Means",
+      "name": "Y2",
+      "estimate": 1141.44,
+      "se": 51.894
+    },
+    {
+      "case": "diabetes_vvi",
+      "class": 1,
+      "block": "Means",
+      "name": "Y3",
+      "estimate": 75.955,
+      "se": 8.93
+    },
+    {
+      "case": "diabetes_vvi",
+      "class": 2,
+      "block": "Means",
+      "name": "Y1",
+      "estimate": 90.68,
+      "se": 0.881
+    },
+    {
+      "case": "diabetes_vvi",
+      "class": 2,
+      "block": "Means",
+      "name": "Y2",
+      "estimate": 356.196,
+      "se": 5.664
+    },
+    {
+      "case": "diabetes_vvi",
+      "class": 2,
+      "block": "Means",
+      "name": "Y3",
+      "estimate": 164.303,
+      "se": 6.004
+    },
+    {
+      "case": "diabetes_vvi",
+      "class": 3,
+      "block": "Means",
+      "name": "Y1",
+      "estimate": 105.216,
+      "se": 2.361
+    },
+    {
+      "case": "diabetes_vvi",
+      "class": 3,
+      "block": "Means",
+      "name": "Y2",
+      "estimate": 501.371,
+      "se": 19.316
+    },
+    {
+      "case": "diabetes_vvi",
+      "class": 3,
+      "block": "Means",
+      "name": "Y3",
+      "estimate": 300.45,
+      "se": 25.973
+    },
+    {
+      "case": "iris_eei",
+      "class": 1,
+      "block": "Means",
+      "name": "Y1",
+      "estimate": 5.006,
+      "se": 0.069
+    },
+    {
+      "case": "iris_eei",
+      "class": 1,
+      "block": "Means",
+      "name": "Y2",
+      "estimate": 3.428,
+      "se": 0.046
+    },
+    {
+      "case": "iris_eei",
+      "class": 1,
+      "block": "Means",
+      "name": "Y3",
+      "estimate": 1.462,
+      "se": 0.061
+    },
+    {
+      "case": "iris_eei",
+      "class": 1,
+      "block": "Means",
+      "name": "Y4",
+      "estimate": 0.246,
+      "se": 0.027
+    },
+    {
+      "case": "iris_eei",
+      "class": 2,
+      "block": "Means",
+      "name": "Y1",
+      "estimate": 5.92,
+      "se": 0.067
+    },
+    {
+      "case": "iris_eei",
+      "class": 2,
+      "block": "Means",
+      "name": "Y2",
+      "estimate": 2.748,
+      "se": 0.045
+    },
+    {
+      "case": "iris_eei",
+      "class": 2,
+      "block": "Means",
+      "name": "Y3",
+      "estimate": 4.327,
+      "se": 0.067
+    },
+    {
+      "case": "iris_eei",
+      "class": 2,
+      "block": "Means",
+      "name": "Y4",
+      "estimate": 1.352,
+      "se": 0.036
+    },
+    {
+      "case": "iris_eei",
+      "class": 3,
+      "block": "Means",
+      "name": "Y1",
+      "estimate": 6.678,
+      "se": 0.083
+    },
+    {
+      "case": "iris_eei",
+      "class": 3,
+      "block": "Means",
+      "name": "Y2",
+      "estimate": 3.023,
+      "se": 0.05
+    },
+    {
+      "case": "iris_eei",
+      "class": 3,
+      "block": "Means",
+      "name": "Y3",
+      "estimate": 5.611,
+      "se": 0.08
+    },
+    {
+      "case": "iris_eei",
+      "class": 3,
+      "block": "Means",
+      "name": "Y4",
+      "estimate": 2.07,
+      "se": 0.034
+    },
+    {
+      "case": "values_2",
+      "class": 1,
+      "block": "Thresholds",
+      "name": "U1$1",
+      "estimate": -4.983,
+      "se": 3.746
+    },
+    {
+      "case": "values_2",
+      "class": 1,
+      "block": "Thresholds",
+      "name": "U2$1",
+      "estimate": -2.747,
+      "se": 1.166
+    },
+    {
+      "case": "values_2",
+      "class": 1,
+      "block": "Thresholds",
+      "name": "U3$1",
+      "estimate": -2.535,
+      "se": 0.964
+    },
+    {
+      "case": "values_2",
+      "class": 1,
+      "block": "Thresholds",
+      "name": "U4$1",
+      "estimate": -1.203,
+      "se": 0.536
+    },
+    {
+      "case": "values_2",
+      "class": 2,
+      "block": "Thresholds",
+      "name": "U1$1",
+      "estimate": -0.913,
+      "se": 0.197
+    },
+    {
+      "case": "values_2",
+      "class": 2,
+      "block": "Thresholds",
+      "name": "U2$1",
+      "estimate": 0.71,
+      "se": 0.225
+    },
+    {
+      "case": "values_2",
+      "class": 2,
+      "block": "Thresholds",
+      "name": "U3$1",
+      "estimate": 0.601,
+      "se": 0.212
+    },
+    {
+      "case": "values_2",
+      "class": 2,
+      "block": "Thresholds",
+      "name": "U4$1",
+      "estimate": 1.88,
+      "se": 0.334
+    },
+    {
+      "case": "cheating_2",
+      "class": 1,
+      "block": "Thresholds",
+      "name": "U1$1",
+      "estimate": -0.31,
+      "se": 0.739
+    },
+    {
+      "case": "cheating_2",
+      "class": 1,
+      "block": "Thresholds",
+      "name": "U2$1",
+      "estimate": -0.36,
+      "se": 0.722
+    },
+    {
+      "case": "cheating_2",
+      "class": 1,
+      "block": "Thresholds",
+      "name": "U3$1",
+      "estimate": 1.289,
+      "se": 0.499
+    },
+    {
+      "case": "cheating_2",
+      "class": 1,
+      "block": "Thresholds",
+      "name": "U4$1",
+      "estimate": 0.505,
+      "se": 0.427
+    },
+    {
+      "case": "cheating_2",
+      "class": 2,
+      "block": "Thresholds",
+      "name": "U1$1",
+      "estimate": 4.081,
+      "se": 1.759
+    },
+    {
+      "case": "cheating_2",
+      "class": 2,
+      "block": "Thresholds",
+      "name": "U2$1",
+      "estimate": 3.503,
+      "se": 1.074
+    },
+    {
+      "case": "cheating_2",
+      "class": 2,
+      "block": "Thresholds",
+      "name": "U3$1",
+      "estimate": 3.256,
+      "se": 0.426
+    },
+    {
+      "case": "cheating_2",
+      "class": 2,
+      "block": "Thresholds",
+      "name": "U4$1",
+      "estimate": 1.503,
+      "se": 0.176
+    },
+    {
+      "case": "gss82_2",
+      "class": 1,
+      "block": "Thresholds",
+      "name": "U1$1",
+      "estimate": -1.293,
+      "se": 0.544
+    },
+    {
+      "case": "gss82_2",
+      "class": 1,
+      "block": "Thresholds",
+      "name": "U1$2",
+      "estimate": -0.315,
+      "se": 0.331
+    },
+    {
+      "case": "gss82_2",
+      "class": 1,
+      "block": "Thresholds",
+      "name": "U2$1",
+      "estimate": -3.486,
+      "se": 2.158
+    },
+    {
+      "case": "gss82_2",
+      "class": 1,
+      "block": "Thresholds",
+      "name": "U3$1",
+      "estimate": 1.058,
+      "se": 0.186
+    },
+    {
+      "case": "gss82_2",
+      "class": 1,
+      "block": "Thresholds",
+      "name": "U4$1",
+      "estimate": 0.61,
+      "se": 0.18
+    },
+    {
+      "case": "gss82_2",
+      "class": 1,
+      "block": "Thresholds",
+      "name": "U4$2",
+      "estimate": 2.171,
+      "se": 0.263
+    },
+    {
+      "case": "gss82_2",
+      "class": 2,
+      "block": "Thresholds",
+      "name": "U1$1",
+      "estimate": 2.146,
+      "se": 0.221
+    },
+    {
+      "case": "gss82_2",
+      "class": 2,
+      "block": "Thresholds",
+      "name": "U1$2",
+      "estimate": 3.014,
+      "se": 0.323
+    },
+    {
+      "case": "gss82_2",
+      "class": 2,
+      "block": "Thresholds",
+      "name": "U2$1",
+      "estimate": 0.561,
+      "se": 0.108
+    },
+    {
+      "case": "gss82_2",
+      "class": 2,
+      "block": "Thresholds",
+      "name": "U3$1",
+      "estimate": 1.605,
+      "se": 0.096
+    },
+    {
+      "case": "gss82_2",
+      "class": 2,
+      "block": "Thresholds",
+      "name": "U4$1",
+      "estimate": 2.031,
+      "se": 0.133
+    },
+    {
+      "case": "gss82_2",
+      "class": 2,
+      "block": "Thresholds",
+      "name": "U4$2",
+      "estimate": 4.438,
+      "se": 0.387
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "class": 1,
+      "block": "Means",
+      "name": "Y1",
+      "estimate": 1.877,
+      "se": 0.073
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "class": 1,
+      "block": "Means",
+      "name": "Y2",
+      "estimate": -0.798,
+      "se": 0.07
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "class": 1,
+      "block": "Thresholds",
+      "name": "U1$1",
+      "estimate": -1.214,
+      "se": 0.146
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "class": 1,
+      "block": "Thresholds",
+      "name": "U2$1",
+      "estimate": -1.48,
+      "se": 0.153
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "class": 1,
+      "block": "Thresholds",
+      "name": "U3$1",
+      "estimate": -1.983,
+      "se": 0.188
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "class": 1,
+      "block": "Thresholds",
+      "name": "U3$2",
+      "estimate": -0.23,
+      "se": 0.115
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "class": 2,
+      "block": "Means",
+      "name": "Y1",
+      "estimate": 0.025,
+      "se": 0.053
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "class": 2,
+      "block": "Means",
+      "name": "Y2",
+      "estimate": 0.901,
+      "se": 0.057
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "class": 2,
+      "block": "Thresholds",
+      "name": "U1$1",
+      "estimate": 1.917,
+      "se": 0.168
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "class": 2,
+      "block": "Thresholds",
+      "name": "U2$1",
+      "estimate": 1.05,
+      "se": 0.121
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "class": 2,
+      "block": "Thresholds",
+      "name": "U3$1",
+      "estimate": 0.507,
+      "se": 0.105
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "class": 2,
+      "block": "Thresholds",
+      "name": "U3$2",
+      "estimate": 2.151,
+      "se": 0.174
+    },
+    {
+      "case": "mixsim_eei_2",
+      "class": 1,
+      "block": "Means",
+      "name": "Y1",
+      "estimate": 1.91,
+      "se": 0.066
+    },
+    {
+      "case": "mixsim_eei_2",
+      "class": 1,
+      "block": "Means",
+      "name": "Y2",
+      "estimate": -0.822,
+      "se": 0.068
+    },
+    {
+      "case": "mixsim_eei_2",
+      "class": 1,
+      "block": "Thresholds",
+      "name": "U1$1",
+      "estimate": -1.257,
+      "se": 0.148
+    },
+    {
+      "case": "mixsim_eei_2",
+      "class": 1,
+      "block": "Thresholds",
+      "name": "U2$1",
+      "estimate": -1.519,
+      "se": 0.156
+    },
+    {
+      "case": "mixsim_eei_2",
+      "class": 1,
+      "block": "Thresholds",
+      "name": "U3$1",
+      "estimate": -2.042,
+      "se": 0.192
+    },
+    {
+      "case": "mixsim_eei_2",
+      "class": 1,
+      "block": "Thresholds",
+      "name": "U3$2",
+      "estimate": -0.257,
+      "se": 0.116
+    },
+    {
+      "case": "mixsim_eei_2",
+      "class": 2,
+      "block": "Means",
+      "name": "Y1",
+      "estimate": 0.038,
+      "se": 0.055
+    },
+    {
+      "case": "mixsim_eei_2",
+      "class": 2,
+      "block": "Means",
+      "name": "Y2",
+      "estimate": 0.883,
+      "se": 0.057
+    },
+    {
+      "case": "mixsim_eei_2",
+      "class": 2,
+      "block": "Thresholds",
+      "name": "U1$1",
+      "estimate": 1.851,
+      "se": 0.154
+    },
+    {
+      "case": "mixsim_eei_2",
+      "class": 2,
+      "block": "Thresholds",
+      "name": "U2$1",
+      "estimate": 1.014,
+      "se": 0.115
+    },
+    {
+      "case": "mixsim_eei_2",
+      "class": 2,
+      "block": "Thresholds",
+      "name": "U3$1",
+      "estimate": 0.482,
+      "se": 0.102
+    },
+    {
+      "case": "mixsim_eei_2",
+      "class": 2,
+      "block": "Thresholds",
+      "name": "U3$2",
+      "estimate": 2.105,
+      "se": 0.167
+    },
+    {
+      "case": "pima_vvi_2",
+      "class": 1,
+      "block": "Means",
+      "name": "Y1",
+      "estimate": 105.448,
+      "se": 2.327
+    },
+    {
+      "case": "pima_vvi_2",
+      "class": 1,
+      "block": "Means",
+      "name": "Y2",
+      "estimate": 66.532,
+      "se": 1.245
+    },
+    {
+      "case": "pima_vvi_2",
+      "class": 1,
+      "block": "Means",
+      "name": "Y3",
+      "estimate": 29.737,
+      "se": 0.719
+    },
+    {
+      "case": "pima_vvi_2",
+      "class": 1,
+      "block": "Thresholds",
+      "name": "U1$1",
+      "estimate": 4.158,
+      "se": 1.397
+    },
+    {
+      "case": "pima_vvi_2",
+      "class": 1,
+      "block": "Thresholds",
+      "name": "U2$1",
+      "estimate": 1.6,
+      "se": 0.43
+    },
+    {
+      "case": "pima_vvi_2",
+      "class": 2,
+      "block": "Means",
+      "name": "Y1",
+      "estimate": 141.522,
+      "se": 4.153
+    },
+    {
+      "case": "pima_vvi_2",
+      "class": 2,
+      "block": "Means",
+      "name": "Y2",
+      "estimate": 75.74,
+      "se": 1.186
+    },
+    {
+      "case": "pima_vvi_2",
+      "class": 2,
+      "block": "Means",
+      "name": "Y3",
+      "estimate": 34.748,
+      "se": 0.587
+    },
+    {
+      "case": "pima_vvi_2",
+      "class": 2,
+      "block": "Thresholds",
+      "name": "U1$1",
+      "estimate": -0.609,
+      "se": 0.307
+    },
+    {
+      "case": "pima_vvi_2",
+      "class": 2,
+      "block": "Thresholds",
+      "name": "U2$1",
+      "estimate": -0.931,
+      "se": 0.25
+    }
+  ],
+  "effects": [
+    {
+      "case": "faithful_vvv",
+      "name": "O12_1",
+      "estimate": 0.001,
+      "se": 0
+    },
+    {
+      "case": "faithful_vvv",
+      "name": "O12_2",
+      "estimate": 0.031,
+      "se": 0.009
+    },
+    {
+      "case": "faithful_vvv",
+      "name": "BC12",
+      "estimate": 0.002,
+      "se": 0.001
+    },
+    {
+      "case": "iris_vvi",
+      "name": "O12_1",
+      "estimate": 0.2,
+      "se": 0.037
+    },
+    {
+      "case": "iris_vvi",
+      "name": "O12_2",
+      "estimate": 0.43,
+      "se": 0.059
+    },
+    {
+      "case": "iris_vvi",
+      "name": "O12_3",
+      "estimate": 0,
+      "se": 0
+    },
+    {
+      "case": "iris_vvi",
+      "name": "O12_4",
+      "estimate": 0.005,
+      "se": 0.003
+    },
+    {
+      "case": "iris_vvi",
+      "name": "BC12",
+      "estimate": 0,
+      "se": 0
+    },
+    {
+      "case": "diabetes_vvi",
+      "name": "O12_1",
+      "estimate": 0.028,
+      "se": 0.017
+    },
+    {
+      "case": "diabetes_vvi",
+      "name": "O12_2",
+      "estimate": 0.006,
+      "se": 0.007
+    },
+    {
+      "case": "diabetes_vvi",
+      "name": "O12_3",
+      "estimate": 0.352,
+      "se": 0.07
+    },
+    {
+      "case": "diabetes_vvi",
+      "name": "BC12",
+      "estimate": 0.005,
+      "se": 0.004
+    },
+    {
+      "case": "diabetes_vvi",
+      "name": "O13_1",
+      "estimate": 0.073,
+      "se": 0.033
+    },
+    {
+      "case": "diabetes_vvi",
+      "name": "O13_2",
+      "estimate": 0.074,
+      "se": 0.037
+    },
+    {
+      "case": "diabetes_vvi",
+      "name": "O13_3",
+      "estimate": 0.205,
+      "se": 0.051
+    },
+    {
+      "case": "diabetes_vvi",
+      "name": "BC13",
+      "estimate": 0.025,
+      "se": 0.012
+    },
+    {
+      "case": "diabetes_vvi",
+      "name": "O23_1",
+      "estimate": 0.449,
+      "se": 0.069
+    },
+    {
+      "case": "diabetes_vvi",
+      "name": "O23_2",
+      "estimate": 0.304,
+      "se": 0.058
+    },
+    {
+      "case": "diabetes_vvi",
+      "name": "O23_3",
+      "estimate": 0.37,
+      "se": 0.051
+    },
+    {
+      "case": "diabetes_vvi",
+      "name": "BC23",
+      "estimate": 0.271,
+      "se": 0.043
+    },
+    {
+      "case": "iris_eei",
+      "name": "O12_1",
+      "estimate": 0.347,
+      "se": 0.058
+    },
+    {
+      "case": "iris_eei",
+      "name": "O12_2",
+      "estimate": 0.3,
+      "se": 0.054
+    },
+    {
+      "case": "iris_eei",
+      "name": "O12_3",
+      "estimate": 0.001,
+      "se": 0.001
+    },
+    {
+      "case": "iris_eei",
+      "name": "O12_4",
+      "estimate": 0.004,
+      "se": 0.003
+    },
+    {
+      "case": "iris_eei",
+      "name": "BC12",
+      "estimate": 0,
+      "se": 0
+    },
+    {
+      "case": "iris_eei",
+      "name": "O13_1",
+      "estimate": 0.085,
+      "se": 0.029
+    },
+    {
+      "case": "iris_eei",
+      "name": "O13_2",
+      "estimate": 0.537,
+      "se": 0.072
+    },
+    {
+      "case": "iris_eei",
+      "name": "O13_3",
+      "estimate": 0,
+      "se": 0
+    },
+    {
+      "case": "iris_eei",
+      "name": "O13_4",
+      "estimate": 0,
+      "se": 0
+    },
+    {
+      "case": "iris_eei",
+      "name": "BC13",
+      "estimate": 0,
+      "se": 0
+    },
+    {
+      "case": "iris_eei",
+      "name": "O23_1",
+      "estimate": 0.435,
+      "se": 0.072
+    },
+    {
+      "case": "iris_eei",
+      "name": "O23_2",
+      "estimate": 0.675,
+      "se": 0.077
+    },
+    {
+      "case": "iris_eei",
+      "name": "O23_3",
+      "estimate": 0.138,
+      "se": 0.036
+    },
+    {
+      "case": "iris_eei",
+      "name": "O23_4",
+      "estimate": 0.065,
+      "se": 0.026
+    },
+    {
+      "case": "iris_eei",
+      "name": "BC23",
+      "estimate": 0.041,
+      "se": 0.015
+    },
+    {
+      "case": "values_2",
+      "name": "L12_1",
+      "estimate": -4.07,
+      "se": 3.758
+    },
+    {
+      "case": "values_2",
+      "name": "R12_1",
+      "estimate": 0.017,
+      "se": 0.064
+    },
+    {
+      "case": "values_2",
+      "name": "R21_1",
+      "estimate": 58.566,
+      "se": 220.097
+    },
+    {
+      "case": "values_2",
+      "name": "P12_1",
+      "estimate": -0.28,
+      "se": 0.048
+    },
+    {
+      "case": "values_2",
+      "name": "L12_2",
+      "estimate": -3.457,
+      "se": 1.171
+    },
+    {
+      "case": "values_2",
+      "name": "R12_2",
+      "estimate": 0.032,
+      "se": 0.037
+    },
+    {
+      "case": "values_2",
+      "name": "R21_2",
+      "estimate": 31.73,
+      "se": 37.155
+    },
+    {
+      "case": "values_2",
+      "name": "P12_2",
+      "estimate": -0.61,
+      "se": 0.08
+    },
+    {
+      "case": "values_2",
+      "name": "L12_3",
+      "estimate": -3.136,
+      "se": 0.973
+    },
+    {
+      "case": "values_2",
+      "name": "R12_3",
+      "estimate": 0.043,
+      "se": 0.042
+    },
+    {
+      "case": "values_2",
+      "name": "R21_3",
+      "estimate": 23.012,
+      "se": 22.385
+    },
+    {
+      "case": "values_2",
+      "name": "P12_3",
+      "estimate": -0.573,
+      "se": 0.079
+    },
+    {
+      "case": "values_2",
+      "name": "L12_4",
+      "estimate": -3.084,
+      "se": 0.605
+    },
+    {
+      "case": "values_2",
+      "name": "R12_4",
+      "estimate": 0.046,
+      "se": 0.028
+    },
+    {
+      "case": "values_2",
+      "name": "R21_4",
+      "estimate": 21.836,
+      "se": 13.218
+    },
+    {
+      "case": "values_2",
+      "name": "P12_4",
+      "estimate": -0.637,
+      "se": 0.099
+    },
+    {
+      "case": "cheating_2",
+      "name": "L12_1",
+      "estimate": -4.391,
+      "se": 1.647
+    },
+    {
+      "case": "cheating_2",
+      "name": "R12_1",
+      "estimate": 0.012,
+      "se": 0.02
+    },
+    {
+      "case": "cheating_2",
+      "name": "R21_1",
+      "estimate": 80.716,
+      "se": 132.913
+    },
+    {
+      "case": "cheating_2",
+      "name": "P12_1",
+      "estimate": -0.56,
+      "se": 0.172
+    },
+    {
+      "case": "cheating_2",
+      "name": "L12_2",
+      "estimate": -3.863,
+      "se": 1.063
+    },
+    {
+      "case": "cheating_2",
+      "name": "R12_2",
+      "estimate": 0.021,
+      "se": 0.022
+    },
+    {
+      "case": "cheating_2",
+      "name": "R21_2",
+      "estimate": 47.616,
+      "se": 50.631
+    },
+    {
+      "case": "cheating_2",
+      "name": "P12_2",
+      "estimate": -0.56,
+      "se": 0.167
+    },
+    {
+      "case": "cheating_2",
+      "name": "L12_3",
+      "estimate": -1.968,
+      "se": 0.646
+    },
+    {
+      "case": "cheating_2",
+      "name": "R12_3",
+      "estimate": 0.14,
+      "se": 0.09
+    },
+    {
+      "case": "cheating_2",
+      "name": "R21_3",
+      "estimate": 7.153,
+      "se": 4.619
+    },
+    {
+      "case": "cheating_2",
+      "name": "P12_3",
+      "estimate": -0.179,
+      "se": 0.085
+    },
+    {
+      "case": "cheating_2",
+      "name": "L12_4",
+      "estimate": -0.998,
+      "se": 0.468
+    },
+    {
+      "case": "cheating_2",
+      "name": "R12_4",
+      "estimate": 0.369,
+      "se": 0.172
+    },
+    {
+      "case": "cheating_2",
+      "name": "R21_4",
+      "estimate": 2.713,
+      "se": 1.27
+    },
+    {
+      "case": "cheating_2",
+      "name": "P12_4",
+      "estimate": -0.194,
+      "se": 0.105
+    },
+    {
+      "case": "gss82_2",
+      "name": "T12_1",
+      "estimate": 0.68,
+      "se": 0.089
+    },
+    {
+      "case": "gss82_2",
+      "name": "L12_2",
+      "estimate": -4.046,
+      "se": 2.135
+    },
+    {
+      "case": "gss82_2",
+      "name": "R12_2",
+      "estimate": 0.017,
+      "se": 0.037
+    },
+    {
+      "case": "gss82_2",
+      "name": "R21_2",
+      "estimate": 57.192,
+      "se": 122.081
+    },
+    {
+      "case": "gss82_2",
+      "name": "P12_2",
+      "estimate": -0.607,
+      "se": 0.061
+    },
+    {
+      "case": "gss82_2",
+      "name": "L12_3",
+      "estimate": -0.547,
+      "se": 0.225
+    },
+    {
+      "case": "gss82_2",
+      "name": "R12_3",
+      "estimate": 0.578,
+      "se": 0.13
+    },
+    {
+      "case": "gss82_2",
+      "name": "R21_3",
+      "estimate": 1.729,
+      "se": 0.389
+    },
+    {
+      "case": "gss82_2",
+      "name": "P12_3",
+      "estimate": -0.09,
+      "se": 0.04
+    },
+    {
+      "case": "gss82_2",
+      "name": "T12_4",
+      "estimate": 0.236,
+      "se": 0.043
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "name": "O12_1",
+      "estimate": 0.384,
+      "se": 0.031
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "name": "O12_2",
+      "estimate": 0.447,
+      "se": 0.03
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "name": "BC12",
+      "estimate": 0.513,
+      "se": 0.032
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "name": "L12_1",
+      "estimate": -3.131,
+      "se": 0.224
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "name": "R12_1",
+      "estimate": 0.044,
+      "se": 0.01
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "name": "R21_1",
+      "estimate": 22.886,
+      "se": 5.122
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "name": "P12_1",
+      "estimate": -0.643,
+      "se": 0.032
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "name": "L12_2",
+      "estimate": -2.53,
+      "se": 0.198
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "name": "R12_2",
+      "estimate": 0.08,
+      "se": 0.016
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "name": "R21_2",
+      "estimate": 12.557,
+      "se": 2.492
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "name": "P12_2",
+      "estimate": -0.555,
+      "se": 0.033
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "name": "T12_3",
+      "estimate": 0.503,
+      "se": 0.032
+    },
+    {
+      "case": "mixsim_eei_2",
+      "name": "O12_1",
+      "estimate": 0.375,
+      "se": 0.03
+    },
+    {
+      "case": "mixsim_eei_2",
+      "name": "O12_2",
+      "estimate": 0.445,
+      "se": 0.03
+    },
+    {
+      "case": "mixsim_eei_2",
+      "name": "BC12",
+      "estimate": 0.503,
+      "se": 0.031
+    },
+    {
+      "case": "mixsim_eei_2",
+      "name": "L12_1",
+      "estimate": -3.108,
+      "se": 0.219
+    },
+    {
+      "case": "mixsim_eei_2",
+      "name": "R12_1",
+      "estimate": 0.045,
+      "se": 0.01
+    },
+    {
+      "case": "mixsim_eei_2",
+      "name": "R21_1",
+      "estimate": 22.386,
+      "se": 4.913
+    },
+    {
+      "case": "mixsim_eei_2",
+      "name": "P12_1",
+      "estimate": -0.643,
+      "se": 0.032
+    },
+    {
+      "case": "mixsim_eei_2",
+      "name": "L12_2",
+      "estimate": -2.532,
+      "se": 0.2
+    },
+    {
+      "case": "mixsim_eei_2",
+      "name": "R12_2",
+      "estimate": 0.079,
+      "se": 0.016
+    },
+    {
+      "case": "mixsim_eei_2",
+      "name": "R21_2",
+      "estimate": 12.58,
+      "se": 2.514
+    },
+    {
+      "case": "mixsim_eei_2",
+      "name": "P12_2",
+      "estimate": -0.554,
+      "se": 0.033
+    },
+    {
+      "case": "mixsim_eei_2",
+      "name": "T12_3",
+      "estimate": 0.503,
+      "se": 0.032
+    },
+    {
+      "case": "pima_vvi_2",
+      "name": "O12_1",
+      "estimate": 0.45,
+      "se": 0.061
+    },
+    {
+      "case": "pima_vvi_2",
+      "name": "O12_2",
+      "estimate": 0.652,
+      "se": 0.066
+    },
+    {
+      "case": "pima_vvi_2",
+      "name": "O12_3",
+      "estimate": 0.65,
+      "se": 0.065
+    },
+    {
+      "case": "pima_vvi_2",
+      "name": "BC12",
+      "estimate": 0.6,
+      "se": 0.051
+    },
+    {
+      "case": "pima_vvi_2",
+      "name": "L12_1",
+      "estimate": 4.767,
+      "se": 1.413
+    },
+    {
+      "case": "pima_vvi_2",
+      "name": "R12_1",
+      "estimate": 117.563,
+      "se": 166.14
+    },
+    {
+      "case": "pima_vvi_2",
+      "name": "R21_1",
+      "estimate": 0.009,
+      "se": 0.012
+    },
+    {
+      "case": "pima_vvi_2",
+      "name": "P12_1",
+      "estimate": 0.632,
+      "se": 0.072
+    },
+    {
+      "case": "pima_vvi_2",
+      "name": "L12_2",
+      "estimate": 2.53,
+      "se": 0.505
+    },
+    {
+      "case": "pima_vvi_2",
+      "name": "R12_2",
+      "estimate": 12.557,
+      "se": 6.344
+    },
+    {
+      "case": "pima_vvi_2",
+      "name": "R21_2",
+      "estimate": 0.08,
+      "se": 0.04
+    },
+    {
+      "case": "pima_vvi_2",
+      "name": "P12_2",
+      "estimate": 0.549,
+      "se": 0.08
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-separation-effects-references.R",
+    "generated_at": "2026-12-22T11:01:10+0200",
+    "data": {
+      "faithful": {
+        "path": "tests/equivalence/data/se-identification/faithful.csv",
+        "sha256": "2da9ef67231ab7542d2ec3e5a741a8d53ada92a24103195ce7d1f9b8e36a986d"
+      },
+      "iris": {
+        "path": "tests/equivalence/data/se-identification/iris.csv",
+        "sha256": "2e02f49a34ef4dec9584f42401dc2f440b7bb27600a1cc18865e41c0d503d6b6"
+      },
+      "diabetes": {
+        "path": "tests/equivalence/data/se-identification/diabetes.csv",
+        "sha256": "213689e5bcaa18cf3f13beec8bcac0c0a7646ecb3d5fc4653fa627588aa90eba"
+      },
+      "values": {
+        "path": "tests/equivalence/data/se-identification/values.csv",
+        "sha256": "4497e6350e5133a2ccdb90460b94fb9e41bfc8277f27648903c81bfa0a3909ee"
+      },
+      "cheating": {
+        "path": "tests/equivalence/data/se-identification/cheating.csv",
+        "sha256": "165ec0d14a53fc2cc29257f8d7ba4f58271a4b9239b8c3f547e6c0d496b7474c"
+      },
+      "gss82": {
+        "path": "tests/equivalence/data/se-identification/gss82.csv",
+        "sha256": "53133958cb10204d06002c9307740f6fe2a890e8393d36631be36400c92a8c7f"
+      },
+      "mixsim": {
+        "path": "tests/equivalence/data/bivariate-residuals/mixsim.csv",
+        "sha256": "4e4e339836776a03c65a93d59a45dd0df7c677b1da47df81c169081a97cf0c19"
+      },
+      "pima": {
+        "path": "tests/equivalence/data/bivariate-residuals/pima.csv",
+        "sha256": "c327501e812295d259132a0a8bec7688400acae9e0f32bbde42a94c099201bfa"
+      }
+    },
+    "source": "Mplus run on the inputs kit/mplus/es_*.inp of equivalence/separation-effects: TYPE = MIXTURE, ESTIMATOR = ML, STARTS = 400 100, labelled means, variances and thresholds; as NEW parameters of MODEL CONSTRAINT the overlapping coefficient of each continuous indicator (O), the Bhattacharyya coefficient (BC), the log odds ratio (L), the odds ratio in both directions (R), the risk difference (P) and the total variation distance (T) of each pair of classes; estimates and standard errors as printed (three decimals)"
+  }
+}

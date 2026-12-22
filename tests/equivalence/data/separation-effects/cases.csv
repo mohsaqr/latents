@@ -1,0 +1,11 @@
+"case","data","classes","continuous","shared","full"
+"faithful_vvv","faithful",2,"eruptions waiting",FALSE,TRUE
+"iris_vvi","iris",2,"sl sw pl pw",FALSE,FALSE
+"diabetes_vvi","diabetes",3,"glucose insulin sspg",FALSE,FALSE
+"iris_eei","iris",3,"sl sw pl pw",TRUE,FALSE
+"values_2","values",2,"",FALSE,FALSE
+"cheating_2","cheating",2,"",FALSE,FALSE
+"gss82_2","gss82",2,"",FALSE,FALSE
+"mixsim_vvi_2","mixsim",2,"y1 y2",FALSE,FALSE
+"mixsim_eei_2","mixsim",2,"y1 y2",TRUE,FALSE
+"pima_vvi_2","pima",2,"glu bp bmi",FALSE,FALSE

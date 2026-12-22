@@ -188,6 +188,12 @@
     },
     "effectsize": {
       "authority": "open-source"
+    },
+    "overlapping": {
+      "authority": "open-source"
+    },
+    "fpc": {
+      "authority": "open-source"
     }
   },
   "related": {
