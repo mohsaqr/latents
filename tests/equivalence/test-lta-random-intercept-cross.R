@@ -5,15 +5,15 @@ testthat::local_edition(3)
 # lta(random_intercept = TRUE) with a second-order chain or a stayer class
 # beside the other options, against Mplus 9.1.1: a second-order chain with
 # transitions per occasion, with a covariate of the initial logit, with a
-# covariate of the moves, with measurement per occasion and with a direct
-# effect; a stayer class with a covariate of the initial logits, with a
+# covariate of the moves, with measurement per occasion (of every item, and
+# of the first only) and with a direct effect; a stayer class with a covariate of the initial logits, with a
 # covariate of its share, with measurement per occasion, with a direct
 # effect, and beside two group classes of movers with their covariate; a
 # stayer class beside movers of second order. TYPE = MIXTURE, ESTIMATOR =
 # ML, ALGORITHM = INTEGRATION, INTEGRATION = GAUSSHERMITE(50). The other
-# pairs (a second-order chain with group classes; a second-order chain or
-# a stayer class with measurement of a part of the indicators per occasion)
-# have no finished Mplus run: lta() refuses them.
+# pairs (a second-order chain with group classes; a stayer class with
+# measurement of a part of the indicators per occasion) have no finished
+# Mplus run: lta() refuses them.
 # The runs are in the kit equivalence/ri-lta-cross/ (2026-12-22); every
 # compared quantity is a NEW parameter of the run's MODEL CONSTRAINT, so
 # that the fixture holds Mplus's own standard error of it
@@ -86,7 +86,7 @@ expect_cross_case <- function(fit, mplus, data, data_name, definition = list(),
     "thresholds of the items and direct effects" = grepl("^(threshold|direct)", keys),
     "initial logits and their slopes" = grepl("^initial", keys),
     "logits of the first-order moves and their slopes" = grepl("^move\\.", keys),
-    "logits of the second-order moves and their slopes" = grepl("^move2\\.", keys),
+    "logits of the second-order moves and their slopes" = grepl("^move2(gap)?\\.", keys),
     "logits of the classes of persons and their slopes" = grepl("^class", keys))
   stopifnot("every quantity of the fixture must be compared" =
               all(Reduce(`+`, blocks) == 1L),
@@ -160,6 +160,14 @@ test_that("a second-order random-intercept model with measurement per occasion e
   expect_cross_case(fit, cross_fixture("so-measurement"), data,
                     "second-order panel, measurement per occasion",
                     list(occasion_items = cross_items, order = 2L))
+})
+
+test_that("a second-order random-intercept model with one item per occasion equals Mplus's", {
+  data <- cross_read("so")
+  fit <- cross_fit(data, order = 2, measurement = list(occasion = "u1"))
+  expect_cross_case(fit, cross_fixture("so-partial"), data,
+                    "second-order panel, the first item measured per occasion",
+                    list(occasion_items = "u1", order = 2L))
 })
 
 cross_direct <- data.frame(indicator = "u1", covariate = "z", varying = FALSE)

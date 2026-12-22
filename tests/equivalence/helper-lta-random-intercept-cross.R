@@ -13,6 +13,8 @@
 #   move.z.from<j>                         its slope on z
 #   move2[.t<t>].before<i>.from<j>[.g<c>]  the same from class i at t - 2 and j at t - 1
 #   move2.z.before<i>.from<j>              its slope on z
+#   move2gap.before<i>.g<c>                that logit from class 1 at t - 1 less the
+#                                          one from class 2
 #   class[.w].<c>                          logit of class c of persons against the last
 #                                          (the stayers when there are any), its slope on w
 #
@@ -84,6 +86,12 @@ cross_weights <- function(key, names_of, classes, groups = 1L) {
       into <- if (is.na(occasion)) 3L else occasion
       move("transition2", into, at(into - 1L)[field("from")], at(into - 2L)[field("before")])
     },
+    move2gap = {
+      into <- if (is.na(occasion)) 3L else occasion
+      before <- at(into - 2L)[field("before")]
+      c(move("transition2", into, at(into - 1L)[1L], before),
+        -move("transition2", into, at(into - 1L)[2L], before))
+    },
     class = {
       class <- as.integer(parts[length(parts)])
       stayers <- paste0("stayer.", term, "class")
@@ -139,7 +147,8 @@ cross_labels <- function(fit, estimate) {
   thresholds <- grep("^threshold", keys, value = TRUE)
   timed <- grepl("^threshold\\.t[0-9]+\\.", thresholds)
   classes <- if (any(timed)) {
-    occasions <- sort(unique(as.integer(sub("^threshold\\.t([0-9]+)\\..*$", "\\1", thresholds))))
+    occasions <- sort(unique(as.integer(sub("^threshold\\.t([0-9]+)\\..*$", "\\1",
+                                            thresholds[timed]))))
     lapply(occasions, function(occasion) {
       own <- grep(sprintf("^threshold\\.t%d\\.", occasion), thresholds, value = TRUE)
       nearest(orders, own, function(key, candidate) {

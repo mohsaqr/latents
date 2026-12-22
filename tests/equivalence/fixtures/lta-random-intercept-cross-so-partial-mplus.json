@@ -1,0 +1,66 @@
+{
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-lta-random-intercept-cross.py",
+    "generated_at": "2026-12-22",
+    "data": [
+      {
+        "path": "tests/equivalence/data/lta-random-intercept-cross-so.csv",
+        "sha256": "4b38ec0e11e47cef1391d4ae0664b5b91e9e88ea3444b0ba55bb9bbaaeb8135c"
+      }
+    ],
+    "source": "equivalence/ri-lta-cross/so_partial.res: TYPE = MIXTURE, ESTIMATOR = ML, ALGORITHM = INTEGRATION, INTEGRATION = GAUSSHERMITE(50)"
+  },
+  "estimate": {
+    "loading.u1": -0.57397231,
+    "loading.u2": -0.98704528,
+    "loading.u3": -0.78551545,
+    "threshold.t1.c1.u1": 1.2005139,
+    "threshold.c1.u2": 1.4856616,
+    "threshold.c1.u3": 1.0273487,
+    "threshold.t1.c2.u1": -1.401262,
+    "threshold.c2.u2": -1.1906763,
+    "threshold.c2.u3": -1.8488072,
+    "threshold.t2.c1.u1": 0.76207433,
+    "threshold.t2.c2.u1": -1.7872255,
+    "threshold.t3.c1.u1": 1.4706573,
+    "threshold.t3.c2.u1": -1.1673348,
+    "threshold.t4.c1.u1": 0.98591479,
+    "threshold.t4.c2.u1": -1.5242736,
+    "initial": -0.084300137,
+    "move.from1": 1.3175988,
+    "move.from2": -0.84915302,
+    "move2.before1.from1": 1.240718,
+    "move2.before1.from2": 0.45150433,
+    "move2.before2.from1": -0.015170432,
+    "move2.before2.from2": -1.7420242
+  },
+  "standard_error": {
+    "loading.u1": 0.094412002,
+    "loading.u2": 0.079853824,
+    "loading.u3": 0.10340914,
+    "threshold.t1.c1.u1": 0.13212734,
+    "threshold.c1.u2": 0.091444224,
+    "threshold.c1.u3": 0.084363465,
+    "threshold.t1.c2.u1": 0.12467551,
+    "threshold.c2.u2": 0.083096035,
+    "threshold.c2.u3": 0.11487611,
+    "threshold.t2.c1.u1": 0.10049311,
+    "threshold.t2.c2.u1": 0.15640104,
+    "threshold.t3.c1.u1": 0.14130136,
+    "threshold.t3.c2.u1": 0.11741358,
+    "threshold.t4.c1.u1": 0.12078824,
+    "threshold.t4.c2.u1": 0.13480804,
+    "initial": 0.095715016,
+    "move.from1": 0.14133124,
+    "move.from2": 0.12864978,
+    "move2.before1.from1": 0.13037203,
+    "move2.before1.from2": 0.17618849,
+    "move2.before2.from1": 0.1647575,
+    "move2.before2.from2": 0.14377288
+  },
+  "n_parameters": 22,
+  "log_likelihood": -18405.551,
+  "best_log_likelihood_replicated": true
+}
