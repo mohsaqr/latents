@@ -1571,7 +1571,7 @@
 #' beside every other option (`R/lta-random-intercept-options.R`), and its
 #' likelihood is tested against the definition for each pair. A pair is
 #' offered once it has been compared with another program; these have not
-#' been (the Mplus inputs are written, kit `equivalence/ri-lta-cross/`).
+#' been (kit `equivalence/ri-lta-cross/`).
 #' @param order 1 or 2.
 #' @param mover_stayer Whether a stayer class was asked for.
 #' @param measurement_model `"invariant"`, `"occasion"` or `"partial"`.
@@ -1586,13 +1586,10 @@
   c("`order = 2` with `mover_stayer = TRUE`" = order == 2 && mover_stayer,
     "`order = 2` with `measurement` of a part of the indicators per occasion" =
       order == 2 && identical(measurement_model, "partial"),
-    "`order = 2` with `direct_effects`" = order == 2 && length(direct_effects) > 0L,
     "`order = 2` with `n_group_classes` above 1 or `group_covariates`" =
       order == 2 && (n_group_classes > 1L || length(group_covariates) > 0L),
-    "`mover_stayer = TRUE` with `measurement` other than \"invariant\"" =
-      mover_stayer && !identical(measurement_model, "invariant"),
-    "`mover_stayer = TRUE` with `direct_effects`" =
-      mover_stayer && length(direct_effects) > 0L)
+    "`mover_stayer = TRUE` with `measurement` of a part of the indicators per occasion" =
+      mover_stayer && identical(measurement_model, "partial"))
 }
 
 #' Pack named parameter blocks into one vector

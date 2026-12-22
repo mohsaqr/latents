@@ -1992,11 +1992,13 @@ plot.multilpa_transitions <-function(x, what = c("transitions", "profiles",
 #' (`transition2.<covariate>.<before>.<origin>-><destination>`); the
 #' `"second_order_transitions"` table is then by occasion moved into, and
 #' with `measurement = "occasion"` the measurement is estimated at each
-#' occasion as without the second order. A second-order chain is not offered
-#' with a stayer class, `direct_effects`, `n_group_classes` above 1,
-#' `group_covariates` or `measurement` of a part of the indicators per
-#' occasion, nor a stayer class with `direct_effects` or `measurement` other
-#' than `"invariant"`: these pairs are refused (`latents_bad_argument`). A
+#' occasion as without the second order. `direct_effects` are taken beside a
+#' stayer class and beside a second-order chain, and `measurement =
+#' "occasion"` beside a stayer class. A second-order chain is not offered
+#' with a stayer class, `n_group_classes` above 1, `group_covariates` or
+#' `measurement` of a part of the indicators per occasion, nor a stayer
+#' class with `measurement` of a part of the indicators per occasion: these
+#' pairs are refused (`latents_bad_argument`). A
 #' fit with a stayer class or a second-order chain has no
 #' [get_tna()] or [get_group_tna()] network (`latents_unsupported_tna`). An
 #' indicator in `categorical` has two categories, counts are Poisson, and
