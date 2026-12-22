@@ -546,27 +546,29 @@ test_that("a stayer class and a second-order chain with each option: taken or re
   }
   taken <- list(
     list(order = 2, measurement = "occasion"),
+    list(order = 2, direct_effects = "u1 ~ z"),
     list(mover_stayer = TRUE, n_group_classes = 2),
-    list(mover_stayer = TRUE, n_group_classes = 2, group_covariates = "w"))
+    list(mover_stayer = TRUE, n_group_classes = 2, group_covariates = "w"),
+    list(mover_stayer = TRUE, measurement = "occasion"),
+    list(mover_stayer = TRUE, direct_effects = "u1 ~ z"))
   marks <- list(c("^transition2\\.", "^intercept\\.occasion_4\\.profile_2\\.u3$"),
+                c("^transition2\\.", "^direct\\.u1\\.z$"),
                 c("^stayer\\.class$", "^group\\.group_class_2$"),
-                c("^stayer\\.w\\.class$", "^group\\.w\\.group_class_2$"))
+                c("^stayer\\.w\\.class$", "^group\\.w\\.group_class_2$"),
+                c("^stayer\\.class$", "^intercept\\.occasion_4\\.profile_2\\.u3$"),
+                c("^stayer\\.class$", "^direct\\.u1\\.z$"))
   held <- vapply(seq_along(taken), \(pair) {
     fit <- do.call(asked, taken[[pair]])
     all(vapply(marks[[pair]], \(mark) any(grepl(mark, names(coef(fit)))), logical(1))) &&
       is.finite(as.numeric(logLik(fit)))
   }, logical(1))
-  expect_identical(held, rep(TRUE, 3L))
+  expect_identical(held, rep(TRUE, length(taken)))
   refused <- list(
-    "`mover_stayer = TRUE` with `measurement` other than" =
-      list(mover_stayer = TRUE, measurement = "occasion"),
-    "`mover_stayer = TRUE` with `measurement` other than" =
+    "`order = 2` with `mover_stayer = TRUE`" = list(order = 2, mover_stayer = TRUE),
+    "`mover_stayer = TRUE` with `measurement` of a part" =
       list(mover_stayer = TRUE, measurement = list(occasion = "u1")),
-    "`mover_stayer = TRUE` with `direct_effects`" =
-      list(mover_stayer = TRUE, direct_effects = "u1 ~ z"),
     "`order = 2` with `measurement` of a part" =
       list(order = 2, measurement = list(occasion = "u1")),
-    "`order = 2` with `direct_effects`" = list(order = 2, direct_effects = "u1 ~ z"),
     "`order = 2` with `n_group_classes` above 1 or `group_covariates`" =
       list(order = 2, n_group_classes = 2),
     "`order = 2` with `n_group_classes` above 1 or `group_covariates`" =
@@ -575,8 +577,8 @@ test_that("a stayer class and a second-order chain with each option: taken or re
     condition <- expect_error(do.call(asked, refused[[pair]]), class = "latents_bad_argument")
     grepl(names(refused)[pair], conditionMessage(condition), fixed = TRUE)
   }, logical(1))
-  expect_identical(named, rep(TRUE, 7L))
-  expect_no_error(.lta_ri_check_options(c("`order = 2` with `direct_effects`" = FALSE)))
+  expect_identical(named, rep(TRUE, length(refused)))
+  expect_no_error(.lta_ri_check_options(c("`order = 2` with `mover_stayer = TRUE`" = FALSE)))
 })
 
 test_that("get_group_tna() refuses a stayer class and a second-order chain by class", {
