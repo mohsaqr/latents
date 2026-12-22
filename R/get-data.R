@@ -92,18 +92,39 @@
 #'     category, in a `category` column after `covariate` (`NA` for a
 #'     continuous indicator), whose log odds against the first category the
 #'     effect moves; that indicator's `"responses"` are at covariate zero.}
-#'   \item{`"separation"`}{For a profile fit with continuous indicators:
-#'     effect sizes between every pair of profiles, with delta-method standard
-#'     errors and confidence intervals from [parameter_inference()]. One row per
-#'     pair and indicator (`measure = "smd"`), the standardised mean difference
+#'   \item{`"separation"`}{For a profile or class fit: effect sizes between
+#'     every pair of profiles, with delta-method standard errors and confidence
+#'     intervals from [parameter_inference()]: `from`, `to`, `indicator`,
+#'     `measure`, `estimate`, `standard_error`, `conf_low`, `conf_high`; an
+#'     effect size is of `to` against `from`. With continuous indicators, first
+#'     one row per pair and indicator (`measure = "smd"`), the standardised mean
+#'     difference
 #'     `(mean_to - mean_from) / sqrt((variance_from + variance_to) / 2)`, and one
 #'     row per pair (`measure = "mahalanobis"`, `indicator` missing), the
 #'     Mahalanobis distance over all indicators on the average of the two
-#'     profiles' covariances: `from`, `to`, `indicator`, `measure`, `estimate`,
-#'     `standard_error`, `conf_low`, `conf_high`. Takes `data`, `level` (the
-#'     confidence level, default 0.95) and `vcov_type`; not part of `"all"`.
-#'     The intervals are symmetric; a standardised mean difference is skewed
-#'     in small samples, where a bootstrap interval is the better one.}
+#'     profiles' covariances. After these rows, per pair: for each continuous
+#'     indicator the overlapping coefficient of its two normal densities, the
+#'     area under the smaller of the two (`"overlap"`; with equal variances
+#'     `2 * pnorm(-abs(smd) / 2)`), and over all continuous indicators the
+#'     Bhattacharyya coefficient of the two multivariate normal densities, the
+#'     integral of the root of their product (`"bhattacharyya"`, `indicator`
+#'     missing; 1 for the same density twice, never below the overlap of the
+#'     two); for each categorical indicator of two categories the log odds
+#'     ratio, the odds ratio and the risk difference of its second category
+#'     (`"log_odds_ratio"`, `"odds_ratio"`, `"risk_difference"`), and for one
+#'     of more categories the total variation distance, half the sum of the
+#'     absolute differences of the response probabilities
+#'     (`"total_variation"`; for two categories it would be the absolute risk
+#'     difference). An ordinal indicator, and a categorical one with direct
+#'     effects or joined to another by `local_dependence`, has no row. Takes
+#'     `data`, `level` (the confidence level, default 0.95) and `vcov_type`; not
+#'     part of `"all"`. The interval of a difference or a log odds ratio is
+#'     symmetric; that of a distance or an odds ratio is formed on the log
+#'     scale, and that of an overlap, a Bhattacharyya coefficient or a total
+#'     variation distance on the logit scale. A standardised mean difference
+#'     is skewed in small samples, where a bootstrap interval is the better
+#'     one; a total variation distance has no delta-method error where two
+#'     response probabilities are equal.}
 #'   \item{`"counts"`}{Effective class sizes (summed posteriors), one row
 #'     per level and class: `level`, `class`, `effective_count`,
 #'     `effective_proportion`.}
@@ -407,6 +428,15 @@
 #' `observed` is the posterior-weighted correlation of the values (category
 #' numbers for a categorical indicator; an indicator with direct effects as
 #' departures from its row's class expectation), `expected` zero, no test.
+#' A pair of a Gaussian and a categorical indicator has, under
+#' `by = "overall"` in a profile fit on one level without covariates, direct
+#' effects or sampling weights, the score `statistic` of the effects of the
+#' categories on the mean of the Gaussian indicator that the model leaves
+#' out, `sum_m g_m^2 / (-h_mm)` with `g_m` and `h_mm` the first and second
+#' derivative of the log likelihood in the effect of category `m` at zero,
+#' and `df`, the categories less one (Latent GOLD's bivariate residual of
+#' such a pair times `df`); the categories are taken one at a time, so it
+#' has no exact chi-square reference and no p-value.
 #' `p_adjusted` applies `adjust` across the tested pairs. A weighted fit
 #' reports the descriptive columns only.
 #'
