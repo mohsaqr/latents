@@ -48,10 +48,20 @@ testthat::local_edition(3)
 #                  fraction, (v_a v_b / n_k) sum_i w_ik (1 - w_ik) s_ik^2,
 #                  from the posteriors.
 #   one categorical and one continuous indicator
-#     latents      a correlation of the residuals, without a statistic
-#     Latent GOLD  a score statistic of the effects of the categories on the
-#                  mean (kit: reproduced); no quantity of latents' table is
-#                  that statistic, and none is compared.
+#     latents      a correlation of the residuals and, under by = "overall",
+#                  the score statistic of the effects of the M categories on
+#                  the mean that the model leaves out, sum_m g_m^2 / (-h_mm)
+#                  (g_m, h_mm the first and second derivative of the log
+#                  likelihood in the effect of category m, at zero), with
+#                  df = M - 1
+#     Latent GOLD  that statistic over its df (no manual gives the formula;
+#                  found by the kit's probes)                -> statistic / df
+#     Mplus        nothing: TECH10 has the categorical pairs only, RESIDUAL
+#                  the covariances of the continuous indicators only, and
+#                  TYPE = MIXTURE has no modification indices
+#     independent  the definition: the log likelihood (coded in
+#                  helper-inference-references.R) with an effect of each
+#                  category on the mean, differentiated by numDeriv
 #
 # Tolerances, fixed before the first comparison:
 #   log likelihood          5e-5 scaled (Latent GOLD, four decimals),
@@ -61,6 +71,8 @@ testthat::local_edition(3)
 #                           statistic moves with the estimates
 #   residual covariance     5e-4 scaled: Mplus's three printed decimals
 #   mean_k n_k r_k^2 q_k / (1 - m_k)   1e-4 scaled: four printed decimals
+#   statistic / df of a mixed pair against LG   1e-4 scaled: four printed decimals
+#   statistic of a mixed pair against the definition   1e-6 relative (numDeriv)
 
 latentgold <- reference_fixture("fixtures/bivariate-residuals-latentgold.json")
 mplus <- reference_fixture("fixtures/bivariate-residuals-mplus.json")
@@ -226,4 +238,69 @@ test_that("the residual correlations give Latent GOLD's bivariate residual of a 
     length(ours)
   }, integer(1))
   expect_gte(sum(compared), 20L)
+})
+
+# ---- a categorical and a continuous indicator ----------------------------------
+mixed_cases <- Filter(\(entry) length(entry$continuous) > 0L && length(entry$categorical) > 0L, entries)
+
+test_that("the statistic of a categorical-continuous pair over its df is Latent GOLD's bivariate residual", {
+  compared <- vapply(mixed_cases, \(entry) {
+    rows <- entry$overall[entry$overall$kind == "mixed", ]
+    stored <- latentgold$residuals[latentgold$residuals$case == entry$case$case, ]
+    at <- match(pair_key(rows$indicator_1, rows$indicator_2), pair_key(stored$indicator_1, stored$indicator_2))
+    stopifnot("every mixed pair is in the Bivariate Residuals table" = !anyNA(at),
+              "every mixed pair has a statistic" = !anyNA(rows$statistic))
+    expect_reference(rows$statistic / rows$df, stored$bvr[at], reference = latentgold, covers = covers,
+                     key = pair_key(rows$indicator_1, rows$indicator_2),
+                     quantity = sprintf("score statistic over its df, each categorical-continuous pair, %s",
+                                        entry$case$case),
+                     tolerance = 1e-4, measure = "scaled")
+    nrow(rows)
+  }, integer(1))
+  expect_identical(length(mixed_cases), 4L)
+  expect_gte(sum(compared), 24L)
+})
+
+test_that("the statistic of a categorical-continuous pair is that of its definition", {
+  skip_without_reference("numDeriv")
+  reference <- "independent: log likelihood with an effect of each category on the mean, numDeriv gradient and Hessian"
+  compared <- vapply(mixed_cases, \(entry) {
+    rows <- entry$overall[entry$overall$kind == "mixed", ]
+    spec <- list(classes = entry$case$classes, continuous = entry$continuous, shared = entry$case$shared,
+                 categories = vapply(entry$fit$response_probabilities[entry$categorical], ncol, integer(1)))
+    theta <- mx_theta_of_fit(entry$fit, spec)
+    expect_reference(mx_log_likelihood(theta, spec, entry$data), as.numeric(logLik(entry$fit)),
+                     reference = reference, covers = c("lpa()", "logLik.multilpa()"),
+                     quantity = sprintf("log likelihood at the estimates, %s", entry$case$case),
+                     tolerance = 1e-8, measure = "absolute")
+    definition <- vapply(seq_len(nrow(rows)), \(row) {
+      outcome <- intersect(c(rows$indicator_1[[row]], rows$indicator_2[[row]]), entry$continuous)
+      item <- intersect(c(rows$indicator_1[[row]], rows$indicator_2[[row]]), entry$categorical)
+      dummy <- outer(entry$data[[item]], seq_len(spec$categories[[item]]), `==`) * 1
+      # An effect on the mean of the outcome is the outcome moved the other way.
+      shifted <- function(effect) {
+        moved <- entry$data
+        moved[[outcome]] <- moved[[outcome]] - drop(dummy %*% effect)
+        mx_log_likelihood(theta, spec, moved)
+      }
+      zero <- numeric(ncol(dummy))
+      # Steps of a twentieth of the outcome's standard deviation and less:
+      # numDeriv's default at zero, 1e-4, leaves a second difference of a
+      # log likelihood of thousands four digits.
+      steps <- list(eps = stats::sd(entry$data[[outcome]]) / 20)
+      gradient <- numDeriv::grad(shifted, zero, method.args = steps)
+      curvature <- diag(numDeriv::hessian(shifted, zero, method.args = steps))
+      sum(gradient^2 / -curvature)
+    }, numeric(1))
+    expect_reference(rows$statistic, definition, reference = reference, covers = covers,
+                     key = pair_key(rows$indicator_1, rows$indicator_2),
+                     quantity = sprintf("score statistic of each categorical-continuous pair, %s", entry$case$case),
+                     tolerance = 1e-6, measure = "relative")
+    expect_reference(rows$df, unname(spec$categories[ifelse(rows$indicator_1 %in% entry$categorical,
+                                                            rows$indicator_1, rows$indicator_2)]) - 1,
+                     reference = reference, covers = covers, key = pair_key(rows$indicator_1, rows$indicator_2),
+                     quantity = sprintf("df of each categorical-continuous pair, %s", entry$case$case), tolerance = 0)
+    nrow(rows)
+  }, integer(1))
+  expect_gte(sum(compared), 24L)
 })
