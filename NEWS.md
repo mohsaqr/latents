@@ -1,3 +1,15 @@
+# latents 1.8.10
+
+New models
+
+* `lta(random_intercept = TRUE)`: five more pairs of options are compared
+  with Mplus and offered. `order = 2` with `direct_effects`, with
+  `mover_stayer = TRUE`, or with measurement of a part of the indicators per
+  occasion; and `mover_stayer = TRUE` with `direct_effects` or with
+  `measurement = "occasion"`. Still refused with `latents_bad_argument`:
+  `order = 2` with `n_group_classes` above 1 or `group_covariates`, and a
+  stayer class with measurement of a part of the indicators per occasion.
+
 # latents 1.8.9
 
 New models
