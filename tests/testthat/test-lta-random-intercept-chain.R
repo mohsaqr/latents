@@ -555,10 +555,10 @@ test_that("second order: tables, simulate() and get_tna()", {
   expect_error(get_tna(second_fit), class = "latents_unsupported_tna")
 })
 
-test_that("second order takes covariates of the moves; a stayer class is refused by class", {
+test_that("second order takes covariates of the moves; group classes are refused by class", {
   # The likelihood, the score and the tables of the model with covariates
   # are tested in test-lta-random-intercept-cross.R, with those of the model
-  # with a stayer class, which is not offered until it has been compared
+  # with group classes, which is not offered until it has been compared
   # with another program.
   short <- function(...) {
     quietly(lta(second_data, vars = chain_items, id = "id", time = "time", n_profiles = 2,
@@ -566,7 +566,7 @@ test_that("second order takes covariates of the moves; a stayer class is refused
                 n_starts = 1, max_iter = 3, seed = 4, ...),
             c("latents_boundary", "latents_unconverged"))
   }
-  expect_error(short(mover_stayer = TRUE), class = "latents_bad_argument")
+  expect_error(short(n_group_classes = 2), class = "latents_bad_argument")
   second_data$x <- as.numeric(second_data$id %% 7L)
   expect_identical(
     setdiff(names(coef(short(transition_covariates = "x"))), names(coef(second_fit))),

@@ -278,7 +278,6 @@ test_that("what the combinations still do not take is refused by class", {
         categorical = cross_items, random_intercept = TRUE, n_starts = 1, ...)
   }
   pairs <- list(
-    "`order = 2` with `mover_stayer = TRUE`" = list(order = 2, mover_stayer = TRUE),
     "`order = 2` with `measurement` of a part" =
       list(order = 2, measurement = list(occasion = "u1")),
     "`order = 2` with `n_group_classes` above 1 or `group_covariates`" =
