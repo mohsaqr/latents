@@ -774,6 +774,7 @@
       "descriptives.default()": "the default method raises a classed error for an object the generic does not support; it returns no numbers",
       "get_group_tna.default()": "the default method raises a classed error for an object the generic does not support; it returns no numbers",
       "get_group_tna.multilpa_lta()": "hands the fit's own estimated transition matrices and initial probabilities to tna (tested against get_results(fit, \"transitions\") in test-lta-tna.R); raises latents_unsupported_tna for occasion- or covariate-dependent transitions",
+      "get_group_tna.multilpa_ri_lta()": "hands each group class's transition matrix and initial probabilities, as the fit holds them, to tna (tested against the fit's class_transition_probabilities in tests/testthat/test-lta-random-intercept-options.R); raises latents_unsupported_tna for transitions per occasion or with covariates",
       "get_results.default()": "the default method raises a classed error for an object the generic does not support; it returns no numbers",
       "get_tna.default()": "the default method raises a classed error for an object the generic does not support; it returns no numbers",
       "get_tna.multilpa_lta()": "hands the fit's own estimated transition matrices and initial probabilities to tna (tested against get_results(fit, \"transitions\") in test-lta-tna.R); raises latents_unsupported_tna for occasion- or covariate-dependent transitions",

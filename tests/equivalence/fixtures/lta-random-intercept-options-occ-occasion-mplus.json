@@ -1,0 +1,73 @@
+{
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-lta-random-intercept-options.py",
+    "generated_at": "2026-12-22",
+    "data": [
+      {
+        "path": "tests/equivalence/data/lta-random-intercept-options-occ.csv",
+        "sha256": "6361b7fdb748e0b0cf243aececf8691634aa12870d7ab69e76e256c280ade049"
+      }
+    ],
+    "source": "equivalence/ri-lta-options/occ_occasion.res: TYPE = MIXTURE, ESTIMATOR = ML, ALGORITHM = INTEGRATION, INTEGRATION = GAUSSHERMITE(30)"
+  },
+  "estimate": {
+    "loading_u1": 0.53477967,
+    "loading_u2": 0.77791768,
+    "loading_u3": 0.79664879,
+    "threshold_t1_c1_u1": 1.1521712,
+    "threshold_t1_c1_u2": 1.2976443,
+    "threshold_t1_c1_u3": 0.86656993,
+    "threshold_t2_c1_u1": 1.0508403,
+    "threshold_t2_c1_u2": 1.869516,
+    "threshold_t2_c1_u3": 1.4371388,
+    "threshold_t3_c1_u1": -0.84708643,
+    "threshold_t3_c1_u2": -1.4006918,
+    "threshold_t3_c1_u3": -2.0177475,
+    "threshold_t3_c2_u1": 1.6003995,
+    "threshold_t3_c2_u2": 0.92833724,
+    "threshold_t3_c2_u3": 0.55537434,
+    "threshold_t2_c2_u1": -1.6596352,
+    "threshold_t2_c2_u2": -0.59128915,
+    "threshold_t2_c2_u3": -1.3243277,
+    "threshold_t1_c2_u1": -1.3386404,
+    "threshold_t1_c2_u2": -0.9696855,
+    "threshold_t1_c2_u3": -1.7831242,
+    "c1_mean_1": -0.10612726,
+    "c2_mean_1": -1.1406109,
+    "c3_mean_1": 1.4461851,
+    "c2_1_on_1": 1.1568269,
+    "c3_1_on_1": -2.8506409
+  },
+  "standard_error": {
+    "loading_u1": 0.13371706,
+    "loading_u2": 0.11168263,
+    "loading_u3": 0.14525944,
+    "threshold_t1_c1_u1": 0.23213529,
+    "threshold_t1_c1_u2": 0.22136231,
+    "threshold_t1_c1_u3": 0.22901486,
+    "threshold_t2_c1_u1": 0.25381867,
+    "threshold_t2_c1_u2": 0.28475281,
+    "threshold_t2_c1_u3": 0.27672263,
+    "threshold_t3_c1_u1": 0.17311786,
+    "threshold_t3_c1_u2": 0.17379735,
+    "threshold_t3_c1_u3": 0.23781966,
+    "threshold_t3_c2_u1": 0.25342156,
+    "threshold_t3_c2_u2": 0.21728115,
+    "threshold_t3_c2_u3": 0.20311058,
+    "threshold_t2_c2_u1": 0.1923274,
+    "threshold_t2_c2_u2": 0.13370942,
+    "threshold_t2_c2_u3": 0.17204422,
+    "threshold_t1_c2_u1": 0.24409251,
+    "threshold_t1_c2_u2": 0.18382787,
+    "threshold_t1_c2_u3": 0.26652273,
+    "c1_mean_1": 0.2365515,
+    "c2_mean_1": 0.24833365,
+    "c3_mean_1": 0.29002037,
+    "c2_1_on_1": 0.26041505,
+    "c3_1_on_1": 0.30660216
+  },
+  "n_parameters": 26,
+  "log_likelihood": -8445.0835
+}
