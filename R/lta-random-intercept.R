@@ -1565,6 +1565,36 @@
     class = "latents_bad_argument", call = NULL))
 }
 
+#' The pairs of options of the random-intercept model not yet offered
+#'
+#' The model with options holds a stayer class and a second-order chain
+#' beside every other option (`R/lta-random-intercept-options.R`), and its
+#' likelihood is tested against the definition for each pair. A pair is
+#' offered once it has been compared with another program; these have not
+#' been (the Mplus inputs are written, kit `equivalence/ri-lta-cross/`).
+#' @param order 1 or 2.
+#' @param mover_stayer Whether a stayer class was asked for.
+#' @param measurement_model `"invariant"`, `"occasion"` or `"partial"`.
+#' @param direct_effects The direct effects asked for.
+#' @param n_group_classes Number of group classes.
+#' @param group_covariates Covariates of the group classes.
+#' @return Named logical vector for `.lta_ri_check_options()`: whether each
+#'   pair was asked for.
+#' @noRd
+.lta_ri_uncompared <- function(order, mover_stayer, measurement_model, direct_effects,
+                               n_group_classes, group_covariates) {
+  c("`order = 2` with `mover_stayer = TRUE`" = order == 2 && mover_stayer,
+    "`order = 2` with `measurement` of a part of the indicators per occasion" =
+      order == 2 && identical(measurement_model, "partial"),
+    "`order = 2` with `direct_effects`" = order == 2 && length(direct_effects) > 0L,
+    "`order = 2` with `n_group_classes` above 1 or `group_covariates`" =
+      order == 2 && (n_group_classes > 1L || length(group_covariates) > 0L),
+    "`mover_stayer = TRUE` with `measurement` other than \"invariant\"" =
+      mover_stayer && !identical(measurement_model, "invariant"),
+    "`mover_stayer = TRUE` with `direct_effects`" =
+      mover_stayer && length(direct_effects) > 0L)
+}
+
 #' Pack named parameter blocks into one vector
 #' @param n_profiles Number of profiles.
 #' @param spec Result of `.lta_ri_spec()`.

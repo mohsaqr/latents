@@ -92,9 +92,13 @@ logits (\verb{transition2.occasion_<t>.<before>.<origin>-><destination>}), and
 with \code{transition_covariates} each of them a slope
 (\verb{transition2.<covariate>.<before>.<origin>-><destination>}); the
 \code{"second_order_transitions"} table is then by occasion moved into, and
-with group classes by \code{group_class}. A stayer class and a second-order
-chain combine with each other and with \code{measurement}, \code{direct_effects},
-\code{n_group_classes} and \code{group_covariates}. A fit with either has no
+with \code{measurement = "occasion"} the measurement is estimated at each
+occasion as without the second order. A second-order chain is not offered
+with a stayer class, \code{direct_effects}, \code{n_group_classes} above 1,
+\code{group_covariates} or \code{measurement} of a part of the indicators per
+occasion, nor a stayer class with \code{direct_effects} or \code{measurement} other
+than \code{"invariant"}: these pairs are refused (\code{latents_bad_argument}). A
+fit with a stayer class or a second-order chain has no
 \code{\link[=get_tna]{get_tna()}} or \code{\link[=get_group_tna]{get_group_tna()}} network (\code{latents_unsupported_tna}). An
 indicator in \code{categorical} has two categories, counts are Poisson, and
 continuous indicators are uncorrelated within a profile, without \code{model},

@@ -1313,7 +1313,9 @@ lta <- function(data, vars, id, n_profiles, time,
       "`acceleration = \"none\"`" = identical(acceleration, "none"),
       "`drop_empty = FALSE`" = !isTRUE(drop_empty),
       "a `min_probability` other than the default" =
-        !identical(as.numeric(min_probability), formals(lta)$min_probability)))
+        !identical(as.numeric(min_probability), formals(lta)$min_probability),
+      .lta_ri_uncompared(order, mover_stayer, measurement_model, direct_effects,
+                         n_group_classes, group_covariates)))
     return(.lta_ri_setup(data, vars, id, time, n_profiles, n_starts, max_iter, tol,
                          seed, missing, categorical, min_probability, occasions,
                          select_start, drop_empty, time_values, call,
@@ -1989,9 +1991,13 @@ plot.multilpa_transitions <-function(x, what = c("transitions", "profiles",
 #' with `transition_covariates` each of them a slope
 #' (`transition2.<covariate>.<before>.<origin>-><destination>`); the
 #' `"second_order_transitions"` table is then by occasion moved into, and
-#' with group classes by `group_class`. A stayer class and a second-order
-#' chain combine with each other and with `measurement`, `direct_effects`,
-#' `n_group_classes` and `group_covariates`. A fit with either has no
+#' with `measurement = "occasion"` the measurement is estimated at each
+#' occasion as without the second order. A second-order chain is not offered
+#' with a stayer class, `direct_effects`, `n_group_classes` above 1,
+#' `group_covariates` or `measurement` of a part of the indicators per
+#' occasion, nor a stayer class with `direct_effects` or `measurement` other
+#' than `"invariant"`: these pairs are refused (`latents_bad_argument`). A
+#' fit with a stayer class or a second-order chain has no
 #' [get_tna()] or [get_group_tna()] network (`latents_unsupported_tna`). An
 #' indicator in `categorical` has two categories, counts are Poisson, and
 #' continuous indicators are uncorrelated within a profile, without `model`,
