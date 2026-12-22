@@ -1292,10 +1292,11 @@
 #'   with the tables described for `estimator` in [lca()]: its parameters are
 #'   `group_class_size`, `class_size` (of `class` within `group_class`),
 #'   `response_probability`, `mean` and `variance`; `what = "posteriors"` has
-#'   one row per row of `data` with its class probabilities,
-#'   `what = "group_posteriors"` one row per group with the probabilities of
-#'   the group classes, and `what = "chains"` the share of draws relabelled at
-#'   each level.
+#'   one row per row of `data` with its class probabilities and
+#'   `what = "chains"` the share of draws relabelled at each level;
+#'   `get_results(fit, "group_posteriors")` gives the groups' probabilities of
+#'   the group classes, as for a maximum-likelihood fit (without
+#'   `log_likelihood`).
 #' @param ... With `estimator = "bayes"` only, the sampler's settings:
 #'   `n_chains`, `n_iter`, `burn_in`, `thin`, `class_prior`, `group_prior`,
 #'   `item_prior`, `mean_prior`, `variance_prior` and `pivot`, as in [lca()]

@@ -481,10 +481,11 @@ group classes by their class sizes. The result has class \code{latents_bayes},
 with the tables described for \code{estimator} in \code{\link[=lca]{lca()}}: its parameters are
 \code{group_class_size}, \code{class_size} (of \code{class} within \code{group_class}),
 \code{response_probability}, \code{mean} and \code{variance}; \code{what = "posteriors"} has
-one row per row of \code{data} with its class probabilities,
-\code{what = "group_posteriors"} one row per group with the probabilities of
-the group classes, and \code{what = "chains"} the share of draws relabelled at
-each level.}
+one row per row of \code{data} with its class probabilities and
+\code{what = "chains"} the share of draws relabelled at each level;
+\code{get_results(fit, "group_posteriors")} gives the groups' probabilities of
+the group classes, as for a maximum-likelihood fit (without
+\code{log_likelihood}).}
 
 \item{...}{With \code{estimator = "bayes"} only, the sampler's settings:
 \code{n_chains}, \code{n_iter}, \code{burn_in}, \code{thin}, \code{class_prior}, \code{group_prior},

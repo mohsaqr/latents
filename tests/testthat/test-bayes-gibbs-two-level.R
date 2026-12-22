@@ -126,16 +126,34 @@ test_that("the posteriors have a row per row of the data and a row per group", {
   expect_identical(nrow(rows), nrow(nested))
   expect_identical(rows$school, nested$school)
   expect_equal(rows$probability_1 + rows$probability_2, rep(1, nrow(rows)), tolerance = 1e-12)
-  groups <- as.data.frame(classes, what = "group_posteriors")
-  expect_identical(groups$school, unique(nested$school))
-  expect_equal(groups$probability_1 + groups$probability_2, rep(1, nrow(groups)),
-               tolerance = 1e-12)
+  # The groups' table comes from the verb that gives it for a
+  # maximum-likelihood fit, in its two formats.
+  groups <- get_results(classes, "group_posteriors", format = "wide")
+  expect_identical(groups$group, unique(nested$school))
+  expect_identical(groups$group_size, as.vector(table(factor(nested$school, unique(nested$school)))))
+  expect_equal(groups$posterior_group_class_1 + groups$posterior_group_class_2,
+               rep(1, nrow(groups)), tolerance = 1e-12)
   expect_identical(groups$group_class,
-                   max.col(as.matrix(groups[c("probability_1", "probability_2")]),
+                   max.col(as.matrix(groups[c("posterior_group_class_1",
+                                              "posterior_group_class_2")]),
                            ties.method = "first"))
+  long <- get_results(classes, "group_posteriors")
+  expect_identical(names(long), c("group", "group_size", "group_class", "posterior", "modal"))
+  expect_identical(nrow(long), 2L * nrow(groups))
+  expect_identical(long$posterior, c(groups$posterior_group_class_1,
+                                     groups$posterior_group_class_2))
+  expect_identical(long$group_class[long$modal], groups$group_class[order(groups$group_class)])
+  ml <- suppressMessages(multilca(nested, binary, id = "school", n_profiles = 2,
+                                  n_group_classes = 2, n_starts = 2, seed = 1))
+  expect_identical(setdiff(names(get_results(ml, "group_posteriors")), names(long)),
+                   "log_likelihood")
+  expect_error(get_results(classes, "group_posteriors", format = "other"),
+               class = "latents_bad_argument")
+  # The selector of as.data.frame() has no such value.
+  expect_error(as.data.frame(classes, what = "group_posteriors"))
   single <- suppressMessages(lca(nested, binary, n_classes = 2, estimator = "bayes", n_chains = 2,
                                  n_iter = 300, seed = 1))
-  expect_error(as.data.frame(single, what = "group_posteriors"), class = "latents_bad_argument")
+  expect_error(get_results(single, "group_posteriors"), class = "latents_bad_argument")
 })
 
 test_that("the posterior means are close to the maximum likelihood estimates", {
@@ -152,7 +170,7 @@ test_that("the posterior means are close to the maximum likelihood estimates", {
   # The groups are classified as by the ML fit, but for those near the middle.
   # (The fit's matrix of group posteriors has the groups in their order of
   # appearance, as the sampler's table has.)
-  assigned <- as.data.frame(classes, what = "group_posteriors")
+  assigned <- get_results(classes, "group_posteriors", format = "wide")
   expect_identical(nrow(ml$group_posteriors), nrow(assigned))
   expect_gt(mean(assigned$group_class == max.col(ml$group_posteriors, ties.method = "first")), 0.9)
 })

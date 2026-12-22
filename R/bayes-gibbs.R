@@ -724,7 +724,9 @@ print.latents_bayes <- function(x, ...) {
   print(sizes, row.names = FALSE, digits = 3L)
   cat("\nas.data.frame() gives every parameter; what = \"posteriors\", \"chains\"",
       "or \"draws\" the other tables.\n")
-  if (two_level) cat("what = \"group_posteriors\" gives the groups' group classes.\n")
+  if (two_level) {
+    cat("get_results(x, \"group_posteriors\") gives the groups' group classes.\n")
+  }
   invisible(x)
 }
 
@@ -732,22 +734,61 @@ print.latents_bayes <- function(x, ...) {
 #' @export
 as.data.frame.latents_bayes <- function(x, row.names = NULL, optional = FALSE,
                                         what = c("parameters", "posteriors",
-                                                 "chains", "draws",
-                                                 "group_posteriors"), ...) {
-  what <- .latents_match_arg(what, c("parameters", "posteriors", "chains", "draws",
-                                     "group_posteriors"))
-  if (identical(what, "group_posteriors") && is.null(x$group_posteriors)) {
+                                                 "chains", "draws"), ...) {
+  what <- .latents_match_arg(what, c("parameters", "posteriors", "chains", "draws"))
+  x[[what]]
+}
+
+#' The group posteriors of a two-level Bayesian fit as a table
+#'
+#' The table `get_results(fit, "group_posteriors")` gives for a
+#' maximum-likelihood two-level fit, without its `log_likelihood` (a sampler
+#' has no maximised likelihood of a group).
+#'
+#' @param x A `latents_bayes` fit of `multilca()` or `multilpa()`.
+#' @param format `"long"`: one row per group and group class. `"wide"`: one
+#'   row per group.
+#' @return A data frame: `group`, `group_size`, `group_class`, `posterior` and
+#'   `modal` (long), or `group`, `group_size`, `group_class` (the modal one)
+#'   and a column `posterior_group_class_<h>` per group class (wide).
+#' @noRd
+.latents_bayes_group_posterior_frame <- function(x, format = "long") {
+  if (is.null(x$group_posteriors)) {
     stop(errorCondition(paste(
-      "`what = \"group_posteriors\"` is the table of a two-level fit",
+      "`\"group_posteriors\"` is the table of a two-level fit",
       "(`multilca()` or `multilpa()` with `estimator = \"bayes\"`)."),
       class = "latents_bad_argument", call = NULL))
   }
-  x[[what]]
+  if (!is.character(format) || length(format) != 1L || !format %in% c("long", "wide")) {
+    stop(errorCondition("`format` must be \"long\" or \"wide\".",
+                        class = "latents_bad_argument", call = NULL))
+  }
+  posteriors <- x$group_posteriors
+  n_groups <- nrow(posteriors)
+  group_classes <- seq_len(ncol(posteriors))
+  modal <- max.col(posteriors, ties.method = "first")
+  if (identical(format, "long")) {
+    return(data.frame(
+      group = rep(x$group_values, times = length(group_classes)),
+      group_size = rep(x$group_sizes, times = length(group_classes)),
+      group_class = rep(group_classes, each = n_groups),
+      posterior = as.vector(posteriors),
+      modal = rep(group_classes, each = n_groups) == rep(modal, times = length(group_classes)),
+      stringsAsFactors = FALSE))
+  }
+  wide <- as.data.frame(posteriors)
+  names(wide) <- sprintf("posterior_group_class_%d", group_classes)
+  cbind(data.frame(group = x$group_values, group_size = x$group_sizes, group_class = modal,
+                   stringsAsFactors = FALSE), wide)
 }
 
 #' @noRd
 #' @export
 get_results.latents_bayes <- function(x, what = NULL, ...) {
+  # The groups' table is asked for as of a maximum-likelihood two-level fit.
+  if (identical(what, "group_posteriors")) {
+    return(.latents_bayes_group_posterior_frame(x, ...))
+  }
   as.data.frame(x, what = what %||% "parameters")
 }
 

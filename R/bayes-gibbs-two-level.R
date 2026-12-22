@@ -411,12 +411,11 @@
   group_membership <- .latents_bayes_membership(relabelled, function(draw) {
     weights_at(draw)$groups
   })
-  group_posteriors <- data.frame(groups$values,
-                                 max.col(group_membership, ties.method = "first"),
-                                 group_membership, stringsAsFactors = FALSE)
-  names(group_posteriors) <- c(id, "group_class",
-                               sprintf("probability_%d", group_classes))
-  fit$group_posteriors <- group_posteriors
+  # Groups by group classes, the groups in their order of appearance, as
+  # the maximum-likelihood fit holds them; `get_results()` gives the table.
+  fit$group_posteriors <- unname(group_membership)
+  fit$group_values <- groups$values
+  fit$group_sizes <- tabulate(groups$index, nbins = groups$n)
   fit$n <- nrow(data)
   fit$n_groups <- groups$n
   fit$n_group_classes <- n_group_classes
