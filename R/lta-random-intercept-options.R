@@ -21,6 +21,19 @@
 # logits. With every loading at zero the model is that of `lta()` with the
 # same options and no random intercept.
 #
+# A stayer class (`mover_stayer`) is one more class of persons, who keep the
+# profile they start in; it has its own initial logits, linear in the
+# covariates of the initial logits, and its logit against the first class is
+# linear in the group covariates. A second-order chain (`order = 2`) has, for
+# the moves after the first, a logit against staying per pair of the profile
+# before and the current one, linear in the design of the transition logits
+# at the occasion moved into (an intercept, or one per occasion, and the
+# transition covariates); the first move keeps the first-order logits. Both
+# are written here for every model the options give, and for the models
+# without options that R/lta-random-intercept.R does not hold: a second-order
+# chain with a design, and a stayer class with covariates of the initial
+# logits or beside a second-order chain.
+#
 # The model is written on the same packed vector, design, forward recursion
 # and scores as the model of R/lta-random-intercept.R, whose functions hand
 # over to the ones here when the specification carries an `extension`.
@@ -37,12 +50,16 @@
 #' @param n_group_classes Number of group classes.
 #' @param group_terms Names of the columns of the design of the group-class
 #'   logits: `"(Intercept)"` and the group covariates.
+#' @param stayer Whether a class of persons who never change profile is added
+#'   after the group classes.
 #' @return A list with the arguments, `per_occasion` (one logical per
-#'   indicator) in place of `occasion_items`.
+#'   indicator) in place of `occasion_items`, and `n_classes`, the group
+#'   classes and the stayer class together.
 #' @noRd
 .lta_rix_extension <- function(n_occasions, items, occasion_items = character(),
                                effects = NULL, covariates = character(),
-                               n_group_classes = 1L, group_terms = "(Intercept)") {
+                               n_group_classes = 1L, group_terms = "(Intercept)",
+                               stayer = FALSE) {
   effects <- effects %||% data.frame(item = integer(), column = integer(),
                                      varying = logical())
   stopifnot(
@@ -60,7 +77,72 @@
       is.character(group_terms) && length(group_terms) >= 1L)
   list(n_occasions = as.integer(n_occasions), per_occasion = items %in% occasion_items,
        effects = effects, covariates = covariates,
-       n_group_classes = as.integer(n_group_classes), group_terms = group_terms)
+       n_group_classes = as.integer(n_group_classes), group_terms = group_terms,
+       stayer = isTRUE(stayer),
+       n_classes = as.integer(n_group_classes) + as.integer(isTRUE(stayer)))
+}
+
+#' The number of classes of persons: the group classes and the stayer class
+#' @param extension Result of `.lta_rix_extension()`.
+#' @return A count; a fit made before the stayer class has its group classes.
+#' @noRd
+.lta_rix_n_total <- function(extension) {
+  as.integer(extension$n_classes %||% extension$n_group_classes)
+}
+
+#' The labels of the classes of persons in the tables
+#' @param extension Result of `.lta_rix_extension()`.
+#' @return The numbers of the group classes; with a stayer class the
+#'   characters `"movers"` and `"stayers"`, or the numbers of several group
+#'   classes followed by `"stayers"`.
+#' @noRd
+.lta_rix_class_labels <- function(extension) {
+  n_classes <- extension$n_group_classes
+  if (!isTRUE(extension$stayer)) return(seq_len(n_classes))
+  c(if (n_classes == 1L) "movers" else as.character(seq_len(n_classes)), "stayers")
+}
+
+#' A softmax within groups of columns
+#' @param logits Rows by cells.
+#' @param group The group of each column.
+#' @return Rows by cells: probabilities that sum to one within each group.
+#' @noRd
+.lta_rix_softmax <- function(logits, group) {
+  by_group <- function(values, summary) {
+    matrix(vapply(seq_len(max(group)), function(index) {
+      summary(values[, group == index, drop = FALSE])
+    }, numeric(nrow(values))), nrow(values))
+  }
+  raised <- exp(logits - by_group(logits, .multilpa_row_max)[, group, drop = FALSE])
+  raised / by_group(raised, rowSums)[, group, drop = FALSE]
+}
+
+#' The designs of the two blocks of a second-order chain
+#'
+#' The first move reads the first-order logits and the later moves the
+#' second-order ones. Each block keeps the intercept columns of its own moves
+#' (the one intercept, or `occasion_2` for the first move and `occasion_3` on
+#' for the later ones) and every covariate.
+#'
+#' @param transition Per move, persons by columns: the transition designs.
+#' @param part The chart of those designs (`n_intercepts`, `centre`, `scale`).
+#' @return A list with `first` (a list of the first move's design), `second`
+#'   (per later move) and their charts `first_chart` and `second_chart`.
+#' @noRd
+.lta_rix_split_designs <- function(transition, part) {
+  stopifnot("a second-order chain needs at least two moves" = length(transition) >= 2L)
+  n_columns <- ncol(transition[[1L]])
+  covariates <- seq_len(n_columns)[seq_len(n_columns) > part$n_intercepts]
+  per_move <- part$n_intercepts > 1L
+  first_columns <- c(1L, covariates)
+  second_columns <- c(if (per_move) seq_len(part$n_intercepts)[-1L] else 1L, covariates)
+  list(first = list(transition[[1L]][, first_columns, drop = FALSE]),
+       second = lapply(transition[-1L], function(block) {
+         block[, second_columns, drop = FALSE]
+       }),
+       first_chart = list(n_intercepts = 1L, centre = part$centre, scale = part$scale),
+       second_chart = list(n_intercepts = length(second_columns) - length(covariates),
+                           centre = part$centre, scale = part$scale))
 }
 
 #' Stack data frames, some of them `NULL`
@@ -87,7 +169,13 @@
 #' @param n_profiles Number of profiles.
 #' @param spec Result of `.lta_ri_spec()` with an `extension`.
 #' @return A list with the positions `intercepts`, `loadings`, `initial`,
-#'   `transition`, `category`, `variance`, `direct` and `group`; `cells`, the
+#'   `transition`, `category`, `variance`, `direct`, `group` (the logits of
+#'   the classes of persons after the first, the stayer class last), `stayer`
+#'   (the stayers' initial logits, a design column at a time) and `second`
+#'   (the second-order logits: a design column at a time, within it by group
+#'   class, the profile before, the current one and the destination);
+#'   `second_cells`, the (pair, destination) cells one class's second-order
+#'   logits fill, and `n_second_terms`; `cells`, the
 #'   tables of the free cells of the intercepts, category intercepts,
 #'   variances and direct effects (`occasion`, `profile`, `item`, `category`,
 #'   `column`, `position`; a `profile` of `NA` is every profile);
@@ -153,7 +241,10 @@
                 item = item, column = effects$column[effect])
   }), data.frame(profile = integer(), occasion = integer(), item = integer(),
                  column = integer())), measured)
-  n_group <- (n_classes - 1L) * length(extension$group_terms)
+  n_group <- (.lta_rix_n_total(extension) - 1L) * length(extension$group_terms)
+  n_stayer <- if (isTRUE(extension$stayer)) n_initial_terms * (n_profiles - 1L) else 0L
+  n_second_terms <- if (identical(spec$order, 2L)) length(spec$second_terms) else 0L
+  n_second <- n_second_terms * n_classes * n_profiles * n_moves
   # The cells a parameter serves: every occasion of an invariant indicator,
   # every profile of a parameter the profiles share.
   served <- function(cells) {
@@ -189,6 +280,14 @@
        n_initial_terms = n_initial_terms, n_transition_terms = n_transition_terms,
        category = category$position, variance = variance$position,
        direct = direct$position, group = measured + nrow(direct) + seq_len(n_group),
+       stayer = measured + nrow(direct) + n_group + seq_len(n_stayer),
+       second = measured + nrow(direct) + n_group + n_stayer + seq_len(n_second),
+       n_second_terms = n_second_terms,
+       # By the profile before, the current one, the destination; the pair of
+       # `i` and `j` is `(i - 1) * n_profiles + j`.
+       second_cells = cbind(
+         (rep(profiles, each = n_moves) - 1L) * n_profiles + rep(origin, times = n_profiles),
+         rep(destination, times = n_profiles)),
        free_moves = (destination - 1L) * n_profiles + origin,
        cells = list(intercept = intercept, category = category, variance = variance,
                     direct = direct),
@@ -197,7 +296,7 @@
        tabled_slot = if (any(per_occasion[spec$tabled]) || tabled_effects) occasions else
          rep(1L, n_occasions),
        tabled_effects = tabled_effects, n_profiles = as.integer(n_profiles),
-       n = measured + nrow(direct) + n_group)
+       n = measured + nrow(direct) + n_group + n_stayer + n_second)
 }
 
 #' Names of the packed parameters of a model with options
@@ -208,7 +307,11 @@
 #' there are several group classes (`transition.group_class_2.profile_1->profile_2`),
 #' the direct effects (`direct.u1.z`, `direct.profile_1.u1.z`) and the
 #' group-class logits against the first class (`group.group_class_2`,
-#' `group.w.group_class_2`).
+#' `group.w.group_class_2`); with a stayer class its logit against the first
+#' class (`stayer.class`, `stayer.w.class`) and its initial logits
+#' (`stayer.initial.profile_1`, `stayer.initial.x.profile_1`); at order 2 the
+#' second-order logits (`transition2.profile_1.profile_2->profile_1`,
+#' `transition2.occasion_3.group_class_2.profile_1.profile_2->profile_1`).
 #'
 #' @inheritParams .lta_rix_blocks
 #' @return A character vector in packing order.
@@ -249,8 +352,21 @@
     sprintf("log_variance.%s%s", prefix(cells$variance), items[cells$variance$item]),
     sprintf("direct.%s%s.%s", prefix(cells$direct), items[cells$direct$item],
             extension$covariates[cells$direct$column]),
-    if (n_classes > 1L) {
-      by_term("group", extension$group_terms, paste0("group_class_", seq_len(n_classes)[-1L]))
+    # A design column at a time: the group classes after the first, then the
+    # stayer class.
+    unlist(lapply(extension$group_terms, function(term) {
+      label <- if (identical(term, "(Intercept)")) "" else paste0(term, ".")
+      c(sprintf("group.%sgroup_class_%d", label, seq_len(n_classes)[-1L]),
+        if (isTRUE(extension$stayer)) sprintf("stayer.%sclass", label))
+    })),
+    if (isTRUE(extension$stayer)) {
+      by_term("stayer.initial", spec$initial_terms, profiles[-n_profiles])
+    },
+    if (blocks$n_second_terms > 0L) {
+      by_term("transition2", spec$second_terms,
+              paste0(rep(classes, each = n_profiles * length(moves)),
+                     rep(rep(profiles, each = length(moves)), times = n_classes), ".",
+                     rep(moves, times = n_profiles * n_classes)))
     })
 }
 
@@ -263,8 +379,12 @@
 #'   `variance`, and `direct`, profiles by items by covariates, `NULL` without
 #'   effects), `classes` (per group class: `intercepts`,
 #'   `initial_coefficients` and `transition_coefficients`, as
-#'   `.lta_ri_chain()` reads them) and `group_coefficients` (group design
-#'   columns by classes but the first).
+#'   `.lta_ri_chain()` reads them, and at order 2 `second_coefficients`,
+#'   second-order design columns by the cells of `second_cells`),
+#'   `group_coefficients` (group design columns by classes of persons but the
+#'   first, the stayer class last) and, with a stayer class,
+#'   `stayer_initial_coefficients` (initial design columns by profiles but the
+#'   last).
 #' @noRd
 .lta_rix_unpack <- function(theta, n_profiles, spec) {
   blocks <- .lta_rix_blocks(n_profiles, spec)
@@ -295,12 +415,20 @@
                     n_classes * (n_profiles - 1L), byrow = TRUE)
   transition <- matrix(unname(theta[blocks$transition]), blocks$n_transition_terms,
                        n_classes * n_moves, byrow = TRUE)
+  n_pair_moves <- nrow(blocks$second_cells)
+  second <- if (blocks$n_second_terms > 0L) {
+    matrix(unname(theta[blocks$second]), blocks$n_second_terms, n_classes * n_pair_moves,
+           byrow = TRUE)
+  }
   classes <- lapply(seq_len(n_classes), function(class) {
     list(intercepts = occasions[[1L]]$intercepts,
          initial_coefficients =
            initial[, (class - 1L) * (n_profiles - 1L) + seq_len(n_profiles - 1L), drop = FALSE],
          transition_coefficients =
-           transition[, (class - 1L) * n_moves + seq_len(n_moves), drop = FALSE])
+           transition[, (class - 1L) * n_moves + seq_len(n_moves), drop = FALSE],
+         second_coefficients = if (!is.null(second)) {
+           second[, (class - 1L) * n_pair_moves + seq_len(n_pair_moves), drop = FALSE]
+         })
   })
   log_softmax <- function(logits) logits - max(logits) - log(sum(exp(logits - max(logits))))
   transition_logits <- matrix(0, n_profiles, n_profiles)
@@ -312,8 +440,12 @@
          category = occasions[[1L]]$category, variance = occasions[[1L]]$variance,
          occasions = occasions, classes = classes,
          group_coefficients = matrix(unname(theta[blocks$group]),
-                                     length(extension$group_terms), n_classes - 1L,
-                                     byrow = TRUE)))
+                                     length(extension$group_terms),
+                                     .lta_rix_n_total(extension) - 1L, byrow = TRUE),
+         stayer_initial_coefficients = if (length(blocks$stayer) > 0L) {
+           matrix(unname(theta[blocks$stayer]), blocks$n_initial_terms, n_profiles - 1L,
+                  byrow = TRUE)
+         }))
 }
 
 #' Pack the parameters of a model with options
@@ -329,10 +461,15 @@
 #'   profiles by items by covariates.
 #' @param group_logits `NULL` (zero), or the group-class logits, group design
 #'   columns by classes but the first.
+#' @param stayer_logits `NULL` (zero), or the stayers' initial logits, initial
+#'   design columns by profiles but the last.
+#' @param second_logits `NULL` (zero), or the second-order logits, second-order
+#'   design columns by group class and then the cells of `second_cells`.
 #' @return The named packed vector.
 #' @noRd
 .lta_rix_pack <- function(n_profiles, spec, occasions, loadings, initial_logits,
-                          move_logits, direct = NULL, group_logits = NULL) {
+                          move_logits, direct = NULL, group_logits = NULL,
+                          stayer_logits = NULL, second_logits = NULL) {
   blocks <- .lta_rix_blocks(n_profiles, spec)
   cells <- blocks$cells
   theta <- numeric(blocks$n)
@@ -357,16 +494,19 @@
       cells$direct$item, cells$direct$column)]
   }
   if (!is.null(group_logits)) theta[blocks$group] <- as.vector(t(group_logits))
+  if (!is.null(stayer_logits)) theta[blocks$stayer] <- as.vector(t(stayer_logits))
+  if (!is.null(second_logits)) theta[blocks$second] <- as.vector(t(second_logits))
   stats::setNames(theta, .lta_rix_names(n_profiles, spec))
 }
 
 #' The log probabilities of the group classes of every pattern
 #' @param parameters Unpacked parameters.
 #' @param design Result of `.lta_ri_design()`.
-#' @return Patterns by group classes; one column of zeros with one class.
+#' @return Patterns by classes of persons (the group classes, then the
+#'   stayer class); one column of zeros with one class.
 #' @noRd
 .lta_rix_log_group <- function(parameters, design) {
-  n_classes <- design$spec$extension$n_group_classes
+  n_classes <- .lta_rix_n_total(design$spec$extension)
   if (n_classes == 1L) return(matrix(0, design$n_units, 1L))
   logits <- cbind(0, design$extension$group %*% parameters$group_coefficients)
   logits - .latents_log_sum_exp(logits)
@@ -400,8 +540,11 @@
 #' @return A list with `log_likelihood` (patterns by columns) and what
 #'   `.lta_rix_moments()` needs: `linear` (per occasion slot and profile,
 #'   pairs by tabled items), `emission`, `within`, `unit`, `effect`,
-#'   `classes` (per group class, its `chain` and `pass`), `log_scaled` (per
-#'   pair) and `class_posterior` (pairs by group classes).
+#'   `classes` (per group class, its `chain` and `pass`, and at order 2 the
+#'   second-order probabilities `second`), `log_scaled` (per pair),
+#'   `class_posterior` (pairs by classes of persons) and, with a stayer
+#'   class, `stayer_initial` (patterns by profiles, or one row) and
+#'   `stayer_state` (pairs by profiles: the posterior of a stayer in each).
 #' @noRd
 .lta_rix_forward <- function(parameters, design, eta) {
   spec <- design$spec
@@ -500,27 +643,162 @@
   maxima <- lapply(log_density, .multilpa_row_max)
   emission <- Map(function(block, top) block - top, log_density, maxima)
   within <- design$within[unit, , drop = FALSE]
+  by_pair <- function(rows) if (nrow(rows) == 1L) {
+    matrix(rows, n_rows, ncol(rows), byrow = TRUE)
+  } else rows[unit, , drop = FALSE]
+  # A matrix all rows share stays as it is; one per pattern is read per pair.
+  per_pair <- function(move) if (ncol(move) == n_profiles) move else move[unit, , drop = FALSE]
   classes <- lapply(parameters$classes, function(class) {
     chain <- .lta_ri_chain(class, design$chain)
-    list(chain = chain, pass = .lta_ri_recursion(
-      emission, within,
-      if (nrow(chain$initial) == 1L) {
-        matrix(chain$initial, n_rows, n_profiles, byrow = TRUE)
-      } else chain$initial[unit, , drop = FALSE],
-      lapply(chain$transition, function(move) {
-        if (ncol(move) == n_profiles) move else move[unit, , drop = FALSE]
-      })))
+    initial <- by_pair(chain$initial)
+    if (is.null(class$second_coefficients)) {
+      return(list(chain = chain, pass = .lta_ri_recursion(
+        emission, within, initial, lapply(chain$transition, per_pair))))
+    }
+    second <- .lta_rix_second(class$second_coefficients, design$chain, blocks)
+    list(chain = chain, second = second,
+         pass = .lta_rix_pair_recursion(emission, within, initial,
+                                        per_pair(chain$transition[[1L]]),
+                                        lapply(second, per_pair)))
   })
   log_group <- .lta_rix_log_group(parameters, design)
   joint <- matrix(vapply(seq_along(classes), function(class) {
     classes[[class]]$pass$log_scaled + log_group[unit, class]
   }, numeric(n_rows)), n_rows, length(classes))
+  stayer_initial <- NULL
+  stay <- NULL
+  if (isTRUE(spec$extension$stayer)) {
+    # A stayer keeps one profile: the stayers' initial distribution times the
+    # densities of every occasion in that profile.
+    stayer_initial <- .lta_rix_stayer_initial(parameters, design$chain)
+    stay <- Reduce(`+`, emission) + log(by_pair(stayer_initial)) +
+      log_group[unit, ncol(log_group)]
+    joint <- cbind(joint, .latents_log_sum_exp(stay))
+  }
   log_scaled <- .latents_log_sum_exp(joint)
   list(log_likelihood = matrix(log_scaled + Reduce(`+`, maxima), design$n_units,
                                ncol(eta)) + design$constant,
        linear = linear, emission = emission, within = within, unit = unit,
        effect = effect, classes = classes, log_scaled = log_scaled,
-       class_posterior = exp(joint - log_scaled))
+       class_posterior = exp(joint - log_scaled), stayer_initial = stayer_initial,
+       stayer_state = if (!is.null(stay)) exp(stay - log_scaled))
+}
+
+#' The stayers' initial probabilities
+#' @param parameters Unpacked parameters.
+#' @param chain The designs by pattern.
+#' @return Patterns by profiles, or one row when the patterns share the
+#'   initial design.
+#' @noRd
+.lta_rix_stayer_initial <- function(parameters, chain) {
+  n_profiles <- nrow(parameters$intercepts)
+  block <- if (chain$initial_shared) chain$initial[1L, , drop = FALSE] else chain$initial
+  .lta_rix_softmax(cbind(block %*% parameters$stayer_initial_coefficients, 0),
+                   rep(1L, n_profiles))
+}
+
+#' The second-order probabilities of one group class, per later move
+#'
+#' @param coefficients Second-order design columns by the cells of
+#'   `second_cells`: the logits, against staying, of each destination from
+#'   each pair of the profile before and the current one.
+#' @param chain The designs by pattern, with `second` (per move after the
+#'   first, patterns by second-order design columns).
+#' @param blocks Result of `.lta_rix_blocks()`.
+#' @return Per later move: pairs by destinations when the patterns share the
+#'   design; otherwise patterns by cells, the cell of pair `p` and destination
+#'   `d` in column `(d - 1) * n_profiles^2 + p`.
+#' @noRd
+.lta_rix_second <- function(coefficients, chain, blocks) {
+  n_profiles <- blocks$n_profiles
+  n_pairs <- n_profiles * n_profiles
+  cells <- blocks$second_cells
+  free <- (cells[, 2L] - 1L) * n_pairs + cells[, 1L]
+  pair <- rep(seq_len(n_pairs), times = n_profiles)
+  lapply(chain$second, function(block) {
+    if (chain$transition_shared) block <- block[1L, , drop = FALSE]
+    logits <- matrix(0, nrow(block), n_pairs * n_profiles)
+    logits[, free] <- block %*% coefficients
+    probabilities <- .lta_rix_softmax(logits, pair)
+    if (chain$transition_shared) matrix(probabilities, n_pairs, n_profiles) else probabilities
+  })
+}
+
+#' Forward and backward messages of a second-order chain with designs
+#'
+#' The chain is first order on the pairs of the profile before and the
+#' current one, as in `.lta_ri_pair_recursion()`; here the initial
+#' probabilities, the first move and each later move can differ between the
+#' rows, and a later move is kept by pair and destination, not as a matrix
+#' between pairs.
+#'
+#' @param emission Per occasion, rows by profiles: log densities with the
+#'   row maximum removed.
+#' @param within Rows by occasions: whether the occasion is inside the span.
+#' @param initial Rows by profiles: initial probabilities.
+#' @param first The first move: profiles by profiles, or rows by cells as
+#'   `.lta_ri_chain()` lays them out.
+#' @param second Per later move: pairs by destinations, or rows by cells as
+#'   `.lta_rix_second()` lays them out.
+#' @return As `.lta_ri_recursion()`, the messages by pair.
+#' @noRd
+.lta_rix_pair_recursion <- function(emission, within, initial, first, second) {
+  n_rows <- nrow(initial)
+  n_profiles <- ncol(initial)
+  n_pairs <- n_profiles * n_profiles
+  profiles <- seq_len(n_profiles)
+  pairs <- seq_len(n_pairs)
+  before <- rep(profiles, each = n_profiles)
+  current <- rep(profiles, times = n_profiles)
+  # The first move by pair: the profile before the first occasion does not
+  # exist and is not read.
+  first <- if (ncol(first) == n_profiles) first[current, , drop = FALSE] else {
+    first[, (rep(profiles, each = n_pairs) - 1L) * n_profiles + rep(current, times = n_profiles),
+          drop = FALSE]
+  }
+  # Pairs by pairs: from (i, j) to (j, l) with the probability of `l`.
+  between_pairs <- function(by_pair) {
+    out <- matrix(0, n_pairs, n_pairs)
+    out[cbind(rep(pairs, times = n_profiles),
+              (rep(current, times = n_profiles) - 1L) * n_profiles +
+                rep(profiles, each = n_pairs))] <- as.vector(by_pair)
+    out
+  }
+  step <- function(state, move, forward) {
+    if (ncol(move) == n_profiles) {
+      between <- between_pairs(move)
+      return(if (forward) state %*% between else state %*% t(between))
+    }
+    matrix(vapply(pairs, function(pair) {
+      if (forward) {
+        # Into the pair (j, l), from every pair (i, j).
+        from <- (profiles - 1L) * n_profiles + before[pair]
+        rowSums(state[, from, drop = FALSE] *
+                  move[, (current[pair] - 1L) * n_pairs + from, drop = FALSE])
+      } else {
+        # Out of the pair (i, j), to every pair (j, l).
+        rowSums(move[, (profiles - 1L) * n_pairs + pair, drop = FALSE] *
+                  state[, (current[pair] - 1L) * n_profiles + profiles, drop = FALSE])
+      }
+    }, numeric(n_rows)), n_rows, n_pairs)
+  }
+  dense <- function(move) {
+    if (ncol(move) == n_profiles) {
+      return(array(rep(as.vector(between_pairs(move)), each = n_rows),
+                   c(n_rows, n_pairs, n_pairs)))
+    }
+    cells <- expand.grid(pair = pairs, destination = profiles)
+    out <- array(0, c(n_rows, n_pairs, n_pairs))
+    out[cbind(rep(seq_len(n_rows), times = nrow(cells)),
+              rep(cells$pair, each = n_rows),
+              rep((current[cells$pair] - 1L) * n_profiles + cells$destination,
+                  each = n_rows))] <- as.vector(move)
+    out
+  }
+  .lta_ri_recursion(
+    lapply(emission, function(block) block[, current, drop = FALSE]), within,
+    initial[, current, drop = FALSE] / n_profiles, c(list(first), second),
+    step = step, dense = dense)
 }
 
 #' Sum the columns of scores that belong to one parameter
@@ -546,7 +824,9 @@
 #' Scores of one group class's chain and its expected moves
 #'
 #' The chain part of `.lta_ri_moments()`, with each pair weighted by the
-#' posterior of its node and of the group class.
+#' posterior of its node and of the group class. At order 2 the messages are
+#' by pair of profiles: the first move is scored against the first-order
+#' logits and each later one against the second-order logits of its pair.
 #'
 #' @param forward Result of `.lta_rix_forward()`.
 #' @param class The group class.
@@ -554,8 +834,11 @@
 #' @param design Result of `.lta_ri_design()`.
 #' @param blocks Result of `.lta_rix_blocks()`.
 #' @return A list with `parts` (for `.lta_rix_collect()`), `occupancy` (per
-#'   occasion, pairs by profiles), `moves` (per move, patterns by cells,
-#'   column-major) and `share` (per pattern, the posterior of the class).
+#'   occasion, pairs by profiles), `moves` (per first-order move, patterns by
+#'   cells, column-major), `pair_moves` (at order 2, per later move, patterns
+#'   by cells, the cell of pair `p` and destination `d` in column
+#'   `(d - 1) * n_profiles^2 + p`) and `share` (per pattern, the posterior of
+#'   the class).
 #' @noRd
 .lta_rix_chain_moments <- function(forward, class, weight, design, blocks) {
   n_profiles <- blocks$n_profiles
@@ -565,9 +848,22 @@
   unit <- forward$unit
   pass <- forward$classes[[class]]$pass
   chain <- forward$classes[[class]]$chain
+  second <- forward$classes[[class]]$second
+  second_order <- !is.null(second)
+  n_pairs <- n_profiles * n_profiles
+  pair_current <- rep(profiles, times = n_profiles)
   per_unit <- function(values) unname(rowsum(values, unit, reorder = TRUE))
   occupancy <- Map(function(alpha, beta) weight * exp(alpha + beta - pass$log_scaled),
                    pass$alpha, pass$beta)
+  pair_occupancy <- if (second_order) occupancy
+  if (second_order) {
+    # By the current profile, for everything that does not read the pair.
+    occupancy <- lapply(pair_occupancy, function(occupied) {
+      matrix(vapply(profiles, function(profile) {
+        rowSums(occupied[, pair_current == profile, drop = FALSE])
+      }, numeric(nrow(occupied))), nrow(occupied), n_profiles)
+    })
+  }
   origin <- rep(profiles, times = n_profiles)
   destination <- rep(profiles, each = n_profiles)
   by_pattern <- lapply(chain$transition, function(move) {
@@ -575,7 +871,11 @@
       matrix(as.vector(move), n_units, n_profiles * n_profiles, byrow = TRUE)
     } else move
   })
-  moves <- Map(function(occasion, probability) {
+  moves <- if (second_order) {
+    # The pair at the second occasion is the first two profiles.
+    list(per_unit(forward$within[, 2L] * pair_occupancy[[2L]][
+      , (origin - 1L) * n_profiles + destination, drop = FALSE]))
+  } else Map(function(occasion, probability) {
     arriving <- forward$emission[[occasion]] + pass$beta[[occasion]]
     joint <- pass$alpha[[occasion - 1L]][, origin, drop = FALSE] +
       arriving[, destination, drop = FALSE] - pass$log_scaled
@@ -596,6 +896,43 @@
     matrix(chain$initial, n_units, n_profiles,
            byrow = nrow(chain$initial) == 1L)[, -n_profiles, drop = FALSE]
   n_moves <- length(blocks$free_moves)
+  pair_moves <- NULL
+  second_parts <- NULL
+  if (second_order) {
+    # From a pair to a destination: column (destination - 1) * K^2 + pair.
+    from_pair <- rep(seq_len(n_pairs), times = n_profiles)
+    into <- rep(profiles, each = n_pairs)
+    cells <- blocks$second_cells
+    free <- (cells[, 2L] - 1L) * n_pairs + cells[, 1L]
+    later <- seq_len(design$n_occasions)[-(1:2)]
+    by_pattern_second <- lapply(second, function(move) {
+      if (ncol(move) == n_profiles) {
+        matrix(as.vector(move), n_units, n_pairs * n_profiles, byrow = TRUE)
+      } else move
+    })
+    pair_moves <- Map(function(occasion, probability) {
+      joint <- pass$alpha[[occasion - 1L]][, from_pair, drop = FALSE] +
+        log(probability)[unit, , drop = FALSE] +
+        forward$emission[[occasion]][, into, drop = FALSE] +
+        pass$beta[[occasion]][, (pair_current[from_pair] - 1L) * n_profiles + into,
+                              drop = FALSE] - pass$log_scaled
+      per_unit(weight * forward$within[, occasion] * exp(joint))
+    }, later, by_pattern_second)
+    pair_residual <- Map(function(counted, probability) {
+      pair_total <- Reduce(`+`, lapply(profiles, function(profile) {
+        counted[, into == profile, drop = FALSE]
+      }))
+      counted[, free, drop = FALSE] -
+        pair_total[, cells[, 1L], drop = FALSE] * probability[, free, drop = FALSE]
+    }, pair_moves, by_pattern_second)
+    n_cells <- nrow(cells)
+    second_parts <- lapply(seq_len(blocks$n_second_terms), function(term) {
+      list(values = Reduce(`+`, Map(function(block, part) block[, term] * part,
+                                    design$chain$second, pair_residual)),
+           positions = blocks$second[
+             (term - 1L) * n_classes * n_cells + (class - 1L) * n_cells + seq_len(n_cells)])
+    })
+  }
   # A logit's score is its design column times the excess; the logits of a
   # design column are stored together, by group class.
   list(parts = c(
@@ -611,8 +948,9 @@
                 positions = blocks$transition[
                   (term - 1L) * n_classes * n_moves + (class - 1L) * n_moves +
                     seq_len(n_moves)])
-         })),
-       occupancy = occupancy, moves = moves, share = share)
+         }),
+         second_parts),
+       occupancy = occupancy, moves = moves, pair_moves = pair_moves, share = share)
 }
 
 #' Scores and posterior moments of every pattern of a model with options
@@ -629,10 +967,12 @@
 #' @param design Result of `.lta_ri_design()`.
 #' @return A list with `unit_scores`, `states`, `moves` and
 #'   `moves_by_occasion` as `.lta_ri_moments()` returns them (the moves summed
-#'   over the group classes), and `extra`, matrices with a row per pattern:
-#'   `class_posterior`, and per group class and move the expected moves
-#'   (`moves.<class>.<move>`) and per group class the posterior of the first
-#'   state (`first.<class>`).
+#'   over the group classes; at order 2 those of the first move), and `extra`,
+#'   matrices with a row per pattern: `class_posterior` (by class of persons,
+#'   the stayer class last), per group class and move the expected moves
+#'   (`moves.<class>.<move>`), at order 2 those of the later moves by pair
+#'   and destination (`pairs.<class>.<move>`), and with a stayer class
+#'   `stayer_states` (the posterior of a stayer in each profile).
 #' @noRd
 .lta_rix_moments <- function(forward, node_posterior, parameters, design) {
   spec <- design$spec
@@ -654,8 +994,12 @@
     .lta_rix_chain_moments(forward, class, node_weight * forward$class_posterior[, class],
                            design, blocks)
   })
+  stayer <- !is.null(forward$stayer_state)
+  stayer_weight <- if (stayer) node_weight * forward$stayer_state
   occupancy <- lapply(occasions, function(occasion) {
-    Reduce(`+`, lapply(chains, function(chain) chain$occupancy[[occasion]]))
+    movers <- Reduce(`+`, lapply(chains, function(chain) chain$occupancy[[occasion]]))
+    # A stayer is in its profile at every occasion.
+    if (stayer) movers + stayer_weight else movers
   })
   states <- lapply(occupancy, per_unit)
   shifted_states <- lapply(occupancy, function(occupied) per_unit(effect * occupied))
@@ -763,25 +1107,47 @@
     unlist(lapply(chains, `[[`, "parts"), recursive = FALSE))
   class_posterior <- matrix(vapply(chains, `[[`, numeric(n_units), "share"), n_units,
                             n_classes)
-  if (n_classes > 1L) {
+  stayer_states <- NULL
+  if (stayer) {
+    stayer_states <- per_unit(stayer_weight)
+    stayer_total <- rowSums(stayer_states)
+    class_posterior <- cbind(class_posterior, stayer_total)
+    # The stayers' initial logits: the posterior of a stayer in each profile
+    # less what the stayers' initial distribution gives.
+    initial <- matrix(forward$stayer_initial, n_units, n_profiles,
+                      byrow = nrow(forward$stayer_initial) == 1L)
+    stayer_excess <- stayer_states[, -n_profiles, drop = FALSE] -
+      stayer_total * initial[, -n_profiles, drop = FALSE]
+    parts <- c(parts, lapply(seq_len(blocks$n_initial_terms), function(term) {
+      list(values = design$chain$initial[, term] * stayer_excess,
+           positions = blocks$stayer[(term - 1L) * (n_profiles - 1L) +
+                                       seq_len(n_profiles - 1L)])
+    }))
+  }
+  n_total <- ncol(class_posterior)
+  if (n_total > 1L) {
     excess <- class_posterior - exp(.lta_rix_log_group(parameters, design))
     n_terms <- length(spec$extension$group_terms)
     parts <- c(parts, lapply(seq_len(n_terms), function(term) {
       list(values = design$extension$group[, term] * excess[, -1L, drop = FALSE],
-           positions = blocks$group[(term - 1L) * (n_classes - 1L) +
-                                      seq_len(n_classes - 1L)])
+           positions = blocks$group[(term - 1L) * (n_total - 1L) + seq_len(n_total - 1L)])
     }))
   }
-  moves_by_occasion <- lapply(seq_along(occasions[-1L]), function(move) {
+  moves_by_occasion <- lapply(seq_along(chains[[1L]]$moves), function(move) {
     Reduce(`+`, lapply(chains, function(chain) chain$moves[[move]]))
   })
   by_class <- unlist(lapply(seq_len(n_classes), function(class) {
-    stats::setNames(chains[[class]]$moves,
-                    sprintf("moves.%d.%d", class, seq_along(chains[[class]]$moves)))
+    c(stats::setNames(chains[[class]]$moves,
+                      sprintf("moves.%d.%d", class, seq_along(chains[[class]]$moves))),
+      if (!is.null(chains[[class]]$pair_moves)) {
+        stats::setNames(chains[[class]]$pair_moves,
+                        sprintf("pairs.%d.%d", class, seq_along(chains[[class]]$pair_moves)))
+      })
   }), recursive = FALSE)
   list(unit_scores = .lta_rix_collect(n_units, blocks$n, parts), states = states,
        moves = Reduce(`+`, moves_by_occasion), moves_by_occasion = moves_by_occasion,
-       extra = c(list(class_posterior = class_posterior), by_class))
+       extra = c(list(class_posterior = unname(class_posterior)), by_class,
+                 if (stayer) list(stayer_states = stayer_states)))
 }
 
 #' Some patterns of the designs of a model with options
@@ -826,6 +1192,18 @@
                      byrow = TRUE)
     theta[blocks$group] <- as.vector(t(.lta_chart_matrix(chart$group, direction) %*% logits))
   }
+  # The stayers' initial logits and the second-order logits move as the
+  # initial and transition logits do, each block with its own intercepts.
+  moved <- function(positions, part, n_terms) {
+    logits <- matrix(theta[positions], n_terms, length(positions) / n_terms, byrow = TRUE)
+    as.vector(t(.lta_chart_matrix(part, direction) %*% logits))
+  }
+  if (length(blocks$stayer) > 0L && !is.null(chart$initial)) {
+    theta[blocks$stayer] <- moved(blocks$stayer, chart$initial, blocks$n_initial_terms)
+  }
+  if (length(blocks$second) > 0L && !is.null(chart$second)) {
+    theta[blocks$second] <- moved(blocks$second, chart$second, blocks$n_second_terms)
+  }
   if (is.null(chart$direct) || length(blocks$direct) == 0L) return(theta)
   columns <- blocks$cells$direct$column
   if (to_raw) theta[blocks$direct] <- theta[blocks$direct] / chart$direct$scale[columns]
@@ -863,6 +1241,10 @@
 #' @param direct_effects,group_covariates,n_group_classes As for [lta()].
 #' @param values Rows-by-items matrix of the indicators, `NA` when missing.
 #' @param contributing One logical per row, `FALSE` for a row of weight zero.
+#' @param mover_stayer Whether a stayer class is added.
+#' @param always Whether the model is written with options whatever is asked
+#'   for: a second-order chain with a design, a stayer class with covariates
+#'   of the initial logits or beside a second-order chain.
 #' @return `NULL` when no option is asked for; otherwise a list with
 #'   `extension` (from `.lta_rix_extension()`), `designs` by person (`direct`:
 #'   per occasion, persons by covariates, zero where the person has no row;
@@ -876,14 +1258,16 @@
 #' @noRd
 .lta_rix_prepare <- function(data, vars, layout, groups, measurement_model,
                              occasion_items, direct_effects, group_covariates,
-                             n_group_classes, values, contributing) {
+                             n_group_classes, values, contributing,
+                             mover_stayer = FALSE, always = FALSE) {
   asked <- !identical(measurement_model, "invariant") || length(direct_effects) > 0L ||
     length(group_covariates) > 0L || n_group_classes > 1L
-  if (!asked) return(NULL)
-  if (length(group_covariates) > 0L && n_group_classes < 2L) {
+  if (!asked && !always) return(NULL)
+  n_total <- n_group_classes + as.integer(isTRUE(mover_stayer))
+  if (length(group_covariates) > 0L && n_total < 2L) {
     stop(errorCondition(paste(
       "`group_covariates` predict a unit's group class, so they need at least",
-      "two group classes (`n_group_classes`)."),
+      "two: set `n_group_classes` above 1 or `mover_stayer = TRUE`."),
       class = "latents_bad_argument", call = NULL))
   }
   effects <- NULL
@@ -952,14 +1336,15 @@
       block
     })
   }
-  group <- if (n_group_classes > 1L) {
+  group <- if (n_total > 1L) {
     .lta_group_design(data, group_covariates, groups) %||%
       matrix(1, groups$n, 1L, dimnames = list(NULL, "(Intercept)"))
   }
   list(extension = .lta_rix_extension(
          layout$n_occasions, vars,
          switch(measurement_model, occasion = vars, partial = occasion_items, character()),
-         effects, covariates, n_group_classes, colnames(group) %||% "(Intercept)"),
+         effects, covariates, n_group_classes, colnames(group) %||% "(Intercept)",
+         stayer = mover_stayer),
        designs = list(direct = direct, group = group), direct_chart = direct_chart)
 }
 
@@ -995,7 +1380,10 @@
 #'   `variance`, in the supplied units), `direct` (occasions by profiles by
 #'   items by covariates, supplied units) and the logits in the fitting
 #'   chart: `initial_logits`, `move_logits` (a row per design column, columns
-#'   by group class and then profile or move) and `group_logits`.
+#'   by group class and then profile or move), `group_logits`, with a stayer
+#'   class `stayer_logits` (its initial logits) and at order 2
+#'   `second_logits` (a row per second-order design column, columns by group
+#'   class and then the cells of `second_cells`).
 #' @noRd
 .lta_rix_baseline <- function(baseline, spec, n_profiles, chart) {
   extension <- spec$extension
@@ -1077,19 +1465,40 @@
   direct[cbind(cells$occasion, cells$profile, effects$item[cells$effect],
                effects$column[cells$effect])] <- found
   n_moves <- n_profiles * (n_profiles - 1L)
+  stayer <- isTRUE(extension$stayer)
+  n_total <- .lta_rix_n_total(extension)
+  stayer_logits <- NULL
+  second_logits <- NULL
   if (!is.null(baseline$initial_coefficients)) {
     # The logits of the designs as supplied, by design column, then by
-    # profile or (destination, origin), then by group class.
-    in_chart <- function(coefficients, terms, part) {
-      logits <- matrix(as.vector(coefficients), dim(coefficients)[1L])
-      logits <- logits[match(terms, dimnames(coefficients)[[1L]]), , drop = FALSE]
+    # profile or (destination, origin), then by class of persons; that
+    # model's stayer class is its last.
+    in_chart <- function(logits, part) {
       logits[!is.finite(logits)] <- 0
       clip(.lta_chart_matrix(part, "to_chart") %*% logits)
     }
-    initial_logits <- in_chart(baseline$initial_coefficients, spec$initial_terms,
-                               chart$initial)
-    move_logits <- in_chart(baseline$transition_coefficients, spec$transition_terms,
-                            chart$transition)
+    flat <- function(coefficients, rows, classes) {
+      extent <- dim(coefficients)
+      by_class <- matrix(as.vector(coefficients), extent[1L] * prod(extent[-1L]) /
+                           extent[length(extent)], extent[length(extent)])
+      matrix(as.vector(by_class[, classes, drop = FALSE]), extent[1L])[rows, , drop = FALSE]
+    }
+    initial_rows <- match(spec$initial_terms, dimnames(baseline$initial_coefficients)[[1L]])
+    initial_logits <- in_chart(flat(baseline$initial_coefficients, initial_rows,
+                                    seq_len(n_classes)), chart$initial)
+    if (stayer) {
+      stayer_logits <- in_chart(flat(baseline$initial_coefficients, initial_rows, n_total),
+                                chart$initial)
+    }
+    all_terms <- dimnames(baseline$transition_coefficients)[[1L]]
+    move_logits <- in_chart(flat(baseline$transition_coefficients,
+                                 match(spec$transition_terms, all_terms),
+                                 seq_len(n_classes)), chart$transition)
+    if (identical(spec$order, 2L)) {
+      second_logits <- in_chart(flat(baseline$second_order_coefficients,
+                                     match(spec$second_terms, all_terms),
+                                     seq_len(n_classes)), chart$second)
+    }
   } else {
     initial <- matrix(bound(.lta_ri_baseline_table(baseline, "initial")$probability),
                       n_profiles, n_classes)
@@ -1107,18 +1516,25 @@
   }
   stopifnot("the model without the intercept must hold the chain of every group class" =
               ncol(initial_logits) == n_classes * (n_profiles - 1L) &&
-              ncol(move_logits) == n_classes * n_moves)
-  group_logits <- if (n_classes > 1L) {
+              ncol(move_logits) == n_classes * n_moves,
+            "the model without the intercept must hold the stayers' initial logits" =
+              !stayer || (!is.null(stayer_logits) && ncol(stayer_logits) == n_profiles - 1L),
+            "the model without the intercept must hold the second-order logits" =
+              !identical(spec$order, 2L) ||
+              (!is.null(second_logits) &&
+                 ncol(second_logits) == n_classes * n_profiles * n_moves))
+  group_logits <- if (n_total > 1L) {
     if (!is.null(baseline$group_coefficients)) {
       clip(.lta_chart_matrix(chart$group, "to_chart") %*% baseline$group_coefficients)
     } else {
       share <- bound(as.numeric(baseline$group_probabilities))
       rbind(log(share[-1L] / share[1L]),
-            matrix(0, length(extension$group_terms) - 1L, n_classes - 1L))
+            matrix(0, length(extension$group_terms) - 1L, n_total - 1L))
     }
   }
   list(occasions = occasions, direct = direct, initial_logits = initial_logits,
-       move_logits = move_logits, group_logits = group_logits)
+       move_logits = move_logits, group_logits = group_logits,
+       stayer_logits = stayer_logits, second_logits = second_logits)
 }
 
 #' Starting values for one start of a model with options
@@ -1144,6 +1560,8 @@
   initial_logits <- plain$initial_logits
   move_logits <- plain$move_logits
   group_logits <- plain$group_logits
+  stayer_logits <- plain$stayer_logits
+  second_logits <- plain$second_logits
   slopes <- function(logits, terms, centre) {
     covariate <- !(terms == "(Intercept)" | grepl("^occasion_[0-9]+$", terms))
     logits[covariate, ] <- 0.3 * (logits[covariate, ] - centre)
@@ -1157,12 +1575,19 @@
     }
     loadings <- rep(2, n_items)
     move_logits <- 0.5 * move_logits
+    if (!is.null(second_logits)) second_logits <- 0.5 * second_logits
   } else if (start_index > 2L && start_index %% 2L == 1L) {
     drawn <- noise()
     moved <- function(intercepts) intercepts + drawn
     loadings <- exp(stats::runif(n_items, log(0.3), log(3)))
     initial_logits <- initial_logits + stats::rnorm(length(initial_logits), sd = 0.5)
     move_logits <- 0.6 * move_logits + stats::rnorm(length(move_logits), sd = 0.5)
+    if (!is.null(second_logits)) {
+      second_logits <- 0.6 * second_logits + stats::rnorm(length(second_logits), sd = 0.5)
+    }
+    if (!is.null(stayer_logits)) {
+      stayer_logits <- stayer_logits + stats::rnorm(length(stayer_logits), sd = 0.5)
+    }
   } else if (start_index > 2L) {
     drawn <- noise(1.5)
     moved <- function(intercepts) {
@@ -1175,6 +1600,14 @@
     move_logits <- slopes(
       matrix(stats::rnorm(length(move_logits), mean = -1), nrow(move_logits)),
       spec$transition_terms, -1)
+    if (!is.null(second_logits)) {
+      second_logits <- slopes(
+        matrix(stats::rnorm(length(second_logits), mean = -1), nrow(second_logits)),
+        spec$second_terms, -1)
+    }
+    if (!is.null(stayer_logits)) {
+      stayer_logits <- stayer_logits + stats::rnorm(length(stayer_logits), sd = 0.5)
+    }
   }
   # A continuous indicator's variance without the intercept is shared out
   # between the intercept and the residual; its loading is in units of its
@@ -1200,7 +1633,8 @@
          variance = variance)
   })
   theta <- .lta_rix_pack(n_profiles, spec, occasions, loadings, initial_logits,
-                         move_logits, plain$direct, group_logits)
+                         move_logits, plain$direct, group_logits, stayer_logits,
+                         second_logits)
   # The measurement and the effects are in the supplied units; the search
   # runs on centred and scaled covariates.
   .lta_rix_chart_theta(theta, n_profiles, spec, list(direct = chart$direct), "to_chart")
@@ -1214,21 +1648,57 @@
 #' @return What `.lta_ri_chain_average()` returns for the mixture of the
 #'   group classes (each class's probabilities averaged over the persons with
 #'   their probabilities of the class), and with it `classes` (per group
-#'   class, that list) and `group` (the classes' shares of the persons).
+#'   class, that list; at order 2 also `second`, per later move the pairs by
+#'   destinations averaged over the persons who make the move, and
+#'   `second_pooled`, those averaged with the numbers who make each move),
+#'   `group` (the shares of the classes of persons, the stayer class last),
+#'   at order 2 `second` and `second_pooled` of the mixture, and with a stayer
+#'   class `stayer_initial` (the stayers' initial distribution averaged over
+#'   the persons with their probabilities of being one). The mixture is that
+#'   of the group classes alone: the stayers make no move.
 #' @noRd
 .lta_rix_chain_average <- function(parameters, design) {
+  extension <- design$spec$extension
+  n_classes <- extension$n_group_classes
+  n_profiles <- nrow(parameters$intercepts)
   shares <- exp(.lta_rix_log_group(parameters, design))
-  classes <- lapply(seq_along(parameters$classes), function(class) {
-    .lta_ri_chain_average(parameters$classes[[class]], design$chain,
-                          design$weights * shares[, class], design$within)
+  blocks <- .lta_rix_blocks(n_profiles, design$spec)
+  classes <- lapply(seq_len(n_classes), function(class) {
+    weights <- design$weights * shares[, class]
+    averaged <- .lta_ri_chain_average(parameters$classes[[class]], design$chain, weights,
+                                      design$within)
+    coefficients <- parameters$classes[[class]]$second_coefficients
+    if (is.null(coefficients)) return(averaged)
+    movers <- lapply(seq_along(design$chain$second), function(move) {
+      weights * design$within[, move + 2L]
+    })
+    second <- Map(function(cells, weight) {
+      if (ncol(cells) == n_profiles) return(cells)
+      matrix(colSums(weight * cells) / sum(weight), n_profiles^2, n_profiles)
+    }, .lta_rix_second(coefficients, design$chain, blocks), movers)
+    made <- vapply(movers, sum, numeric(1))
+    c(averaged, list(second = second, second_pooled = Reduce(`+`, Map(
+      `*`, second[made > 0], made[made > 0])) / sum(made)))
   })
   group <- colSums(design$weights * shares) / sum(design$weights)
-  mixed <- function(parts) Reduce(`+`, Map(`*`, parts, group))
+  movers <- group[seq_len(n_classes)] / sum(group[seq_len(n_classes)])
+  mixed <- function(parts) Reduce(`+`, Map(`*`, parts, movers))
+  second_order <- !is.null(classes[[1L]]$second)
   list(initial = mixed(lapply(classes, `[[`, "initial")),
        transition = lapply(seq_along(classes[[1L]]$transition), function(move) {
          mixed(lapply(classes, function(class) class$transition[[move]]))
        }),
-       pooled = mixed(lapply(classes, `[[`, "pooled")), classes = classes, group = group)
+       pooled = mixed(lapply(classes, `[[`, "pooled")), classes = classes, group = group,
+       second = if (second_order) lapply(seq_along(classes[[1L]]$second), function(move) {
+         mixed(lapply(classes, function(class) class$second[[move]]))
+       }),
+       second_pooled = if (second_order) mixed(lapply(classes, `[[`, "second_pooled")),
+       stayer_initial = if (isTRUE(extension$stayer)) {
+         weights <- design$weights * shares[, ncol(shares)]
+         initial <- .lta_rix_stayer_initial(parameters, design$chain)
+         colSums(weights * matrix(initial, design$n_units, n_profiles,
+                                  byrow = nrow(initial) == 1L)) / sum(weights)
+       })
 }
 
 #' What the fit of a model with options holds beyond the others
@@ -1237,19 +1707,32 @@
 #' @param design The design as supplied.
 #' @param evaluation Result of `.lta_ri_evaluate()` at the estimates.
 #' @param context The setup's context.
+#' @param informative_group One logical per person: whether the person has an
+#'   observed indicator.
 #' @return A list with `fields` (to add to the fit) and `probabilities` (the
-#'   group classes' shares and their initial and transition probabilities,
-#'   which a boundary is read from).
+#'   classes' shares, their initial, transition and second-order
+#'   probabilities, which a boundary is read from).
 #' @noRd
-.lta_rix_finish <- function(parameters, design, evaluation, context) {
+.lta_rix_finish <- function(parameters, design, evaluation, context,
+                            informative_group = NULL) {
   spec <- design$spec
   extension <- spec$extension
   n_profiles <- nrow(parameters$intercepts)
   n_classes <- extension$n_group_classes
+  n_total <- .lta_rix_n_total(extension)
+  stayer <- isTRUE(extension$stayer)
+  second_order <- identical(spec$order, 2L)
   profile_names <- paste0("profile_", seq_len(n_profiles))
   class_names <- paste0("group_class_", seq_len(n_classes))
+  total_names <- c(if (stayer && n_classes == 1L) "movers" else class_names,
+                   if (stayer) "stayers")
+  pair_names <- paste(rep(profile_names, each = n_profiles),
+                      rep(profile_names, times = n_profiles), sep = ".")
   square <- function(cells) {
     matrix(cells, n_profiles, n_profiles, dimnames = list(profile_names, profile_names))
+  }
+  by_pair <- function(cells) {
+    matrix(cells, n_profiles^2, n_profiles, dimnames = list(pair_names, profile_names))
   }
   fields <- list(
     measurement = context$measurement_model, occasion_items = context$occasion_items,
@@ -1262,18 +1745,35 @@
            variances = structure(occasion$variance,
                                  dimnames = list(profile_names, spec$items)))
     }))
-  if (n_classes == 1L) return(list(fields = fields, probabilities = NULL))
+  if (n_total == 1L && !second_order) return(list(fields = fields, probabilities = NULL))
   averaged <- .lta_rix_chain_average(parameters, design)
   posterior <- evaluation$extra$class_posterior
-  n_moves <- design$n_occasions - 1L
-  counts <- lapply(seq_len(n_classes), function(class) {
-    lapply(seq_len(n_moves), function(move) {
-      square(colSums(design$weights *
-                       evaluation$extra[[sprintf("moves.%d.%d", class, move)]]))
+  extras <- function(stem, class) {
+    names_of <- grep(sprintf("^%s\\.%d\\.", stem, class), names(evaluation$extra), value = TRUE)
+    lapply(names_of, function(name) colSums(design$weights * evaluation$extra[[name]]))
+  }
+  if (second_order) {
+    # The first move is the one the first-order logits govern; the later
+    # moves are by pair of the profile before and the current one.
+    pair_counts <- lapply(seq_len(n_classes), function(class) {
+      lapply(extras("pairs", class), by_pair)
     })
-  })
+    by_move <- !design$chain$transition_shared ||
+      !identical(context$transitions, "homogeneous")
+    fields <- c(fields, list(
+      by_occasion = FALSE, second_by_occasion = by_move,
+      second_order_probabilities = by_pair(averaged$second_pooled),
+      second_order_probabilities_by_occasion = lapply(averaged$second, by_pair),
+      second_order_counts = Reduce(`+`, lapply(pair_counts, function(class) {
+        Reduce(`+`, class)
+      })),
+      class_second_order_counts = stats::setNames(pair_counts, class_names)))
+  }
+  probabilities <- c(unlist(averaged$second), averaged$stayer_initial)
+  if (n_total == 1L) return(list(fields = fields, probabilities = probabilities))
+  counts <- lapply(seq_len(n_classes), function(class) lapply(extras("moves", class), square))
   group_posteriors <- posterior[design$pattern_of_group, , drop = FALSE]
-  dimnames(group_posteriors) <- list(NULL, class_names)
+  dimnames(group_posteriors) <- list(NULL, total_names)
   # The classes pooled by their expected moves, as the other transition
   # fits pool them; a row no one is expected to leave keeps the mixture.
   pooled_counts <- Reduce(`+`, lapply(counts, function(class) Reduce(`+`, class)))
@@ -1282,7 +1782,7 @@
   pooled[totals > 0, ] <- (pooled_counts / ifelse(totals > 0, totals, 1))[
     totals > 0, , drop = FALSE]
   fields <- c(fields, list(
-    group_probabilities = stats::setNames(averaged$group, class_names),
+    group_probabilities = stats::setNames(averaged$group, total_names),
     group_posteriors = group_posteriors,
     group_classes = max.col(group_posteriors, ties.method = "first"),
     transition_probabilities = square(pooled),
@@ -1296,22 +1796,35 @@
       Reduce(`+`, class)
     }), class_names),
     class_transition_counts_by_occasion = stats::setNames(counts, class_names)))
+  if (stayer) {
+    informative_group <- informative_group %||% rep(TRUE, length(design$pattern_of_group))
+    fields <- c(fields, list(
+      stayer_probability = unname(averaged$group[n_total]),
+      stayer_initial_probabilities = stats::setNames(averaged$stayer_initial, profile_names),
+      # Each unit's posterior probability of being a stayer.
+      stayer_posteriors = ifelse(informative_group,
+                                 posterior[design$pattern_of_group, n_total], NA_real_)))
+  }
   list(fields = fields,
-       probabilities = c(averaged$group, unlist(lapply(averaged$classes, function(class) {
-         c(class$initial, unlist(class$transition))
-       }))))
+       probabilities = c(probabilities, averaged$group,
+                         unlist(lapply(averaged$classes, function(class) {
+                           c(class$initial, unlist(class$transition))
+                         }))))
 }
 
 #' The reported quantities of a model with options
 #'
 #' Those of `.lta_ri_derived()`: the measurement at each occasion for an
 #' indicator measured per occasion (at covariate values of zero where the
-#' indicator has a direct effect), and with several group classes their
-#' shares and each class's initial and transition probabilities.
+#' indicator has a direct effect), and with several classes of persons their
+#' shares and each class's initial and transition probabilities; at order 2
+#' the second-order probabilities, per occasion moved into when the later
+#' moves differ.
 #'
 #' @param fit A `multilpa_ri_lta` fit with options.
-#' @return As `.lta_ri_derived()`; `layout` has `group_class` too, `NA` with
-#'   one group class.
+#' @return As `.lta_ri_derived()`; `layout` has `group_class` too (the
+#'   position of the class of persons, the stayer class last), `NA` with one
+#'   class.
 #' @noRd
 .lta_rix_derived <- function(fit) {
   n_profiles <- fit$n_profiles
@@ -1319,8 +1832,12 @@
   spec <- fit$spec
   extension <- spec$extension
   n_classes <- extension$n_group_classes
+  n_total <- .lta_rix_n_total(extension)
   by_occasion <- isTRUE(fit$by_occasion)
   moves <- if (by_occasion) seq_len(fit$n_occasions - 1L) else 1L
+  second_order <- identical(spec$order, 2L)
+  later <- if (isTRUE(fit$second_by_occasion)) seq_len(fit$n_occasions)[-(1:2)] else
+    NA_integer_
   design <- list(spec = spec, chain = fit$chain, extension = fit$extension_design,
                  weights = fit$pattern_weights, within = fit$pattern_within,
                  n_units = length(fit$pattern_weights))
@@ -1335,7 +1852,7 @@
   }
   points <- seq(-8, 8, length.out = 1601L)
   weight <- stats::dnorm(points) * (points[2L] - points[1L])
-  class_label <- function(class) if (n_classes > 1L) class else NA_integer_
+  class_label <- function(class) if (n_total > 1L) class else NA_integer_
   chain_entries <- unlist(lapply(seq_len(n_classes), function(class) {
     list(
       list(rows = rows("transition",
@@ -1348,10 +1865,29 @@
                as.vector(averaged$classes[[class]]$pooled)
            }),
       list(rows = rows("initial", profiles, group_class = class_label(class)),
-           value = function(parameters, averaged) averaged$classes[[class]]$initial))
+           value = function(parameters, averaged) averaged$classes[[class]]$initial),
+      # At order 2 the moves after the first: `item` is the profile before,
+      # `profile` the current one and `category` the destination.
+      if (second_order) list(
+        rows = rows("transition2",
+                    rep(rep(rep(profiles, times = n_profiles), times = n_profiles),
+                        times = length(later)),
+                    rep(rep(rep(profiles, each = n_profiles), times = n_profiles),
+                        times = length(later)),
+                    rep(rep(profiles, each = n_profiles^2), times = length(later)),
+                    occasion = rep(later, each = n_profiles^3),
+                    group_class = class_label(class)),
+        value = function(parameters, averaged) {
+          if (anyNA(later)) as.vector(averaged$classes[[class]]$second_pooled) else
+            unlist(lapply(averaged$classes[[class]]$second, as.vector))
+        }))
   }), recursive = FALSE)
-  group_entry <- if (n_classes > 1L) list(list(
-    rows = rows("group", rep(NA_integer_, n_classes), group_class = seq_len(n_classes)),
+  chain_entries <- Filter(Negate(is.null), chain_entries)
+  stayer_entry <- if (isTRUE(extension$stayer)) list(list(
+    rows = rows("initial", profiles, group_class = n_total),
+    value = function(parameters, averaged) averaged$stayer_initial))
+  group_entry <- if (n_total > 1L) list(list(
+    rows = rows("group", rep(NA_integer_, n_total), group_class = seq_len(n_total)),
     value = function(parameters, averaged) averaged$group))
   # An invariant indicator is reported once, at no occasion.
   measured <- unlist(lapply(seq_len(spec$n_items), function(item) {
@@ -1395,7 +1931,7 @@
                  })))
       }), recursive = FALSE)
   }), recursive = FALSE)
-  entries <- c(chain_entries, group_entry, measured)
+  entries <- c(chain_entries, stayer_entry, group_entry, measured)
   list(layout = do.call(rbind, lapply(entries, `[[`, "rows")),
        transform = function(theta) {
          parameters <- .lta_ri_unpack(theta, n_profiles, spec)
@@ -1408,12 +1944,16 @@
 #' Names of the tables a model with options adds
 #' @param fit A `multilpa_ri_lta` fit.
 #' @return `"direct_effects"` with direct effects; `"group_classes"` and
-#'   `"group_coefficients"` with several group classes.
+#'   `"group_coefficients"` with several classes of persons (the first is
+#'   already among the tables of a fit with a stayer class).
 #' @noRd
 .lta_rix_tables <- function(fit) {
   extension <- fit$spec$extension
+  if (is.null(extension)) return(NULL)
   c(if (nrow(extension$effects %||% data.frame()) > 0L) "direct_effects",
-    if (isTRUE(extension$n_group_classes > 1L)) c("group_classes", "group_coefficients"))
+    if (.lta_rix_n_total(extension) > 1L) {
+      c(if (!isTRUE(fit$mover_stayer)) "group_classes", "group_coefficients")
+    })
 }
 
 #' Build one table of a fit with options
@@ -1432,6 +1972,8 @@
   extension <- spec$extension
   n_profiles <- fit$n_profiles
   n_classes <- extension$n_group_classes
+  n_total <- .lta_rix_n_total(extension)
+  labels <- .lta_rix_class_labels(extension)
   items <- fit$vars
   blocks <- .lta_ri_blocks(n_profiles, spec)
   measured <- c("standard_error", "conf_low", "conf_high")
@@ -1473,9 +2015,36 @@
               stable = cells$from == cells$to))
     },
     initial = {
-      if (n_classes == 1L) return(NULL)
+      if (n_total == 1L) return(NULL)
       cells <- derived("initial", "probability")
-      frame(cells[c("group_class", "profile", "probability", measured)])
+      frame(data.frame(group_class = labels[cells$group_class]),
+            cells[c("profile", "probability", measured)])
+    },
+    second_order_transitions = {
+      # One row per profile before, current profile and destination; a block
+      # per group class, and per occasion moved into when the later moves
+      # differ.
+      cells <- derived("transition2", "probability")
+      names(cells)[match(c("item", "profile", "category"), names(cells))] <-
+        c("previous", "from", "to")
+      by_move <- isTRUE(fit$second_by_occasion)
+      class <- ifelse(is.na(cells$group_class), 1L, cells$group_class)
+      move <- if (by_move) cells$occasion - 2L else rep(NA_integer_, nrow(cells))
+      pair <- (cells$previous - 1L) * n_profiles + cells$from
+      counts <- vapply(seq_len(nrow(cells)), function(row) {
+        held <- fit$class_second_order_counts[[class[row]]]
+        count <- if (by_move) held[[move[row]]] else Reduce(`+`, held)
+        c(count[pair[row], cells$to[row]], sum(count[pair[row], ]))
+      }, numeric(2))
+      table <- frame(if (n_classes > 1L) cells["group_class"],
+                     if (by_move) cells["occasion"],
+                     cells[c("previous", "from", "to", "probability", measured)],
+                     data.frame(expected_count = counts[1L, ],
+                                origin_expected_count = counts[2L, ],
+                                stable = cells$from == cells$to))
+      table[order(class, cells$occasion, cells$previous, cells$from, cells$to), ,
+            drop = FALSE] |>
+        `rownames<-`(NULL)
     },
     responses = {
       second <- derived("response", "probability")
@@ -1523,26 +2092,35 @@
     },
     group_classes = {
       cells <- derived("group", "probability")
-      frame(cells[c("group_class", "probability", measured)],
+      frame(data.frame(group_class = labels[cells$group_class]),
+            cells[c("probability", measured)],
             data.frame(count = {
+              # A person without an observed indicator is in no count.
               weight <- fit$sampling_weights %||% rep(1, nrow(fit$group_posteriors))
-              unname(colSums(fit$group_posteriors * weight))
+              counted <- if (is.null(fit$stayer_posteriors)) rep(TRUE, length(weight)) else
+                !is.na(fit$stayer_posteriors)
+              unname(colSums(fit$group_posteriors[counted, , drop = FALSE] * weight[counted]))
             }))
     },
     group_coefficients = {
       terms <- extension$group_terms
       frame(data.frame(
-        group_class = rep(seq_len(n_classes)[-1L], times = length(terms)),
-        reference = 1L, term = rep(terms, each = n_classes - 1L)),
+        group_class = rep(labels[-1L], times = length(terms)),
+        reference = labels[1L], term = rep(terms, each = n_total - 1L)),
         inference$coefficients[blocks$group, wald])
     },
-    coefficients = frame(data.frame(
-      parameter = names(fit$coefficients),
-      block = rep(c("intercept", "loading", "initial", "transition", "category",
-                    "variance", "direct", "group"),
-                  lengths(blocks[c("intercepts", "loadings", "initial", "transition",
-                                   "category", "variance", "direct", "group")]))),
-      inference$coefficients),
+    coefficients = {
+      # The stayer class's logit against the first class is of the block of
+      # the stayer class.
+      block <- rep(c("intercept", "loading", "initial", "transition", "category",
+                     "variance", "direct", "group", "stayer", "transition2"),
+                   lengths(blocks[c("intercepts", "loadings", "initial", "transition",
+                                    "category", "variance", "direct", "group", "stayer",
+                                    "second")]))
+      block[grepl("^stayer\\.", names(fit$coefficients))] <- "stayer"
+      frame(data.frame(parameter = names(fit$coefficients), block = block),
+            inference$coefficients)
+    },
     NULL)
 }
 
@@ -1572,7 +2150,16 @@
     spec = spec, extension = object$extension_design,
     n_units = length(object$pattern_weights))))
   class <- .latents_draw_rows(shares[pattern, , drop = FALSE])
+  # The stayer class is the last: its persons start from the stayers'
+  # distribution and keep their profile; until then they are drawn with the
+  # first class's chain, and overwritten.
+  stayer <- if (isTRUE(extension$stayer)) class == ncol(shares) else rep(FALSE, n_groups)
+  class[stayer] <- 1L
   chains <- lapply(parameters$classes, .lta_ri_chain, chain = object$chain)
+  blocks <- .lta_rix_blocks(n_profiles, spec)
+  seconds <- if (identical(spec$order, 2L)) lapply(parameters$classes, function(one) {
+    .lta_rix_second(one$second_coefficients, object$chain, blocks)
+  })
   # A person's probabilities in the person's class: rows of the class's.
   of_class <- function(read) {
     Reduce(function(out, index) {
@@ -1586,17 +2173,37 @@
       matrix(chain$initial, n_groups, n_profiles, byrow = TRUE)
     } else chain$initial[pattern, , drop = FALSE]
   }))
-  # Each occasion's state depends on the previous one: the draw is
-  # vectorized over persons and sequential over occasions.
+  if (any(stayer)) {
+    initial <- .lta_rix_stayer_initial(parameters, object$chain)
+    states[stayer, 1L] <- .latents_draw_rows(if (nrow(initial) == 1L) {
+      matrix(initial, sum(stayer), n_profiles, byrow = TRUE)
+    } else initial[pattern[stayer], , drop = FALSE])
+  }
+  # Each occasion's state depends on the previous one (at order 2, after the
+  # first move, on the two before): the draw is vectorized over persons and
+  # sequential over occasions.
   invisible(lapply(seq_len(layout$n_occasions)[-1L], function(t) {
     origin <- states[, t - 1L]
-    states[, t] <<- .latents_draw_rows(of_class(function(chain) {
+    drawn <- if (!is.null(seconds) && t > 2L) {
+      pair <- (states[, t - 2L] - 1L) * n_profiles + origin
+      .latents_draw_rows(Reduce(function(out, index) {
+        move <- seconds[[index]][[t - 2L]]
+        rows <- if (ncol(move) == n_profiles) move[pair, , drop = FALSE] else {
+          matrix(move[cbind(rep(pattern, times = n_profiles),
+                            (rep(seq_len(n_profiles), each = n_groups) - 1L) * n_profiles^2 +
+                              rep(pair, times = n_profiles))], n_groups, n_profiles)
+        }
+        out[class == index, ] <- rows[class == index, , drop = FALSE]
+        out
+      }, seq_len(n_classes), matrix(NA_real_, n_groups, n_profiles)))
+    } else .latents_draw_rows(of_class(function(chain) {
       move <- chain$transition[[t - 1L]]
       if (ncol(move) == n_profiles) return(move[origin, , drop = FALSE])
       matrix(move[cbind(rep(pattern, times = n_profiles),
                         (rep(seq_len(n_profiles), each = n_groups) - 1L) * n_profiles +
                           rep(origin, times = n_profiles))], n_groups, n_profiles)
     }))
+    states[, t] <<- ifelse(stayer, origin, drawn)
   }))
   observed <- !is.na(layout$slot)
   rows <- layout$slot[observed]
@@ -1650,8 +2257,10 @@
     }
     data[[name]] <<- .latents_simulated_column(drawn, design[[name]])
   }))
+  # The stayer class is numbered after the group classes.
+  class[stayer] <- n_classes + 1L
   list(data = data, profile = profile,
-       group_class = if (n_classes > 1L) class[person])
+       group_class = if (ncol(shares) > 1L) class[person])
 }
 
 #' One network per group class of a random-intercept transition fit

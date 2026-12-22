@@ -1302,28 +1302,6 @@ lta <- function(data, vars, id, n_profiles, time,
       "`cluster`" = !is.null(cluster),
       "a `constraints` table of logits" = logit_constraints,
       "`measurement = \"perfect\"`" = identical(measurement_model, "perfect"),
-      # A second-order chain has one transition model here, without
-      # covariates or a stayer class.
-      "`order = 2` with `transitions = \"occasion\"`, covariates or `mover_stayer`" =
-        order == 2 && (!identical(transitions, "homogeneous") || mover_stayer ||
-                         length(transition_covariates) + length(initial_covariates) > 0L),
-      # The stayers' initial distribution has no covariates here.
-      "`mover_stayer = TRUE` with `initial_covariates`" =
-        mover_stayer && length(initial_covariates) > 0L,
-      # The stayer class and the second-order chain are written for one
-      # group class, invariant measurement and no direct effects: the model
-      # with those options (R/lta-random-intercept-options.R) has neither.
-      "`mover_stayer = TRUE` with `measurement` other than \"invariant\"" =
-        mover_stayer && !identical(measurement_model, "invariant"),
-      "`mover_stayer = TRUE` with `direct_effects`" =
-        mover_stayer && length(direct_effects) > 0L,
-      "`mover_stayer = TRUE` with `n_group_classes` above 1 or `group_covariates`" =
-        mover_stayer && (n_group_classes > 1L || length(group_covariates) > 0L),
-      "`order = 2` with `measurement` other than \"invariant\"" =
-        order == 2 && !identical(measurement_model, "invariant"),
-      "`order = 2` with `direct_effects`" = order == 2 && length(direct_effects) > 0L,
-      "`order = 2` with `n_group_classes` above 1 or `group_covariates`" =
-        order == 2 && (n_group_classes > 1L || length(group_covariates) > 0L),
       "`covariance_model = \"full\"`" = !identical(covariance_model, "diagonal"),
       "`model`" = !is.null(structure),
       "a `count_model` other than \"poisson\"" = !identical(count_model, "poisson"),
@@ -1995,18 +1973,26 @@ plot.multilpa_transitions <-function(x, what = c("transitions", "profiles",
 #' `"coefficients"` is the logit of its share against the movers', the
 #' `"group_classes"` table gives the two shares, the `"initial"` table the
 #' initial distribution of each class (`group_class`), and the
-#' `"transitions"` table the movers' transitions. A stayer class does not
-#' combine with `initial_covariates`. With `order = 2` the moves after the
+#' `"transitions"` table the movers' transitions. With `initial_covariates`
+#' the stayers' initial logits have slopes of their own
+#' (`stayer.initial.<covariate>.<profile>`); with `group_covariates` the
+#' logit of the stayers' share is linear in them (`stayer.<covariate>.class`),
+#' and with `n_group_classes` above 1 the stayers are one more class of
+#' units, last in the `"group_classes"` table, their logit against the first
+#' class. With `order = 2` the moves after the
 #' first have a logit, against staying, per pair of the profile before and
 #' the current one (`transition2.<before>.<origin>-><destination>` in
 #' `"coefficients"`); the `"transitions"` table then holds the first move
 #' and `"second_order_transitions"` the later ones, with the expected moves.
-#' A second-order chain has one transition model: it does not combine with
-#' `transitions = "occasion"`, covariates or a stayer class, and has no
-#' [get_tna()] network. A stayer class and a second-order chain are
-#' fitted with one group class, invariant measurement and no direct effects:
-#' either with `measurement` other than `"invariant"`, `direct_effects`,
-#' `n_group_classes` above 1 or `group_covariates` is refused. An
+#' With `transitions = "occasion"` each later move has its own set of these
+#' logits (`transition2.occasion_<t>.<before>.<origin>-><destination>`), and
+#' with `transition_covariates` each of them a slope
+#' (`transition2.<covariate>.<before>.<origin>-><destination>`); the
+#' `"second_order_transitions"` table is then by occasion moved into, and
+#' with group classes by `group_class`. A stayer class and a second-order
+#' chain combine with each other and with `measurement`, `direct_effects`,
+#' `n_group_classes` and `group_covariates`. A fit with either has no
+#' [get_tna()] or [get_group_tna()] network (`latents_unsupported_tna`). An
 #' indicator in `categorical` has two categories, counts are Poisson, and
 #' continuous indicators are uncorrelated within a profile, without `model`,
 #' their variances bounded below by `min_variance` as without the intercept.

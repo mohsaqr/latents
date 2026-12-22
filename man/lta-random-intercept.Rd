@@ -76,18 +76,26 @@ added, with its own initial distribution: \code{stayer.class} in
 \code{"coefficients"} is the logit of its share against the movers', the
 \code{"group_classes"} table gives the two shares, the \code{"initial"} table the
 initial distribution of each class (\code{group_class}), and the
-\code{"transitions"} table the movers' transitions. A stayer class does not
-combine with \code{initial_covariates}. With \code{order = 2} the moves after the
+\code{"transitions"} table the movers' transitions. With \code{initial_covariates}
+the stayers' initial logits have slopes of their own
+(\verb{stayer.initial.<covariate>.<profile>}); with \code{group_covariates} the
+logit of the stayers' share is linear in them (\verb{stayer.<covariate>.class}),
+and with \code{n_group_classes} above 1 the stayers are one more class of
+units, last in the \code{"group_classes"} table, their logit against the first
+class. With \code{order = 2} the moves after the
 first have a logit, against staying, per pair of the profile before and
 the current one (\verb{transition2.<before>.<origin>-><destination>} in
 \code{"coefficients"}); the \code{"transitions"} table then holds the first move
 and \code{"second_order_transitions"} the later ones, with the expected moves.
-A second-order chain has one transition model: it does not combine with
-\code{transitions = "occasion"}, covariates or a stayer class, and has no
-\code{\link[=get_tna]{get_tna()}} network. A stayer class and a second-order chain are
-fitted with one group class, invariant measurement and no direct effects:
-either with \code{measurement} other than \code{"invariant"}, \code{direct_effects},
-\code{n_group_classes} above 1 or \code{group_covariates} is refused. An
+With \code{transitions = "occasion"} each later move has its own set of these
+logits (\verb{transition2.occasion_<t>.<before>.<origin>-><destination>}), and
+with \code{transition_covariates} each of them a slope
+(\verb{transition2.<covariate>.<before>.<origin>-><destination>}); the
+\code{"second_order_transitions"} table is then by occasion moved into, and
+with group classes by \code{group_class}. A stayer class and a second-order
+chain combine with each other and with \code{measurement}, \code{direct_effects},
+\code{n_group_classes} and \code{group_covariates}. A fit with either has no
+\code{\link[=get_tna]{get_tna()}} or \code{\link[=get_group_tna]{get_group_tna()}} network (\code{latents_unsupported_tna}). An
 indicator in \code{categorical} has two categories, counts are Poisson, and
 continuous indicators are uncorrelated within a profile, without \code{model},
 their variances bounded below by \code{min_variance} as without the intercept.

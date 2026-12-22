@@ -150,7 +150,7 @@
   # missing response there differs from an occasion after the person's last.
   covariates <- if (!is.null(chain)) {
     c(if (!chain$initial_shared) list(chain$initial),
-      if (!chain$transition_shared) chain$transition)
+      if (!chain$transition_shared) c(chain$transition, chain$second))
   }
   covariates <- c(covariates, extension$direct,
                   if (!is.null(extension$group)) list(extension$group))
@@ -161,6 +161,9 @@
   if (!is.null(chain)) {
     chain$initial <- chain$initial[first, , drop = FALSE]
     chain$transition <- lapply(chain$transition, function(block) {
+      block[first, , drop = FALSE]
+    })
+    chain$second <- if (!is.null(chain$second)) lapply(chain$second, function(block) {
       block[first, , drop = FALSE]
     })
   }
@@ -302,17 +305,24 @@
 #' @param initial Rows by profiles: initial probabilities.
 #' @param transition Per move, a profiles-by-profiles matrix or rows by
 #'   cells, as `.lta_ri_chain()` lays them out.
+#' @param step `NULL`, or a function of the state (rows by profiles), a move
+#'   of `transition` and whether the recursion runs forward, returning the
+#'   state a move later or earlier: a chain whose moves are not laid out as
+#'   above (the pairs of a second-order chain with designs) brings its own.
+#' @param dense With `step`, a function of a move returning its rows by
+#'   states by states array of probabilities, for the recursion in logs.
 #' @return A list with the log messages `alpha` and `beta` per occasion and
 #'   `log_scaled`, each row's log likelihood.
 #' @noRd
-.lta_ri_recursion <- function(emission, within, initial, transition) {
+.lta_ri_recursion <- function(emission, within, initial, transition, step = NULL,
+                              dense = NULL) {
   n_rows <- nrow(initial)
   n_profiles <- ncol(initial)
   profiles <- seq_len(n_profiles)
   later <- seq_along(emission)[-1L]
   density <- lapply(emission, exp)
   # The state a move later (forward) or earlier (backward).
-  step <- function(state, move, forward) {
+  step <- step %||% function(state, move, forward) {
     if (ncol(move) == n_profiles) {
       return(if (forward) state %*% move else state %*% t(move))
     }
@@ -347,6 +357,7 @@
   if (!finite) {
     # Probabilities too small for the scaled messages: the recursion in logs.
     log_cells <- lapply(transition, function(move) {
+      if (!is.null(dense)) return(log(dense(move)))
       cells <- if (ncol(move) == n_profiles) {
         matrix(as.vector(move), n_rows, n_profiles * n_profiles, byrow = TRUE)
       } else move
@@ -1138,6 +1149,7 @@
   if (!is.null(design$chain)) {
     design$chain$initial <- design$chain$initial[units, , drop = FALSE]
     design$chain$transition <- rows(design$chain$transition)
+    if (!is.null(design$chain$second)) design$chain$second <- rows(design$chain$second)
   }
   design$extension <- .lta_rix_take(design$extension, units)
   design
@@ -1200,7 +1212,7 @@
     moves = stacked("moves"),
     # In the order `.lta_ri_moments()` returns them.
     moves_by_occasion = if (!is.null(design$chain)) {
-      lapply(seq_len(design$n_occasions - 1L), function(move) {
+      lapply(seq_along(parts[[1L]]$moves_by_occasion), function(move) {
         do.call(rbind, lapply(parts, function(part) part$moves_by_occasion[[move]]))
       })
     },
@@ -1957,16 +1969,25 @@
   # intercept, which checks them (rank, gaps inside a span).
   # Measurement per occasion, direct effects and group classes
   # (R/lta-random-intercept-options.R) are written on the designs too.
+  if (order == 2L && layout$n_occasions < 3L) {
+    stop(errorCondition("Second-order transitions require at least three occasions.",
+                        class = "latents_bad_transition", call = NULL))
+  }
+  # The model of this file has a second-order chain without a design, and a
+  # stayer class without covariates of the initial logits. A second-order
+  # chain with transitions per occasion or covariates, a stayer class with
+  # covariates of the initial logits, and the two together are written in the
+  # model with options, as is either beside an option.
+  n_covariates <- length(transition_covariates) + length(initial_covariates)
+  general <- (order == 2L && (!identical(transitions, "homogeneous") || n_covariates > 0L ||
+                                isTRUE(mover_stayer))) ||
+    (isTRUE(mover_stayer) && length(initial_covariates) > 0L)
   options <- .lta_rix_prepare(data, vars, layout, groups, measurement_model,
                               occasion_items, direct_effects, group_covariates,
-                              n_group_classes, values, contributing)
-  # lta() refuses the combinations; the model with options has neither a
-  # stayer class nor a second-order chain, and would fit without them.
-  stopifnot("a stayer class or a second-order chain is not combined with the options" =
-              is.null(options) || (!isTRUE(mover_stayer) && order == 1L))
+                              n_group_classes, values, contributing,
+                              mover_stayer = isTRUE(mover_stayer), always = general)
   designed <- !identical(transitions, "homogeneous") || isTRUE(mover_stayer) ||
-    length(transition_covariates) + length(initial_covariates) > 0L ||
-    !is.null(options)
+    n_covariates > 0L || !is.null(options)
   sampling_weights <- .latents_sampling_weights(data, weights, groups$index, groups$n)
   chain <- NULL
   chart <- NULL
@@ -1975,15 +1996,27 @@
     used <- .lta_used_rows(layout, values, NULL, NULL, sampling_weights)
     raw <- .lta_designs(layout, .lta_covariate_matrix(data, transition_covariates),
                         .lta_covariate_matrix(data, initial_covariates), transitions,
-                        used = used)
+                        order = order, used = used)
     raw$group <- options$designs$group
     chart <- .lta_design_chart(raw, layout, used)
     chart$direct <- options$direct_chart
     chain <- .lta_ri_chain_design(raw)
+    second_terms <- NULL
+    if (order == 2L) {
+      # The first move reads the first-order logits, the later ones the
+      # second-order logits: each block has its own designs and chart.
+      blocks <- .lta_rix_split_designs(raw$transition, chart$transition)
+      chain$transition <- blocks$first
+      chain$second <- blocks$second
+      chart$transition <- blocks$first_chart
+      chart$second <- blocks$second_chart
+      second_terms <- colnames(blocks$second[[1L]])
+    }
     spec <- .lta_ri_spec(vars, family, n_categories, variance_model, min_variance,
                          initial_terms = colnames(raw$initial),
-                         transition_terms = colnames(raw$transition[[1L]]),
-                         mover_stayer = mover_stayer)
+                         transition_terms = colnames(chain$transition[[1L]]),
+                         mover_stayer = mover_stayer, order = order)
+    spec$second_terms <- second_terms
     if (!is.null(options)) {
       spec$extension <- options$extension
       spec$extension$blocks <- .lta_rix_blocks(n_profiles, spec)
@@ -2013,6 +2046,11 @@
   if (designed) {
     fitted <- .lta_chart_designs(design_raw$chain[c("initial", "transition")], chart)
     design$chain[c("initial", "transition")] <- fitted[c("initial", "transition")]
+    if (!is.null(design_raw$chain$second)) {
+      design$chain$second <- .lta_chart_designs(
+        list(initial = design_raw$chain$initial, transition = design_raw$chain$second),
+        list(initial = chart$initial, transition = chart$second))$transition
+    }
     design$extension <- .lta_rix_chart_design(design_raw$extension, chart)
   }
   # The model without the intercept gives the first start and the fit the
@@ -2230,11 +2268,13 @@
   replication_tolerance <- .latents_replication_tolerance(context$n_observed)
   # A model with options: what its fit holds beyond the others.
   options <- if (!is.null(design$spec$extension)) {
-    .lta_rix_finish(parameters, design, at$evaluation, context)
+    .lta_rix_finish(parameters, design, at$evaluation, context, informative_group)
   }
+  # The stayer class of a model with options is held by its own fields.
+  plain_stayer <- isTRUE(context$mover_stayer) && is.null(design$spec$extension)
   probability_boundary <- any(c(initial, transition, unlist(averaged$transition),
                                 options$probabilities,
-                                if (isTRUE(context$mover_stayer)) {
+                                if (plain_stayer) {
                                   exp(c(parameters$log_classes,
                                         parameters$log_stayer_initial))
                                 },
@@ -2288,14 +2328,14 @@
       matrix(colSums(design$weights * at$evaluation$pair_moves), n_profiles^2, n_profiles,
              dimnames = list(pair_names, profile_names))
     },
-    stayer_probability = if (isTRUE(context$mover_stayer)) {
+    stayer_probability = if (plain_stayer) {
       exp(parameters$log_classes[2L])
     },
-    stayer_initial_probabilities = if (isTRUE(context$mover_stayer)) {
+    stayer_initial_probabilities = if (plain_stayer) {
       stats::setNames(exp(parameters$log_stayer_initial), profile_names)
     },
     # Each unit's posterior probability of being a stayer.
-    stayer_posteriors = if (isTRUE(context$mover_stayer)) {
+    stayer_posteriors = if (plain_stayer) {
       ifelse(informative_group,
              rowSums(at$evaluation$stayer_states)[design$pattern_of_group], NA_real_)
     },
