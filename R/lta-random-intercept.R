@@ -1198,13 +1198,14 @@
       do.call(rbind, lapply(parts, function(part) part$states[[occasion]]))
     }),
     moves = stacked("moves"),
-    stayer_states = if (isTRUE(design$spec$mover_stayer)) stacked("stayer_states"),
-    pair_moves = if (identical(design$spec$order, 2L)) stacked("pair_moves"),
+    # In the order `.lta_ri_moments()` returns them.
     moves_by_occasion = if (!is.null(design$chain)) {
       lapply(seq_len(design$n_occasions - 1L), function(move) {
         do.call(rbind, lapply(parts, function(part) part$moves_by_occasion[[move]]))
       })
-    }),
+    },
+    stayer_states = if (isTRUE(design$spec$mover_stayer)) stacked("stayer_states"),
+    pair_moves = if (identical(design$spec$order, 2L)) stacked("pair_moves")),
     # A model with options: its other matrices by pattern.
     if (!is.null(parts[[1L]]$extra)) {
       list(extra = lapply(stats::setNames(nm = names(parts[[1L]]$extra)), function(name) {
