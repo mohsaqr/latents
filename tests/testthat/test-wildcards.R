@@ -353,7 +353,12 @@ test_that("the grid summary respects an explicit `rows` (finding 4)", {
   one_row <- capture.output(print(summarised, rows = 1))
   headings <- capture.output(print(summarised, rows = 0))
   criteria <- "^(aic|kic|aic3|bic|sabic|caic|awe|icl|clc) "
-  expect_equal(sum(grepl(criteria, all_rows)), nrow(get_best(wild_grid)))
+  # One row per criterion and convention; one per criterion when the two
+  # sample-size conventions give the same minimum (a single-level grid).
+  best <- get_best(wild_grid)
+  expected <- if (.latents_conventions_differ(best)) nrow(best) else
+    length(unique(best$criterion))
+  expect_equal(sum(grepl(criteria, all_rows)), expected)
   expect_equal(sum(grepl(criteria, one_row)), 1L)
   expect_equal(sum(grepl(criteria, headings)), 0L)
 })

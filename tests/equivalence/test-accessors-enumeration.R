@@ -94,9 +94,9 @@ test_that("differences, best candidates and the knee follow from mclust's criter
   last <- length(x)
   distance <- abs((y[last] - y[1]) * x - (x[last] - x[1]) * y + x[last] * y[1] - y[last] * x[1]) /
     sqrt((y[last] - y[1])^2 + (x[last] - x[1])^2)
-  knee <- data.frame(line = "1 group class, EEI", knee_candidate = grid$candidate[which.max(distance)],
+  knee <- data.frame(line = "EEI", knee_candidate = grid$candidate[which.max(distance)],
                      distance = max(distance))
-  expect_reference(subset(get_knees(enumeration_fit), direction == "profiles" & line == "1 group class, EEI"), knee,
+  expect_reference(subset(get_knees(enumeration_fit), direction == "profiles" & line == "EEI"), knee,
                    reference = "mclust", covers = "get_knees()", quantity = "knee of the BIC line, EEI",
                    tolerance = 1e-8, measure = "relative", key = "line",
                    note = "The BIC values are mclust's; the knee is computed from them by the kneedle definition.")

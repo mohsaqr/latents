@@ -1025,9 +1025,16 @@ print.summary_multilpa_enumeration <- function(x, digits = NULL, rows = 10L, ...
   best <- x$best %||% x$criteria
   present <- best[!is.na(best$n_profiles), identified, drop = FALSE]
   disagreement <- unique(present)
-  cat(sprintf("%d distinct candidate(s) are minimal under some criterion.\n",
-              nrow(disagreement)))
-  cat("No candidate is selected automatically. Choose one convention and keep it.\n")
+  cat(sprintf("%d distinct candidate%s minimal under some criterion.\n",
+              nrow(disagreement), if (nrow(disagreement) == 1L) " is" else "s are"))
+  # The groups and individuals conventions of BIC and its relatives differ
+  # only when the sample sizes differ (two-level grids); a single-level grid
+  # gives the same row twice, which the print shows once.
+  conventions_differ <- .latents_conventions_differ(best)
+  cat(if (conventions_differ) {
+    paste("No candidate is selected automatically. The sample-size conventions",
+          "(groups, individuals) disagree: choose one and keep it.\n")
+  } else "No candidate is selected automatically.\n")
   grid <- x$candidates
   # What a reader must know before reading any minimum: whether the minima lie
   # inside the grid, whether the fits behind them were found more than once,
@@ -1037,6 +1044,10 @@ print.summary_multilpa_enumeration <- function(x, digits = NULL, rows = 10L, ...
   .multilpa_print_enumeration_warnings(grid, best, x$single_start)
   shown <- best[, intersect(c("criterion", "convention", "candidate", "value"),
                             names(best)), drop = FALSE]
+  if (!conventions_differ) {
+    shown <- shown[!duplicated(shown$criterion), setdiff(names(shown), "convention"),
+                   drop = FALSE]
+  }
   cat("\n-- lowest value of each criterion ", strrep("-", 32L), "\n", sep = "")
   # Every criterion is shown by default (the table is the reason to print);
   # a `rows` the caller gives limits it as it limits every other table, and
@@ -1050,18 +1061,46 @@ print.summary_multilpa_enumeration <- function(x, digits = NULL, rows = 10L, ...
   knees <- x$tables$knees
   if (is.data.frame(knees) && nrow(knees) > 0L) {
     cat("\n-- knees of ", knees$criterion[1L], " ", strrep("-", 40L), "\n", sep = "")
-    if (rows > 0) {
+    if (all(is.na(knees$knee_candidate))) {
+      # A table of empty knee columns says less than the reason there is none.
+      reasons <- unique(knees$note[nzchar(knees$note %||% "")])
+      cat(sprintf("No knee: %s.\n", paste(reasons, collapse = "; ")))
+      if ("fewer than three candidates" %in% reasons) {
+        cat("A knee needs three or more candidates along a line.\n")
+      }
+    } else if (rows > 0) {
       print(utils::head(knees[, intersect(c("direction", "line", "knee_candidate",
                                              "knee_without_largest", "stable"),
                                            names(knees)), drop = FALSE], rows),
             row.names = FALSE)
     }
-    if (nrow(knees) > rows) cat(sprintf("   ... %d more rows.\n", nrow(knees) - rows))
+    if (nrow(knees) > rows && !all(is.na(knees$knee_candidate))) {
+      cat(sprintf("   ... %d more rows.\n", nrow(knees) - rows))
+    }
   }
   cat(paste0("\nTables: get_candidates(x), get_best(x), get_deltas(x), get_knees(x),\n",
              "        get_tree(x), get_classification(x), get_entropy(x), get_checks(x).\n",
              "Plots:  plot_criteria(x), plot_deltas(x), plot_avepp(x), plot_tree(x), plot_all(x).\n"))
   invisible(x)
+}
+
+#' Whether the sample-size conventions of the criteria pick different minima
+#'
+#' @param best The table of the lowest value of each criterion, with its
+#'   `convention` column (`"groups"`, `"individuals"` or `NA`).
+#' @return `TRUE` when some criterion has a different candidate or value under
+#'   the two conventions, else `FALSE`.
+#' @noRd
+.latents_conventions_differ <- function(best) {
+  if (is.null(best$convention)) return(FALSE)
+  both <- best[!is.na(best$convention), , drop = FALSE]
+  if (nrow(both) == 0L) return(FALSE)
+  differs <- vapply(split(both, both$criterion), function(rows) {
+    values <- rows$value[!is.na(rows$value)]
+    length(unique(rows$candidate)) > 1L ||
+      (length(values) > 1L && diff(range(values)) > 0)
+  }, logical(1))
+  any(differs)
 }
 
 #' The warnings a candidate grid needs before its minima are read
@@ -1102,9 +1141,11 @@ print.summary_multilpa_enumeration <- function(x, digits = NULL, rows = 10L, ...
   }
   below <- (converged$avepp_below %||% 0) > 0 | (converged$group_avepp_below %||% 0) > 0
   if (any(below %in% TRUE)) {
+    n_below <- sum(below %in% TRUE)
     lines <- c(lines, sprintf(
-      "%d candidates have a class with average posterior below 0.8 (%s).",
-      sum(below %in% TRUE), paste(converged$candidate[below %in% TRUE], collapse = ", ")))
+      "%d %s a class with average posterior below 0.8 (%s).", n_below,
+      if (n_below == 1L) "candidate has" else "candidates have",
+      paste(converged$candidate[below %in% TRUE], collapse = ", ")))
   }
   if (length(lines) == 0L) return(invisible(NULL))
   cat("\n")
@@ -2164,10 +2205,10 @@ print.summary_multilpa_bootstrap_lrt <- function(x, digits = NULL, rows = 10L,
   cat("Parametric bootstrap likelihood-ratio comparison\n")
   # `n_errors` counts every invalid replicate: one whose refit raised an
   # error, did not converge, or reversed the likelihood.
-  cat(sprintf(paste("%d replicate(s) reached a parameter boundary; %d were",
-                    "invalid (an error, no convergence or a reversed",
-                    "likelihood).\n"),
-              x$n_boundary, x$n_errors))
+  cat(sprintf(paste("%s reached a parameter boundary; %s invalid (an error,",
+                    "no convergence or a reversed likelihood).\n"),
+              .latents_n(x$n_boundary, "replicate"),
+              if (isTRUE(x$n_errors == 1L)) "1 was" else sprintf("%d were", as.integer(x$n_errors))))
   cat("The reference distribution is simulated, not chi-square.\n")
   .multilpa_print_tables(x$tables, rows = rows, digits = digits)
   .multilpa_print_table_footer(x$tables)

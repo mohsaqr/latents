@@ -138,7 +138,7 @@ test_that("an enumeration summary names the minimising candidate per criterion",
   expect_identical(winners$model[winners$criterion == "aic"], "EII")
   expect_identical(winners$model[winners$criterion == "kic"], "VII")
   expect_output(print.summary_multilpa_enumeration(compared),
-                "2 distinct candidate(s)", fixed = TRUE)
+                "2 distinct candidates are", fixed = TRUE)
 })
 
 test_that("a candidate fit is reached by its class counts, never by position", {

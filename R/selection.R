@@ -127,6 +127,28 @@ utils::globalVariables(c("delta", "status", "tile_label", "smallest_share",
        distance = distance, rising = FALSE)
 }
 
+#' The name of a line of the grid: what the line holds fixed
+#'
+#' The number of group classes is named only when the grid has more than one,
+#' and the structure only when it has more than one: a single-level grid of
+#' one structure has no "1 group class" to tell apart. A line that holds
+#' nothing the grid varies is "all candidates".
+#' @param n_group_classes,model The line's number of group classes and
+#'   structure (vectors of the same length, or length one).
+#' @param several_groups,several_models Whether the grid varies each.
+#' @return A character vector, one name per element.
+#' @noRd
+.latents_line_name <- function(n_group_classes, model, several_groups, several_models) {
+  groups <- if (several_groups) {
+    sprintf("%d group class%s", n_group_classes, ifelse(n_group_classes == 1L, "", "es"))
+  } else rep("", length(n_group_classes))
+  structure <- if (several_models) ifelse(is.na(model), "", model) else
+    rep("", length(n_group_classes))
+  name <- ifelse(nzchar(groups) & nzchar(structure), paste0(groups, ", ", structure),
+                 paste0(groups, structure))
+  ifelse(nzchar(name), name, "all candidates")
+}
+
 #' The knee of every line of the grid, in each direction
 #'
 #' @param x A `multilpa_enumeration`.
@@ -141,9 +163,10 @@ utils::globalVariables(c("delta", "status", "tile_label", "smallest_share",
 .latents_knees_table <- function(x, using = "bic_groups") {
   frame <- .latents_selection_frame(x, using)
   usable <- frame[frame$usable, , drop = FALSE]
+  several_models <- length(unique(stats::na.omit(frame$model))) > 1L
+  several_groups <- length(unique(usable$n_group_classes)) > 1L
   structure_text <- function(rows) {
-    if (all(is.na(rows$model)) || length(unique(stats::na.omit(frame$model))) < 2L) "" else
-      paste0(", ", rows$model[1L])
+    if (all(is.na(rows$model)) || !several_models) "" else paste0(", ", rows$model[1L])
   }
   one_line <- function(rows, along, direction, line) {
     rows <- rows[order(rows[[along]]), , drop = FALSE]
@@ -173,11 +196,9 @@ utils::globalVariables(c("delta", "status", "tile_label", "smallest_share",
   along_profiles <- lapply(split(usable, list(usable$n_group_classes, model_key),
                                  drop = TRUE), function(rows) {
     one_line(rows, "n_profiles", "profiles",
-             sprintf("%d group class%s%s", rows$n_group_classes[1L],
-                     if (rows$n_group_classes[1L] == 1L) "" else "es",
-                     structure_text(rows)))
+             .latents_line_name(rows$n_group_classes[1L], rows$model[1L],
+                                several_groups, several_models))
   })
-  several_groups <- length(unique(usable$n_group_classes)) > 1L
   along_groups <- if (several_groups) {
     lapply(split(usable, list(usable$n_profiles, model_key), drop = TRUE),
            function(rows) {
@@ -262,9 +283,9 @@ utils::globalVariables(c("delta", "status", "tile_label", "smallest_share",
   long <- rbind(
     data.frame(panel = panel_profile, candidate = deltas$candidate,
                x = deltas$n_profiles, delta = deltas$delta_profile,
-               line = sprintf("%d group class%s%s", deltas$n_group_classes,
-                              ifelse(deltas$n_group_classes == 1L, "", "es"),
-                              structure_suffix),
+               line = .latents_line_name(deltas$n_group_classes, deltas$model,
+                                         length(unique(deltas$n_group_classes)) > 1L,
+                                         several_models),
                stringsAsFactors = FALSE),
     data.frame(panel = panel_group, candidate = deltas$candidate,
                x = deltas$n_group_classes, delta = deltas$delta_group_class,
@@ -366,9 +387,9 @@ utils::globalVariables(c("delta", "status", "tile_label", "smallest_share",
   long$panel <- factor(long$panel, levels = c(sprintf("Smallest %s", singular),
                                               "Smallest group class"))
   several_models <- length(unique(stats::na.omit(long$model))) > 1L
-  long$line <- sprintf("%d group class%s%s", long$n_group_classes,
-                       ifelse(long$n_group_classes == 1L, "", "es"),
-                       if (several_models) paste0(", ", long$model) else "")
+  long$line <- .latents_line_name(long$n_group_classes, long$model,
+                                  length(unique(long$n_group_classes)) > 1L,
+                                  several_models)
   lines <- unique(long$line[order(long$n_group_classes)])
   colours <- stats::setNames(rep_len(.gg_okabe_ito, length(lines)), lines)
   shapes <- stats::setNames(rep_len(.gg_shapes, length(lines)), lines)
