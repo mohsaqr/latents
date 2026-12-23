@@ -1358,6 +1358,14 @@ get_results.summary_multilpa_bootstrap_lrt <-function(x, what = NULL, ...) {
       cat(sprintf("   ... %d more indicators.  get_results(x, \"profiles\")\n",
                   nrow(means) - rows))
     }
+    # A factor mixture names its own tables (fmm(), R/factor-mixture.R).
+    if (.latents_is_factor_structure(x$covariance_structure)) {
+      cat("\nLoadings: get_results(x, \"loadings\"); unique variances: ",
+          "get_results(x, \"unique_variances\").\n",
+          "Standard errors of the means: get_results(x, \"profiles\"). ",
+          "Every table: get_results(x, \"all\").\n", sep = "")
+      return(invisible(NULL))
+    }
     cat("\nVariances and standard errors: get_results(x, \"profiles\").\n",
         "Every other table: get_results(x, what = ), or get_results(x, \"all\").\n", sep = "")
     return(invisible(NULL))

@@ -1160,7 +1160,7 @@ as.data.frame.latents_fmm_two_level <- function(x, row.names = NULL, optional = 
                                                 what = "coefficients", ...) {
   if (identical(what, "all")) {
     stop(errorCondition(paste(
-      "`as.data.frame()` returns one table; `get_results(x, what = \"all\")` returns",
+      "`as.data.frame()` returns one table; `get_results(x, \"all\")` returns",
       "them all."), class = "latents_bad_argument", call = NULL))
   }
   result <- .latents_unrounded(get_results.latents_fmm_two_level(x, what = what, ...))
@@ -1185,8 +1185,10 @@ print.latents_fmm_two_level <- function(x, ...) {
   shares <- .ftl_natural(x)
   cat("Profile proportions:", paste(sprintf("%.3f", shares$estimate[
     shares$block == "profile_probability"]), collapse = " "), "\n")
-  cat(sprintf("Tables: get_results(x, what = ), e.g. %s; summary(x).\n",
-              paste(sprintf("\"%s\"", .ftl_tables(x)[1:3]), collapse = ", ")))
+  cat(sprintf(paste0("Tables by name: get_results(x, \"%s\"); also %s. ",
+                     "Every table: get_results(x, \"all\"); summary(x).\n"),
+              .ftl_tables(x)[[1L]],
+              paste(sprintf("\"%s\"", .ftl_tables(x)[2:3]), collapse = ", ")))
   invisible(x)
 }
 
@@ -1234,9 +1236,12 @@ coef.latents_fmm_two_level <- function(object, ...) object$coefficients
 #' @noRd
 #' @param type Covariance type, as `vcov_type`.
 #' @export
-vcov.latents_fmm_two_level <- function(object, type = c("observed", "robust"), ...) {
-  .latents_warn_unused_arguments(list(...), "vcov()", "Choose the covariance with `type =`.")
-  .ftl_vcov(object, .latents_match_arg(type, c("observed", "robust"), "type"))
+vcov.latents_fmm_two_level <- function(object, type = c("observed", "robust"), ...,
+                                       vcov_type = NULL) {
+  .latents_warn_unused_arguments(list(...), "vcov()",
+                                 "Choose the covariance with `vcov_type =`.")
+  chosen <- .fmm_vcov_type(type, vcov_type, missing(type))
+  .ftl_vcov(object, .latents_match_arg(chosen$type, c("observed", "robust"), chosen$name))
 }
 
 #' @noRd

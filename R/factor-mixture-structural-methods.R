@@ -678,7 +678,7 @@ as.data.frame.latents_fmm_structural <- function(x, row.names = NULL, optional =
                                                  what = "coefficients", ...) {
   if (identical(what, "all")) {
     stop(errorCondition(paste(
-      "`as.data.frame()` returns one table; `get_results(x, what = \"all\")`",
+      "`as.data.frame()` returns one table; `get_results(x, \"all\")`",
       "returns them all."), class = "latents_bad_argument", call = NULL))
   }
   result <- .latents_unrounded(get_results.latents_fmm_structural(x, what = what, ...))
@@ -713,8 +713,9 @@ print.latents_fmm_structural <- function(x, ...) {
   .latents_print_design(x)
   cat("Profile proportions:",
       paste(sprintf("%.3f", x$profile_probabilities), collapse = " "), "\n")
-  cat("Tables: get_results(x, \"coefficients\"), \"loadings\", \"factor_regressions\",",
-      "\"standardized\", \"factor_scores\", ...; summary(x).\n")
+  cat("Tables by name: get_results(x, \"coefficients\"); also \"loadings\",",
+      "\"factor_regressions\", \"standardized\", \"factor_scores\".",
+      "Every table: get_results(x, \"all\"); summary(x).\n")
   invisible(x)
 }
 
@@ -783,14 +784,40 @@ as.data.frame.summary_latents_fmm_structural <- function(x, row.names = NULL,
 #' @export
 coef.latents_fmm_structural <- function(object, ...) object$coefficients
 
+#' The covariance type of `vcov()` on a factor mixture fit of its own class
+#'
+#' `vcov()` of an [lpa()] fit, and so of a factor mixture of continuous
+#' indicators, names the type `vcov_type`; the three other classes of
+#' [fmm()] fit named it `type`. Both names are taken, so that one call reads
+#' every fit of [fmm()].
+#' @param type,vcov_type The two arguments; `vcov_type` is `NULL` when it is
+#'   not given.
+#' @param type_missing Whether `type` was left out.
+#' @return A list of `type` (unmatched), `missing` (whether neither was
+#'   given) and `name` (the argument given); raises `latents_bad_argument` when both are given.
+#' @noRd
+.fmm_vcov_type <- function(type, vcov_type, type_missing) {
+  if (is.null(vcov_type)) return(list(type = type, missing = type_missing, name = "type"))
+  if (!type_missing) {
+    stop(errorCondition(paste(
+      "`type` and `vcov_type` both name the covariance of vcov(); give one of them."),
+      class = "latents_bad_argument", call = NULL))
+  }
+  list(type = vcov_type, missing = FALSE, name = "vcov_type")
+}
+
 #' @noRd
 #' @param type Covariance type, as `vcov_type`.
+#' @param vcov_type The same, under the name the other fits use.
 #' @export
-vcov.latents_fmm_structural <- function(object, type = c("observed", "robust"), ...) {
+vcov.latents_fmm_structural <- function(object, type = c("observed", "robust"), ...,
+                                        vcov_type = NULL) {
   .latents_warn_unused_arguments(list(...), "vcov()",
-                                 "Choose the covariance with `type =`.")
-  .fms_vcov(object, .latents_design_vcov(object, .latents_match_formal(type),
-                                         missing(type)))
+                                 "Choose the covariance with `vcov_type =`.")
+  chosen <- .fmm_vcov_type(type, vcov_type, missing(type))
+  .fms_vcov(object, .latents_design_vcov(
+    object, .latents_match_arg(chosen$type, c("observed", "robust"), chosen$name),
+    chosen$missing))
 }
 
 #' @noRd

@@ -155,6 +155,7 @@ summary.multilpa <- function(object, ...) {
     n_group_classes = object$n_group_classes,
     variance_model = object$variance_model,
     covariance_model = object$covariance_model %||% "diagonal",
+    covariance_structure = object$covariance_structure,
     # "error" is the mode every fit made before the field was recorded used;
     # "listwise" is not a mode this package has.
     missing = object$missing %||% "error",
@@ -398,7 +399,15 @@ print.summary_multilpa <- function(x, digits = NULL, rows = 10L, ...) {
             if (n == 1L) "" else if (endsWith(word, "s")) "es" else "s")
   }
   classes <- plural(x$n_profiles, if (class_model) "class" else "profile")
-  if (isTRUE(x$single_level)) {
+  # A fit of fmm() is named as print() names it, not as a profile analysis.
+  factor <- .latents_factor_structure(x$covariance_structure)
+  if (!is.null(factor)) {
+    cat(sprintf("%s: %s, %s\n", if (identical(factor$family, "clark")) {
+      paste("Factor mixture model", .latents_clark_title(factor))
+    } else "Mixture of factor analysers", classes, plural(factor$n_factors, "factor")))
+    cat(sprintf("Observations: %d; parameters: %d; converged: %s\n",
+                x$n_observations, x$n_parameters, x$converged))
+  } else if (isTRUE(x$single_level)) {
     cat(sprintf("%s%s: %s\n", toupper(substr(kind, 1L, 1L)), substring(kind, 2L),
                 classes))
     cat(sprintf("Observations: %d; parameters: %d; converged: %s\n",
