@@ -1582,6 +1582,34 @@
   params
 }
 
+#' An integrated growth mixture's replicate start: the full-sample estimates
+#'
+#' The fit's estimates are in the data's coordinates, as the replicate's
+#' search is, and are refined by the engine's own search
+#' (`.gi_maximize()`).
+#' @param spec The replicate's integrated specification.
+#' @param max_iter,tol The controls of the search.
+#' @return The refined start, as `.gi_maximize()` gives it, or `NULL`:
+#'   outside a replicate's fit, for a specification whose parameters are not
+#'   the fit's, and where the search from the estimates fails or ends in a
+#'   degenerate solution; the replicate then has the starts of the fit.
+#' @noRd
+.gi_replicate_start <- function(spec, max_iter, tol) {
+  fit <- .latents_replicate_warm(c("latents_growth_two_part", "latents_growth_integrated"))
+  if (is.null(fit) || is.null(fit$params)) return(NULL)
+  refined <- tryCatch({
+    theta <- .gi_pack(spec, fit$params)
+    stopifnot(identical(spec$family, fit$spec$family),
+              identical(names(theta), names(.gi_pack(fit$spec, fit$params))),
+              all(is.finite(theta)))
+    refined <- .gi_maximize(spec, fit$params, tol, max_iter = max_iter)
+    stopifnot(is.finite(refined$log_likelihood), !.gi_degenerate(spec, refined))
+    refined
+  }, error = \(condition) NULL)
+  if (!is.null(refined)) .latents_replicate_taken()
+  refined
+}
+
 #' Fit an integrated growth mixture: seeds, refinement, selection
 #'
 #' @param spec The integrated specification.
@@ -1591,6 +1619,18 @@
 #'   `.gi_assemble()`).
 #' @noRd
 .gi_fit <- function(spec, n_starts, max_iter, tol, select_start, search) {
+  # A replicate of a fit (replicate weights, a bootstrap sample, a Monte
+  # Carlo draw) has one start, the fit's estimates (R/replicate-weights.R).
+  warm <- .gi_replicate_start(spec, max_iter, tol)
+  if (!is.null(warm)) {
+    starts <- data.frame(
+      start = 1L, kind = "estimates", perturbed_from = NA_integer_,
+      seed_log_likelihood = NA_real_, refined = TRUE,
+      log_likelihood = warm$log_likelihood, converged = isTRUE(warm$converged),
+      degenerate = FALSE, rounds = as.integer(warm$rounds), selected = TRUE)
+    return(.gi_assemble(spec, warm, starts, 1L, .latents_replication_tolerance(spec$n),
+                        keep_order = TRUE))
+  }
   # A two-part outcome has its own model without random effects.
   seeds <- if (.tp_is(spec)) .tp_seeds(spec, n_starts, max_iter, tol, search) else
     .mixture_run_starts(.gi_seed_spec(spec), n_starts, max_iter, tol, search)
@@ -1790,13 +1830,16 @@
 }
 
 #' Order the classes, evaluate at the final nodes and assemble the fit
+#' @param keep_order Whether the classes keep the order of the start (a fit
+#'   started from given estimates) and are not ordered by size.
 #' @noRd
-.gi_assemble <- function(spec, chosen, starts, replicated, tolerance) {
+.gi_assemble <- function(spec, chosen, starts, replicated, tolerance,
+                         keep_order = FALSE) {
   evaluation <- .gi_evaluate(spec, chosen$params, chosen$nodes)
   sizes <- colSums(evaluation$posterior)
   tie_break <- if (nrow(chosen$params$beta) > 0L) chosen$params$beta[1L, ] else
     chosen$params$thresholds[1L, ]
-  order <- order(-round(sizes, 8), tie_break)
+  order <- if (keep_order) seq_along(sizes) else order(-round(sizes, 8), tie_break)
   params <- .gi_permute(spec, chosen$params, order)
   # The modes found by the search go with their classes: the nodes are
   # placed from them, not from zero.
