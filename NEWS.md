@@ -1,3 +1,13 @@
+# latents 1.8.12
+
+New models
+
+* `lta(random_intercept = TRUE)` takes a stayer class together with
+  measurement of a part of the indicators per occasion (compared with
+  Mplus). Every pair of options Mplus can state is now offered; a
+  second-order chain with group classes or group covariates stays refused,
+  as Mplus has no statement of that model to compare with.
+
 # latents 1.8.11
 
 Refit if a model has
