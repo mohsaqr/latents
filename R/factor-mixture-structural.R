@@ -1600,12 +1600,46 @@
   shares <- colMeans(matrix(base$profile_probabilities, ncol = spec$k))
   n_structural <- as.integer(ceiling(n_starts / 3))
   spread <- apply(y, 2L, stats::sd, na.rm = TRUE)
-  begun <- .fms_starts(.fms_base_parts(base), shares, problem, n_structural, spread)
-  attempts <- lapply(begun$starts, .fms_search, problem = problem, max_iter = max_iter)
+  # A replicate of a fit (replicate weights, a bootstrap sample, a Monte
+  # Carlo draw) has one start, the fit's estimates (R/replicate-weights.R);
+  # its profiles keep the numbers of the fit's.
+  warm <- .fms_replicate_start(problem, max_iter)
+  begun <- if (!is.null(warm)) list(kinds = "estimates") else
+    .fms_starts(.fms_base_parts(base), shares, problem, n_structural, spread)
+  attempts <- if (!is.null(warm)) list(warm) else
+    lapply(begun$starts, .fms_search, problem = problem, max_iter = max_iter)
   .fms_assemble(attempts, begun$kinds, problem, frame, data, base, call, list(
     tol = tol, max_iter = as.integer(max_iter), n_starts = as.integer(n_starts),
     select_start = select_start, boundary = boundary,
     missing = controls$missing %||% "error", switches = switches, n_factors = n_factors))
+}
+
+#' A structural factor mixture's replicate start: the full-sample estimates
+#'
+#' The fit's estimates, in the covariates' own units, are carried to the
+#' replicate's search coordinates (its own centres and scales of the
+#' covariates, its own basis of the membership design) and searched from.
+#' @param problem The replicate's problem (`.fms_problem()`).
+#' @param max_iter The bound of the search.
+#' @return The search from the estimates (`.fms_search()`), or `NULL`:
+#'   outside a replicate's fit, for a model that is not the fit's, and where
+#'   the search from the estimates has no finite likelihood; the replicate
+#'   then has the starts of the fit.
+#' @noRd
+.fms_replicate_start <- function(problem, max_iter) {
+  fit <- .latents_replicate_warm("latents_fmm_structural")
+  if (is.null(fit) || is.null(fit$coefficients)) return(NULL)
+  spec <- problem$spec
+  attempt <- tryCatch({
+    stopifnot(identical(spec$names, fit$spec$names), identical(spec$psi, fit$spec$psi),
+              identical(spec$lower, fit$spec$lower))
+    phi <- .fms_phi(fit$coefficients, problem)
+    stopifnot(all(is.finite(phi)))
+    .fms_search(pmin(pmax(phi, problem$lower), problem$upper), problem, max_iter)
+  }, error = \(condition) NULL)
+  if (is.null(attempt) || !is.finite(attempt$log_likelihood)) return(NULL)
+  .latents_replicate_taken()
+  attempt
 }
 
 #' Finish one candidate of the search

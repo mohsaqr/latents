@@ -618,12 +618,16 @@
 #' Profiles and classes of clusters by decreasing size, effects positive
 #' @param spec,theta The model and its estimates.
 #' @param evaluation `.ftl_evaluate()` with posteriors.
+#' @param keep_order Whether the profiles and classes keep their numbers (a
+#'   fit started from given estimates); the signs are still made positive.
 #' @return The packed vector of the same model, relabelled.
 #' @noRd
-.ftl_relabel <- function(spec, theta, evaluation) {
+.ftl_relabel <- function(spec, theta, evaluation, keep_order = FALSE) {
   parts <- .ftl_unpack(spec, theta)
-  profile <- order(-colSums(evaluation$profiles))
-  group <- if (spec$n_group_classes > 1L) order(-colSums(evaluation$group_classes)) else 1L
+  profile <- if (keep_order) seq_len(spec$n_profiles) else order(-colSums(evaluation$profiles))
+  group <- if (spec$n_group_classes > 1L && !keep_order) {
+    order(-colSums(evaluation$group_classes))
+  } else seq_len(spec$n_group_classes)
   rebase <- function(values, order) values[order] - values[[order[[1L]]]]
   base <- parts$alpha[[profile[[1L]]]]
   parts$nu <- parts$nu[profile, group, , drop = FALSE]
@@ -641,6 +645,34 @@
   .ftl_pack(spec, parts)
 }
 
+#' A two-level factor mixture's replicate start: the full-sample estimates
+#'
+#' The fit's estimates, in the units of the data, are carried to the
+#' replicate's standardized scale and climbed from on the coarse grid.
+#' @param spec,data The replicate's model and data.
+#' @param bounds Result of `.ftl_bounds()`.
+#' @param climb A function of a packed vector: the screening search from it.
+#' @return The screened search from the estimates, or `NULL`: outside a
+#'   replicate's fit, for a model that is not the fit's, and where the
+#'   search from the estimates has no finite likelihood; the replicate then
+#'   has the starts of the fit.
+#' @noRd
+.ftl_replicate_start <- function(spec, data, bounds, climb) {
+  fit <- .latents_replicate_warm("latents_fmm_two_level")
+  if (is.null(fit) || is.null(fit$coefficients)) return(NULL)
+  found <- tryCatch({
+    stopifnot(identical(spec$names, fit$spec$names), identical(spec$family, fit$spec$family),
+              identical(spec$design, fit$spec$design))
+    units <- .ftl_units(spec, data)
+    theta <- (unname(fit$coefficients) - units$shift) / units$factor
+    stopifnot(all(is.finite(theta)))
+    climb(stats::setNames(pmin(pmax(theta, bounds$lower), bounds$upper), spec$names))
+  }, error = \(condition) NULL)
+  if (is.null(found) || !is.finite(found$value)) return(NULL)
+  .latents_replicate_taken()
+  found
+}
+
 #' Fit a two-level factor mixture
 #' @param spec,data The model and its data.
 #' @param controls `n_starts`, `max_iter`, `tol`, `min_variance`.
@@ -653,7 +685,12 @@
   rules_of <- function(counts) lapply(counts, .ftl_rule)
   # A coarse grid finds the maximum, the fine one below settles it.
   coarse <- rules_of(c(person = 29L, factor = 29L, logit = 15L))
-  screened <- lapply(seq_len(controls$n_starts), function(start) {
+  # A replicate of a fit (replicate weights, a bootstrap sample, a Monte
+  # Carlo draw) has one start, the fit's estimates (R/replicate-weights.R).
+  warm <- .ftl_replicate_start(spec, data, bounds, function(theta) {
+    .ftl_climb(spec, data, coarse, bounds, theta, min(controls$max_iter, 30L), controls$tol)
+  })
+  screened <- if (!is.null(warm)) list(warm) else lapply(seq_len(controls$n_starts), function(start) {
     .ftl_climb(spec, data, coarse, bounds, .ftl_start(spec, data),
                min(controls$max_iter, 30L), controls$tol)
   })
@@ -692,8 +729,10 @@
     settle(climbed$theta, counts, remaining - 1L)
   }
   settled <- settle(results[[best]]$theta, c(person = 57L, factor = 57L, logit = 29L), 4L)
+  # A fit started from estimates keeps the order of their classes.
   theta <- .ftl_relabel(spec, settled$theta, .ftl_evaluate(spec, settled$theta, data,
-                                                           settled$rules, posterior = TRUE))
+                                                           settled$rules, posterior = TRUE),
+                        keep_order = !is.null(warm))
   finished <- .ftl_newton(spec, data, settled$rules, bounds, theta)
   # Counted before the winner moves to the fine grid.
   replicated <- sum(completed & abs(values - values[[best]]) <=

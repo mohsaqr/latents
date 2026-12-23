@@ -1404,6 +1404,39 @@
        history = state$history)
 }
 
+#' A categorical factor mixture's replicate start: the full-sample estimates
+#'
+#' The fit's estimates (thresholds themselves) are put on the working scale
+#' and run through the screening EM iterations.
+#' @param context The replicate's settings.
+#' @param attempt The search's wrapper of one run.
+#' @return The screened run from the estimates, or `NULL`: outside a
+#'   replicate's fit, for a model that is not the fit's or is not estimated
+#'   (`max_iter = 0`), and where the run from the estimates fails; the
+#'   replicate then has the starts of the fit.
+#' @noRd
+.fmc_replicate_start <- function(context, attempt) {
+  fit <- .latents_replicate_warm("latents_fmm_categorical")
+  if (is.null(fit) || is.null(fit$coefficients) || context$max_iter <= 0L) return(NULL)
+  spec <- context$spec
+  same <- function(name) identical(spec[[name]], fit$spec[[name]])
+  if (!all(vapply(c("names", "family", "n_categories", "ordinal_model", "ordered_groups",
+                    "blocks"), same, logical(1)))) return(NULL)
+  run <- tryCatch({
+    theta <- pmax(.fmc_to_working(fit$coefficients, spec), context$lower)
+    stopifnot(all(is.finite(theta)))
+    attempt(function() {
+      .fmc_run_start(theta, context, min(context$screen_iter, context$max_iter),
+                     finish = FALSE)
+    })
+  }, error = \(condition) NULL)
+  if (is.null(run) || !is.null(run$error) || !isTRUE(is.finite(run$log_likelihood))) {
+    return(NULL)
+  }
+  .latents_replicate_taken()
+  run
+}
+
 #' The emEM search over random starts
 #'
 #' `n_screen` random starts run `screen_iter` EM iterations each; the
@@ -1424,7 +1457,11 @@
       list(error = conditionMessage(condition))
     })
   }
-  screened <- lapply(seq_len(context$n_screen), function(start) {
+  # A replicate of a fit (replicate weights, a bootstrap sample, a Monte
+  # Carlo draw) has one start, the fit's estimates (R/replicate-weights.R);
+  # its profiles keep the numbers of the fit's.
+  warm <- .fmc_replicate_start(context, attempt)
+  screened <- if (!is.null(warm)) list(warm) else lapply(seq_len(context$n_screen), function(start) {
     attempt(function() {
       .fmc_run_start(.fmc_start(context$spec, context$design), context,
                      min(context$screen_iter, context$max_iter), finish = FALSE)
