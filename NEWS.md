@@ -1,3 +1,24 @@
+# latents 1.8.13
+
+Refit if a model has
+
+* `lpa(distribution = "skew_normal")` or `"skew_t"` with two or more
+  profiles: the search adds one start from an inner and an outer shell of
+  the largest group, which finds maxima where profiles share a centre and
+  differ in skew and spread (one cell of the Mplus comparison now equals
+  Mplus, another ends above it). The scale of a skewed profile is held at
+  `min_variance`, and a start that reaches it ends as a boundary fit
+  (`latents_boundary`, `boundary` in the fit and starts tables) instead of
+  running to `max_iter`; `boundary = "exclude"` leaves such starts out.
+* a bootstrap, replicate weights or a `monte_carlo()` study of a survival,
+  discrete-time survival, joint, integrated or two-part growth,
+  multivariate regression, multilevel random, categorical, structural or
+  two-level factor mixture, continuous-time or random-logit transition
+  model: refits now start from the fit's estimates and keep their class
+  order. Classes of nearly equal size used to swap in about half the
+  refits, which inflated bootstrap and replicate standard errors and biased
+  reference-coded coefficients in a study.
+
 # latents 1.8.12
 
 New models
