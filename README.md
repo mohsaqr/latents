@@ -10,6 +10,12 @@
 [![CRAN status](https://www.r-pkg.org/badges/version/latents)](https://CRAN.R-project.org/package=latents)
 <!-- badges: end -->
 
+## How to cite
+
+If you use `latents` in your work, please cite the paper:
+
+> Saqr, M., López-Pernas, S., Tetzlaff, L., & Vogelsmeier, L. V. D. E. (2026). latents: An R package for multilevel latent profile, latent class, and latent transition analysis. *Applied Psychological Measurement*. Advance online publication. <https://doi.org/10.1177/01466216261519788>
+
 ## Vignettes and guides
 
 **Vignettes**
@@ -983,7 +989,9 @@ Further guides are on the [package website](https://pak.dynasite.org/latents/art
 
 `latents` is written by [Mohammed Saqr](https://saqr.me), [Sonsoles López-Pernas](https://sonsoles.me/), [Leonard Tetzlaff](https://orcid.org/0000-0002-1791-7064) and [Leonie Vogelsmeier](https://orcid.org/0000-0002-1666-7112). Mohammed Saqr maintains the package. Questions and bug reports can be submitted through the [repository issue tracker](https://github.com/mohsaqr/latents/issues).
 
-The source repository contains further worked examples and software comparison studies. The package citation is available through `citation("latents")`.
+The source repository contains further worked examples and software comparison studies. To cite the package, please use the paper below; `citation("latents")` gives it with a BibTeX entry.
+
+Saqr, M., López-Pernas, S., Tetzlaff, L., & Vogelsmeier, L. V. D. E. (2026). latents: An R package for multilevel latent profile, latent class, and latent transition analysis. *Applied Psychological Measurement*. Advance online publication. <https://doi.org/10.1177/01466216261519788>
 
 ### Vignettes
 

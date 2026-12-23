@@ -1,0 +1,17 @@
+citHeader("To cite the latents package in publications, please use:")
+
+bibentry(
+  bibtype = "Article",
+  title   = "latents: An R Package for Multilevel Latent Profile, Latent Class, and Latent Transition Analysis",
+  author  = c(
+    person("Mohammed", "Saqr", comment = c(ORCID = "0000-0001-5881-3109")),
+    person("Sonsoles", "L\u00f3pez-Pernas", comment = c(ORCID = "0000-0002-9621-1392")),
+    person("Leonard", "Tetzlaff", comment = c(ORCID = "0000-0002-1791-7064")),
+    person(c("Leonie", "V.", "D.", "E."), "Vogelsmeier",
+           comment = c(ORCID = "0000-0002-1666-7112"))
+  ),
+  journal = "Applied Psychological Measurement",
+  year    = "2026",
+  note    = "Advance online publication, article 01466216261519788",
+  doi     = "10.1177/01466216261519788"
+)
