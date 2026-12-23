@@ -114,3 +114,30 @@ test_that("a grid over distributions reports a boundary candidate", {
   expect_false(any(table$boundary[table$distribution == "normal"]))
   expect_true(all(table$converged))
 })
+
+test_that("two or more skewed profiles get a start from an inner and an outer shell", {
+  set.seed(8)
+  y <- cbind(a = rnorm(200), b = rnorm(200))
+  two <- .lpa_shell_partition(y, 2L)
+  expect_identical(sort(unique(two)), 1:2)
+  distance <- stats::mahalanobis(y, colMeans(y), stats::cov(y))
+  expect_identical(two, 1L + (distance > stats::median(distance)))
+  # Three profiles: the largest of two k-means groups is the one cut.
+  shifted <- rbind(y, cbind(a = rnorm(60, 8), b = rnorm(60, 8)))
+  three <- .lpa_shell_partition(shifted, 3L)
+  expect_identical(sort(unique(three)), 1:3)
+  expect_true(all(three[201:260] == three[[201L]]))
+  expect_identical(as.integer(table(three[1:200])), c(100L, 100L))
+  # A group without an invertible covariance matrix has no shells.
+  expect_null(.lpa_shell_partition(cbind(a = 1:10, b = 1:10) + 0, 2L))
+  data <- as.data.frame(y)
+  fit <- suppressWarnings(lpa(data, c("a", "b"), 2, distribution = "skew_normal", n_starts = 2,
+                              seed = 1, max_iter = 30))
+  expect_identical(nrow(fit$starts), 3L)
+  expect_identical(fit$log_likelihood, max(fit$starts$log_likelihood))
+  expect_identical(nrow(suppressWarnings(
+    lpa(data, c("a", "b"), 2, distribution = "skew_normal", n_starts = 1, seed = 1,
+        max_iter = 30))$starts), 1L)
+  expect_identical(nrow(suppressWarnings(
+    lpa(data, c("a", "b"), 2, distribution = "t", n_starts = 2, seed = 1, max_iter = 30))$starts), 2L)
+})

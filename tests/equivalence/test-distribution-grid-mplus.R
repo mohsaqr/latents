@@ -141,7 +141,30 @@ test_that("the grid over distributions agrees with Mplus cell by cell", {
     # kit). The k-means starts of the normal engine all lead to the lower one
     # (4 to 50 starts tried).
     local_maximum <- table$case == "st1-2-VVI-normal"
-    compared <- sound & table$converged & !(table$boundary %in% TRUE) & !local_maximum
+    # og1-2-VVV-skewnormal: latents ends at -1546.343, an interior maximum
+    # above Mplus's best (-1548.412, the end of 2 of its 8 final-stage starts;
+    # the other 6 did not converge: og1-2-VVV-skewnormal.out of the kit). EM
+    # started from Mplus's estimates stays there (-1548.4116, a stationary
+    # point of this likelihood too); the start from an inner and an outer
+    # shell reaches the higher one.
+    higher <- table$case == "og1-2-VVV-skewnormal"
+    compared <- sound & table$converged & !(table$boundary %in% TRUE) & !local_maximum & !higher
+    if (any(higher)) {
+      expect_lt(abs(table$log_likelihood[higher] + 1546.3435), 1e-3)
+      expect_false(table$boundary[higher])
+      expect_known_difference(
+        table$log_likelihood[higher], expected$log_likelihood[higher], reference = mplus,
+        covers = covers, tolerance = 1e-3, key = table$case[higher],
+        quantity = sprintf("log likelihood of each cell, %s", label),
+        reason = paste("latents ends at a higher maximum inside the parameter space (-1546.343; Mplus's",
+                       "best is -1548.412, replicated by 2 of 8 final-stage starts, 6 not converged).",
+                       "Mplus's estimates are a stationary point of the likelihood of latents as well."))
+      expect_known_difference(
+        table$bic[higher], expected$bic[higher], reference = mplus, covers = covers,
+        tolerance = 2e-3, key = table$case[higher],
+        quantity = sprintf("BIC of each cell, %s", label),
+        reason = "The log likelihood of this cell is that of a higher maximum (see its log likelihood).")
+    }
     if (any(local_maximum)) {
       expect_lt(abs(table$log_likelihood[local_maximum] + 2225.451), 6e-4)
       expect_known_difference(
@@ -167,7 +190,7 @@ test_that("the grid over distributions agrees with Mplus cell by cell", {
     expect_reference(table$bic[compared], expected$bic[compared], reference = mplus, covers = covers,
                      tolerance = 2e-3, key = table$case[compared],
                      quantity = sprintf("BIC of each cell, %s", label))
-    left <- !compared & !local_maximum
+    left <- !compared & !local_maximum & !higher
     if (any(left)) {
       expect_not_comparable(
         table$log_likelihood[left], expected$log_likelihood[left], reference = mplus,
