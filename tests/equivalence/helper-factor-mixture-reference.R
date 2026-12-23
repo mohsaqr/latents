@@ -254,6 +254,10 @@ fmr_simulate_two_level <- function(parameters, n_clusters, cluster_size, binary 
   data <- as.data.frame(values)
   names(data) <- sprintf("%s%d", if (binary) "u" else "y", seq_len(n_items))
   data$cluster <- cluster
+  # The drawn classes, for studies of class recovery (helper-fmm-recovery.R);
+  # set one by one, which leaves the row names automatic (structure() does not).
+  attr(data, "profile") <- profile
+  attr(data, "group_class") <- group[cluster]
   data
 }
 
@@ -576,7 +580,9 @@ fmr_simulate_categorical <- function(n, parameters, items, family, ordinal_model
     draw <- stats::runif(n)
     1L + rowSums(draw > t(apply(probability, 1L, cumsum))[, -length(categories), drop = FALSE])
   })
-  stats::setNames(as.data.frame(data), items)
+  data <- stats::setNames(as.data.frame(data), items)
+  attr(data, "profile") <- profile
+  data
 }
 
 #' Generating parameters of a categorical factor mixture, named as `coef()` names them
@@ -752,7 +758,8 @@ fmr_membership <- function(logit, z = NULL, n) {
 #'   `kappa`).
 #' @param membership Names of the membership covariates, among `covariates`.
 #' @param seed Seed of the draw.
-#' @return A data frame: `y1`, ..., then the covariates.
+#' @return A data frame: `y1`, ..., then the covariates; the drawn profiles are
+#'   its attribute `profile`.
 fmr_simulate_factor_mixture <- function(n, parts, logit, covariates = character(),
                                         membership = character(), seed) {
   set.seed(seed)
@@ -778,7 +785,9 @@ fmr_simulate_factor_mixture <- function(n, parts, logit, covariates = character(
   }))
   data <- as.data.frame(y)
   names(data) <- sprintf("y%d", seq_len(d))
-  cbind(data, as.data.frame(x))
+  data <- cbind(data, as.data.frame(x))
+  attr(data, "profile") <- profile
+  data
 }
 
 #' The parts of each profile of a factor mixture, read from the fit's tables
