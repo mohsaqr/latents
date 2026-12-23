@@ -355,14 +355,20 @@
 #' `.latents_replicate_taken()` once it has made its one start from the fit:
 #' a fit nested in the replicate's (a start from another model) then finds
 #' nothing.
-#' @param class The class a fit of this engine has first.
+#'
+#' A fit started from the estimates keeps the order of their classes: the
+#' engine leaves out its ordering of the classes by size, so a class of the
+#' refit is the class of the fit with the same number (two classes of nearly
+#' equal size would otherwise change places from one refit to the next).
+#' @param class The class a fit of this engine has first; several when the
+#'   engine fits more than one kind of model.
 #' @return The fit, or `NULL` outside a replicate's fit, after the offer was
 #'   taken, or when the fit is another engine's.
 #' @noRd
 .latents_replicate_warm <- function(class) {
   fit <- .latents_replicate_state$fit
   if (is.null(fit) || isTRUE(.latents_replicate_state$taken) ||
-      !identical(class(fit)[1L], class)) return(NULL)
+      !class(fit)[1L] %in% class) return(NULL)
   fit
 }
 

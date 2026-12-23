@@ -512,7 +512,10 @@
       "`select_start = \"converged\"`."), chosen$iterations),
       class = "latents_unconverged", call = NULL))
   }
-  params <- .mixture_order_classes(spec, chosen$params, chosen$expectation)
+  # A fit started from given estimates (a replicate's one start) keeps the
+  # order of their classes.
+  params <- if (isTRUE(chosen$from_estimates)) chosen$params else
+    .mixture_order_classes(spec, chosen$params, chosen$expectation)
   # Reported posteriors are each unit's own; the likelihood is the weighted one.
   expectation <- .mixture_expectation(spec, params, weighted = FALSE)
   # Inflation intercepts are held at +-15; a row's logit well beyond that

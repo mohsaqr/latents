@@ -590,6 +590,88 @@
   params
 }
 
+#' Parameters in standardized coordinates from the caller's
+#'
+#' The inverse of `.survmix_raw_params()`.
+#' @param working The standardized specification.
+#' @param params Parameters in the caller's coordinates.
+#' @return Parameters in standardized coordinates.
+#' @noRd
+.survmix_working_params <- function(working, params) {
+  by <- working$standardize
+  constant <- colnames(working$x) == "(Intercept)"
+  shift <- as.vector(crossprod(by$x_center, params$beta))
+  beta <- params$beta * by$x_scale
+  if (identical(working$type, "aft")) {
+    beta[constant, ] <- beta[constant, ] + shift + by$offset_center
+  } else {
+    params$alpha <- params$alpha + (shift - shift[[1L]])
+    params$log_hazard <- params$log_hazard + shift[[1L]] + by$offset_center
+  }
+  params$beta <- beta
+  gamma <- params$gamma
+  intercept <- colnames(working$z) == "(Intercept)"
+  gamma[, intercept] <- gamma[, intercept] + as.vector(gamma %*% by$z_center)
+  params$gamma <- sweep(gamma, 2L, by$z_scale, `*`)
+  params
+}
+
+#' A fit's survival estimates as a start of the same model on other rows
+#'
+#' The fit's estimates are carried to the standardized coordinates of the
+#' replicate. The jumps of a Cox baseline belong to the event times of the
+#' data, which a resample or a new draw does not share: they are profiled
+#' out at the fit's coefficients, first with the prior class probabilities
+#' as weights and then with the posteriors those jumps give.
+#' @param spec The replicate's standardized survival specification.
+#' @param layout Its layout (`.survmix_layout()`).
+#' @param fit_spec,fit_layout,params The fit's survival specification,
+#'   layout and estimates, in the caller's coordinates.
+#' @param posterior_at A function of the survival parameters returning the
+#'   posterior class probabilities of the rows.
+#' @return Parameters in standardized coordinates. An error when the model
+#'   is not the fit's or a value is not finite.
+#' @noRd
+.survmix_estimates_start <- function(spec, layout, fit_spec, fit_layout, params,
+                                     posterior_at) {
+  structural <- function(layout) layout$names[seq_len(layout$n_structural)]
+  stopifnot(identical(spec$family, fit_spec$family), identical(spec$type, fit_spec$type),
+            identical(spec$breaks, fit_spec$breaks),
+            identical(structural(layout), structural(fit_layout)))
+  cox <- identical(spec$type, "cox")
+  if (cox) params$log_hazard <- matrix(0, spec$n_event_times, spec$n_classes)
+  params <- .survmix_working_params(spec, params)
+  if (cox) {
+    params <- .survmix_profile_baseline(spec, params, exp(.survmix_log_prior(spec, params)))
+    params <- .survmix_profile_baseline(spec, params, posterior_at(params))
+  }
+  stopifnot(all(is.finite(.survmix_pack(layout, params))))
+  params
+}
+
+#' A survival mixture's replicate start: EM from the full-sample estimates
+#' @param spec The replicate's standardized specification.
+#' @param layout Its layout.
+#' @param max_iter,tol The EM controls of the screening run.
+#' @return The screened EM run from the estimates, or `NULL`: outside a
+#'   replicate's fit, for a model that is not the fit's, and where the run
+#'   from the estimates degenerates; the replicate then has the starts of
+#'   the fit.
+#' @noRd
+.survmix_replicate_start <- function(spec, layout, max_iter, tol) {
+  fit <- .latents_replicate_warm("latents_survival_mixture")
+  if (is.null(fit) || is.null(fit$params)) return(NULL)
+  run <- tryCatch({
+    params <- .survmix_estimates_start(
+      spec, layout, fit$spec, fit$layout, fit$params,
+      function(params) .survmix_evaluate(spec, layout, params)$posterior)
+    .survmix_em(spec, layout, params, max_iter, tol)
+  }, error = \(condition) NULL)
+  if (is.null(run) || run$degenerate || !is.finite(run$log_likelihood)) return(NULL)
+  .latents_replicate_taken()
+  run
+}
+
 #' The matrix of the affine map from standardized to raw packed parameters
 #' @return A square matrix `B`: raw = `B %*% standardized + constant`.
 #' @noRd
@@ -1477,11 +1559,14 @@
   initial <- .survmix_initial(spec, layout)
   residuals <- .survmix_residuals(spec, initial)
   single <- spec$n_classes == 1L
-  kinds <- if (single) "residuals" else c(
+  screen_iter <- min(max_iter, 50L)
+  # A replicate of a fit (replicate weights, a bootstrap sample, a Monte
+  # Carlo draw) has one start, the fit's estimates (R/replicate-weights.R).
+  warm <- .survmix_replicate_start(spec, layout, screen_iter, tol)
+  kinds <- if (!is.null(warm)) "estimates" else if (single) "residuals" else c(
     if (identical(search, "informed") || n_starts == 0L) "residuals",
     rep_len(c("noisy", "random"), n_starts))
-  screen_iter <- min(max_iter, 50L)
-  screened <- lapply(kinds, function(kind) {
+  screened <- if (!is.null(warm)) list(warm) else lapply(kinds, function(kind) {
     weights <- .survmix_start_weights(spec, residuals, kind)
     params <- .survmix_m_step(spec, layout, initial, weights)
     .survmix_em(spec, layout, params, screen_iter, tol)
@@ -1555,7 +1640,8 @@
         "the quasi-Newton search was still improving the likelihood at its bound"),
       class = "latents_unconverged", call = NULL))
   }
-  params <- .survmix_order_classes(
+  # A fit started from estimates keeps the order of their classes.
+  params <- if (!is.null(warm)) best$params else .survmix_order_classes(
     spec, best$params, .survmix_evaluate(spec, layout, best$params)$posterior)
   evaluation <- .survmix_evaluate(spec, layout, params, "gradient")
   boundary <- .survmix_boundary(spec, layout, params, evaluation)

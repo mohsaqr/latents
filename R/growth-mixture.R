@@ -363,7 +363,8 @@
     result
   })
   .growth_select(spec, stats, results, select_start,
-                 tie = tol * max(1, .growth_observed(spec, stats)))
+                 tie = tol * max(1, .growth_observed(spec, stats)),
+                 keep_order = !is.null(given))
 }
 
 #' Put a growth mixture on standard coordinates for fitting
@@ -731,8 +732,11 @@
 #' Choose among growth-mixture starts and assemble the fit
 #' @param tie The start-selection tie, `tol` per measurement (see
 #'   `.multilpa_select_start()`).
+#' @param keep_order Whether the classes keep the order of the start (a fit
+#'   started from given estimates) and are not ordered by size.
 #' @noRd
-.growth_select <- function(spec, stats, results, select_start, tie = NULL) {
+.growth_select <- function(spec, stats, results, select_start, tie = NULL,
+                           keep_order = FALSE) {
   usable_result <- function(r) is.null(r$failed)
   log_likelihood <- vapply(results, function(r) if (usable_result(r))
     r$expectation$log_likelihood else -Inf, numeric(1))
@@ -758,7 +762,8 @@
       "are not a maximum. Raise `max_iter`."), chosen$iterations),
       class = "latents_unconverged", call = NULL))
   }
-  params <- .growth_order_classes(spec, chosen$params, chosen$expectation)
+  params <- if (keep_order) chosen$params else
+    .growth_order_classes(spec, chosen$params, chosen$expectation)
   expectation <- .growth_expectation(spec, stats, params)
   degenerate_classes <- .growth_degenerate_covariances(spec, params)
   if (length(degenerate_classes) > 0L) {

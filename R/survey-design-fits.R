@@ -460,7 +460,9 @@
 #'   and for a specification whose parameters are not the fit's.
 #' @noRd
 .mixture_replicate_start <- function(spec, max_iter, tol) {
-  fit <- .latents_replicate_warm("latents_mixture_regression")
+  # A discrete-time survival mixture is this model of its person-period rows.
+  fit <- .latents_replicate_warm(c("latents_mixture_regression",
+                                   "latents_discrete_survival"))
   if (is.null(fit) || !is.null(spec$restrictions) || is.null(fit$params)) return(NULL)
   same <- tryCatch(identical(names(.mixture_pack(spec, fit$params)),
                              names(.mixture_pack(fit$spec, fit$params))),
@@ -469,6 +471,7 @@
   result <- .mixture_em(spec, fit$params, max_iter, tol)
   result$stage <- "completed"
   result$kind <- "residuals"
+  result$from_estimates <- TRUE
   .latents_replicate_taken()
   result
 }

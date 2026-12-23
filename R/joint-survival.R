@@ -866,6 +866,40 @@
   map
 }
 
+#' A joint model's replicate start: EM from the full-sample estimates
+#'
+#' The trajectory part is fitted in the caller's coordinates and its
+#' estimates are taken as they are; the survival part's are carried to the
+#' replicate's standardized coordinates (`.survmix_estimates_start()`).
+#' @param spec The replicate's specification, its survival part standardized.
+#' @param layout Its layout.
+#' @param max_iter,tol The EM controls of the screening run.
+#' @return The screened EM run from the estimates, or `NULL`: outside a
+#'   replicate's fit, for a model that is not the fit's, and where the run
+#'   from the estimates degenerates; the replicate then has the starts of
+#'   the fit.
+#' @noRd
+.jsurv_replicate_start <- function(spec, layout, max_iter, tol) {
+  fit <- .latents_replicate_warm("latents_joint_survival")
+  if (is.null(fit) || is.null(fit$params)) return(NULL)
+  run <- tryCatch({
+    growth <- seq_len(layout$n_growth)
+    stopifnot(identical(layout$names[growth], fit$layout$names[seq_len(fit$layout$n_growth)]))
+    params <- fit$params
+    params$survival <- .survmix_estimates_start(
+      spec$survival, layout$survival_layout, fit$spec$survival,
+      fit$layout$survival_layout, fit$params$survival, function(survival) {
+        params$survival <- survival
+        .jsurv_evaluate(spec, layout, params)$posterior
+      })
+    stopifnot(all(is.finite(.jsurv_pack(spec, layout, params))))
+    .jsurv_em(spec, layout, params, max_iter, tol)
+  }, error = \(condition) NULL)
+  if (is.null(run) || run$degenerate || !is.finite(run$log_likelihood)) return(NULL)
+  .latents_replicate_taken()
+  run
+}
+
 #' Fit a joint model from several starts
 #'
 #' The survival part is computed in the standardized coordinates of the
@@ -885,11 +919,14 @@
   initial <- .jsurv_initial(spec, layout)
   criteria <- .jsurv_criteria(spec, initial)
   single <- spec$n_classes == 1L
-  kinds <- if (single) "level" else c(
+  screen_iter <- min(max_iter, 20L)
+  # A replicate of a fit (replicate weights, a bootstrap sample, a Monte
+  # Carlo draw) has one start, the fit's estimates (R/replicate-weights.R).
+  warm <- .jsurv_replicate_start(spec, layout, screen_iter, tol)
+  kinds <- if (!is.null(warm)) "estimates" else if (single) "level" else c(
     if (identical(search, "informed") || n_starts == 0L) colnames(criteria),
     rep_len(c("noisy", "random"), n_starts))
-  screen_iter <- min(max_iter, 20L)
-  screened <- lapply(kinds, function(kind) {
+  screened <- if (!is.null(warm)) list(warm) else lapply(kinds, function(kind) {
     weights <- .jsurv_start_weights(spec, criteria, kind)
     params <- .jsurv_m_step(spec, layout, initial, weights, steps = 30L)
     .jsurv_em(spec, layout, params, screen_iter, tol)
@@ -963,7 +1000,8 @@
         "the quasi-Newton search was still improving the likelihood at its bound"),
       class = "latents_unconverged", call = NULL))
   }
-  params <- .jsurv_order_classes(
+  # A fit started from estimates keeps the order of their classes.
+  params <- if (!is.null(warm)) best$params else .jsurv_order_classes(
     spec, best$params, .jsurv_evaluate(spec, layout, best$params)$posterior)
   evaluation <- .jsurv_evaluate(spec, layout, params, "gradient")
   boundary <- .jsurv_boundary(spec, layout, params, evaluation)
