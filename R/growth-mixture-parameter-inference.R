@@ -207,7 +207,8 @@
 #' Person bootstrap inference for a growth fit
 #'
 #' Persons are drawn with replacement (a person drawn twice is two persons),
-#' each resample is refitted from fresh starts, and its classes are matched to
+#' each resample is refitted from the fit's estimates
+#' (`.latents_bootstrap_refit()`), and its classes are matched to
 #' the original's before the natural parameters are read. A refit's start
 #' failures, degenerate starts and boundary variances are expected and
 #' muffled; one that does not converge is dropped with its reason.
@@ -243,9 +244,18 @@
           if (inherits(w, muffled)) invokeRestart("muffleWarning")
         })
     },
-    extract = function(refit) natural$values(.growth_align_refit(x, refit), refit$spec),
+    # The refit's posteriors of the original persons, its classes matched to
+    # the fit's, say how far it classifies them as the fit does.
+    extract = function(refit, rows) {
+      matched <- .growth_match_classes(x, refit)
+      structure(
+        natural$values(.growth_permute_params(refit$spec, refit$params, matched$order),
+                       refit$spec),
+        agreement = .latents_posterior_overlap(
+          x$expectation$posterior, matched$posterior[, matched$order, drop = FALSE]))
+    },
     reference_names = paste(natural$labels$block, natural$labels$class,
-                            natural$labels$term, sep = "."))
+                            natural$labels$term, sep = "."), fit = x)
   valid <- stats::complete.cases(drawn$estimates)
   if (sum(valid) < 2L) {
     reasons <- drawn$messages[!is.na(drawn$messages)]
@@ -275,7 +285,7 @@
   .latents_bootstrap_table(structure(
     result, covariance = covariance, level = level, method = "bootstrap",
     iter = iter, n_valid = sum(valid), replicates = kept,
-    messages = drawn$messages, adjust = adjust), valid)
+    messages = drawn$messages, adjust = adjust), valid, drawn)
 }
 
 #' @noRd

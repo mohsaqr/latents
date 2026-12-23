@@ -374,6 +374,13 @@
 #'     usable fit and were excluded from the interval. Raised by
 #'     `parameter_inference(method = "bootstrap")`; the message states how
 #'     many.}
+#'   \item{`latents_bootstrap_far`}{Some bootstrap refits classify their
+#'     resampled units unlike the fit (their posterior class probabilities
+#'     overlap the fit's by less than 0.7 on average), a switch of class
+#'     labels or another maximum. They stay in the standard errors and
+#'     intervals, which are then too wide. Raised by
+#'     `parameter_inference(method = "bootstrap")`; the table's attributes
+#'     `replicates_far` and `replicate_agreement` list them.}
 #'   \item{`latents_sensitivity_dropped`}{One or more seeds did not produce a
 #'     fit in [sensitivity()]. Their rows are `NA`, and the warning states how
 #'     many failed and the first reason.}

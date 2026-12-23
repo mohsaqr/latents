@@ -81,7 +81,7 @@
   .latents_bootstrap_table(structure(
     result, covariance = covariance, covariance_unconstrained = NULL,
     level = level, method = "bootstrap", iter = iter, n_valid = sum(valid),
-    replicates = kept, messages = drawn$messages, adjust = adjust), valid)
+    replicates = kept, messages = drawn$messages, adjust = adjust), valid, drawn)
 }
 
 #' The rows a transition bootstrap reports, with their estimates
@@ -176,7 +176,7 @@
         warning = function(w) invokeRestart("muffleWarning"),
         message = function(m) invokeRestart("muffleMessage"))
     },
-    extract = function(fit) {
+    extract = function(fit, rows) {
       # The reported rows can leave out the probabilities constraints hold.
       reported <- .lta_bootstrap_frame(fit)$name
       if (!setequal(reported, reference_names)) {
@@ -186,9 +186,33 @@
       if (!all(reference_names %in% names(aligned))) {
         return("the replicate's coefficients could not be matched")
       }
-      unname(aligned[reference_names])
+      structure(unname(aligned[reference_names]),
+                agreement = .lta_bootstrap_agreement(fit, x, rows, nrow(data)))
     },
-    reference_names = reference_names)
+    reference_names = reference_names, fit = x)
+}
+
+#' How far a transition replicate classifies its units as the fit does
+#' @param replicate A general transition fit from a resample.
+#' @param reference The original fit.
+#' @param rows The row of the fitting data each row of the resample is.
+#' @param n The number of rows of the fitting data.
+#' @return The mean overlap of the posterior profile probabilities, the
+#'   replicate's profiles matched to the fit's on the measurement; `NA` for a
+#'   fit that keeps no such posteriors by row.
+#' @noRd
+.lta_bootstrap_agreement <- function(replicate, reference, rows, n) {
+  if (!inherits(reference, "multilpa_lta") || !inherits(replicate, "multilpa_lta")) {
+    return(NA_real_)
+  }
+  tryCatch({
+    order <- if (isTRUE(reference$perfect)) seq_len(reference$n_profiles) else
+      .multilpa_match_order(.lta_profile_signature(reference, reference),
+                            .lta_profile_signature(replicate, reference))
+    theirs <- replicate$expectation$subject_posteriors
+    .latents_bootstrap_overlap(reference$expectation$subject_posteriors,
+                               theirs[, order, drop = FALSE], rows, n)
+  }, error = function(condition) NA_real_)
 }
 
 #' A replicate's reported estimates, in the original fit's labels

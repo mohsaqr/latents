@@ -393,6 +393,13 @@ more \code{n_starts}. Raised once per grid.}
 usable fit and were excluded from the interval. Raised by
 \code{parameter_inference(method = "bootstrap")}; the message states how
 many.}
+\item{\code{latents_bootstrap_far}}{Some bootstrap refits classify their
+resampled units unlike the fit (their posterior class probabilities
+overlap the fit's by less than 0.7 on average), a switch of class
+labels or another maximum. They stay in the standard errors and
+intervals, which are then too wide. Raised by
+\code{parameter_inference(method = "bootstrap")}; the table's attributes
+\code{replicates_far} and \code{replicate_agreement} list them.}
 \item{\code{latents_sensitivity_dropped}}{One or more seeds did not produce a
 fit in \code{\link[=sensitivity]{sensitivity()}}. Their rows are \code{NA}, and the warning states how
 many failed and the first reason.}

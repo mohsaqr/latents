@@ -902,7 +902,11 @@
 #'   * `"bootstrap"`: the groups (persons of a transition fit or a growth
 #'     mixture) are resampled with replacement `iter` times, the model is
 #'     refitted to each resample within the same structure, and each
-#'     replicate's labels are realigned to the original. The standard error
+#'     replicate's labels are realigned to the original. A refit starts from
+#'     the fit's estimates (one start, as Latent GOLD and mclust start a
+#'     bootstrap replicate) where the model can be started from estimates,
+#'     and from its own `n_starts` starts otherwise or when that start does
+#'     not converge. The standard error
 #'     is the standard deviation of the replicates and the interval their
 #'     percentile interval; there are no tests;
 #'   * `"jackknife"`: each unit is deleted in turn and the estimate solved
@@ -923,7 +927,8 @@
 #'   percentile interval is more stable with 999 or more.
 #' @param n_starts,max_iter,tol Passed to each bootstrap refit. The defaults
 #'   shown are [multilpa()]'s; a transition fit uses [lta()]'s (`max_iter =
-#'   5000`, `tol = 1e-10`).
+#'   5000`, `tol = 1e-10`). A refit started from the fit's estimates has that
+#'   one start; `n_starts` is used by the refits that are not.
 #' @param seed Optional integer seed for the resampling; when given, the
 #'   caller's random-number state is restored on exit. The Wald method uses
 #'   no random numbers.
@@ -996,7 +1001,13 @@
 #'   per kept resample and parameter: `replicate`, the identifying columns
 #'   and `estimate`) and `plot(x)` draws each estimate with
 #'   its interval; `n_valid` (the number of resamples kept) and `messages`
-#'   (why a resample was dropped) are attributes.
+#'   (why a resample was dropped) are attributes, as are, one per kept
+#'   resample, `replicate_start` (`"estimates"` for a refit started from the
+#'   fit's estimates, `"starts"` for one with its own starts) and
+#'   `replicate_agreement` (the mean overlap of the refit's posterior class
+#'   probabilities of the resampled units with the fit's, `NA` where the
+#'   model keeps none by row), and `replicates_far`, the resamples whose
+#'   agreement is under 0.7.
 #'
 #'   For the Wald method on a profile or class fit, the attributes hold
 #'   `covariance` (returned by `vcov()`), `fixed_at_bound`, `adjust` and the
@@ -1077,7 +1088,9 @@
 #' Every refusal and warning is a classed condition; [latents-conditions]
 #' lists them. Bootstrap resamples that fail or do not converge are dropped
 #' with a warning saying how many; fewer than two usable resamples is an
-#' error.
+#' error. Replicates that classify their units unlike the fit (a switch of
+#' labels, another maximum) are counted in a `latents_bootstrap_far` warning
+#' and stay in the standard errors and intervals.
 #'
 #' @examples
 #' set.seed(42)

@@ -116,7 +116,12 @@
 #' Cluster bootstrap replicates of a fit's estimates
 #'
 #' Each replicate draws the groups with replacement, refits, and reads the
-#' estimates in the original fit's labels; a refit that fails, does not
+#' estimates in the original fit's labels. With `fit` the refit is started
+#' from that fit's estimates where its engine takes such a start
+#' (`.latents_bootstrap_refit()`), as Latent GOLD and mclust start their
+#' bootstrap replicates: a refit from fresh starts can end at another
+#' maximum or with other labels, which widens the spread of the replicates.
+#' A refit that fails, does not
 #' converge or cannot be matched is a row of `NA` with its reason. Every
 #' replicate's groups are drawn before the first refit, so replicate `i`
 #' resamples the same groups whatever the refits consume from the stream: a
@@ -130,36 +135,128 @@
 #' @param iter How many resamples to draw.
 #' @param refit A function of the resampled data returning a fit; it may raise
 #'   (the message is recorded) and handles its own warnings.
-#' @param extract A function of a converged refit returning its estimates in
-#'   the reference labels, or a string saying why it could not.
+#' @param extract A function of a converged refit and, where it takes a
+#'   second argument, of the row of `data` each row of its resample is,
+#'   returning its estimates in the reference
+#'   labels, or a string saying why it could not. The estimates may carry
+#'   the attribute `agreement`: the mean overlap of the refit's posterior
+#'   class probabilities with the original fit's, over the resampled units.
 #' @param reference_names The estimates' names, which also fix their number.
-#' @return A list with `estimates` (`iter` rows, `NA` for a failed resample)
-#'   and `messages` (why each failed, `NA` otherwise).
+#' @param fit The original fit, offered to each refit as its starting point;
+#'   `NULL` refits from the starts `refit` makes.
+#' @return A list with `estimates` (`iter` rows, `NA` for a failed resample),
+#'   `messages` (why each failed, `NA` otherwise), `start` (`"estimates"` for
+#'   a replicate started from the fit's estimates, `"starts"` for one fitted
+#'   from its own starts, `NA` for a failed one) and `agreement` (`NA` where
+#'   the estimates report none).
 #' @noRd
 .latents_cluster_bootstrap <- function(data, group_index, n_groups, id, iter,
-                                       refit, extract, reference_names) {
+                                       refit, extract, reference_names, fit = NULL) {
   rows_by_group <- split(seq_len(nrow(data)), group_index)
   draws <- lapply(seq_len(iter), function(i) sample.int(n_groups, n_groups, replace = TRUE))
   replicates <- lapply(seq_len(iter), function(i) {
     resampled <- .multilpa_resample_groups(data, rows_by_group, id, draws[[i]])
     failure <- function(message) {
-      list(estimate = rep(NA_real_, length(reference_names)), message = message)
+      list(estimate = rep(NA_real_, length(reference_names)), message = message,
+           start = NA_character_, agreement = NA_real_)
     }
-    fit <- tryCatch(refit(resampled), error = function(error) conditionMessage(error))
-    if (is.character(fit)) return(failure(fit))
-    if (!isTRUE(fit$converged)) return(failure("the replicate did not converge"))
-    estimate <- tryCatch(extract(fit), error = function(error) conditionMessage(error))
+    started <- tryCatch(.latents_bootstrap_refit(fit, function() refit(resampled)),
+                        error = function(error) conditionMessage(error))
+    if (is.character(started)) return(failure(started))
+    replicate <- started$fit
+    if (!isTRUE(replicate$converged)) return(failure("the replicate did not converge"))
+    rows <- unlist(rows_by_group[draws[[i]]], use.names = FALSE)
+    # An `extract` of the refit alone reports no agreement.
+    estimate <- tryCatch(
+      if (length(formals(extract)) >= 2L) extract(replicate, rows) else extract(replicate),
+      error = function(error) conditionMessage(error))
     if (is.character(estimate)) return(failure(estimate))
     if (!is.numeric(estimate) || length(estimate) != length(reference_names) ||
         any(!is.finite(estimate))) {
       return(failure("the replicate's estimates are nonfinite or have a different shape"))
     }
-    list(estimate = estimate, message = NA_character_)
+    agreement <- attr(estimate, "agreement", exact = TRUE)
+    list(estimate = as.numeric(estimate), message = NA_character_,
+         start = if (started$warm) "estimates" else "starts",
+         agreement = if (is.numeric(agreement) && length(agreement) == 1L) agreement else
+           NA_real_)
   })
   estimates <- do.call(rbind, lapply(replicates, `[[`, "estimate"))
   colnames(estimates) <- reference_names
   list(estimates = estimates,
-       messages = vapply(replicates, `[[`, character(1), "message"))
+       messages = vapply(replicates, `[[`, character(1), "message"),
+       start = vapply(replicates, `[[`, character(1), "start"),
+       agreement = vapply(replicates, `[[`, numeric(1), "agreement"))
+}
+
+#' Refit a model to a bootstrap sample, offering a fit as its starting point
+#'
+#' The engines take the offer where they build their starts
+#' (`.latents_replicate_warm()`, R/replicate-weights.R): the refit then has
+#' one start, the fit's estimates, continued to convergence. Where the
+#' engine takes no start from estimates (a model with fixed blocks, a noise
+#' component, a staged fit, a fit of another class) the refit has its own
+#' starts, and so has one whose start from the estimates failed or stopped
+#' short of convergence.
+#' @param fit The fit whose estimates start the refit, or `NULL` for none.
+#' @param refit A function of no arguments returning the refit.
+#' @return A list: `fit`, the refit, and `warm`, whether it was started from
+#'   the fit's estimates.
+#' @noRd
+.latents_bootstrap_refit <- function(fit, refit) {
+  if (is.null(fit)) return(list(fit = refit(), warm = FALSE))
+  state <- .latents_replicate_state
+  state$fit <- fit
+  state$taken <- FALSE
+  on.exit({
+    state$fit <- NULL
+    state$taken <- FALSE
+  }, add = TRUE)
+  replicate <- tryCatch(refit(), error = identity)
+  warm <- isTRUE(state$taken)
+  state$fit <- NULL
+  state$taken <- FALSE
+  failed <- inherits(replicate, "condition")
+  if (warm && (failed || !isTRUE(replicate$converged))) {
+    return(list(fit = refit(), warm = FALSE))
+  }
+  if (failed) stop(replicate)
+  list(fit = replicate, warm = warm)
+}
+
+#' The bootstrap replicates that ended far from the fit
+#'
+#' A replicate is far when its posterior class probabilities of the
+#' resampled units overlap the fit's by less than 0.7 on average. The bound
+#' is lower than that of replicate weights (0.85, `.latents_replicate_far()`):
+#' a bootstrap sample moves the estimates of overlapping classes more than a
+#' set of replicate weights does. In twelve samples of 200 from three
+#' overlapping bivariate normal profiles with unequal variances, the six
+#' whose replicates from the fit's estimates all had overlaps of 0.73 or
+#' more had a largest bootstrap standard error of 1.1 to 2.2 times its Wald
+#' one; replicates from fresh starts had overlaps as low as 0.21 and
+#' standard errors up to 13 times the Wald ones (mini-ci run
+#' 20261223-105054-latents-p5-boot).
+#' @param agreement Each replicate's mean overlap with the fit's posteriors,
+#'   `NA` where the model's estimates do not report it.
+#' @return A logical vector, one per replicate.
+#' @noRd
+.latents_bootstrap_far <- function(agreement) !is.na(agreement) & agreement < 0.7
+
+#' The overlap of a bootstrap refit's posteriors with the original fit's
+#' @param ours The original fit's posterior class probabilities, one row per
+#'   row of the fitting data.
+#' @param theirs The refit's, one row per row of its resample, the classes
+#'   matched to the original's.
+#' @param rows The row of the fitting data each row of the resample is.
+#' @param n The number of rows of the fitting data.
+#' @return The mean overlap (`.latents_posterior_overlap()`), or `NA` where
+#'   the posteriors are absent or are not one row per row of the data.
+#' @noRd
+.latents_bootstrap_overlap <- function(ours, theirs, rows, n) {
+  if (is.null(ours) || is.null(theirs) || nrow(ours) != n ||
+      nrow(theirs) != length(rows) || ncol(ours) != ncol(theirs)) return(NA_real_)
+  .latents_posterior_overlap(ours[rows, , drop = FALSE], theirs)
 }
 
 #' The replicate loop of a bootstrap likelihood-ratio test

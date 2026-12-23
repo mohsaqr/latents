@@ -216,7 +216,9 @@ utils::globalVariables(c("estimate", "panel", "at", "series", "conf_low", "conf_
 #' @param iter How many resamples to draw.
 #' @param n_starts,max_iter,tol Passed to each refit.
 #' @return A list with `estimates`, an `iter` by parameters matrix whose failed
-#'   rows are `NA`, and `messages`, the reason each failure gave.
+#'   rows are `NA`, `messages`, the reason each failure gave, and `start` and
+#'   `agreement`, how each replicate was started and how far it classifies
+#'   its units as the fit does (`.latents_cluster_bootstrap()`).
 #' @noRd
 .multilpa_bootstrap_replicates <- function(x, data, iter, n_starts, max_iter, tol) {
   .multilpa_check_staged_bootstrap(x)
@@ -257,7 +259,7 @@ utils::globalVariables(c("estimate", "panel", "at", "series", "conf_low", "conf_
                                 n_screen = controls$n_screen,
                                 screen_iter = controls$screen_iter)))
     },
-    extract = function(fit) {
+    extract = function(fit, rows) {
       # A resample that misses a rare category refits that indicator with one
       # category fewer; its parameters cannot be set beside the original's,
       # so the replicate is dropped (and counted) rather than aligned.
@@ -271,14 +273,17 @@ utils::globalVariables(c("estimate", "panel", "at", "series", "conf_low", "conf_
       # Matched by name, not position: a coefficient sits where its refit
       # put it, and a direct effect named elsewhere must not take another's
       # place (review M3, D3).
-      estimates <- .multilpa_coefficients(.multilpa_align_labels(fit, x), "natural")
+      aligned <- .multilpa_align_labels(fit, x)
+      estimates <- .multilpa_coefficients(aligned, "natural")
       if (anyDuplicated(names(estimates)) > 0L ||
           !setequal(names(estimates), reference_names)) {
         return("the replicate's coefficients could not be matched to the original's by name")
       }
-      unname(estimates[reference_names])
+      structure(unname(estimates[reference_names]),
+                agreement = .latents_bootstrap_overlap(
+                  x$subject_posteriors, aligned$subject_posteriors, rows, nrow(data)))
     },
-    reference_names = reference_names)
+    reference_names = reference_names, fit = x)
 }
 
 #' Percentile bootstrap inference for a fitted model
@@ -370,7 +375,7 @@ utils::globalVariables(c("estimate", "panel", "at", "series", "conf_low", "conf_
     structure = x$covariance_structure,
     fixed = x$fixed %||% character(),
     stages_resampled = if (staged) 2L else 1L))
-  .latents_bootstrap_table(result, valid)
+  .latents_bootstrap_table(result, valid, drawn)
 }
 
 #' Mark a bootstrap table, so that plot() and as.data.frame() reach its replicates
@@ -385,16 +390,44 @@ utils::globalVariables(c("estimate", "panel", "at", "series", "conf_low", "conf_
 #' the attributes while they reorder, repeat or drop rows, and they keep or
 #' regenerate ordinary row names, so the row names cannot tell a modified copy
 #' from the table itself; the labels and estimates can.
+#'
+#' Each kept replicate also has `replicate_start` (`"estimates"` when its
+#' refit was started from the fit's estimates, `"starts"` when it had its
+#' own starts) and `replicate_agreement`, the mean overlap of its posterior
+#' class probabilities of the resampled units with the fit's; the numbers of
+#' those under 0.7 (`.latents_bootstrap_far()`) are in `replicates_far` and
+#' are warned about (`latents_bootstrap_far`). They stay in the standard
+#' errors and intervals.
 #' @param result The bootstrap table, with its `replicates` attribute.
 #' @param valid One logical per resample: whether it produced a usable fit.
+#' @param drawn The replicates as `.latents_cluster_bootstrap()` returns
+#'   them, for their `start` and `agreement`.
 #' @return `result` with class `c("latents_bootstrap", "data.frame")`.
 #' @noRd
-.latents_bootstrap_table <- function(result, valid) {
+.latents_bootstrap_table <- function(result, valid, drawn = NULL) {
   stopifnot(
     "the bootstrap table must have an `estimate` column" = "estimate" %in% names(result),
     "the replicates must have one column per row of the table" =
       identical(ncol(attr(result, "replicates")), nrow(result)))
   attr(result, "replicate_number") <- which(valid)
+  if (!is.null(drawn$start)) {
+    agreement <- drawn$agreement[valid]
+    far <- .latents_bootstrap_far(agreement)
+    attr(result, "replicate_start") <- drawn$start[valid]
+    attr(result, "replicate_agreement") <- agreement
+    attr(result, "replicates_far") <- which(valid)[far]
+    if (any(far)) {
+      warning(warningCondition(sprintf(paste(
+        "%d of %d bootstrap replicates ended far from the fit (replicates %s):",
+        "their posterior class probabilities of the resampled units overlap the",
+        "fit's by less than 0.7 on average. That is a switch of class labels or",
+        "another maximum of the likelihood, and they are in the standard errors",
+        "and intervals, which are then too wide; see the attributes",
+        "`replicate_agreement` and `replicates_far` of the table."),
+        sum(far), length(far), .latents_some(which(valid)[far])),
+        class = "latents_bootstrap_far", call = NULL))
+    }
+  }
   attr(result, "replicate_identity") <- .latents_bootstrap_identity(result)
   class(result) <- c("latents_bootstrap", "data.frame")
   result

@@ -563,8 +563,15 @@
   observed <- max(0, observed)
   replicates <- .latents_blrt_replicates(iter, function(i) {
     simulated <- .lta_simulate(null_model, data)
-    models <- lapply(list(null_model, alternative_model), .lta_refit, simulated,
-                     n_starts, max_iter, tol)
+    # The null model is refitted from the values that generated the data,
+    # where the engine takes such a start and it converges
+    # (`.latents_bootstrap_refit()`, as the profile families' test does);
+    # the alternative has the starts of the fit.
+    models <- list(
+      .latents_bootstrap_refit(null_model, function() {
+        .lta_refit(null_model, simulated, n_starts, max_iter, tol)
+      })$fit,
+      .lta_refit(alternative_model, simulated, n_starts, max_iter, tol))
     statistic <- 2 * (models[[2L]]$log_likelihood - models[[1L]]$log_likelihood)
     list(statistic = statistic,
          valid = all(vapply(models, function(m) isTRUE(m$converged), logical(1))) &&

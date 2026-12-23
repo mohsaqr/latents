@@ -37,7 +37,11 @@ run time grows with \code{iter} times the cost of the two fits.}
 
 \item{n_starts, max_iter, tol}{Controls for each simulated refit; \code{NULL}
 (default) keeps each model's own controls and search strategy. A
-supplied value applies to both models.}
+supplied value applies to both models. The null model's refit starts
+from the values that generated the sample (one start, as Mplus refits
+the smaller model) where the model can be started from estimates and
+that start converges; \code{n_starts} is used otherwise and for the
+alternative.}
 
 \item{seed}{Optional integer seed. The caller's random-number state is
 restored on exit.}

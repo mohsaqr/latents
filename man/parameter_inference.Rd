@@ -97,7 +97,11 @@ These are the methods of \code{\link[stats:p.adjust]{stats::p.adjust()}}.}
 \item \code{"bootstrap"}: the groups (persons of a transition fit or a growth
 mixture) are resampled with replacement \code{iter} times, the model is
 refitted to each resample within the same structure, and each
-replicate's labels are realigned to the original. The standard error
+replicate's labels are realigned to the original. A refit starts from
+the fit's estimates (one start, as Latent GOLD and mclust start a
+bootstrap replicate) where the model can be started from estimates,
+and from its own \code{n_starts} starts otherwise or when that start does
+not converge. The standard error
 is the standard deviation of the replicates and the interval their
 percentile interval; there are no tests;
 \item \code{"jackknife"}: each unit is deleted in turn and the estimate solved
@@ -120,7 +124,8 @@ origin, cannot be resampled by this bootstrap.}
 percentile interval is more stable with 999 or more.}
 
 \item{n_starts, max_iter, tol}{Passed to each bootstrap refit. The defaults
-shown are \code{\link[=multilpa]{multilpa()}}'s; a transition fit uses \code{\link[=lta]{lta()}}'s (\code{max_iter = 5000}, \code{tol = 1e-10}).}
+shown are \code{\link[=multilpa]{multilpa()}}'s; a transition fit uses \code{\link[=lta]{lta()}}'s (\code{max_iter = 5000}, \code{tol = 1e-10}). A refit started from the fit's estimates has that
+one start; \code{n_starts} is used by the refits that are not.}
 
 \item{seed}{Optional integer seed for the resampling; when given, the
 caller's random-number state is restored on exit. The Wald method uses
@@ -200,7 +205,13 @@ additional class \code{latents_bootstrap}: \code{estimate} is the fitted value,
 per kept resample and parameter: \code{replicate}, the identifying columns
 and \code{estimate}) and \code{plot(x)} draws each estimate with
 its interval; \code{n_valid} (the number of resamples kept) and \code{messages}
-(why a resample was dropped) are attributes.
+(why a resample was dropped) are attributes, as are, one per kept
+resample, \code{replicate_start} (\code{"estimates"} for a refit started from the
+fit's estimates, \code{"starts"} for one with its own starts) and
+\code{replicate_agreement} (the mean overlap of the refit's posterior class
+probabilities of the resampled units with the fit's, \code{NA} where the
+model keeps none by row), and \code{replicates_far}, the resamples whose
+agreement is under 0.7.
 
 For the Wald method on a profile or class fit, the attributes hold
 \code{covariance} (returned by \code{vcov()}), \code{fixed_at_bound}, \code{adjust} and the
@@ -306,7 +317,9 @@ Wald intervals inaccurate; the bootstrap is the alternative.
 Every refusal and warning is a classed condition; \link{latents-conditions}
 lists them. Bootstrap resamples that fail or do not converge are dropped
 with a warning saying how many; fewer than two usable resamples is an
-error.
+error. Replicates that classify their units unlike the fit (a switch of
+labels, another maximum) are counted in a \code{latents_bootstrap_far} warning
+and stay in the standard errors and intervals.
 }
 
 \examples{

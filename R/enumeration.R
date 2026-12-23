@@ -1654,7 +1654,11 @@ as.data.frame.summary_multilpa_enumeration <- function(x, row.names = NULL, opti
 #'   run time grows with `iter` times the cost of the two fits.
 #' @param n_starts,max_iter,tol Controls for each simulated refit; `NULL`
 #'   (default) keeps each model's own controls and search strategy. A
-#'   supplied value applies to both models.
+#'   supplied value applies to both models. The null model's refit starts
+#'   from the values that generated the sample (one start, as Mplus refits
+#'   the smaller model) where the model can be started from estimates and
+#'   that start converges; `n_starts` is used otherwise and for the
+#'   alternative.
 #' @param seed Optional integer seed. The caller's random-number state is
 #'   restored on exit.
 #'
@@ -1992,7 +1996,7 @@ bootstrap_lrt <- function(null_model, alternative_model, data = NULL,
     if (fiml) {
       simulated <- .multilpa_carry_missingness(simulated, data, null_model$vars)
     }
-    models <- Map(function(model, control) {
+    models <- Map(function(model, control, generating) {
       ## The covariance and the measurement extensions come from the shared
       ## refit rule: refitting from `variance_model` and `covariance_model`
       ## alone returned a VEI replicate as VVI, two parameters wider, and
@@ -2004,22 +2008,30 @@ bootstrap_lrt <- function(null_model, alternative_model, data = NULL,
                      n_screen = control$n_screen, screen_iter = control$screen_iter,
                      acceleration = control$acceleration,
                      select_start = control$select_start, boundary = control$boundary)
-      # A factor mixture model is refitted by fmm() with its own arguments.
-      if (.latents_is_factor_structure(model$covariance_structure)) {
-        return(do.call(.latents_refit_estimator(model), c(list(data = simulated),
-          utils::modifyList(.multilpa_refit_arguments(model),
-                            c(search, list(missing = missing_for(model)))))))
+      # The null model is refitted from the values that generated the data
+      # (McLachlan 1987; the Mplus default LRTSTARTS, which gives the k - 1
+      # class model no random starts), where its engine takes such a start
+      # and that start converges (`.latents_bootstrap_refit()`); otherwise,
+      # and for the alternative, the refit has the starts of the fit.
+      refit <- function() {
+        # A factor mixture model is refitted by fmm() with its own arguments.
+        if (.latents_is_factor_structure(model$covariance_structure)) {
+          return(do.call(.latents_refit_estimator(model), c(list(data = simulated),
+            utils::modifyList(.multilpa_refit_arguments(model),
+                              c(search, list(missing = missing_for(model)))))))
+        }
+        arguments <- .multilpa_simulation_refit_arguments(model, covariate_family)
+        do.call(multilpa, c(
+          list(data = simulated), arguments,
+          list(n_starts = control$n_starts, max_iter = control$max_iter,
+               tol = control$tol, search = control$search,
+               n_screen = control$n_screen, screen_iter = control$screen_iter,
+               acceleration = control$acceleration,
+               select_start = control$select_start, boundary = control$boundary,
+               start = constraint$start, fixed = constraint$fixed)))
       }
-      arguments <- .multilpa_simulation_refit_arguments(model, covariate_family)
-      do.call(multilpa, c(
-        list(data = simulated), arguments,
-        list(n_starts = control$n_starts, max_iter = control$max_iter,
-             tol = control$tol, search = control$search,
-             n_screen = control$n_screen, screen_iter = control$screen_iter,
-             acceleration = control$acceleration,
-             select_start = control$select_start, boundary = control$boundary,
-             start = constraint$start, fixed = constraint$fixed)))
-    }, list(null_model, alternative_model), controls)
+      .latents_bootstrap_refit(if (generating) model, refit)$fit
+    }, list(null_model, alternative_model), controls, c(TRUE, FALSE))
     statistic <- 2 * (models[[2L]]$log_likelihood - models[[1L]]$log_likelihood)
     # The statistic reads only the maximized likelihoods. A covariate refit
     # whose likelihood has settled but whose membership logits still drift
