@@ -107,9 +107,13 @@ simulate.latents_known_mixture <- function(object, nsim = 1, seed = NULL, ...) {
 #' distribution, which gives negative amounts a probability: a draw with an
 #' amount that is not positive is no two-part outcome and is refused.
 #' @param object A `latents_growth_two_part` fit.
-#' @return One amount per fitted row, in the fitted order.
+#' @param with_class Whether to return the classes the rows were drawn from
+#'   beside the amounts.
+#' @return One amount per fitted row, in the fitted order; with `with_class`,
+#'   a list with that vector (`outcome`) and each fitted row's class
+#'   (`class`).
 #' @noRd
-.tp_draw <- function(object) {
+.tp_draw <- function(object, with_class = FALSE) {
   spec <- object$spec
   params <- object$params
   base <- spec$base
@@ -142,7 +146,8 @@ simulate.latents_known_mixture <- function(object, nsim = 1, seed = NULL, ...) {
       "Another `seed` may draw none; `positive = \"lognormal\"` never does."),
       class = "latents_unsupported_simulation", call = NULL))
   }
-  ifelse(any_amount == 1L, amount, 0)
+  outcome <- ifelse(any_amount == 1L, amount, 0)
+  if (with_class) list(outcome = outcome, class = classes[person][binary]) else outcome
 }
 
 #' @noRd

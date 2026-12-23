@@ -212,10 +212,14 @@ simulate.latents_fmm_structural <- simulate.multilpa_ct_lta
 #' design (persons, times and covariates kept): the model of
 #' R/growth-integrated.R, whose likelihood integrates `b` out.
 #' @param object A `latents_growth_integrated` fit (not a two-part one).
+#' @param with_class Whether to return the classes the rows were drawn from
+#'   beside the outcome.
 #' @return One value per fitted row, in the fitted order: a number, or for
 #'   an ordinal outcome its category as `.ordinal_categories()` gives it.
+#'   With `with_class`, a list with that vector (`outcome`) and each fitted
+#'   row's class (`class`).
 #' @noRd
-.gi_draw <- function(object) {
+.gi_draw <- function(object, with_class = FALSE) {
   spec <- object$spec
   params <- object$params
   n_persons <- spec$n_groups
@@ -238,7 +242,7 @@ simulate.latents_fmm_structural <- simulate.multilpa_ct_lta
   count_state <- function() {
     stats::rbinom(spec$n, 1L, 1 - stats::plogis(.gi_inflation_logits(spec, params, fixed))[at])
   }
-  switch(spec$family,
+  outcome <- switch(spec$family,
     binomial = stats::rbinom(spec$n, spec$trials,
                              .mixture_inverse_link(eta, .mixture_link(spec))),
     poisson = stats::rpois(spec$n, exp(eta)),
@@ -257,6 +261,7 @@ simulate.latents_fmm_structural <- simulate.multilpa_ct_lta
       }))
       .ordinal_categories(spec, .latents_draw_rows(probabilities))
     })
+  if (with_class) list(outcome = outcome, class = row_class) else outcome
 }
 
 #' @noRd

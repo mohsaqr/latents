@@ -44,7 +44,9 @@ monte_carlo(
 \arguments{
 \item{population}{A fitted model to draw the data sets from: from \code{\link[=lpa]{lpa()}},
 \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}}, \code{\link[=multilca]{multilca()}}, \code{\link[=fmm]{fmm()}} or \code{\link[=lta]{lta()}} (see
-\link{latents-simulate} for what is drawn).}
+\link{latents-simulate} for what is drawn), or from \code{\link[=mixture_regression]{mixture_regression()}}
+(see the section "Mixture regressions and the models of the other
+engines").}
 
 \item{n}{\code{NULL} (the population's own sample) or the number of units of
 each data set: rows, groups of a multilevel model, persons of a
@@ -58,7 +60,8 @@ give a sample-size study of the number of classes: see the section
 \item{analysis}{\code{NULL} (the population model itself), a fitted model, or a
 named list of fitted models: the specifications fitted to every data set.
 Profile, class, factor mixture and transition models with or without
-covariates are supported.}
+covariates are supported, and the models of the section "Mixture
+regressions and the models of the other engines".}
 
 \item{n_classes}{\code{NULL}, or numbers of classes: the analysis model (the
 population model when \code{analysis} is \code{NULL}) is fitted with each, and the
@@ -173,7 +176,8 @@ model with an indicator the population model does not simulate, and
 analysis models on different indicators; \code{latents_not_a_fit} when
 \code{population} or an analysis model is not a fitted model;
 \code{latents_unsupported_simulation} for a population \code{\link[=simulate]{simulate()}} cannot
-draw from or an analysis model whose specification cannot be refitted;
+draw from, an analysis model whose specification cannot be refitted
+and a model of another engine whose classes cannot be matched;
 \code{latents_bad_nesting} for an \code{lrt} pair that is not a restriction inside
 the same classes. Warnings: \code{latents_failed_replicates} when
 replications were left out of a summary; \code{latents_no_population_values}
@@ -269,6 +273,58 @@ enumeration <- monte_carlo(fit, n = 150, reps = 10, n_classes = 1:3,
 get_best(enumeration)
 }
 }
+\section{Mixture regressions and the models of the other engines}{
+
+A population or an analysis model can also be a fit of
+\code{\link[=mixture_regression]{mixture_regression()}} (a regression mixture, a growth mixture with normal
+or integrated random effects or with two parts, a survival mixture in
+continuous or discrete time, a joint model of a trajectory and a time to
+an event, a regression with several outcomes), a profile or class model
+or a regression with random effects of clusters (\code{random_membership}, a
+random intercept), a factor mixture from \code{\link[=fmm]{fmm()}} with categorical
+indicators, with covariates or regressions of the factors, or with a
+\code{cluster}, and a transition model from \code{\link[=lta]{lta()}} in continuous time or with
+\code{random_logits}. For these models:
+\itemize{
+\item the refit is the fit's own call with \code{data} replaced by each data
+set. The other arguments of the call are evaluated once, where
+\code{monte_carlo()} is called: the objects the call names must still be
+defined there, with the values they had. \code{seed} is left out, so the
+starts of each refit are drawn from the replication's stream;
+\item the data sets are drawn on the fitted design (rows, persons, clusters
+and covariates as fitted), so \code{n} is \code{NULL}. A factor mixture with
+categorical indicators or with covariates and a continuous-time
+transition model take \code{n} as the profile models do;
+\item the parameters are the coefficients \code{\link[=coef]{coef()}} names, in the column
+\code{coefficient}, on the scale it reports them on (a log standard
+deviation, a logit). Their standard errors are those of \code{\link[=vcov]{vcov()}}, and
+their tests against zero and their intervals are normal on that scale;
+\item a regression mixture and a growth mixture with normal random effects
+start from the population values under \code{starts = "population"}; the
+other models have the starts of their call;
+\item when the match renames classes, a coefficient is renamed with its
+class only when the model has the same coefficient for every class (a
+class's regression coefficients, its variance, its response or
+transition logits). A coefficient the model has for some classes only
+(a membership logit, an intercept against the first class) and one
+without a class in its name are left out of that replication and
+counted in \code{n_excluded}. Its summaries are then those of the
+replications whose classes kept their numbers: where an engine
+numbers its classes by their estimates and the population's classes
+are close on that order (nearly equal sizes), those replications are
+a selection, and the bias of such a coefficient is not that of all
+replications;
+\item \code{lrt} and \code{missing_pattern = "observed"} are not offered.
+}
+
+Refused, with \code{latents_unsupported_simulation}: a fit with known classes,
+with a class variable per outcome, with its own number of profiles at each
+occasion or with classes of clusters, a latent class growth model with a
+random class logit, a fit with a sampling design, a fit whose outcome is
+not a column of the data (a transformed outcome), and a fit whose call
+cannot be evaluated where \code{monte_carlo()} is called.
+}
+
 \section{Several sample sizes}{
 
 With several numbers in \code{n}, \code{monte_carlo()} runs the study at each

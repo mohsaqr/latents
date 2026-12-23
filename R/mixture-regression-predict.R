@@ -278,8 +278,14 @@ simulate.latents_mixture_regression <- function(object, nsim = 1, seed = NULL, .
 }
 
 #' One simulated outcome vector
+#' @param object A `latents_mixture_regression` fit.
+#' @param with_class Whether to return the classes the rows were drawn from
+#'   beside the outcome (a Monte Carlo study matches a refit's classes to
+#'   them).
+#' @return One value per fitted row; with `with_class`, a list with that
+#'   vector (`outcome`) and each fitted row's class (`class`).
 #' @noRd
-.mixture_draw <- function(object) {
+.mixture_draw <- function(object, with_class = FALSE) {
   spec <- object$spec
   params <- object$params
   classes <- switch(spec$nesting,
@@ -300,7 +306,9 @@ simulate.latents_mixture_regression <- function(object, nsim = 1, seed = NULL, .
       }))
       .latents_draw_rows(probabilities)
     })
-  .mixture_draw_outcome(spec, params, pmin(classes, spec$n_classes))
+  classes <- pmin(classes, spec$n_classes)
+  outcome <- .mixture_draw_outcome(spec, params, classes)
+  if (with_class) list(outcome = outcome, class = classes) else outcome
 }
 
 #' One simulated outcome vector given each row's class

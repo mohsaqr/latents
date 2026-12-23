@@ -85,7 +85,9 @@ utils::globalVariables(c("population", "average", "parameter_label", "low", "hig
 #'
 #' @param population A fitted model to draw the data sets from: from [lpa()],
 #'   [lca()], [multilpa()], [multilca()], [fmm()] or [lta()] (see
-#'   [latents-simulate] for what is drawn).
+#'   [latents-simulate] for what is drawn), or from [mixture_regression()]
+#'   (see the section "Mixture regressions and the models of the other
+#'   engines").
 #' @param n `NULL` (the population's own sample) or the number of units of
 #'   each data set: rows, groups of a multilevel model, persons of a
 #'   transition model. See [latents-simulate]. Centring and scaling are
@@ -96,7 +98,8 @@ utils::globalVariables(c("population", "average", "parameter_label", "low", "hig
 #' @param analysis `NULL` (the population model itself), a fitted model, or a
 #'   named list of fitted models: the specifications fitted to every data set.
 #'   Profile, class, factor mixture and transition models with or without
-#'   covariates are supported.
+#'   covariates are supported, and the models of the section "Mixture
+#'   regressions and the models of the other engines".
 #' @param n_classes `NULL`, or numbers of classes: the analysis model (the
 #'   population model when `analysis` is `NULL`) is fitted with each, and the
 #'   models are named `k1`, `k2`, and so on. With several numbers this is a
@@ -134,6 +137,53 @@ utils::globalVariables(c("population", "average", "parameter_label", "low", "hig
 #'   BIC) and `"icl"` (the integrated completed likelihood, BIC plus twice
 #'   the entropy of the classification; it adds the column `icl` to
 #'   [get_candidates()]).
+#' @section Mixture regressions and the models of the other engines:
+#' A population or an analysis model can also be a fit of
+#' [mixture_regression()] (a regression mixture, a growth mixture with normal
+#' or integrated random effects or with two parts, a survival mixture in
+#' continuous or discrete time, a joint model of a trajectory and a time to
+#' an event, a regression with several outcomes), a profile or class model
+#' or a regression with random effects of clusters (`random_membership`, a
+#' random intercept), a factor mixture from [fmm()] with categorical
+#' indicators, with covariates or regressions of the factors, or with a
+#' `cluster`, and a transition model from [lta()] in continuous time or with
+#' `random_logits`. For these models:
+#'   * the refit is the fit's own call with `data` replaced by each data
+#'     set. The other arguments of the call are evaluated once, where
+#'     `monte_carlo()` is called: the objects the call names must still be
+#'     defined there, with the values they had. `seed` is left out, so the
+#'     starts of each refit are drawn from the replication's stream;
+#'   * the data sets are drawn on the fitted design (rows, persons, clusters
+#'     and covariates as fitted), so `n` is `NULL`. A factor mixture with
+#'     categorical indicators or with covariates and a continuous-time
+#'     transition model take `n` as the profile models do;
+#'   * the parameters are the coefficients [coef()] names, in the column
+#'     `coefficient`, on the scale it reports them on (a log standard
+#'     deviation, a logit). Their standard errors are those of [vcov()], and
+#'     their tests against zero and their intervals are normal on that scale;
+#'   * a regression mixture and a growth mixture with normal random effects
+#'     start from the population values under `starts = "population"`; the
+#'     other models have the starts of their call;
+#'   * when the match renames classes, a coefficient is renamed with its
+#'     class only when the model has the same coefficient for every class (a
+#'     class's regression coefficients, its variance, its response or
+#'     transition logits). A coefficient the model has for some classes only
+#'     (a membership logit, an intercept against the first class) and one
+#'     without a class in its name are left out of that replication and
+#'     counted in `n_excluded`. Its summaries are then those of the
+#'     replications whose classes kept their numbers: where an engine
+#'     numbers its classes by their estimates and the population's classes
+#'     are close on that order (nearly equal sizes), those replications are
+#'     a selection, and the bias of such a coefficient is not that of all
+#'     replications;
+#'   * `lrt` and `missing_pattern = "observed"` are not offered.
+#'
+#' Refused, with `latents_unsupported_simulation`: a fit with known classes,
+#' with a class variable per outcome, with its own number of profiles at each
+#' occasion or with classes of clusters, a latent class growth model with a
+#' random class logit, a fit with a sampling design, a fit whose outcome is
+#' not a column of the data (a transformed outcome), and a fit whose call
+#' cannot be evaluated where `monte_carlo()` is called.
 #' @section Several sample sizes:
 #' With several numbers in `n`, `monte_carlo()` runs the study at each
 #' sample size and returns an object of class `latents_monte_carlo_sizes`.
@@ -217,7 +267,8 @@ utils::globalVariables(c("population", "average", "parameter_label", "low", "hig
 #'   analysis models on different indicators; `latents_not_a_fit` when
 #'   `population` or an analysis model is not a fitted model;
 #'   `latents_unsupported_simulation` for a population [simulate()] cannot
-#'   draw from or an analysis model whose specification cannot be refitted;
+#'   draw from, an analysis model whose specification cannot be refitted
+#'   and a model of another engine whose classes cannot be matched;
 #'   `latents_bad_nesting` for an `lrt` pair that is not a restriction inside
 #'   the same classes. Warnings: `latents_failed_replicates` when
 #'   replications were left out of a summary; `latents_no_population_values`
@@ -284,8 +335,15 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
                         max_iter = NULL, tol = NULL, seed = NULL, cores = 1L,
                         missing_pattern = c("complete", "observed"),
                         criteria = c("aic", "bic", "sabic")) {
-  .latents_require_fit(population, substitute(population), .latents_simulation_classes(),
-                       "a fitted profile, class, factor mixture or transition model")
+  # Where the arguments of a fit's own call are evaluated again
+  # (R/monte-carlo-families.R); the study of a sample size keeps the frame of
+  # the call that asked for the sizes.
+  if (is.null(.mc_state$frame)) {
+    .mc_state$frame <- parent.frame()
+    on.exit(.mc_state$frame <- NULL, add = TRUE)
+  }
+  .latents_require_fit(population, substitute(population), .mc_accepted_classes(),
+                       "a fitted profile, class, factor mixture, transition or regression mixture model")
   .latents_simulate_refuse(population)
   .latents_require(
     "`n` must be NULL, a positive whole number, or distinct positive whole numbers" =
@@ -327,7 +385,7 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
   if (length(n) > 1L) {
     return(.mc_sizes(
       n, seed, level, .mc_n_classes(population), n_classes, criteria,
-      .latents_describe(population),
+      .mc_describe(population),
       function(size, seed) {
         monte_carlo(population, n = size, reps = reps, analysis = analysis,
                     n_classes = n_classes, lrt = lrt, alpha = alpha, level = level,
@@ -336,7 +394,7 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
                     missing_pattern = missing_pattern, criteria = criteria)
       }))
   }
-  design <- .latents_simulate_design(population)
+  design <- .mc_design(population, n)
   truth_classes <- .mc_population_classes(population)
   models <- .mc_models(population, design, analysis, substitute(analysis), n_classes,
                        starts, n_starts, max_iter, tol, truth_classes)
@@ -381,7 +439,7 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
                     n_units = .mc_n_units(population, design, n), alpha = alpha,
                     level = level, seed = seed, lrt = lrt, starts = starts,
                     missing_pattern = missing_pattern, criteria = criteria,
-                    population = .latents_describe(population)))
+                    population = .mc_describe(population)))
   class(result) <- "latents_monte_carlo"
   result
 }
@@ -412,7 +470,7 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
                        n_starts, max_iter, tol, truth_classes) {
   own <- is.null(analysis)
   fits <- if (own) list(population = population) else if (is.list(analysis) &&
-    !inherits(analysis, .latents_simulation_classes()) && !is.data.frame(analysis)) {
+    !inherits(analysis, .mc_accepted_classes()) && !is.data.frame(analysis)) {
     analysis
   } else list(analysis = analysis)
   .latents_require("`analysis` must hold at least one fitted model" = length(fits) >= 1L)
@@ -421,8 +479,8 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
     "the analysis models must have distinct, non-empty names" =
       all(nzchar(names(fits))) && !anyNA(names(fits)) && anyDuplicated(names(fits)) == 0L)
   invisible(lapply(fits, function(fit) {
-    .latents_require_fit(fit, expression, .latents_simulation_classes(),
-                         "a fitted profile, class, factor mixture or transition model")
+    .latents_require_fit(fit, expression, .mc_accepted_classes(),
+                         "a fitted profile, class, factor mixture, transition or regression mixture model")
   }))
   if (!is.null(n_classes)) {
     .latents_require(
@@ -431,7 +489,8 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
       # lta() refuses one profile, which has nothing to move between: every
       # replication of that model would fail.
       "`n_classes` of a transition model must be at least 2" =
-        !.mc_is_transition(fits[[1L]]) || all(n_classes >= 2))
+        !(.mc_is_transition(fits[[1L]]) || .mc_family_transition(fits[[1L]])) ||
+          all(n_classes >= 2))
     base <- fits[[1L]]
     fits <- stats::setNames(rep(list(base), length(n_classes)), paste0("k", n_classes))
     classes <- as.integer(n_classes)
@@ -457,6 +516,7 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
 #' @return An integer.
 #' @noRd
 .mc_n_classes <- function(fit) {
+  if (.mc_is_family(fit)) return(.mc_family_n_classes(fit))
   if (inherits(fit, "multilpa_additive")) return(length(fit$group_probabilities))
   as.integer(fit$n_profiles)
 }
@@ -466,6 +526,7 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
 #' @return An integer.
 #' @noRd
 .mc_n_group_classes <- function(fit) {
+  if (.mc_is_family(fit)) return(.mc_family_n_group_classes(fit))
   as.integer(fit$n_group_classes %||% 1L)
 }
 
@@ -477,6 +538,7 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
 #' pairs do not.
 #' @noRd
 .mc_takes_start <- function(fit) {
+  if (.mc_is_family(fit)) return(.mc_family_takes_start(fit))
   identical(class(fit), "multilpa") &&
     !.latents_is_factor_structure(fit$covariance_structure) &&
     !isTRUE(fit$staged) && length(fit$fixed %||% character()) == 0L &&
@@ -500,6 +562,10 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
 #' @noRd
 .mc_refitter <- function(fit, n_classes, population_start, n_starts, max_iter, tol,
                          design) {
+  # A fit of another engine is refitted by its own call.
+  if (.mc_is_family(fit)) {
+    return(.mc_family_refitter(fit, n_classes, population_start, n_starts, max_iter, tol))
+  }
   transition <- .mc_is_transition(fit)
   # A model at given values (fitted with max_iter = 0) records no iterations
   # to copy: its refits estimate with its estimator's default number.
@@ -617,8 +683,8 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
 #' @return `NULL`, invisibly; raises `latents_bad_argument`.
 #' @noRd
 .mc_check_responses <- function(population, models) {
-  simulated <- .latents_simulate_indicators(population)
-  sets <- lapply(models, function(model) sort(.latents_simulate_indicators(model$fit)))
+  simulated <- .mc_responses(population)
+  sets <- lapply(models, function(model) sort(.mc_responses(model$fit)))
   outside <- lapply(sets, setdiff, simulated)
   if (any(lengths(outside) > 0L)) {
     at <- which(lengths(outside) > 0L)[1L]
@@ -641,6 +707,40 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
   invisible(NULL)
 }
 
+#' The columns a draw of a fit replaces, as the caller's data name them
+#' @param fit A fitted model.
+#' @return A character vector.
+#' @noRd
+.mc_responses <- function(fit) {
+  if (.mc_is_family(fit)) unname(.mc_family_targets(fit)) else .latents_simulate_indicators(fit)
+}
+
+#' What the population model is, for the printed study
+#' @noRd
+.mc_describe <- function(population) {
+  if (.mc_is_family(population)) .mc_family_describe(population) else
+    .latents_describe(population)
+}
+
+#' The fitted data the draws of a population are made on
+#' @param population The population model.
+#' @param n The `n` of the study.
+#' @return A data frame, or `NULL` for a population whose draw is the whole
+#'   data set.
+#' @noRd
+.mc_design <- function(population, n) {
+  if (.mc_is_family(population)) .mc_family_design(population, n) else
+    .latents_simulate_design(population)
+}
+
+#' One data set of the population
+#' @return As `.latents_simulate_units()`.
+#' @noRd
+.mc_draw <- function(population, design, n) {
+  if (.mc_is_family(population)) .mc_family_draw(population, design, n) else
+    .latents_simulate_units(population, design, n)
+}
+
 #' Check `missing_pattern` against the population and the analysis models
 #' @return `NULL`, invisibly; raises `latents_bad_argument`.
 #' @noRd
@@ -651,6 +751,9 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
       fit$missing) %||% "error", "fiml")
   }
   every_fiml <- all(vapply(models, function(model) fiml(model$fit), logical(1)))
+  .latents_require(
+    "`missing_pattern = \"observed\"` is offered for profile, class and transition models of lpa(), lca(), multilpa() and lta()" =
+      !.mc_is_family(population))
   .latents_require(
     "`missing_pattern = \"observed\"` carries the population sample's own missing values: `n` must be NULL" =
       is.null(n),
@@ -672,7 +775,10 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
   .latents_require("`lrt` must name two analysis models" = all(lrt %in% names(models)))
   restricted <- models[[lrt[[1L]]]]
   full <- models[[lrt[[2L]]]]
-  reason <- if (!identical(restricted$n_classes, full$n_classes) ||
+  reason <- if (.mc_is_family(restricted$fit) || .mc_is_family(full$fit)) {
+    paste("the nesting of models of this family is not checked, so `lrt` is not",
+          "offered for them")
+  } else if (!identical(restricted$n_classes, full$n_classes) ||
                 !identical(.mc_n_group_classes(restricted$fit),
                            .mc_n_group_classes(full$fit))) {
     paste("they differ in their number of classes or of group classes, for which",
@@ -740,6 +846,7 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
 #'   family without one.
 #' @noRd
 .mc_direct_values <- function(fit) {
+  if (.mc_is_family(fit)) return(.mc_family_table(fit))
   if (inherits(fit, "multilpa_lta")) return(.mc_lta_values(fit))
   if (inherits(fit, "multilpa_transitions")) {
     estimates <- .multilpa_transition_encode(fit, "natural")
@@ -965,7 +1072,7 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
                           truth_classes, level, carried = NULL) {
   .mc_set_stream(stream)
   drawn <- tryCatch({
-    drawn <- .latents_simulate_units(population, design, n)
+    drawn <- .mc_draw(population, design, n)
     # The population sample's missing values, cell for cell.
     if (!is.null(carried)) {
       drawn$data <- .multilpa_carry_missingness(drawn$data, design, carried)
@@ -1030,20 +1137,24 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
     row$error <- conditionMessage(fit)
     return(finish(row))
   }
-  criteria <- .multilpa_criteria_table(fit, format = "long")
-  pick <- function(name, convention) {
-    at <- criteria$criterion == name &
-      (if (is.na(convention)) is.na(criteria$convention) else
-         criteria$convention %in% convention)
-    if (any(at)) criteria$value[which(at)[1L]] else NA_real_
-  }
   row$fitted <- TRUE
   row$log_likelihood <- fit$log_likelihood
   row$n_parameters <- as.integer(fit$n_parameters)
-  row$aic <- pick("aic", NA)
-  row$bic <- pick("bic", "groups")
-  row$sabic <- pick("sabic", "groups")
-  row$icl <- pick("icl", "groups")
+  if (.mc_is_family(fit)) {
+    row[c("aic", "bic", "sabic", "icl")] <- .mc_family_criteria(fit)
+  } else {
+    criteria <- .multilpa_criteria_table(fit, format = "long")
+    pick <- function(name, convention) {
+      at <- criteria$criterion == name &
+        (if (is.na(convention)) is.na(criteria$convention) else
+           criteria$convention %in% convention)
+      if (any(at)) criteria$value[which(at)[1L]] else NA_real_
+    }
+    row$aic <- pick("aic", NA)
+    row$bic <- pick("bic", "groups")
+    row$sabic <- pick("sabic", "groups")
+    row$icl <- pick("icl", "groups")
+  }
   row$converged <- isTRUE(fit$converged)
   row$boundary <- isTRUE(fit$boundary)
   if (!row$converged) {
@@ -1082,7 +1193,9 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
   }
   row$inference <- any(is.finite(frame$standard_error))
   labels <- attr(frame, "labels")
-  frame$reference_coded <- .mc_reference_coded(frame)
+  frame$reference_coded <- if (.mc_is_family(fit)) {
+    .mc_family_reference_coded(frame$coefficient, model$n_classes)
+  } else .mc_reference_coded(frame)
   if (relabelled) {
     # A parameter coded against a reference class is another parameter once
     # the classes are renamed (a logit against the last class is not the
@@ -1090,8 +1203,10 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
     # replication rather than set beside a population value it is not.
     frame <- frame[!frame$reference_coded, , drop = FALSE]
     frame[labels] <- lapply(frame[labels], function(column) {
-      .mc_relabel(.mc_relabel(column, "profile_", alignment$class),
-                  "group_class_", alignment$group_class)
+      column <- .mc_relabel(.mc_relabel(column, "profile_", alignment$class),
+                            "group_class_", alignment$group_class)
+      # The coefficients of the other engines number their classes `class_<j>`.
+      if (.mc_is_family(fit)) .mc_relabel(column, "class_", alignment$class) else column
     })
     frame$key <- .mc_key(frame[labels])
   }
@@ -1113,6 +1228,7 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
 #' @return A label frame (see `.mc_label_frame()`).
 #' @noRd
 .mc_estimate_frame <- function(fit, level) {
+  if (.mc_is_family(fit)) return(.mc_label_frame(.mc_family_table(fit, level)))
   table <- .latents_inference(fit, level = level)
   frame <- .mc_label_frame(as.data.frame(table))
   if (!inherits(fit, "multilpa_lta")) return(frame)
@@ -1164,7 +1280,8 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
 #' @noRd
 .mc_alignment <- function(fit, drawn, n_classes, truth_classes) {
   unmatched <- function(reason) list(aligned = FALSE, reason = reason)
-  estimated <- .mc_modal_classes(fit)
+  estimated <- if (.mc_is_family(fit)) .mc_family_modal(fit, length(drawn$class)) else
+    .mc_modal_classes(fit)
   if (is.null(drawn$class) || length(estimated) != length(drawn$class)) {
     return(unmatched("the refit does not classify the rows that were drawn"))
   }
@@ -1395,6 +1512,7 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
 #' @noRd
 .mc_n_units <- function(population, design, n) {
   if (!is.null(n)) return(as.integer(n))
+  if (.mc_is_family(population)) return(.mc_family_n_units(population))
   column <- .latents_simulate_unit_column(population)
   if (is.null(column)) nrow(design) else length(unique(design[[column]]))
 }

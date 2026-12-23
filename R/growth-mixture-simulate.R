@@ -10,15 +10,21 @@
 #' variance (or the occasion's, with occasion-specific variances), on the
 #' fitted design (persons, times and covariates kept).
 #' @param object A `latents_growth_mixture` fit.
-#' @return A numeric vector, one value per fitted row, in the fitted order.
+#' @param with_class Whether to return the classes the rows were drawn from
+#'   beside the outcome.
+#' @return A numeric vector, one value per fitted row, in the fitted order;
+#'   with `with_class`, a list with that vector (`outcome`) and each fitted
+#'   row's class (`class`).
 #' @noRd
-.growth_draw <- function(object) {
+.growth_draw <- function(object, with_class = FALSE) {
   # A transformed outcome is drawn on its scale and carried back
   # (R/growth-link.R).
   if (!is.null(object$link)) {
     latent <- object
     latent$link <- NULL
-    return(.glink_inverse(object$link, .growth_draw(latent)))
+    drawn <- .growth_draw(latent, with_class = TRUE)
+    outcome <- .glink_inverse(object$link, drawn$outcome)
+    return(if (with_class) list(outcome = outcome, class = drawn$class) else outcome)
   }
   spec <- object$spec
   params <- object$params
@@ -55,24 +61,25 @@
   mean <- vapply(seq_len(spec$n), function(r) {
     sum(design[r, ] * .growth_coefficients(params, row_class[r]))
   }, numeric(1)) + spec$offset + rowSums(spec$random_design * effects[person, , drop = FALSE])
-  if (.growth_is_occasion(spec)) {
+  outcome <- if (.growth_is_occasion(spec)) {
     # Independent residuals, each with its occasion's (and class's) variance.
     variance <- params$occasion_variance[cbind(spec$occasion_index, row_class)]
-    return(stats::rnorm(spec$n, mean, sqrt(variance)))
+    stats::rnorm(spec$n, mean, sqrt(variance))
+  } else if (!.growth_is_correlated(spec)) {
+    stats::rnorm(spec$n, mean, sqrt(params$sigma2[row_class]))
+  } else {
+    # Correlated residuals: each person's errors jointly, process plus noise.
+    residual <- numeric(spec$n)
+    rows <- split(seq_len(spec$n), person)
+    invisible(lapply(seq_along(rows), function(i) {
+      r <- rows[[i]]
+      covariance <- .growth_process_covariance(spec, params$correlation, spec$residual_times[r]) +
+        diag(params$sigma2[classes[i]], length(r))
+      residual[r] <<- as.vector(crossprod(chol(covariance), stats::rnorm(length(r))))
+    }))
+    mean + residual
   }
-  if (!.growth_is_correlated(spec)) {
-    return(stats::rnorm(spec$n, mean, sqrt(params$sigma2[row_class])))
-  }
-  # Correlated residuals: each person's errors jointly, process plus noise.
-  residual <- numeric(spec$n)
-  rows <- split(seq_len(spec$n), person)
-  invisible(lapply(seq_along(rows), function(i) {
-    r <- rows[[i]]
-    covariance <- .growth_process_covariance(spec, params$correlation, spec$residual_times[r]) +
-      diag(params$sigma2[classes[i]], length(r))
-    residual[r] <<- as.vector(crossprod(chol(covariance), stats::rnorm(length(r))))
-  }))
-  mean + residual
+  if (with_class) list(outcome = outcome, class = row_class) else outcome
 }
 
 #' @noRd
