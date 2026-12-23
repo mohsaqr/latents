@@ -1007,6 +1007,9 @@
 #' @noRd
 .latents_factor_mean_frame <- function(x, data = NULL, vcov_type = NULL) {
   .latents_require_clark_fit(x)
+  # A rotated fit reports the means of its rotated factors
+  # (R/factor-rotation-models.R).
+  if (!is.null(x$rotation)) return(.rotation_model_mean_frame(x, data, vcov_type))
   parts <- .latents_clark_parts(x)
   q <- ncol(parts$factor_means)
   frame <- data.frame(profile = rep(seq_len(x$n_profiles), each = q),
@@ -1028,6 +1031,7 @@
 #' @noRd
 .latents_factor_covariance_frame <- function(x, data = NULL, vcov_type = NULL) {
   .latents_require_clark_fit(x)
+  if (!is.null(x$rotation)) return(.rotation_model_covariance_frame(x, data, vcov_type))
   parts <- .latents_clark_parts(x)
   factor <- .latents_factor_structure(x$covariance_structure)
   q <- factor$n_factors

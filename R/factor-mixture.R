@@ -737,7 +737,8 @@
 #'   `method` and its settings. The loadings are then reported rotated, with
 #'   standard errors, and the fit gains the tables `"factor_correlations"`
 #'   and `"rotation"`. [fmm-rotation] describes the forms and criteria. Not
-#'   available with binary, ordinal or count indicators or with covariates.
+#'   available with binary, ordinal or count indicators, with `cluster`, or
+#'   for latent class factor analysis (`factor_variances = "zero"`).
 #' @param cluster `NULL` (default), or the column of `data` that names the
 #'   cluster of every observation, such as the school of each student, for a
 #'   two-level factor mixture ([fmm-two-level]).
@@ -751,7 +752,8 @@
 #'   analyse (`TRUE` or 1). The model is estimated from those rows while every
 #'   sampled row stays in the design. The estimates are those of the fit
 #'   without the design, and the standard errors are design-based (robust
-#'   only). Not available with `cluster`, `rotation` or the bootstrap.
+#'   only). Not available with `cluster` or the bootstrap. The standard
+#'   errors of a `rotation` are design-based too.
 #' @param replicate_weights,replicate_scale Replicate weights of a complex
 #'   sample. `replicate_weights` names the columns holding one set of
 #'   sampling weights per replicate, beside the full-sample `weights`, which
@@ -760,8 +762,9 @@
 #'   starting from the estimates, and the standard errors come from the
 #'   spread of the refits (`vcov_type = "replicate"` in [vcov()], [confint()]
 #'   and [parameter_inference()]). Continuous indicators only, without
-#'   covariates, `cluster` or `rotation`, and without `strata` or `fpc`
-#'   (`subpopulation` is allowed). A refit that fails stops the fit. Refits
+#'   covariates or `cluster`, and without `strata` or `fpc`
+#'   (`subpopulation` is allowed). The standard errors of a `rotation` come
+#'   from the replicate refits. A refit that fails stops the fit. Refits
 #'   whose profiles overlap the fit's by less than 0.85 on average, because
 #'   they reached another maximum or switched the profiles, are counted in a
 #'   warning and kept.
@@ -860,9 +863,11 @@
 #' exploratory model is estimated, and by default reported, in one identified
 #' form: loadings of zero above the diagonal for a mixture of factor
 #' analysers, and one reference indicator per factor for the models of Clark
-#' et al., so the order of `vars` decides the form. `rotation` reports a
-#' mixture of factor analysers with two or more factors under a geomin,
-#' oblimin, varimax or target rotation instead, with standard errors. A
+#' et al., so the order of `vars` decides the form. `rotation` reports an
+#' exploratory model with two or more factors under a geomin, oblimin,
+#' varimax or target rotation instead, with standard errors: a mixture of
+#' factor analysers or a model of Clark et al. whose factors have variance,
+#' with or without covariates or a sampling design. A
 #' confirmatory model has no rotation. [fmm-rotation] describes the forms,
 #' the criteria and their settings.
 #'
@@ -1133,12 +1138,11 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
       "`factor_variances` other than \"equal\"" = !identical(factor_variances, "equal"),
       "`rotation`" = .latents_rotation_requested(rotation)))
   if (.latents_rotation_requested(rotation) &&
-      (structural || length(c(categorical, ordinal, count)) > 0L)) {
+      length(c(categorical, ordinal, count)) > 0L) {
     stop(errorCondition(paste(
       "`rotation` belongs to an exploratory factor mixture of continuous",
-      "indicators without covariates; with `categorical`, `ordinal` or `count`",
-      "indicators, `profile_covariates`, `factor_regressions` or",
-      "`direct_effects` the loadings are reported as estimated."),
+      "indicators; with `categorical`, `ordinal` or `count` indicators the",
+      "loadings are reported as estimated."),
       class = "latents_bad_argument", call = NULL))
   }
   if (structural && length(c(categorical, ordinal, count)) > 0L) {
@@ -1165,7 +1169,7 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
                       list(loadings = loadings, variance_model = variance_model,
                            intercepts = intercepts, factor_variances = factor_variances),
                       profile_covariates, factor_regressions, direct_effects,
-                      controls, call))
+                      controls, call, rotation = rotation))
   }
   allowed <- .latents_factor_controls()
   if (length(controls) > 0L &&
@@ -1205,6 +1209,7 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
     .latents_rotation_check_model(model$structure)
     .latents_rotation_spec(rotation, vars, length(model$names), controls$seed)
   }
+  .latents_rotation_check_reference(rotation, model$structure, n_profiles)
   arguments <- c(list(data = data, vars = vars, id = NULL,
                       n_profiles = n_profiles), controls,
                  list(.call = call, .factor_structure = model$structure))

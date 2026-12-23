@@ -1511,7 +1511,8 @@
 #' @return A `latents_fmm_structural` fit.
 #' @noRd
 .fms_entry <- function(data, vars, n_profiles, n_factors, switches, profile_covariates,
-                       factor_regressions, direct_effects, controls, call) {
+                       factor_regressions, direct_effects, controls, call,
+                       rotation = "none") {
   # A data.table or a tibble selects columns by its own rules; the model reads
   # the columns of a plain data frame.
   data <- as.data.frame(data)
@@ -1599,6 +1600,14 @@
   spec <- .fms_spec(factor, vars, model$names, n_profiles, covariates, profile_covariates,
                     regressions, direct, base$min_variance)
   .fms_check_identified(spec)
+  # The rotation of an exploratory model (R/factor-rotation-models.R), read
+  # before the search so that a request the model does not have fails first.
+  rotation <- if (.latents_rotation_requested(rotation)) {
+    .latents_rotation_check_model(model$structure)
+    .rotation_check_regressions(spec)
+    .latents_rotation_spec(rotation, vars, length(model$names), controls$seed)
+  }
+  .latents_rotation_check_reference(rotation, model$structure, spec$k)
   problem <- .fms_problem(spec, frame)
   shares <- colMeans(matrix(base$profile_probabilities, ncol = spec$k))
   n_structural <- as.integer(ceiling(n_starts / 3))
@@ -1611,10 +1620,11 @@
     .fms_starts(.fms_base_parts(base), shares, problem, n_structural, spread)
   attempts <- if (!is.null(warm)) list(warm) else
     lapply(begun$starts, .fms_search, problem = problem, max_iter = max_iter)
-  .fms_assemble(attempts, begun$kinds, problem, frame, data, base, call, list(
+  fit <- .fms_assemble(attempts, begun$kinds, problem, frame, data, base, call, list(
     tol = tol, max_iter = as.integer(max_iter), n_starts = as.integer(n_starts),
     select_start = select_start, boundary = boundary,
     missing = controls$missing %||% "error", switches = switches, n_factors = n_factors))
+  .latents_rotate_model(fit, rotation)
 }
 
 #' A structural factor mixture's replicate start: the full-sample estimates

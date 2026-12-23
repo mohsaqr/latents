@@ -158,7 +158,8 @@ factors: \code{"none"} (default, the form in which the model is estimated),
 \code{method} and its settings. The loadings are then reported rotated, with
 standard errors, and the fit gains the tables \code{"factor_correlations"}
 and \code{"rotation"}. \link{fmm-rotation} describes the forms and criteria. Not
-available with binary, ordinal or count indicators or with covariates.}
+available with binary, ordinal or count indicators, with \code{cluster}, or
+for latent class factor analysis (\code{factor_variances = "zero"}).}
 
 \item{cluster}{\code{NULL} (default), or the column of \code{data} that names the
 cluster of every observation, such as the school of each student, for a
@@ -175,7 +176,8 @@ fractions when all are at most 1, otherwise population sizes) and
 analyse (\code{TRUE} or 1). The model is estimated from those rows while every
 sampled row stays in the design. The estimates are those of the fit
 without the design, and the standard errors are design-based (robust
-only). Not available with \code{cluster}, \code{rotation} or the bootstrap.}
+only). Not available with \code{cluster} or the bootstrap. The standard
+errors of a \code{rotation} are design-based too.}
 
 \item{replicate_weights, replicate_scale}{Replicate weights of a complex
 sample. \code{replicate_weights} names the columns holding one set of
@@ -185,8 +187,9 @@ replication method. The model is refitted under each set of weights,
 starting from the estimates, and the standard errors come from the
 spread of the refits (\code{vcov_type = "replicate"} in \code{\link[=vcov]{vcov()}}, \code{\link[=confint]{confint()}}
 and \code{\link[=parameter_inference]{parameter_inference()}}). Continuous indicators only, without
-covariates, \code{cluster} or \code{rotation}, and without \code{strata} or \code{fpc}
-(\code{subpopulation} is allowed). A refit that fails stops the fit. Refits
+covariates or \code{cluster}, and without \code{strata} or \code{fpc}
+(\code{subpopulation} is allowed). The standard errors of a \code{rotation} come
+from the replicate refits. A refit that fails stops the fit. Refits
 whose profiles overlap the fit's by less than 0.85 on average, because
 they reached another maximum or switched the profiles, are counted in a
 warning and kept.}
@@ -321,9 +324,11 @@ Loadings are identified only up to a rotation of the factors. An
 exploratory model is estimated, and by default reported, in one identified
 form: loadings of zero above the diagonal for a mixture of factor
 analysers, and one reference indicator per factor for the models of Clark
-et al., so the order of \code{vars} decides the form. \code{rotation} reports a
-mixture of factor analysers with two or more factors under a geomin,
-oblimin, varimax or target rotation instead, with standard errors. A
+et al., so the order of \code{vars} decides the form. \code{rotation} reports an
+exploratory model with two or more factors under a geomin, oblimin,
+varimax or target rotation instead, with standard errors: a mixture of
+factor analysers or a model of Clark et al. whose factors have variance,
+with or without covariates or a sampling design. A
 confirmatory model has no rotation. \link{fmm-rotation} describes the forms,
 the criteria and their settings.
 }

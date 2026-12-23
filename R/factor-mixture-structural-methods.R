@@ -11,6 +11,9 @@
     "factor_covariances", "factor_regressions", "direct_effects", "standardized",
     "r_squared", "profile_probabilities", "assignments", "posteriors", "factor_scores",
     "class_factor_scores", "entropy", "information_criteria", "fit", "starts",
+    # A rotated exploratory fit (fmm(rotation = )) has the correlations of its
+    # rotated factors and the record of the rotation.
+    if (!is.null(fit[["rotation"]])) c("factor_correlations", "rotation"),
     if (!is.null(fit[["data"]])) "data")
 }
 
@@ -358,7 +361,11 @@
 #' @noRd
 .fms_score_table <- function(fit, combined) {
   spec <- fit$spec
-  found <- .fms_factor_scores(fit$coefficients, spec, fit$frame, fit$score_transforms)
+  # The rotated factors of a view (a `multilpa` fit) or of a rotated fit.
+  transforms <- fit$score_transforms %||% if (!is.null(fit$rotation)) {
+    lapply(.rotation_model_summary(fit), `[[`, "transform")
+  }
+  found <- .fms_factor_scores(fit$coefficients, spec, fit$frame, transforms)
   q <- spec$q
   k <- spec$k
   scored <- fit$frame$row %||% seq_len(fit$frame$n)
@@ -568,6 +575,9 @@
 #' @return A data frame.
 #' @noRd
 .fms_table <- function(fit, what, level = 0.95, vcov_type = "observed") {
+  # The tables a rotation changes (R/factor-rotation-models.R).
+  rotated <- if (!is.null(fit$rotation)) .rotation_structural_table(fit, what, level, vcov_type)
+  if (!is.null(rotated)) return(rotated)
   spec <- fit$spec
   k <- spec$k
   n <- fit$n_observations
@@ -711,6 +721,7 @@ print.latents_fmm_structural <- function(x, ...) {
     if (x$converged) "yes" else "no", if (x$boundary) "yes" else "no",
     if (isFALSE(x$identified)) "; not identified at the estimate" else ""))
   .latents_print_design(x)
+  .latents_print_rotation(x)
   cat("Profile proportions:",
       paste(sprintf("%.3f", x$profile_probabilities), collapse = " "), "\n")
   cat("Tables by name: get_results(x, \"coefficients\"); also \"loadings\",",
