@@ -497,7 +497,7 @@
       if (!identical(point, memory$point)) {
         memory$point <- point
         memory$result <- tryCatch({
-          evaluation <- .fmb_evaluate(stats::setNames(point, names(theta)), spec, design,
+          evaluation <- .fmc_evaluate(stats::setNames(point, names(theta)), spec, design,
                                       grid, scores = TRUE)
           list(value = -sum(design$weights * evaluation$log_likelihood),
                gradient = -colSums(design$weights * evaluation$scores))
@@ -507,7 +507,9 @@
       }
       memory$result
     }
-    steps <- min(.fmb_cycle, max_iter - state$iterations)
+    # Several factors: longer runs (`.fmq_cycle`), see there.
+    steps <- min(if (isTRUE(spec$multi)) .fmq_cycle else .fmb_cycle,
+                 max_iter - state$iterations)
     run <- stats::nlminb(unname(state$theta), function(point) evaluated(point)$value,
                          function(point) evaluated(point)$gradient, lower = lower,
                          control = list(iter.max = steps, eval.max = 2L * steps + 10L,

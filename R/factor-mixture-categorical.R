@@ -228,6 +228,7 @@
 #'   `block_variances` (one value).
 #' @noRd
 .fmc_unpack <- function(theta, spec) {
+  if (isTRUE(spec$multi)) return(.fmq_unpack(theta, spec))
   stopifnot("`theta` must hold one value per parameter" =
               is.numeric(theta) && length(theta) == spec$n)
   theta <- unname(.fmc_natural(theta, spec))
@@ -256,6 +257,7 @@
 #'   profile's value.
 #' @noRd
 .fmc_pack <- function(spec, parameters) {
+  if (isTRUE(spec$multi)) return(.fmq_pack(spec, parameters))
   cells <- rbind(
     data.frame(index = spec$logit_index, value = log(parameters$pi / parameters$pi[1L])),
     do.call(rbind, Map(function(index, values) {
@@ -316,6 +318,7 @@
 #' @return The packed vector holding the thresholds themselves.
 #' @noRd
 .fmc_natural <- function(theta, spec) {
+  if (isTRUE(spec$multi)) return(.fmq_natural(theta, spec))
   if (!isTRUE(spec$working) || length(spec$ordered_groups) == 0L) return(theta)
   Reduce(function(current, group) {
     current[group] <- theta[[group[1L]]] + c(0, cumsum(exp(theta[group[-1L]])))
@@ -332,6 +335,7 @@
 #' @return The vector on the working scale.
 #' @noRd
 .fmc_to_working <- function(theta, spec) {
+  if (isTRUE(spec$multi)) return(.fmq_to_working(theta, spec))
   Reduce(function(current, group) {
     current[group[-1L]] <- pmax(log(pmax(diff(theta[group]), 0)), .ordinal_min_log_gap)
     current
@@ -345,6 +349,7 @@
 #'   parameters; the identity outside the ordered thresholds.
 #' @noRd
 .fmc_jacobian <- function(theta, spec) {
+  if (isTRUE(spec$multi)) return(.fmq_jacobian(theta, spec))
   jacobian <- diag(spec$n)
   if (!isTRUE(spec$working)) return(jacobian)
   Reduce(function(current, group) {
@@ -366,6 +371,13 @@
   lower[stats::na.omit(unique(spec$variance_index))] <- log(min_factor_variance)
   lower[spec$block_variance_index] <- log(min_factor_variance)
   if (isTRUE(spec$working)) lower[.fmc_gap_positions(spec)] <- .ordinal_min_log_gap
+  if (isTRUE(spec$multi)) {
+    # Several factors: on the working scale the bounded values are the logs
+    # of the diagonal of a covariance matrix's Cholesky factor, standard
+    # deviations.
+    lower[.fmq_scale_positions(spec)] <-
+      log(min_factor_variance) / (if (isTRUE(spec$working)) 2 else 1)
+  }
   lower
 }
 
@@ -673,6 +685,7 @@
 #' @noRd
 .fmc_place <- function(theta, spec, design, rule, start = NULL) {
   if (!is.null(spec$blocks)) return(.fmb_place(theta, spec, design, rule, start))
+  if (isTRUE(spec$multi)) return(.fmq_place(theta, spec, design, rule, start))
   parameters <- .fmc_unpack(theta, spec)
   n_patterns <- design$n_patterns
   profiles <- seq_len(spec$n_profiles)
@@ -752,6 +765,7 @@
 #' @noRd
 .fmc_evaluate <- function(theta, spec, design, grid, scores = TRUE) {
   if (!is.null(spec$blocks)) return(.fmb_evaluate(theta, spec, design, grid, scores))
+  if (isTRUE(spec$multi)) return(.fmq_evaluate(theta, spec, design, grid, scores))
   parameters <- .fmc_unpack(theta, spec)
   profiles <- seq_len(spec$n_profiles)
   items <- seq_len(spec$n_items)
@@ -864,6 +878,7 @@
 #' @noRd
 .fmc_quadrature_error <- function(at, theta, spec, design, rule) {
   if (!is.null(spec$blocks)) return(.fmb_quadrature_error(at, theta, spec, design, rule))
+  if (isTRUE(spec$multi)) return(.fmq_quadrature_error(at, theta, spec, design, rule))
   parameters <- .fmc_unpack(theta, spec)
   finest <- .quadrature_double(.quadrature_double(rule))
   n_fine <- length(finest$nodes)
@@ -1149,7 +1164,7 @@
 #' @noRd
 .fmc_em <- function(theta, spec, design, rule, max_iter, tolerance,
                     min_factor_variance, location = NULL) {
-  if (!is.null(spec$blocks)) {
+  if (!is.null(spec$blocks) || isTRUE(spec$multi)) {
     return(.fmb_ascent(theta, spec, design, rule, max_iter, tolerance,
                        min_factor_variance, location))
   }
@@ -1201,13 +1216,35 @@
 #' @noRd
 .fmc_start <- function(spec, design) {
   if (!is.null(spec$blocks)) return(.fmb_start(spec, design))
+  if (isTRUE(spec$multi)) return(.fmq_start(spec, design))
   n_profiles <- spec$n_profiles
   shares <- matrix(stats::rexp(design$n_patterns * n_profiles)^2,
                    design$n_patterns, n_profiles)
   shares <- shares / rowSums(shares)
   weighted <- design$weights * shares
+  thresholds <- .fmc_start_thresholds(spec, design, weighted)
+  sizes <- colSums(weighted)
+  start <- list(pi = sizes / sum(sizes), thresholds = thresholds,
+                loadings = matrix(stats::runif(n_profiles * spec$n_items, 0.5, 1.5),
+                                  n_profiles, spec$n_items),
+                means = c(0, stats::rnorm(n_profiles - 1L)),
+                variances = stats::runif(n_profiles, 0.5, 2))
+  .fmc_pack(spec, start)
+}
+
+#' Starting thresholds from a soft partition of the patterns
+#' @param spec,design As for `.fmc_start()`.
+#' @param weighted Patterns-by-profiles weights: each pattern's rows times
+#'   its share of each profile.
+#' @return Per indicator, a profiles-by-thresholds matrix (a count's log
+#'   mean), read off each profile's weighted response proportions with a
+#'   half added to every category; with shared thresholds, off the whole
+#'   sample's.
+#' @noRd
+.fmc_start_thresholds <- function(spec, design, weighted) {
+  n_profiles <- spec$n_profiles
   pooled <- identical(spec$intercepts, "equal")
-  thresholds <- lapply(seq_len(spec$n_items), function(item) {
+  lapply(seq_len(spec$n_items), function(item) {
     response <- design$values[, item]
     observed <- !is.na(response)
     profile_values <- function(weight) {
@@ -1230,13 +1267,6 @@
     })
     matrix(unlist(rows), n_profiles, spec$n_thresholds[item], byrow = TRUE)
   })
-  sizes <- colSums(weighted)
-  start <- list(pi = sizes / sum(sizes), thresholds = thresholds,
-                loadings = matrix(stats::runif(n_profiles * spec$n_items, 0.5, 1.5),
-                                  n_profiles, spec$n_items),
-                means = c(0, stats::rnorm(n_profiles - 1L)),
-                variances = stats::runif(n_profiles, 0.5, 2))
-  .fmc_pack(spec, start)
 }
 
 #' Newton steps on the marginal likelihood
@@ -1347,6 +1377,45 @@
 #' @noRd
 .fmc_singular_ratio <- 1e-8
 
+#' The size a rule is reported and compared by
+#' @param rule An equally spaced rule (`.quadrature_rule()`), or with several
+#'   factors a product or Monte Carlo rule (`.agh_rule()`,
+#'   `.agh_rule_monte_carlo()`).
+#' @return The nodes of an equally spaced rule; the points per factor of a
+#'   product rule; the draws of a Monte Carlo rule.
+#' @noRd
+.fmc_rule_size <- function(rule) {
+  if (is.null(rule$n_random)) length(rule$nodes) else rule$n_points
+}
+
+#' The size of the next finer rule
+#' @param rule A rule, as for `.fmc_rule_size()`.
+#' @return `2 n - 1` for an equally spaced rule of `n` nodes; with several
+#'   factors `.fmq_finer_size()`.
+#' @noRd
+.fmc_finer_size <- function(rule) {
+  if (is.null(rule$n_random)) 2L * length(rule$nodes) - 1L else .fmq_finer_size(rule)
+}
+
+#' The next finer rule
+#' @param rule A rule, as for `.fmc_rule_size()`.
+#' @return The rule of `.fmc_finer_size()`.
+#' @noRd
+.fmc_finer <- function(rule) {
+  if (is.null(rule$n_random)) .quadrature_double(rule) else .fmq_finer(rule)
+}
+
+#' The rule of a given size
+#' @param size A size, as `.fmc_rule_size()` reports it.
+#' @param rule The fit's first rule, which says what kind of rule it is.
+#' @return The rule of that kind and size.
+#' @noRd
+.fmc_rule_sized <- function(size, rule) {
+  if (is.null(rule$n_random)) return(.quadrature_rule(size))
+  if (identical(rule$method, "montecarlo") || size == rule$n_points) return(rule)
+  .agh_rule(size, rule$n_random)
+}
+
 #' Fit one start: EM, then Newton steps
 #' @param theta Starting values.
 #' @param context The fit's settings (`spec`, `design`, `rule`, `max_iter`,
@@ -1372,7 +1441,8 @@
   # start still unsettled there is not counted as converged.
   estimated <- context$max_iter > 0L
   state <- list(rule = context$rule, theta = em$theta, location = em$location,
-                iterations = em$iterations, history = em$history, steps = 0L)
+                iterations = em$iterations, history = em$history, steps = 0L,
+                error = Inf)
   repeat {
     newton <- .fmc_newton(state$theta, context$spec, context$design, state$rule,
                           state$location, max_steps = if (estimated) 30L else 0L,
@@ -1384,9 +1454,13 @@
     state$location <- newton$at$grid$location
     state$steps <- state$steps + newton$steps
     state$history <- c(state$history, newton$at$log_likelihood)
-    finer <- 2L * length(state$rule$nodes) - 1L
+    finer <- .fmc_finer_size(state$rule)
     if (!estimated || error <= context$search_accuracy || finer > context$search_nodes) break
-    state$rule <- .quadrature_double(state$rule)
+    # Several factors: a finer rule that does not halve the error is not
+    # converging (`.fmq_stalled()`), and the start is left unsettled.
+    if (.fmq_stalled(context$spec, error, state$error)) break
+    state$error <- error
+    state$rule <- .fmc_finer(state$rule)
     more <- .fmc_em(state$theta, context$spec, context$design, state$rule,
                     max(0L, iterations - state$iterations), context$em_tolerance,
                     context$min_factor_variance, state$location)
@@ -1396,7 +1470,7 @@
     state$history <- c(state$history, more$history)
   }
   list(theta = state$theta, log_likelihood = newton$at$log_likelihood,
-       quadrature_error = as.numeric(error), n_nodes = length(state$rule$nodes),
+       quadrature_error = as.numeric(error), n_nodes = .fmc_rule_size(state$rule),
        converged = estimated && newton$max_score <= context$score_tolerance &&
          error <= context$search_accuracy,
        iterations = state$iterations, newton_steps = state$steps,
@@ -1541,13 +1615,17 @@
 .fmc_settle <- function(attempt, context) {
   spec <- context$spec
   design <- context$design
-  rule <- if (is.null(attempt$n_nodes)) context$rule else .quadrature_rule(attempt$n_nodes)
+  rule <- if (is.null(attempt$n_nodes)) context$rule else
+    .fmc_rule_sized(attempt$n_nodes, context$rule)
   theta <- attempt$theta
   at <- .fmc_at(theta, spec, design, rule, start = attempt$location, scores = FALSE)
   error <- .fmc_quadrature_error(at, theta, spec, design, rule)
   # Each doubling starts from the last placement; bounded by `max_nodes`.
-  while (error > context$accuracy && 2L * length(rule$nodes) - 1L <= context$max_nodes) {
-    rule <- .quadrature_double(rule)
+  previous <- Inf
+  while (error > context$accuracy && .fmc_finer_size(rule) <= context$max_nodes &&
+         !.fmq_stalled(spec, error, previous)) {
+    previous <- error
+    rule <- .fmc_finer(rule)
     at <- .fmc_at(theta, spec, design, rule, start = at$grid$location, scores = FALSE)
     error <- .fmc_quadrature_error(at, theta, spec, design, rule)
   }
@@ -1577,7 +1655,7 @@
   }
   list(theta = newton$theta, at = newton$at, information = newton$information,
        max_score = newton$max_score, held = newton$held, newton_steps = steps,
-       n_nodes = length(rule$nodes),
+       n_nodes = .fmc_rule_size(rule),
        quadrature_error = as.numeric(.fmc_quadrature_error(newton$at, newton$theta, spec,
                                                            design, rule)))
 }
@@ -1594,6 +1672,7 @@
 #' @return `theta`, with each free sign turned positive.
 #' @noRd
 .fmc_canonical_sign <- function(theta, spec) {
+  if (isTRUE(spec$multi)) return(.fmq_canonical_sign(theta, spec))
   if (spec$rasch || spec$reference) return(theta)
   groups <- if (identical(spec$loadings, "varying")) {
     lapply(seq_len(spec$n_profiles), function(profile) {
@@ -1651,6 +1730,7 @@
 #'   or has more than `max_cells` cells.
 #' @noRd
 .fmc_jacobian_rank <- function(spec, max_cells = 4096L) {
+  if (isTRUE(spec$multi)) return(.fmq_jacobian_rank(spec))
   if (any(spec$family == "count") || sum(log2(spec$n_categories)) > log2(max_cells)) {
     return(NA_integer_)
   }
@@ -1763,10 +1843,18 @@
     stop(errorCondition("Fewer than two rows observe an indicator.",
                         class = "latents_bad_data", call = NULL))
   }
-  spec <- .fmc_spec(vars, family, n_categories, n_profiles,
-                    loadings = switches$loadings, intercepts = switches$intercepts,
-                    factor_variances = switches$factor_variances,
-                    ordinal_model = controls$ordinal_model, blocks = controls$blocks)
+  multi <- !is.null(controls$factors)
+  spec <- if (multi) {
+    .fmq_spec(vars, family, n_categories, n_profiles,
+              loadings = switches$loadings, intercepts = switches$intercepts,
+              factor_variances = switches$factor_variances,
+              ordinal_model = controls$ordinal_model, factors = controls$factors)
+  } else {
+    .fmc_spec(vars, family, n_categories, n_profiles,
+              loadings = switches$loadings, intercepts = switches$intercepts,
+              factor_variances = switches$factor_variances,
+              ordinal_model = controls$ordinal_model, blocks = controls$blocks)
+  }
   # Categorical indicators have a finite number of response patterns, one
   # fixed by the others; no more parameters than that can be told apart.
   if (!any(family == "count") && log2(spec$n + 1) > sum(log2(n_categories))) {
@@ -1777,22 +1865,39 @@
   }
   .fmc_check_identified(spec)
   design <- .fmc_design(values[informative, , drop = FALSE])
-  .fmc_check_memory(design$n_patterns, controls$n_nodes, n_profiles)
+  # Several factors: the nodes of a block of patterns are laid out when the
+  # block is evaluated (`.fmq_evaluate()`), so no array grows with the data.
+  if (!multi) .fmc_check_memory(design$n_patterns, controls$n_nodes, n_profiles)
   n_observed <- sum(!is.na(values))
   spec <- .fmc_working(spec)
+  rule <- if (multi) {
+    .fmq_rule(controls$integration, spec$n_factors, controls$seed, design$n_patterns)
+  } else .quadrature_rule(controls$n_nodes)
+  # A Monte Carlo rule has no finer rule to settle on: its error is the
+  # Monte Carlo standard error of the log likelihood, held to the tolerance
+  # of the other Monte Carlo fits.
+  monte_carlo <- identical(rule$method, "montecarlo")
   context <- list(
-    spec = spec, design = design, rule = .quadrature_rule(controls$n_nodes),
+    spec = spec, design = design, rule = rule,
     lower = .fmc_lower(spec, controls$min_variance),
     max_iter = controls$max_iter, n_starts = controls$n_starts,
     n_screen = controls$n_screen, screen_iter = controls$screen_iter,
     select_start = controls$select_start,
-    em_tolerance = 0.05, score_tolerance = controls$tol * max(1, n_observed),
+    # Several factors: the quasi-Newton runs that stand in for EM go on until
+    # one gains less than a thousandth (`.fmq_cycle`).
+    em_tolerance = if (multi) 1e-3 else 0.05,
+    score_tolerance = controls$tol * max(1, n_observed),
     min_factor_variance = controls$min_variance,
-    accuracy = 1e-9 * max(1, n_observed), search_accuracy = 1e-7 * max(1, n_observed),
+    accuracy = if (monte_carlo) .gi_monte_carlo_tolerance() else 1e-9 * max(1, n_observed),
+    search_accuracy = if (monte_carlo) .gi_monte_carlo_tolerance() else
+      1e-7 * max(1, n_observed),
     # A nested integral (blocks) costs the square of the nodes: its ladder
-    # (31, 61, 121) stops sooner.
-    search_nodes = if (is.null(spec$blocks)) 161L else 61L,
-    max_nodes = if (is.null(spec$blocks)) 321L else 121L)
+    # (31, 61, 121) stops sooner. Several factors: points per factor, within
+    # the product rules' budgets of nodes.
+    search_nodes = if (multi) .fmq_points_within(spec$n_factors, .fmq_search_budget()) else
+      if (is.null(spec$blocks)) 161L else 61L,
+    max_nodes = if (multi) .fmq_points_within(spec$n_factors, .gi_product_nodes()) else
+      if (is.null(spec$blocks)) 321L else 121L)
   .latents_local_seed(controls$seed)
   search <- .fmc_search(context)
   selected <- search$attempts[[search$best]]
@@ -1866,7 +1971,7 @@
   theta <- .fmc_natural(settled$theta, working)
   parameters <- .fmc_unpack(theta, spec)
   reported <- function(scores, information) {
-    if (length(working$ordered_groups) == 0L) {
+    if (length(working$ordered_groups) == 0L && !isTRUE(working$multi)) {
       return(list(scores = scores, information = information))
     }
     inverse <- solve(.fmc_jacobian(settled$theta, working))
@@ -1886,15 +1991,21 @@
   posteriors <- matrix(NA_real_, n_rows, n_profiles,
                        dimnames = list(NULL, profile_names))
   posteriors[rows, ] <- evaluation$profile_posterior[pattern, , drop = FALSE]
+  multi <- isTRUE(spec$multi)
   # The factor's posterior mean and spread, over the profiles and the nodes.
-  factor_mean <- Reduce(`+`, Map(function(weight, f) rowSums(weight * f),
-                                 evaluation$posterior, grid$f))
-  factor_square <- Reduce(`+`, Map(function(weight, f) rowSums(weight * f^2),
+  factor_scores <- if (multi) {
+    .fmq_factor_scores(evaluation, spec, rows, pattern, n_rows)
+  } else {
+    factor_mean <- Reduce(`+`, Map(function(weight, f) rowSums(weight * f),
                                    evaluation$posterior, grid$f))
-  factor_scores <- data.frame(
-    estimate = rep(NA_real_, n_rows), standard_deviation = rep(NA_real_, n_rows))
-  factor_scores$estimate[rows] <- factor_mean[pattern]
-  factor_scores$standard_deviation[rows] <- sqrt(pmax(factor_square - factor_mean^2, 0))[pattern]
+    factor_square <- Reduce(`+`, Map(function(weight, f) rowSums(weight * f^2),
+                                     evaluation$posterior, grid$f))
+    scores <- data.frame(
+      estimate = rep(NA_real_, n_rows), standard_deviation = rep(NA_real_, n_rows))
+    scores$estimate[rows] <- factor_mean[pattern]
+    scores$standard_deviation[rows] <- sqrt(pmax(factor_square - factor_mean^2, 0))[pattern]
+    scores
+  }
   modal <- rep(NA_integer_, n_rows)
   modal[rows] <- max.col(posteriors[rows, , drop = FALSE], ties.method = "first")
   log_likelihood <- settled$at$log_likelihood
@@ -1906,8 +2017,13 @@
   replication_tolerance <- .latents_replication_tolerance(inputs$n_observed)
   values <- search$table$log_likelihood
   probability_boundary <- any(pi <= 1e-6)
-  variance_boundary <- any(!is.na(spec$variance_index) &
-                             parameters$variances <= 1.01 * context$min_factor_variance)
+  variance_boundary <- if (multi) {
+    .fmq_variance_boundary(.fmc_unpack(settled$theta, working), working,
+                           context$min_factor_variance)
+  } else {
+    any(!is.na(spec$variance_index) &
+          parameters$variances <= 1.01 * context$min_factor_variance)
+  }
   gaps <- .fmc_gap_positions(working)
   threshold_boundary <- any(settled$theta[gaps] <= .ordinal_min_log_gap + 0.01)
   # A category that no member of a profile gives: its probability there,
@@ -1973,6 +2089,15 @@
     fit$blocks <- lapply(spec$blocks, function(block) inputs$vars[block])
     fit$block_variance_boundary <- block_variance_boundary
   }
+  if (multi) {
+    fit$n_factors <- spec$n_factors
+    fit$factor_names <- spec$factor_names
+    fit$factor_indicators <- if (!is.null(spec$sets)) {
+      stats::setNames(lapply(spec$sets, function(set) inputs$vars[set]), spec$factor_names)
+    }
+    fit$integration <- if (identical(context$rule$method, "montecarlo")) "montecarlo" else
+      "gauss_hermite"
+  }
   .fmc_warn(fit, context)
   .latents_keep_data(fit, inputs$data)
 }
@@ -1996,10 +2121,24 @@
       "n_starts."), fit$max_score), class = "latents_unconverged", call = NULL))
   }
   if (fit$quadrature_error > fit$quadrature_accuracy) {
-    warning(warningCondition(sprintf(paste(
-      "The log likelihood still moves by %.2g when the %d quadrature nodes are",
-      "doubled; the integral over the factor is not settled."),
-      fit$quadrature_error, fit$n_nodes), class = "latents_unconverged", call = NULL))
+    unsettled <- if (identical(fit$integration, "montecarlo")) {
+      sprintf(paste(
+        "The Monte Carlo integration is not accurate here: the log likelihood at the",
+        "estimates has a Monte Carlo standard error of %.2g with %d draws (above %g).",
+        "Raise the draws (`integration_points = c(montecarlo = n)`)."),
+        fit$quadrature_error, fit$n_nodes, fit$quadrature_accuracy)
+    } else if (identical(fit$integration, "gauss_hermite")) {
+      sprintf(paste(
+        "The log likelihood still moves by %.2g between %d Gauss-Hermite points per",
+        "factor and the next finer rule; the integral over the factors is not settled."),
+        fit$quadrature_error, fit$n_nodes)
+    } else {
+      sprintf(paste(
+        "The log likelihood still moves by %.2g when the %d quadrature nodes are",
+        "doubled; the integral over the factor is not settled."),
+        fit$quadrature_error, fit$n_nodes)
+    }
+    warning(warningCondition(unsettled, class = "latents_unconverged", call = NULL))
   }
   if (fit$coincident_profiles) {
     pairs <- fit$coincident_pairs
@@ -2017,9 +2156,12 @@
       "Wald inference is withheld. Fit fewer profiles."),
       class = "latents_boundary", call = NULL))
   } else if (fit$variance_boundary) {
-    warning(warningCondition(paste(
+    warning(warningCondition(if (is.null(fit$n_factors)) paste(
       "A factor variance is at its lower bound `min_variance`: the factor has",
-      "no spread in a profile. Wald inference is withheld."),
+      "no spread in a profile. Wald inference is withheld.") else paste(
+      "A factor covariance matrix is singular in a profile: a factor's variance",
+      "is at its lower bound `min_variance`, or the factors are correlated at",
+      "one. Wald inference is withheld."),
       class = "latents_boundary", call = NULL))
   } else if (isTRUE(fit$block_variance_boundary)) {
     warning(warningCondition(paste(
@@ -2052,9 +2194,34 @@
 #' The fitting controls of a factor mixture model of categorical indicators
 #' @return A character vector of argument names.
 #' @noRd
-.fmc_controls <- function() {
+.fmc_controls <- function(multi = FALSE) {
   c("n_starts", "n_screen", "screen_iter", "seed", "max_iter", "tol",
-    "min_variance", "missing", "ordinal_model", "select_start")
+    "min_variance", "missing", "ordinal_model", "select_start",
+    if (multi) "integration_points")
+}
+
+#' The factors of a categorical factor mixture model
+#' @param n_factors,vars As for [fmm()].
+#' @param blocks `NULL`, or the blocks of repeated items.
+#' @param switches `loadings`, `intercepts` and `factor_variances`, matched.
+#' @return `NULL` for `n_factors = 1`, the model of one factor; otherwise
+#'   the result of `.latents_fmm_factors()`. Raises `latents_bad_argument`
+#'   for an `n_factors` that is neither a count nor a list of indicator
+#'   sets, for several factors with blocks and for Rasch loadings without
+#'   the indicators of each factor, and `latents_unidentified` for sets that
+#'   identify no model.
+#' @noRd
+.fmc_factors <- function(n_factors, vars, blocks, switches) {
+  if (!is.list(n_factors) && is.numeric(n_factors) && length(n_factors) == 1L &&
+      isTRUE(n_factors == 1)) {
+    return(NULL)
+  }
+  factors <- .latents_fmm_factors(n_factors, vars)
+  .latents_require(
+    "Blocks of repeated items have one subject factor: `n_factors = 1`" = is.null(blocks),
+    "`loadings = \"rasch\"` with several factors needs the indicators of each: `n_factors = list(f1 = ..., f2 = ...)`" =
+      !identical(switches$loadings, "rasch") || !is.null(factors$sets))
+  factors
 }
 
 #' Check the arguments of a categorical factor mixture model and fit it
@@ -2080,9 +2247,9 @@
         is.character(names) && !anyNA(names) && all(names %in% vars)
       }, logical(1))),
     "An indicator can be named in only one of `categorical`, `ordinal` and `count`" =
-      !anyDuplicated(unlist(kinds, use.names = FALSE)),
-    "A factor mixture model of categorical indicators has one factor: `n_factors = 1`" =
-      is.numeric(n_factors) && length(n_factors) == 1L && isTRUE(n_factors == 1),
+      !anyDuplicated(unlist(kinds, use.names = FALSE)))
+  factors <- .fmc_factors(n_factors, vars, blocks, switches)
+  .latents_require(
     "`variance_model` sets unique variances, which categorical indicators do not have" =
       !variance_given,
     "`factor_variances = \"zero\"` leaves no factor; a latent class model of these indicators is lca()" =
@@ -2102,13 +2269,21 @@
       if (length(repeated) == 1L) "is" else "are"),
       class = "latents_bad_argument", call = NULL))
   }
-  refused <- setdiff(names(controls), .fmc_controls())
+  taken <- .fmc_controls(multi = !is.null(factors))
+  refused <- setdiff(names(controls), taken)
   if (length(refused) > 0L) {
     stop(errorCondition(sprintf(paste(
-      "`fmm()` with categorical indicators does not take %s. It takes the",
-      "controls %s."), paste(sprintf("`%s`", refused), collapse = ", "),
-      paste(sprintf("`%s`", .fmc_controls()), collapse = ", ")),
+      "`fmm()` with categorical indicators%s does not take %s. It takes the",
+      "controls %s."),
+      if ("integration_points" %in% refused) " and one factor (`n_factors = 1`)" else "",
+      paste(sprintf("`%s`", refused), collapse = ", "),
+      paste(sprintf("`%s`", taken), collapse = ", ")),
       class = "latents_bad_argument", call = NULL))
+  }
+  if (!is.null(factors)) {
+    controls$integration <- .fmq_integration(controls$integration_points,
+                                             factors$n_factors)
+    controls$factors <- factors
   }
   whole <- function(value, lowest) {
     is.numeric(value) && length(value) == 1L && is.finite(value) &&
