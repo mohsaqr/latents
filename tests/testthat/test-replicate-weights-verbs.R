@@ -325,9 +325,10 @@ test_that("a fit without replicate weights is what it was", {
                                    seed = 1, strata = "stratum")
   expect_identical(stratified$inference$vcov_type, "robust")
   expect_null(stratified$design$replicates)
-  expect_identical(utils::tail(names(formals(mixture_regression)), 5L),
+  # `slope_on_intercept` (1.8.11) is appended after them.
+  expect_identical(utils::tail(names(formals(mixture_regression)), 6L),
                    c("strata", "fpc", "subpopulation", "replicate_weights",
-                     "replicate_scale"))
+                     "replicate_scale", "slope_on_intercept"))
   expect_identical(utils::tail(names(formals(lta)), 5L),
                    c("subpopulation", "estimator", "...", "replicate_weights",
                      "replicate_scale"))
