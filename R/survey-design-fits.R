@@ -425,7 +425,7 @@
                                   eval(call$weights, caller))
   }
   .latents_design_refuse_arguments(call, c(
-    cluster = "`cluster` (a two-level factor mixture)", rotation = "`rotation`"))
+    cluster = "`cluster` (a two-level factor mixture)"))
   fit <- .latents_design_inner_fit(call, caller, data, domain)
   n_rows <- if (is.null(domain)) nrow(data) else length(domain)
   design <- .latents_survey_design(
@@ -446,8 +446,9 @@
     }
     fit[["design"]] <- .latents_replicate_design(
       fit, replicate_weights, replicate_scale,
+      # A replicate gives its estimates; the rotation is the full sample's.
       refit = \(column) .latents_replicate_quietly(.latents_design_inner_fit(
-        call, caller, data, domain, list(weights = column))))
+        call, caller, data, domain, list(weights = column, rotation = "none"))))
   }
   fit
 }
