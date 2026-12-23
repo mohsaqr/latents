@@ -357,7 +357,7 @@ test_that("a full-covariance start tabulates the variances it implies", {
 test_that("printing a starting-value set describes it and returns it", {
   start <- starting_values(tidy_fit())
   expect_output(printed <- withVisible(print(start)),
-                "2 profile\\(s\\), 2 continuous indicator\\(s\\)")
+                "2 profiles, 2 continuous indicators")
   expect_false(printed$visible)
   expect_identical(printed$value, start)
   expect_output(print(start), "Residual covariance: diagonal")
