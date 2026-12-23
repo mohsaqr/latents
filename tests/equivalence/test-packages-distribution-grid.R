@@ -81,27 +81,17 @@ test_that("the grid over distributions agrees with mixsmsn's four families", {
                        criteria = TRUE, group = FALSE, error = 1e-10, iter.max = 5000,
                        uni.Gama = FALSE, calc.im = FALSE)$logLik
   }, numeric(1))
-  # One skew-normal profile has a maximum for each direction of its skew, and
-  # the released skew-normal fit of one profile has one start whatever
-  # `n_starts` is: on these data it ends at the lower maximum (-3100.985);
-  # mixsmsn's (-3094.826) is where the same EM ends from the opposite direction
-  # (equivalence/over-extraction/RESULTS.md). The skew-t fit of one profile
-  # starts from both.
-  single <- table$candidate == "profiles1_VVV_skew_normal"
+  # One skewed profile has a maximum for each direction of its skew, and is
+  # started from both (on these data the skew-normal fit from the direction of
+  # the sample skewness ends at -3100.985, 6.16 below mixsmsn's -3094.826).
   # 1e-2 absolute on log likelihoods of about -3000: mixsmsn stops on its own
   # criterion and searches the degrees of freedom coarsely; fixed before the
   # run. latents must not be below it by more than that.
-  expect_true(all(table$log_likelihood[!single] >= theirs[!single] - 1e-2))
-  quantity <- "log likelihood of each cell, og2, 1 and 2 profiles x four distributions, VVV"
-  expect_reference(table$log_likelihood[!single], theirs[!single], reference = "mixsmsn",
+  expect_true(all(table$log_likelihood >= theirs - 1e-2))
+  expect_reference(table$log_likelihood, theirs, reference = "mixsmsn",
                    covers = c("enumerate_lpa()", "get_candidates()"), tolerance = 1e-2,
-                   measure = "absolute", key = table$candidate[!single], quantity = quantity)
-  expect_known_difference(
-    table$log_likelihood[single], theirs[single], reference = "mixsmsn",
-    covers = c("enumerate_lpa()", "get_candidates()"), tolerance = 1e-2, measure = "absolute",
-    key = table$candidate[single], quantity = quantity,
-    reason = paste("One skew-normal profile is fitted from one start (the released engine), which ends",
-                   "at the lower of the two maxima, one for each direction of the skew, on these data."))
+                   measure = "absolute", key = table$candidate,
+                   quantity = "log likelihood of each cell, og2, 1 and 2 profiles x four distributions, VVV")
 })
 
 test_that("the t cells of the grid agree with teigen", {
