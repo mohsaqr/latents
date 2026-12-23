@@ -90,9 +90,11 @@
 #'   being fitted as extra profiles. A `"t"` fit takes `variance_model`,
 #'   `covariance_model`, `n_starts`, `max_iter`, `tol` and `seed` through `...`,
 #'   and `df`: `"varying"` (default; one value per profile), `"equal"`, or a
-#'   number that fixes it; estimated values stay within 2 and 200 (a profile
-#'   at 200 is all but normal, and its log likelihood can lie a little below
-#'   that of the normal fit, which is the limit at infinity). It needs
+#'   number that fixes it; estimated values stay within 2 and 200. A profile
+#'   whose value reaches 200 is all but normal, and is given its limit, a
+#'   normal profile, when that does not lower the log likelihood: its degrees
+#'   of freedom are then reported as `Inf`, with `at_bound` `TRUE` in the
+#'   `"degrees_of_freedom"` table, and still count as a parameter. It needs
 #'   complete data and returns a fit of class `latents_lpa_distribution` whose
 #'   tables are `"profiles"` (mean, scale, implied variance and degrees of
 #'   freedom per profile and indicator), `"covariances"`, `"degrees_of_freedom"`,

@@ -82,13 +82,13 @@ test_that("the grid's criteria are one formula for every distribution", {
   expect_identical(table$n_parameters, c(4L, 9L, 5L, 11L, 6L, 13L, 7L, 15L))
   # A model that contains another has at least its log likelihood.
   wide <- stats::setNames(table$log_likelihood, table$candidate)
-  # (Not so for a t model and its normal limit: the degrees of freedom stop at
-  # 200, and one profile fitted to these two groups has lighter tails than a
-  # normal one, so the t log likelihood is the lower by 0.3.)
+  # One profile fitted to these two groups has lighter tails than a normal
+  # one: the degrees of freedom of the t model reach their bound of 200, and
+  # the profile is reported at its normal limit.
   expect_gte(wide[["profiles1_VVI_skew_normal"]], wide[["profiles1_VVI_normal"]] - 1e-6)
   expect_gte(wide[["profiles1_VVI_skew_t"]], wide[["profiles1_VVI_t"]] - 1e-6)
-  expect_lt(wide[["profiles1_VVI_t"]], wide[["profiles1_VVI_normal"]])
-  expect_identical(table$min_df[table$candidate == "profiles1_VVI_t"], 200)
+  expect_equal(wide[["profiles1_VVI_t"]], wide[["profiles1_VVI_normal"]], tolerance = 1e-9)
+  expect_identical(table$min_df[table$candidate == "profiles1_VVI_t"], Inf)
 })
 
 test_that("get_best() names the lowest converged candidate overall and within each distribution", {

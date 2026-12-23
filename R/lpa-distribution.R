@@ -16,7 +16,8 @@
 #' @param y Numeric matrix, one row per observation.
 #' @param mean Location vector.
 #' @param scale Positive definite scale matrix.
-#' @param df Degrees of freedom, positive.
+#' @param df Degrees of freedom, positive; `Inf` gives the normal density, the
+#'   limit of the t density.
 #' @return A list with `log_density` and the squared Mahalanobis distances
 #'   `distance`, one value per row of `y`.
 #' @noRd
@@ -24,14 +25,26 @@
   stopifnot("`y` must be a numeric matrix" = is.matrix(y) && is.numeric(y),
             "`mean` must have one value per column of `y`" = length(mean) == ncol(y),
             "`df` must be a single positive number" =
-              length(df) == 1L && is.finite(df) && df > 0)
-  p <- ncol(y)
+              length(df) == 1L && !is.na(df) && df > 0)
   root <- chol(scale)
   centred <- t(y) - mean
   distance <- colSums(backsolve(root, centred, transpose = TRUE)^2)
-  log_density <- lgamma((df + p) / 2) - lgamma(df / 2) - (p / 2) * log(df * pi) -
-    sum(log(diag(root))) - ((df + p) / 2) * log1p(distance / df)
-  list(log_density = log_density, distance = distance)
+  list(log_density = .lpa_t_kernel(distance, sum(log(diag(root))), df, ncol(y)),
+       distance = distance)
+}
+
+#' Log density of a multivariate t distribution from its distances
+#'
+#' @param distance Squared Mahalanobis distances.
+#' @param log_root Half the log determinant of the scale matrix.
+#' @param df Degrees of freedom; `Inf` gives the normal density.
+#' @param p Number of indicators.
+#' @return The log densities.
+#' @noRd
+.lpa_t_kernel <- function(distance, log_root, df, p) {
+  if (is.infinite(df)) return(-(p / 2) * log(2 * pi) - log_root - distance / 2)
+  lgamma((df + p) / 2) - lgamma(df / 2) - (p / 2) * log(df * pi) - log_root -
+    ((df + p) / 2) * log1p(distance / df)
 }
 
 #' E step of a t mixture
@@ -40,7 +53,8 @@
 #' @param parameters List with `proportions`, `means` (profiles in rows),
 #'   `scales` (list of matrices) and `df` (one per profile).
 #' @return A list with the posteriors, the scale-mixture weights
-#'   `u = (df + p) / (df + distance)` and the log likelihood.
+#'   `u = (df + p) / (df + distance)` (1 for a profile with infinite degrees
+#'   of freedom) and the log likelihood.
 #' @noRd
 .lpa_t_e_step <- function(y, parameters) {
   p <- ncol(y)
@@ -57,6 +71,7 @@
   top <- apply(joint, 1L, max)
   row_log <- top + log(rowSums(exp(joint - top)))
   weights <- vapply(profiles, function(k) {
+    if (is.infinite(parameters$df[[k]])) return(rep(1, nrow(y)))
     (parameters$df[[k]] + p) / (parameters$df[[k]] + parts[[k]]$distance)
   }, numeric(nrow(y)))
   dim(weights) <- dim(joint)
@@ -81,6 +96,70 @@
   if (equation(bounds[[2L]]) >= 0) return(bounds[[2L]])
   if (equation(bounds[[1L]]) <= 0) return(bounds[[1L]])
   stats::uniroot(equation, bounds, tol = 1e-12)$root
+}
+
+#' Degrees of freedom of a t mixture that maximise its log likelihood
+#'
+#' The ECME step of Liu and Rubin (1994), taken after the EM update of
+#' `.lpa_t_m_step()`: the EM update of the degrees of freedom moves slowly
+#' where the likelihood is flat in them (a profile without heavy tails takes
+#' thousands of iterations to reach the upper bound).
+#'
+#' @param y Data matrix.
+#' @param parameters The parameters after the M step.
+#' @param design The model design.
+#' @return The degrees of freedom, one per profile.
+#' @noRd
+.lpa_t_ecme_df <- function(y, parameters, design) {
+  p <- ncol(y)
+  parts <- lapply(seq_along(parameters$proportions), function(k) {
+    root <- chol(parameters$scales[[k]])
+    list(distance = colSums(backsolve(root, t(y) - parameters$means[k, ], transpose = TRUE)^2),
+         log_root = sum(log(diag(root))))
+  })
+  .lpa_df_search(function(k, df) .lpa_t_kernel(parts[[k]]$distance, parts[[k]]$log_root, df, p),
+                 parameters, design, nrow(y))
+}
+
+#' A squared extrapolation of three successive EM iterates
+#'
+#' SQUAREM (Varadhan and Roland 2008, scheme S3): with `r = second - first` and
+#' `v = (third - second) - r`, the point `first - 2 a r + a^2 v` at the step
+#' length `a = -|r| / |v|`. The caller keeps it only when it is a valid
+#' parameter set with a higher log likelihood than `third`, so the likelihood
+#' rises at every iteration as in plain EM. Infinite degrees of freedom stay;
+#' finite ones are kept inside their bounds.
+#'
+#' @param first,second,third Parameter lists of three successive iterates.
+#' @param design The model design.
+#' @return A parameter list, or `NULL` when there is no step to lengthen.
+#' @noRd
+.lpa_squarem <- function(first, second, third, design) {
+  free_df <- is.null(design$df_fixed) && !is.null(third$df) && all(is.finite(third$df)) &&
+    all(is.finite(first$df))
+  names_used <- intersect(c("proportions", "means", "skews", "scales", if (free_df) "df"),
+                          names(third))
+  flat <- function(parameters) unlist(parameters[names_used], use.names = FALSE)
+  r <- flat(second) - flat(first)
+  v <- flat(third) - flat(second) - r
+  size <- sqrt(sum(v^2))
+  if (!is.finite(size) || size <= 0) return(NULL)
+  a <- -sqrt(sum(r^2)) / size
+  # A step of -1 is the third iterate itself.
+  if (!is.finite(a) || a >= -1) return(NULL)
+  ahead <- function(x0, x1, x2) x0 - 2 * a * (x1 - x0) + a^2 * (x2 - 2 * x1 + x0)
+  candidate <- third
+  candidate[setdiff(names_used, "scales")] <- Map(ahead, first[setdiff(names_used, "scales")],
+                                                  second[setdiff(names_used, "scales")],
+                                                  third[setdiff(names_used, "scales")])
+  candidate$scales <- Map(ahead, first$scales, second$scales, third$scales)
+  if (free_df) {
+    candidate$df <- pmin(pmax(candidate$df, design$df_bounds[[1L]]), design$df_bounds[[2L]])
+  }
+  if (!all(is.finite(unlist(candidate[names_used]))) || any(candidate$proportions <= 0)) {
+    return(NULL)
+  }
+  candidate
 }
 
 #' M step of a t mixture
@@ -113,7 +192,8 @@
   if (identical(design$covariance_model, "diagonal")) {
     scales <- lapply(scales, function(matrix) diag(diag(matrix), p))
   }
-  df <- design$df_fixed %||% {
+  # A profile at the normal limit (infinite degrees of freedom) stays there.
+  df <- design$df_fixed %||% if (all(is.infinite(df_old))) df_old else {
     # E[log U | y] = log u + digamma((v0 + p) / 2) - log((v0 + p) / 2)
     correction <- digamma((df_old + p) / 2) - log((df_old + p) / 2)
     weighted <- colSums(e$posteriors * (log(e$weights) - e$weights))
@@ -122,6 +202,7 @@
           length(profiles))
     } else {
       vapply(profiles, function(k) {
+        if (is.infinite(df_old[[k]])) return(Inf)
         .lpa_t_update_df(weighted[[k]] / sizes[[k]] + correction[[k]], design$df_bounds)
       }, numeric(1))
     }
@@ -137,10 +218,12 @@
 #'   `tol` and `min_variance`.
 #' @param reversed Skew-normal only: the profiles whose starting skew is
 #'   reversed (see `.lpa_sn_start()`).
+#' @param start A parameter list to start from in place of `partition`.
 #' @return A list with the parameters, posteriors, log likelihood, iteration
 #'   count, `converged`, and `failed` with a reason when the start was dropped.
 #' @noRd
-.lpa_t_em <- function(y, partition, design, reversed = rep(FALSE, design$n_profiles)) {
+.lpa_t_em <- function(y, partition, design, reversed = rep(FALSE, design$n_profiles),
+                      start = NULL) {
   n_profiles <- design$n_profiles
   failed <- function(reason) list(failed = reason, log_likelihood = -Inf,
                                   converged = FALSE, iterations = 0L)
@@ -161,32 +244,36 @@
                   start = function() c(.lpa_sn_start(y, hard, design, reversed),
                                        list(df = start_df))),
     list(e_step = .lpa_t_e_step,
-         m_step = function(y, e, parameters, design) .lpa_t_m_step(y, e, parameters$df, design),
+         # The EM update, then the degrees of freedom that maximise the log
+         # likelihood itself given the rest (ECME).
+         m_step = function(y, e, parameters, design) {
+           updated <- .lpa_t_m_step(y, e, parameters$df, design)
+           if (is.null(design$df_fixed) && usable(updated)) {
+             updated$df <- .lpa_t_ecme_df(y, updated, design)
+           }
+           updated
+         },
          start = function() .lpa_t_m_step(
            y, list(posteriors = hard, weights = matrix(1, nrow(y), n_profiles)),
            start_df, utils::modifyList(design, list(df_fixed = start_df)))))
   e_step <- engine$e_step
   m_step <- engine$m_step
-  parameters <- engine$start()
+  parameters <- start %||% engine$start()
   if (!usable(parameters)) return(failed("an empty profile or a singular scale at the start"))
-  previous <- -Inf
   iterations <- 0L
   converged <- FALSE
   # The skew-t EM is slow along the ridge between the skews and the degrees of
   # freedom, so its steps are lengthened where that raises the likelihood. The
-  # t and skew-normal fits take the plain steps they always took.
+  # t and skew-normal fits take a squared extrapolation of every three
+  # iterates (`.lpa_squarem()`), kept only when it raises the likelihood.
   accelerated <- identical(design$distribution, "skew_t")
   stride <- 1
+  trail <- list()
+  e <- e_step(y, parameters)
+  if (!is.finite(e$log_likelihood)) return(failed("a non-finite log likelihood"))
   # A genuine loop: EM is a recursion whose length is not known in advance.
   repeat {
-    e <- e_step(y, parameters)
-    if (!is.finite(e$log_likelihood)) return(failed("a non-finite log likelihood"))
-    if (iterations > 0L && abs(e$log_likelihood - previous) < design$tol) {
-      converged <- TRUE
-      break
-    }
     if (iterations >= design$max_iter) break
-    previous <- e$log_likelihood
     updated <- m_step(y, e, parameters, design)
     if (!usable(updated)) return(failed("an empty profile or a singular scale"))
     if (accelerated) {
@@ -194,8 +281,29 @@
       updated <- further$parameters
       stride <- further$stride
     }
+    reached <- e_step(y, updated)
+    if (!is.finite(reached$log_likelihood)) return(failed("a non-finite log likelihood"))
+    gain <- reached$log_likelihood - e$log_likelihood
+    trail <- c(trail, list(parameters))
     parameters <- updated
+    e <- reached
     iterations <- iterations + 1L
+    if (abs(gain) < design$tol) {
+      converged <- TRUE
+      break
+    }
+    if (!accelerated && length(trail) == 2L) {
+      candidate <- .lpa_squarem(trail[[1L]], trail[[2L]], parameters, design)
+      if (!is.null(candidate) && usable(candidate)) {
+        ahead <- tryCatch(e_step(y, candidate), error = function(condition) NULL)
+        if (!is.null(ahead) && is.finite(ahead$log_likelihood) &&
+            ahead$log_likelihood > e$log_likelihood) {
+          parameters <- candidate
+          e <- ahead
+        }
+      }
+    }
+    if (accelerated || length(trail) == 2L) trail <- list()
   }
   list(failed = NA_character_, parameters = parameters, posteriors = e$posteriors,
        log_likelihood = e$log_likelihood,
@@ -513,10 +621,25 @@
   parts <- lapply(profiles, function(k) {
     .lpa_st_parts(y, parameters$means[k, ], parameters$skews[k, ], parameters$scales[[k]])
   })
+  .lpa_df_search(function(k, df) .lpa_st_log_density(parts[[k]], df, p), parameters,
+                 design, nrow(y))
+}
+
+#' Degrees of freedom that maximise the log likelihood, the rest held fixed
+#'
+#' @param log_density_of Function of a profile and its degrees of freedom: the
+#'   log densities of the rows.
+#' @param parameters The parameters, with the current degrees of freedom.
+#' @param design The model design.
+#' @param n Number of rows.
+#' @return The degrees of freedom, one per profile. A profile with infinite
+#'   degrees of freedom keeps them.
+#' @noRd
+.lpa_df_search <- function(log_density_of, parameters, design, n) {
+  profiles <- seq_along(parameters$proportions)
   densities <- function(df, which) {
-    columns <- vapply(which, function(k) .lpa_st_log_density(parts[[k]], df[[k]], p),
-                      numeric(nrow(y)))
-    dim(columns) <- c(nrow(y), length(which))
+    columns <- vapply(which, function(k) log_density_of(k, df[[k]]), numeric(n))
+    dim(columns) <- c(n, length(which))
     columns
   }
   # `changed`: the profiles that take the candidate value.
@@ -525,6 +648,7 @@
     # the bounds): the steps of successive iterations reach any maximum, and a
     # narrow bracket costs few evaluations of the likelihood.
     current <- df[[changed[[1L]]]]
+    if (is.infinite(current)) return(df)
     bracket <- c(max(design$df_bounds[[1L]], current / 1.5),
                  min(design$df_bounds[[2L]], current * 1.5))
     if (bracket[[2L]] <= bracket[[1L]]) return(df)
@@ -648,6 +772,33 @@
   kept
 }
 
+#' The normal limit of a t fit with degrees of freedom on their upper bound
+#'
+#' A t profile tends to a normal one as its degrees of freedom grow, so the
+#' upper bound keeps a profile without heavy tails a little short of the
+#' likelihood it would reach. The profiles on the bound are given infinite
+#' degrees of freedom (normal profiles) and the fit is continued from there,
+#' the other degrees of freedom still estimated; the result replaces the
+#' bounded fit when its log likelihood is no lower.
+#'
+#' @param run A result of `.lpa_t_em()`.
+#' @param y Data matrix.
+#' @param design The model design.
+#' @return `run`, or the fit at the normal limit.
+#' @noRd
+.lpa_t_normal_limit <- function(run, y, design) {
+  if (!is.na(run$failed)) return(run)
+  on_bound <- run$parameters$df >= design$df_bounds[[2L]]
+  if (!any(on_bound)) return(run)
+  start <- run$parameters
+  start$df[on_bound] <- Inf
+  limit <- .lpa_t_em(y, NULL, utils::modifyList(
+    design, list(max_iter = max(design$max_iter - run$iterations, 1L))), start = start)
+  if (!is.na(limit$failed) || !(limit$log_likelihood >= run$log_likelihood)) return(run)
+  limit$iterations <- limit$iterations + run$iterations
+  limit
+}
+
 #' Number of free parameters of a t mixture
 #'
 #' @param n_profiles,p Profiles and indicators.
@@ -763,11 +914,11 @@
   .latents_local_seed(design$seed)
   # Start 1 is k-means from its best of five; the others are random partitions
   # refined by one k-means run each.
-  # One skew-t profile has a maximum for each direction of its skew, and is
-  # started from both (the t and skew-normal fits of one profile have the one
-  # start they always had).
+  # One skewed profile has a maximum for each direction of its skew, and is
+  # started from both when `n_starts` allows (one t profile has one maximum
+  # to find, and one start).
   single <- rep(list(rep(1L, nrow(y))),
-                if (identical(distribution, "skew_t")) min(design$n_starts, 2L) else 1L)
+                if (identical(distribution, "t")) 1L else min(design$n_starts, 2L))
   partitions <- if (n_profiles == 1L) single else {
     lapply(seq_len(design$n_starts), function(start) {
       stats::kmeans(y, centers = n_profiles, nstart = if (start == 1L) 5L else 1L,
@@ -781,6 +932,9 @@
     reversed <- ((start - 1L) %/% 2^(seq_len(n_profiles) - 1L)) %% 2 == 1
     .lpa_t_em(y, partitions[[start]], design, reversed)
   })
+  if (identical(distribution, "t") && is.null(design$df_fixed)) {
+    runs <- lapply(runs, .lpa_t_normal_limit, y = y, design = design)
+  }
   log_likelihoods <- vapply(runs, function(run) run$log_likelihood, numeric(1))
   if (!any(is.finite(log_likelihoods))) {
     stop(errorCondition(sprintf(
@@ -913,7 +1067,9 @@
 .lpa_distribution_catalogue <- function(x) {
   profiles <- seq_len(x$n_profiles)
   common <- .lpa_distribution_common_catalogue(x)
-  variance_factor <- function(df) ifelse(df > 2, df / (df - 2), NA_real_)
+  # 1 at the normal limit (infinite degrees of freedom).
+  variance_factor <- function(df) ifelse(is.infinite(df), 1,
+                                         ifelse(df > 2, df / (df - 2), NA_real_))
   if (identical(x$distribution, "skew_normal")) return(.lpa_sn_catalogue(x, common))
   degrees_of_freedom <- function(x) data.frame(
     profile = profiles, df = x$parameters$df,
