@@ -1,3 +1,49 @@
+# latents 1.8.11
+
+Refit if a model has
+
+* `lpa(distribution = "t")` with a profile whose degrees of freedom reached
+  the bound of 200: such a profile is now continued as a normal one and
+  reported with `df = Inf` when that fits no worse, so its log likelihood
+  is no longer below the normal fit's. The t fit takes an ECME step for the
+  degrees of freedom and both the t and skew-normal fits an accelerated EM
+  step, so fits that stopped unfinished at `max_iter` now converge; a
+  single skew-normal profile is started from both directions of its skew.
+* a bootstrap (`parameter_inference(method = "bootstrap")`,
+  `bootstrap_lrt()`): each replicate is now refitted from the fit's
+  estimates (the null model of a bootstrap likelihood ratio test from the
+  generating values), with the fit's own starts only where that start does
+  not converge. Fresh starts let replicates land on switched labels or
+  other maxima and inflated bootstrap standard errors. A warning
+  `latents_bootstrap_far` counts replicates that still classify the units
+  unlike the fit. Results for a given seed change.
+
+New models
+
+* `mixture_regression(cluster_random = "slope")` gives the clusters a
+  correlated random intercept and slope of the growth factors, with classes
+  of clusters (`n_group_classes`, `group_membership`); with
+  `slope_on_intercept = TRUE` the persons' slope factor is regressed on
+  their intercept factor with a coefficient of each cluster class (Mplus
+  User's Guide example 10.8).
+
+New in existing verbs
+
+* `monte_carlo()` runs a study from mixture regressions, growth, two-part,
+  survival and joint models, multivariate regressions, mixtures with random
+  effects of clusters, two-level, categorical and structural factor
+  mixtures, and continuous-time and random-logit transition models: the
+  population is the fit, data sets are drawn by `simulate()` and refitted
+  by the fit's own call.
+
+Documentation
+
+* The help of `fmm()`, `lta()` and `mixture_regression()` lost every
+  argument after `replicate_weights` to a quote in a formula; restored.
+* `latents_replicate_failed`, `latents_replicate_far` and
+  `latents_bootstrap_far` are on the conditions page; the separation
+  table notes the small-sample bias of an overlap.
+
 # latents 1.8.10
 
 New models
