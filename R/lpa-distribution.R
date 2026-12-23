@@ -940,6 +940,40 @@
        boundary = .latents_match_arg(dots$boundary, c("allow", "exclude"), "boundary"))
 }
 
+#' A starting partition with two profiles around one centre
+#'
+#' k-means partitions separate profiles by their place. A skewed group with
+#' heavy tails is also fitted by two skewed profiles that share their origin
+#' and differ in spread and in the length of their skew, a maximum that starts
+#' from separated groups do not reach. This partition has such a pair: the
+#' largest group of a k-means partition into one group fewer (the whole
+#' sample when there are two profiles) is cut at the median of its squared
+#' Mahalanobis distances into an inner and an outer shell.
+#'
+#' @param y Data matrix.
+#' @param n_profiles Number of profiles, two or more.
+#' @return An integer assignment, one value per row, or `NULL` when the
+#'   largest group has no invertible covariance matrix or a shell is empty.
+#' @noRd
+.lpa_shell_partition <- function(y, n_profiles) {
+  stopifnot("`y` must be a numeric matrix" = is.matrix(y) && is.numeric(y),
+            "`n_profiles` must be at least two" = n_profiles >= 2L)
+  groups <- if (n_profiles == 2L) rep(1L, nrow(y)) else {
+    tryCatch(stats::kmeans(y, centers = n_profiles - 1L, nstart = 5L, iter.max = 50L)$cluster,
+             error = function(condition) NULL)
+  }
+  if (is.null(groups)) return(NULL)
+  largest <- which(groups == which.max(tabulate(groups, n_profiles - 1L)))
+  inside <- y[largest, , drop = FALSE]
+  distance <- tryCatch(stats::mahalanobis(inside, colMeans(inside), stats::cov(inside)),
+                       error = function(condition) NULL)
+  if (is.null(distance) || !all(is.finite(distance))) return(NULL)
+  outer <- largest[distance > stats::median(distance)]
+  if (length(outer) == 0L || length(outer) == length(largest)) return(NULL)
+  groups[outer] <- n_profiles
+  groups
+}
+
 #' Fit a latent profile model with non-normal profiles
 #'
 #' @param data,vars,n_profiles As in [lpa()].
@@ -1008,6 +1042,12 @@
     reversed <- ((start - 1L) %/% 2^(seq_len(n_profiles) - 1L)) %% 2 == 1
     .lpa_t_em(y, partitions[[start]], design, reversed)
   })
+  # One more start of skewed profiles, from an inner and an outer shell
+  # (`.lpa_shell_partition()`), which no k-means partition resembles.
+  if (distribution %in% c("skew_normal", "skew_t") && n_profiles >= 2L && design$n_starts >= 2L) {
+    shells <- .lpa_shell_partition(y, n_profiles)
+    if (!is.null(shells)) runs <- c(runs, list(.lpa_t_em(y, shells, design)))
+  }
   if (identical(distribution, "t") && is.null(design$df_fixed)) {
     runs <- lapply(runs, .lpa_t_normal_limit, y = y, design = design)
   }

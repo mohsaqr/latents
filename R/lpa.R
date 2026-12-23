@@ -121,8 +121,12 @@
 #'   a `latents_boundary` warning, `boundary` `TRUE` in the `"fit"` and
 #'   `"starts"` tables, and a log likelihood that depends on `min_variance`.
 #'   `boundary = "exclude"` (in `...`) reports the best start that is not on
-#'   the bound, when there is one. [enumerate_lpa()] crosses the
-#'   distributions with the numbers of profiles.
+#'   the bound, when there is one. Two or more skewed profiles are given one
+#'   start beyond `n_starts` (when `n_starts` is at least 2), from an inner
+#'   and an outer shell of the largest group: the start of two profiles that
+#'   share their origin and differ in spread, which a skewed group with heavy
+#'   tails is fitted by. [enumerate_lpa()] crosses the distributions with the
+#'   numbers of profiles.
 #' @param estimator `"ml"` (default): maximum likelihood, as described above.
 #'   `"bayes"`: the posterior distribution by Gibbs sampling with data
 #'   augmentation of profile membership, for numeric indicators that are

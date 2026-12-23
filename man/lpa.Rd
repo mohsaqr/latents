@@ -125,8 +125,12 @@ start that reaches the bound ends there: the fit is a boundary fit, with
 a \code{latents_boundary} warning, \code{boundary} \code{TRUE} in the \code{"fit"} and
 \code{"starts"} tables, and a log likelihood that depends on \code{min_variance}.
 \code{boundary = "exclude"} (in \code{...}) reports the best start that is not on
-the bound, when there is one. \code{\link[=enumerate_lpa]{enumerate_lpa()}} crosses the
-distributions with the numbers of profiles.}
+the bound, when there is one. Two or more skewed profiles are given one
+start beyond \code{n_starts} (when \code{n_starts} is at least 2), from an inner
+and an outer shell of the largest group: the start of two profiles that
+share their origin and differ in spread, which a skewed group with heavy
+tails is fitted by. \code{\link[=enumerate_lpa]{enumerate_lpa()}} crosses the distributions with the
+numbers of profiles.}
 \item{estimator}{\code{"ml"} (default): maximum likelihood, as described above.
 \code{"bayes"}: the posterior distribution by Gibbs sampling with data
 augmentation of profile membership, for numeric indicators that are
