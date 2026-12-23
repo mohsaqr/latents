@@ -1416,6 +1416,19 @@
   .agh_rule(size, rule$n_random)
 }
 
+#' Newton steps a start may take on one rule during the search
+#'
+#' Thirty with one factor. With several factors ten: each step differences
+#' the score once per parameter on a product rule, a start near a regular
+#' maximum is there in fewer (none to seven in the kit
+#' fmm-categorical-multifactor), and a start that runs off to a boundary
+#' took all thirty on each rule without converging. The selected start's
+#' final steps (`.fmc_settle()`) are thirty for every model.
+#' @param spec The fit's specification.
+#' @return A whole number.
+#' @noRd
+.fmc_search_steps <- function(spec) if (isTRUE(spec$multi)) 10L else 30L
+
 #' Fit one start: EM, then Newton steps
 #' @param theta Starting values.
 #' @param context The fit's settings (`spec`, `design`, `rule`, `max_iter`,
@@ -1445,7 +1458,8 @@
                 error = Inf)
   repeat {
     newton <- .fmc_newton(state$theta, context$spec, context$design, state$rule,
-                          state$location, max_steps = if (estimated) 30L else 0L,
+                          state$location,
+                          max_steps = if (estimated) .fmc_search_steps(context$spec) else 0L,
                           score_tolerance = context$score_tolerance, lower = context$lower,
                           scheme = "forward", information = FALSE)
     error <- .fmc_quadrature_error(newton$at, newton$theta, context$spec,
