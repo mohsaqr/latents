@@ -1730,6 +1730,15 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
 #'   subject factor takes up their difference and the climb ends where the
 #'   profiles coincide.
 #'
+#'   Where two profiles have the same parameters the model is the one with a
+#'   profile fewer, and the likelihood does not change with how people are
+#'   split between the two, so a search can stop there. A search that ends
+#'   with every threshold, loading, factor mean and log factor variance of two
+#'   profiles within `1e-3` of each other is reported with a warning: the fit
+#'   is a boundary fit, marked `coincident_profiles` in its `"fit"` table, and
+#'   has no Wald standard errors. Fit fewer profiles, or search from more
+#'   starts.
+#'
 #'   The factor is integrated out of each response pattern in each profile by
 #'   adaptive quadrature, equally spaced nodes at the pattern's posterior
 #'   mean and spread (Naylor & Smith, 1982), doubled until two further

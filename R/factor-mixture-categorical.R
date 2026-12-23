@@ -1808,6 +1808,46 @@
     informative = informative, n_observed = n_observed, controls = controls))
 }
 
+#' The largest difference between two profiles that counts as none
+#'
+#' In the units of the packed parameters (logits and log variances). The
+#' Newton steps leave a climb that ended where two profiles are the same
+#' within 1e-6 of it; profiles a thousandth of a logit apart cannot be told
+#' from one profile by any data the engine fits.
+#' @noRd
+.fmc_coincidence <- 1e-3
+
+#' The pairs of profiles whose parameters are the same
+#'
+#' A model of `k` profiles holds the model of `k - 1` as the points where
+#' two profiles have the same thresholds, loadings, factor mean and factor
+#' variance: the likelihood there does not depend on how the two share their
+#' proportion, and the point is stationary for the larger model wherever it
+#' is for the smaller one. A climb can end there (R/factor-mixture-
+#' categorical-blocks.R, `.fmb_start()`), with every derivative zero.
+#' @param parameters Result of `.fmc_unpack()`.
+#' @param tolerance The largest absolute difference of a parameter between
+#'   two profiles that are the same.
+#' @return A two-column integer matrix, one row per pair of profiles that
+#'   coincide (no rows when none do, or with one profile).
+#' @noRd
+.fmc_coincident <- function(parameters, tolerance = .fmc_coincidence) {
+  stopifnot("`tolerance` must be a single positive number" =
+              is.numeric(tolerance) && length(tolerance) == 1L && tolerance > 0)
+  # Profiles by profile-specific values; a shared parameter has the same
+  # value in every row and decides nothing.
+  values <- cbind(do.call(cbind, parameters$thresholds), parameters$loadings,
+                  parameters$means, log(parameters$variances))
+  n_profiles <- nrow(values)
+  none <- matrix(integer(), 0L, 2L)
+  if (n_profiles < 2L) return(none)
+  pairs <- t(utils::combn(n_profiles, 2L))
+  same <- vapply(seq_len(nrow(pairs)), function(row) {
+    max(abs(values[pairs[row, 1L], ] - values[pairs[row, 2L], ])) <= tolerance
+  }, logical(1))
+  pairs[same, , drop = FALSE]
+}
+
 #' Assemble the fitted model
 #' @param settled From `.fmc_settle()`.
 #' @param search From `.fmc_search()`.
@@ -1879,8 +1919,12 @@
   estimated <- context$max_iter > 0L
   block_variance_boundary <- !is.null(spec$block_variance_index) &&
     parameters$block_variances <= 1.01 * context$min_factor_variance
+  # Two profiles with the same parameters: the model with one profile fewer,
+  # where the proportions of the two are not determined.
+  coincident <- .fmc_coincident(parameters)
+  coincident_profiles <- nrow(coincident) > 0L
   at_bound <- probability_boundary || variance_boundary || threshold_boundary ||
-    response_boundary || block_variance_boundary
+    response_boundary || block_variance_boundary || coincident_profiles
   singular <- estimated && !at_bound && is.null(settled$information)
   settled_rule <- settled$quadrature_error <= context$accuracy
   stationary <- settled$max_score <= context$score_tolerance
@@ -1918,6 +1962,7 @@
     boundary = at_bound || singular,
     probability_boundary = probability_boundary, variance_boundary = variance_boundary,
     threshold_boundary = threshold_boundary, response_boundary = response_boundary,
+    coincident_profiles = coincident_profiles, coincident_pairs = coincident,
     singular_information = singular,
     n_starts = context$n_starts, n_screen = context$n_screen,
     screen_iter = context$screen_iter, max_iter = context$max_iter,
@@ -1956,7 +2001,17 @@
       "doubled; the integral over the factor is not settled."),
       fit$quadrature_error, fit$n_nodes), class = "latents_unconverged", call = NULL))
   }
-  if (fit$probability_boundary) {
+  if (fit$coincident_profiles) {
+    pairs <- fit$coincident_pairs
+    warning(warningCondition(sprintf(paste(
+      "Profiles %s have the same parameters: the search ended where they",
+      "coincide, which is the model with %d %s. The proportions of the two are",
+      "not determined there, and Wald inference is withheld. Fit fewer",
+      "profiles, or search from more starts (`n_starts`, `n_screen`)."),
+      paste(sprintf("%d and %d", pairs[, 1L], pairs[, 2L]), collapse = ", "),
+      fit$n_profiles - 1L, if (fit$n_profiles == 2L) "profile" else "profiles"),
+      class = c("latents_coincident_profiles", "latents_boundary"), call = NULL))
+  } else if (fit$probability_boundary) {
     warning(warningCondition(paste(
       "A profile proportion is at its numerical boundary (a profile is empty);",
       "Wald inference is withheld. Fit fewer profiles."),

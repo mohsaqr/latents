@@ -319,6 +319,13 @@ from \code{three_step(method = "ml")} when a class probability of a
 categorical outcome is estimated at 0 or 1 (the estimates are reported
 without standard errors, intervals or tests), or when a class variance
 of a numeric outcome reached its lower bound.}
+\item{\code{latents_coincident_profiles}}{A factor mixture of categorical
+indicators (\code{\link[=fmm]{fmm()}} with \code{categorical}, \code{ordinal} or \code{count}) ended
+where two profiles have the same thresholds, loadings, factor mean and
+factor variance (within \code{1e-3}): the model with one profile fewer,
+where the proportions of the two are not determined. The fit has
+\code{coincident_profiles} \code{TRUE} in its \code{"fit"} table and no Wald
+inference. The condition also has class \code{latents_boundary}.}
 \item{\code{latents_atomic_groups}}{Under \code{centering = "person"} with
 \code{scaling = "person"}, some groups have fewer than three observations of
 an indicator. Two standardized values are exactly \code{-1/sqrt(2)} and

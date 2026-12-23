@@ -299,6 +299,13 @@
 #'     categorical outcome is estimated at 0 or 1 (the estimates are reported
 #'     without standard errors, intervals or tests), or when a class variance
 #'     of a numeric outcome reached its lower bound.}
+#'   \item{`latents_coincident_profiles`}{A factor mixture of categorical
+#'     indicators ([fmm()] with `categorical`, `ordinal` or `count`) ended
+#'     where two profiles have the same thresholds, loadings, factor mean and
+#'     factor variance (within `1e-3`): the model with one profile fewer,
+#'     where the proportions of the two are not determined. The fit has
+#'     `coincident_profiles` `TRUE` in its `"fit"` table and no Wald
+#'     inference. The condition also has class `latents_boundary`.}
 #'   \item{`latents_atomic_groups`}{Under `centering = "person"` with
 #'     `scaling = "person"`, some groups have fewer than three observations of
 #'     an indicator. Two standardized values are exactly `-1/sqrt(2)` and

@@ -334,7 +334,9 @@ utils::globalVariables(c("indicator", "loading", "profile"))
       n_observations = fit$n_observations, converged = fit$converged,
       boundary = fit$boundary, n_best_replicated = fit$n_best_replicated,
       n_nodes = fit$n_nodes, quadrature_error = fit$quadrature_error,
-      max_score = fit$max_score),
+      max_score = fit$max_score,
+      # Absent from a fit made before the check existed.
+      coincident_profiles = isTRUE(fit$coincident_profiles)),
     starts = fit$starts,
     data = .latents_unmark_data(.latents_fit_data(fit)))
 }

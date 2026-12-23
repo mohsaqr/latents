@@ -396,3 +396,39 @@ test_that("the search is not below a climb from the generating values", {
                                    min_factor_variance = 1e-4)
   expect_gte(as.numeric(logLik(small_fit)), climbed$log_likelihood - 1e-3)
 })
+
+test_that("a climb ending where the two profiles coincide is flagged and has no Wald inference", {
+  # The stationary point the starts before 1.8.8 reached (equivalence/lca-level2):
+  # both profiles at the one-profile maximum. A climb from it stays there.
+  data <- fmb_sample(n = 400, seed = 21)
+  call <- function(n_profiles = 2, ...) {
+    fmm(data, unname(fmb_blocks(data)), n_profiles = n_profiles, categorical = names(data),
+        n_starts = 2, n_screen = 6, seed = 3, ...)
+  }
+  one <- quietly(call(n_profiles = 1))
+  shell <- quietly(call(max_iter = 0))
+  start <- coef(shell)
+  shared <- intersect(names(start), names(coef(one)))
+  start[shared] <- coef(one)[shared]
+  first <- grep("profile_1", names(coef(one)), value = TRUE)
+  start[first] <- coef(one)[first]
+  start[sub("profile_1", "profile_2", first)] <- coef(one)[first]
+  # Equal proportions: the quasi-Newton runs then move both profiles alike.
+  start[["logit.profile_2"]] <- 0
+  shell$coefficients <- start
+  started <- NULL
+  expect_warning(started <- latents:::.latents_bootstrap_refit(shell, function() call()),
+                 class = "latents_coincident_profiles")
+  fit <- started$fit
+  expect_true(started$warm)
+  expect_true(fit$converged)
+  expect_true(fit$coincident_profiles)
+  expect_true(fit$boundary)
+  expect_equal(as.numeric(logLik(fit)), as.numeric(logLik(one)), tolerance = 1e-8)
+  expect_error(vcov(fit), class = "latents_boundary_fit")
+  expect_true(all(is.na(get_results(fit, "coefficients")$standard_error)))
+  # The search itself, from the latent class model's starts, does not end there.
+  searched <- quietly(call())
+  expect_false(searched$coincident_profiles)
+  expect_gt(as.numeric(logLik(searched)), as.numeric(logLik(fit)))
+})

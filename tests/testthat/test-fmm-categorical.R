@@ -333,3 +333,82 @@ test_that("the categorical fit's object class is not mistaken for a condition", 
   expect_s3_class(fit, "latents_fmm_categorical")
   expect_error(vcov(fit, type = "sandwich"), class = "latents_bad_argument")
 })
+
+# ---------------------------------------------------------------------------
+# Profiles with the same parameters (the model with one profile fewer).
+
+# A fit of `call()` climbed from the one-profile maximum repeated in every
+# profile: the start a replicate takes from a fit's estimates.
+fmc_from_one_profile <- function(one, call, logit = 0.4) {
+  shell <- quietly(call(max_iter = 0))
+  start <- coef(shell)
+  start[] <- 0
+  shared <- intersect(names(start), names(coef(one)))
+  start[shared] <- coef(one)[shared]
+  first <- grep("profile_1", names(coef(one)), value = TRUE)
+  start[first] <- coef(one)[first]
+  start[sub("profile_1", "profile_2", first)] <- coef(one)[first]
+  start[["logit.profile_2"]] <- logit
+  shell$coefficients <- start
+  latents:::.latents_bootstrap_refit(shell, function() call())
+}
+
+test_that(".fmc_coincident() names the pairs of profiles that are the same", {
+  parameters <- list(
+    thresholds = list(matrix(c(0.5, 0.5 + 5e-4, 1.2), 3L, 1L), matrix(-1, 3L, 1L)),
+    loadings = matrix(rep(c(1, 0.8), each = 3L), 3L, 2L), means = rep(0, 3L),
+    variances = rep(1, 3L))
+  expect_identical(latents:::.fmc_coincident(parameters), matrix(1:2, 1L, 2L))
+  # A difference above the tolerance in any block tells two profiles apart.
+  apart <- utils::modifyList(parameters, list(variances = c(1, 1.5, 1)))
+  expect_identical(nrow(latents:::.fmc_coincident(apart)), 0L)
+  expect_identical(nrow(latents:::.fmc_coincident(parameters, tolerance = 1e-4)), 0L)
+  # Every pair of three profiles that are the same.
+  all_same <- parameters
+  all_same$thresholds <- list(matrix(0.5, 3L, 1L))
+  expect_identical(latents:::.fmc_coincident(all_same), t(utils::combn(3L, 2L)))
+  # One profile has no pair.
+  one <- list(thresholds = list(matrix(0.5, 1L, 1L)), loadings = matrix(1, 1L, 1L),
+              means = 0, variances = 1)
+  expect_identical(dim(latents:::.fmc_coincident(one)), c(0L, 2L))
+  expect_error(latents:::.fmc_coincident(parameters, tolerance = 0), "tolerance")
+})
+
+test_that("a climb that ends where two profiles are the same is reported, not passed as a fit", {
+  data <- fmc_sample(n = 500)
+  call <- function(n_profiles = 2, ...) {
+    fmm(data, names(data), n_profiles = n_profiles, categorical = names(data),
+        loadings = "equal", n_starts = 2, n_screen = 6, seed = 3, ...)
+  }
+  one <- quietly(call(n_profiles = 1))
+  started <- NULL
+  expect_warning(started <- fmc_from_one_profile(one, call),
+                 class = "latents_coincident_profiles")
+  expect_true(started$warm)
+  fit <- started$fit
+  # The warning is also a boundary warning, as an empty profile's is.
+  expect_warning(fmc_from_one_profile(one, call), class = "latents_boundary")
+  expect_true(fit$coincident_profiles)
+  expect_identical(fit$coincident_pairs, matrix(1:2, 1L, 2L))
+  expect_true(fit$boundary)
+  expect_true(get_results(fit, "fit")$coincident_profiles)
+  # The point is the one-profile maximum: the same likelihood, one profile's
+  # parameters twice.
+  expect_equal(as.numeric(logLik(fit)), as.numeric(logLik(one)), tolerance = 1e-8)
+  thresholds <- get_results(fit, "thresholds")
+  expect_equal(thresholds$threshold[thresholds$profile == 1],
+               thresholds$threshold[thresholds$profile == 2], tolerance = 1e-4)
+  # No Wald inference: the proportions of the two are not determined.
+  expect_error(vcov(fit), class = "latents_boundary_fit")
+  expect_true(all(is.na(get_results(fit, "coefficients")$standard_error)))
+})
+
+test_that("a fit with distinct profiles is not flagged", {
+  fit <- fmc_fit()
+  expect_false(fit$coincident_profiles)
+  expect_identical(dim(fit$coincident_pairs), c(0L, 2L))
+  expect_false(get_results(fit, "fit")$coincident_profiles)
+  expect_false(get_results(quietly(fmm(fmc_sample(200), paste0("u", 1:6), n_profiles = 1,
+                                       categorical = paste0("u", 1:6), n_starts = 1,
+                                       n_screen = 2, seed = 1)), "fit")$coincident_profiles)
+})
