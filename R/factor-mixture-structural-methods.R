@@ -930,6 +930,11 @@ plot.latents_fmm_structural <- function(x, main = NULL, subtitle = NULL, ...) {
           " take; the loadings and unique-variance tables give theirs.", sep = "")
   } else if (!is.null(x$weights)) {
     "the fit has sampling weights, which this table's standard errors do not take."
+  } else if (.latents_has_design(x)) {
+    # Strata, a finite population correction or a subpopulation without
+    # weights leave the likelihood that of the rows and change the variance
+    # only: the information below is not the design's.
+    "the fit has a sampling design, which this table's standard errors do not take."
   } else if (!isTRUE(x$converged)) {
     "the fit did not converge."
   } else if (view$boundary) {
