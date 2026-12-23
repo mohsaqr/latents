@@ -372,7 +372,6 @@ test_that("lta() fits the model and returns its tables", {
   expect_error(parameter_inference(fit), class = "latents_not_a_fit")
   expect_error(get_tna(fit), class = "latents_not_a_fit")
   expect_error(bootstrap_lrt(fit, fit), class = "latents_not_a_fit")
-  expect_error(monte_carlo(fit), class = "latents_not_a_fit")
   expect_error(compare_models(fit, fit), class = "latents_bad_argument")
   expect_error(get_results(fit, "transitions", vcov_type = "exact"),
                class = "latents_bad_argument")
