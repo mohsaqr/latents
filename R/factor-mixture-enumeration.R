@@ -1,69 +1,127 @@
-#' Fit factor mixture models with different numbers of profiles and factor
-#' structures, and compare them
+#' Compare factor mixture models that differ in their numbers of profiles and
+#' factors and in their structure
 #'
 #' @description
-#' `enumerate_fmm()` fits factor mixture models ([fmm()]) with different
-#' numbers of profiles, numbers of factors and factor structures. It brings
-#' together evidence about fit, classification, and estimation stability to
-#' support the choice among them, as [enumerate_lpa()] does for latent profile
-#' models. Each fitted candidate remains available for detailed examination.
+#' `enumerate_fmm()` fits a set of factor mixture models ([fmm()]) to the same
+#' continuous indicators and collects their information criteria,
+#' classification quality and estimation diagnostics in one object. Each
+#' candidate combines one number of profiles, one number of factors and one
+#' structure. The fitted candidates stay in the result.
 #'
-#' @details
-#' Every number of profiles is crossed with every entry of `n_factors` and
-#' every structure in `model`; each combination is one candidate, fitted as
-#' [fmm()] fits it. The grid is an [enumerate_classes()] grid, so
-#' [get_candidates()], [get_best()], [get_candidate()], [summary()],
-#' [plot()], [compare_models()] and `get_results(grid, "lmr")` read it as they
-#' read a grid of latent profile models.
+#' A factor mixture model describes the indicators by latent profiles and by
+#' continuous factors within the profiles. Choosing among candidates therefore
+#' decides how much of the variation between people is treated as categorical
+#' (profiles) and how much as dimensional (factors). The candidates with one
+#' profile are ordinary factor analysis models, the dimensional end of that
+#' choice (Clark et al., 2013).
 #'
-#' @param data A data frame with one row per observation.
-#' @param vars Names of the continuous indicator columns.
-#' @param n_profiles Numbers of profiles to compare, specified as positive
-#'   integers. Default `1:4`.
-#' @param n_factors The factor structures: one or more numbers of factors
-#'   (exploratory models, as in [fmm()]), or one named list of the
-#'   indicators of each factor (a confirmatory model). Default `1`.
-#' @param model `NULL` (default), the structure the switches in `...` set
-#'   (as in [fmm()]: equal loadings and unique variances when none is given);
-#'   or the structures to cross, by name:
-#'   * `"CCU"`, `"CUU"`, `"UCU"`, `"UUU"`: mixtures of factor analysers
-#'     (McNicholas and Murphy, 2008), the first letter for the loadings and
-#'     the second for the unique variances, constrained equal (`C`) or
-#'     unconstrained (`U`) across profiles;
-#'   * `"FMM-1"` to `"FMM-4"`: the factor mixture models of Clark et al.
-#'     (2013), and `"FMM-2E"`, their FMM-2 with factor covariances equal
-#'     across profiles, all with equal unique variances; `"FMM-1R"`,
-#'     `"FMM-2ER"`, `"FMM-2R"`, `"FMM-3R"` and `"FMM-4R"` the same with
-#'     unique variances varying across profiles. [fmm()] describes them.
+#' A lower criterion for more profiles is evidence against the model with
+#' fewer, and it does not show that the profiles are distinct groups. Profiles
+#' can also stand in for a factor whose distribution is skewed or otherwise
+#' not normal (Bauer and Curran, 2003). Read the criteria together with the
+#' classification quality, the replication of the best log likelihood, and
+#' whether the profiles differ in ways that can be interpreted.
 #'
-#'   Giving `loadings`, `variance_model`, `intercepts` or `factor_variances`
-#'   in `...` sets one structure for every candidate; `model` must then be
-#'   left out.
-#' @param ... Further arguments for [fmm()], used for every candidate: the
-#'   switches above, or the controls `n_starts`, `seed`, `max_iter`, `tol`,
-#'   `min_variance`, `missing`, `weights`, `search`, `n_screen`,
-#'   `screen_iter`, `select_start`, `boundary`, `acceleration` and `cores`;
-#'   and the sampling design `strata`, `fpc` and `subpopulation`, which every
-#'   candidate then carries (its estimates from the rows of the
-#'   subpopulation, its standard errors design-based).
-#' @return An object of class `multilpa_enumeration`, as [enumerate_classes()]
-#'   returns. [get_candidates()] (also [as.data.frame()]) gives one row per
-#'   candidate with its log likelihood, information criteria, entropy,
-#'   convergence and replication, the `model` column naming its structure
-#'   code (such as `"CCU-1"`, or `"FMM2-2"` for two factors); [get_best()]
-#'   and [summary()] the candidate with the lowest value of each criterion;
-#'   [plot()] the criteria against the number of profiles; and
-#'   [get_candidate()] one fitted candidate, an [fmm()] fit. A candidate that
-#'   could not be fitted keeps its row, with `NA` values.
+#' @param data A data frame with one row per observation, holding the
+#'   indicators and any columns named in `...` (such as `weights`).
+#' @param vars Names of the indicator columns, all numeric. Factor mixture
+#'   models of categorical, ordinal or count indicators are fitted one at a
+#'   time with [fmm()].
+#' @param n_profiles Numbers of profiles to fit (default `1:4`). Each number
+#'   is crossed with every entry of `n_factors` and every structure in
+#'   `model`. One profile gives the factor analysis model without a mixture,
+#'   the baseline the mixtures are compared with.
+#' @param n_factors Numbers of factors to fit (default `1`). A number gives an
+#'   exploratory model, in which every indicator loads on every factor. A
+#'   named list gives one confirmatory model instead: each element names the
+#'   indicators of one factor, and the other loadings are zero. More factors
+#'   than the indicators identify are refused: `d` indicators identify `q`
+#'   factors when `(d - q)^2 >= d + q`.
+#' @param model The structures to fit. `NULL` (default) fits one structure,
+#'   set by the switches `loadings`, `variance_model`, `intercepts` and
+#'   `factor_variances` in `...` as [fmm()] sets it; with none of them, the
+#'   `"CCU"` mixture of factor analysers. Otherwise, one or more of these
+#'   names:
+#'   * `"CCU"`, `"CUU"`, `"UCU"` and `"UUU"`, the mixtures of factor
+#'     analysers of McNicholas and Murphy (2008). Each profile has its own
+#'     means, and the factors describe the covariances of the indicators
+#'     within it. The first letter says whether the loadings are constrained
+#'     equal (`C`) across profiles or unconstrained (`U`), the second the same
+#'     for the unique variances. The third, `U`, says that each indicator has
+#'     its own unique variance. Choose these to describe correlated indicators
+#'     within profiles with few parameters.
+#'   * `"FMM-1"`, `"FMM-2E"`, `"FMM-2"`, `"FMM-3"` and `"FMM-4"`, the factor
+#'     mixture models of Clark et al. (2013), in which the profiles differ in
+#'     their factor means. In FMM-1 (latent class factor analysis) the factors
+#'     have no variance within a profile, so the profiles are points on the
+#'     factors; `q` factors then need at least `q + 1` profiles, and the
+#'     candidates with fewer keep their row with the reason in `error`. FMM-2 adds variance within each profile, and FMM-2E holds
+#'     that variance equal across profiles. Both keep the loadings and
+#'     intercepts equal across profiles, so the profiles are compared on one
+#'     factor scale. FMM-3 lets the intercepts differ across profiles, and
+#'     FMM-4 the intercepts and the loadings. Choose these to ask whether
+#'     people differ in degree, in kind, or in both.
+#'   * `"FMM-1R"`, `"FMM-2ER"`, `"FMM-2R"`, `"FMM-3R"` and `"FMM-4R"`: the
+#'     same models with unique variances that differ across profiles (the
+#'     plain names hold them equal).
+#'
+#'   [fmm()] describes each structure. Giving a switch in `...` sets one
+#'   structure for every candidate, so `model` must then be left out.
+#' @param ... Further arguments of [fmm()], applied to every candidate: the
+#'   switches above; the search controls `n_starts`, `seed`, `max_iter`,
+#'   `tol`, `min_variance`, `search`, `n_screen`, `screen_iter`,
+#'   `select_start`, `boundary`, `acceleration` and `cores`; `missing` and
+#'   `weights`; and the sampling design `strata`, `fpc` and `subpopulation`,
+#'   which gives every candidate design-based standard errors. Other
+#'   arguments of [fmm()], such as covariates, `cluster` and `rotation`, are
+#'   refused; fit those models one at a time with [fmm()].
+#'
+#' @return An enumeration grid of class `multilpa_enumeration`, read with the
+#'   accessors of [enumerate_classes()]:
+#'   * [get_candidates()] (also [as.data.frame()]): one row per candidate,
+#'     with its log likelihood, number of parameters, information criteria
+#'     (lower is better), entropy, average posterior probabilities,
+#'     convergence and the number of starts that reached its best log
+#'     likelihood. [enumerate_classes()] defines every column. A candidate
+#'     that could not be fitted keeps its row, with `NA` values and the
+#'     reason in `error`.
+#'   * [summary()]: one screen of evidence. It names the candidate with the
+#'     lowest value of each criterion, and warns when every criterion is
+#'     lowest at the edge of the grid (fit more profiles), when a candidate
+#'     reached its best log likelihood from one start only (refit it with
+#'     more starts), and when a candidate has a profile whose average
+#'     posterior probability is below 0.8 (its members are classified with
+#'     little certainty). It also gives the knee of BIC, the number of
+#'     profiles after which BIC improves little, which needs three or more
+#'     numbers of profiles.
+#'   * [get_candidate()]: one candidate, an [fmm()] fit.
+#'   * [plot()], [get_best()], [get_deltas()], [get_knees()] and
+#'     [compare_models()], as for any grid.
+#'
+#'   Candidates are named by their number of profiles, as `"profiles2"`.
+#'   When the grid has more than one structure or number of factors, the
+#'   name adds the structure code, as `"profiles2_FMM2-1"`, which the `model`
+#'   column also holds. The code is the structure's name without its hyphen,
+#'   then a hyphen and the number of factors: `"CCU-1"` is the CCU mixture of
+#'   factor analysers with one factor, and `"FMM2R-2"` is FMM-2R with two
+#'   factors. A confirmatory model adds the positions in `vars` of each
+#'   factor's indicators, factors separated by `|`, as `"FMM2-2(2,3|1,4,5)"`.
+#'
 #' @section Conditions:
-#'   `latents_bad_argument` for an unknown name in `model`, for `model`
-#'   together with a switch in `...`, for an argument [fmm()] does not take,
-#'   and for a switch combination that defines no model;
-#'   `latents_unidentified` for more factors than the indicators identify or
-#'   a pattern that identifies none; a `latents_collinear_references` warning
-#'   as in [fmm()]. A `latents_single_start` message names the candidates
-#'   whose best log likelihood was reached from one start only.
+#'   `latents_bad_argument` for an unknown name in `model`, for `model` given
+#'   together with a switch in `...`, for an argument [fmm()] does not take
+#'   or this function refuses, and for switches that define no model;
+#'   `latents_unidentified` for more factors than the indicators identify. A
+#'   `latents_collinear_references` warning, as in [fmm()], when an indicator
+#'   that sets a factor's scale is nearly collinear with another. A
+#'   `latents_single_start` message names the candidates whose best log
+#'   likelihood was reached from one start only.
 #' @references
+#' Bauer, D. J., & Curran, P. J. (2003). Distributional assumptions of growth
+#' mixture models: Implications for overextraction of latent trajectory
+#' classes. *Psychological Methods, 8*(3), 338-363.
+#' \doi{10.1037/1082-989X.8.3.338}
+#'
 #' Clark, S. L., Muthén, B., Kaprio, J., D'Onofrio, B. M., Viken, R., & Rose,
 #' R. J. (2013). Models and strategies for factor mixture analysis: An example
 #' concerning the structure underlying psychological disorders. *Structural
@@ -72,15 +130,21 @@
 #' McNicholas, P. D., & Murphy, T. B. (2008). Parsimonious Gaussian mixture
 #' models. *Statistics and Computing, 18*(3), 285-296.
 #' \doi{10.1007/s11222-008-9056-0}
-#' @seealso [fmm()] to fit one model; [enumerate_lpa()] for latent profile
-#'   models; [bootstrap_lrt()] to test one number of profiles against another.
+#' @seealso [fmm()] to fit and describe one factor mixture model;
+#'   [enumerate_lpa()] to compare latent profile models, the profile end of
+#'   the choice; [bootstrap_lrt()] to test one number of profiles against the
+#'   next.
 #' @examples
-#' models <- enumerate_fmm(srl, c("cognitive_strategies", "intrinsic_value",
-#'                                "self_efficacy", "self_regulation",
-#'                                "test_anxiety"),
-#'                         n_profiles = 1:2, model = c("CCU", "FMM-2"),
-#'                         n_starts = 2, seed = 1)
+#' # Mixtures of factor analysers with one to three profiles (the default
+#' # structure, CCU) for five self-regulated learning scores. Two starts per
+#' # candidate keep the example fast; an analysis needs more.
+#' scores <- c("cognitive_strategies", "intrinsic_value", "self_efficacy",
+#'             "self_regulation", "test_anxiety")
+#' models <- enumerate_fmm(srl, scores, n_profiles = 1:3, n_starts = 2, seed = 1)
 #' summary(models)
+#'
+#' # One candidate, as an fmm() fit:
+#' get_candidate(models, "profiles2")
 #' @export
 enumerate_fmm <- function(data, vars, n_profiles = 1:4, n_factors = 1, model = NULL,
                           ...) {
