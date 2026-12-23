@@ -36,7 +36,11 @@
 #'   named list gives one confirmatory model instead: each element names the
 #'   indicators of one factor, and the other loadings are zero. More factors
 #'   than the indicators identify are refused: `d` indicators identify `q`
-#'   factors when `(d - q)^2 >= d + q`.
+#'   factors when `(d - q)^2 >= d + q`. In an exploratory Clark model with
+#'   two or more factors, the first indicators in `vars` set the scale of the
+#'   factors, so put an indicator of each factor first; when they measure the
+#'   same factor, the factors are nearly identical and the fit may not
+#'   converge.
 #' @param model The structures to fit. `NULL` (default) fits one structure,
 #'   set by the switches `loadings`, `variance_model`, `intercepts` and
 #'   `factor_variances` in `...` as [fmm()] sets it; with none of them, the
@@ -107,32 +111,6 @@
 #'   factors. A confirmatory model adds the positions in `vars` of each
 #'   factor's indicators, factors separated by `|`, as `"FMM2-2(2,3|1,4,5)"`.
 #'
-#' @section Errors and warnings:
-#'   `enumerate_fmm()` stops before fitting anything when:
-#'   * `model` names an unknown structure, or is given together with
-#'     `loadings`, `variance_model`, `intercepts` or `factor_variances`,
-#'     which also set the structure;
-#'   * an argument is given that applies to single models only, such as a
-#'     covariate, `cluster` or `rotation`;
-#'   * `loadings`, `variance_model`, `intercepts` and `factor_variances`
-#'     combine into no model, such as loadings that differ across profiles
-#'     with intercepts held equal;
-#'   * `n_factors` asks for more factors than the indicators can identify.
-#'
-#'   These errors have the class `latents_bad_argument`, except the last,
-#'   which has `latents_unidentified`.
-#'
-#'   In a Clark structure with two or more factors, the first indicators in
-#'   `vars` set the scale of the factors. When they nearly measure the same
-#'   factor, the factors become nearly identical and the fit may not
-#'   converge, and a warning says so (`latents_collinear_references`). Put an
-#'   indicator of each factor first in `vars`, or list the indicators of each
-#'   factor in `n_factors`.
-#'
-#'   A candidate whose best log likelihood was reached from one start only
-#'   may have a better solution that the other starts missed. A message names
-#'   such candidates (`latents_single_start`); refit them with more starts
-#'   before comparing them.
 #' @references
 #' Bauer, D. J., & Curran, P. J. (2003). Distributional assumptions of growth
 #' mixture models: Implications for overextraction of latent trajectory
