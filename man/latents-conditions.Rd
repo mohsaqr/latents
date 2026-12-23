@@ -143,6 +143,16 @@ fitted. The message gives that candidate's error.}
 discrete group classes was requested from a model without them, for
 example \code{level = "groups"} for a fit without group classes, or a
 group-level plot of a fit with fewer than two group classes.}
+\item{\code{latents_replicate_failed}}{The refit under one column of
+\code{replicate_weights} failed (an error, no convergence, or classes that
+cannot be matched to the fit's, or a category without weight), so no replicate variance is formed.
+The message names the column.}
+\item{\code{latents_replicate_far}}{A warning: some replicate fits classify
+the units unlike the full-sample fit (their posterior class
+probabilities overlap the fit's by less than 0.85 on average), a
+switch of class labels or another maximum. They stay in the replicate
+covariance, which is then too large; the fit's design lists them in
+\code{replicates_far} and \code{replicate_agreement}.}
 }
 }
 
