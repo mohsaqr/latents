@@ -1584,9 +1584,7 @@
 .lta_ri_uncompared <- function(order, mover_stayer, measurement_model, direct_effects,
                                n_group_classes, group_covariates) {
   c("`order = 2` with `n_group_classes` above 1 or `group_covariates`" =
-      order == 2 && (n_group_classes > 1L || length(group_covariates) > 0L),
-    "`mover_stayer = TRUE` with `measurement` of a part of the indicators per occasion" =
-      mover_stayer && identical(measurement_model, "partial"))
+      order == 2 && (n_group_classes > 1L || length(group_covariates) > 0L))
 }
 
 #' Pack named parameter blocks into one vector
