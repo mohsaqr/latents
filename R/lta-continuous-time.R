@@ -955,6 +955,48 @@ NULL
     initial = as.vector(start$initial_probabilities), intensity = intensity), spec)
 }
 
+#' A continuous-time transition model's replicate start: the fit's estimates
+#'
+#' The estimates are reported per unit of a covariate, with the log
+#' intensities at the means of the fit's covariates; the search runs on the
+#' replicate's standardised covariates, centred at its own means. The slopes
+#' are multiplied by the replicate's deviations and the log intensities
+#' moved to its means. The profiles keep the fit's order (this engine does
+#' not order them).
+#' @param spec,design The replicate's specification and its search design
+#'   (covariates standardised).
+#' @param levels Category labels per categorical indicator.
+#' @return The packed starting vector, or `NULL`: outside a replicate's fit,
+#'   for a model whose parameters are not the fit's, and where the
+#'   likelihood at the estimates is not finite; the replicate then has the
+#'   starts of the fit.
+#' @noRd
+.lta_ct_replicate_start <- function(spec, design, levels) {
+  fit <- .latents_replicate_warm("multilpa_ct_lta")
+  if (is.null(fit)) return(NULL)
+  start <- tryCatch({
+    theta <- fit$coefficients
+    stopifnot(identical(names(theta), .lta_ct_names(spec, levels)),
+              identical(names(fit$covariate_means), spec$covariates))
+    theta <- unname(theta)
+    blocks <- .lta_ct_blocks(spec)
+    if (length(spec$covariates) > 0L) {
+      n_moves <- nrow(spec$moves)
+      intensity <- matrix(theta[blocks$intensity], n_moves)
+      slopes <- intensity[, -1L, drop = FALSE]
+      intensity[, 1L] <- intensity[, 1L] +
+        as.vector(slopes %*% (design$centres - unname(fit$covariate_means)))
+      intensity[, -1L] <- sweep(slopes, 2L, design$scales, "*")
+      theta[blocks$intensity] <- as.vector(intensity)
+    }
+    stopifnot(all(is.finite(theta)),
+              is.finite(.lta_ct_evaluate(theta, design, spec, scores = FALSE)$log_likelihood))
+    theta
+  }, error = \(condition) NULL)
+  if (!is.null(start)) .latents_replicate_taken()
+  start
+}
+
 #' Prepare a continuous-time latent transition fit
 #'
 #' @inheritParams lta
@@ -1043,7 +1085,13 @@ NULL
         class = "latents_unidentified", call = NULL))
   }
   .latents_local_seed(seed)
+  # A replicate of a fit (replicate weights, a bootstrap sample, a Monte
+  # Carlo draw) has one start, the fit's estimates in this fit's coordinates
+  # (R/replicate-weights.R).
+  warm <- .lta_ct_replicate_start(spec, design, measurement$encoded$levels)
+  if (!is.null(warm)) n_starts <- 1L
   initial <- .latents_prepare_starts(n_starts, function(start_index) {
+    if (!is.null(warm)) return(warm)
     start <- .multilpa_transition_initialize(
       x, unit_of_row, n_profiles, 1L, variance_model, min_variance, start_index,
       "diagonal", codes, measurement$n_categories, min_probability)

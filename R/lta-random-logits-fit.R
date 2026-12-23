@@ -156,6 +156,35 @@
   state[c("spec", "found")]
 }
 
+#' A transition model with random logits' replicate start: the fit's estimates
+#'
+#' The packed vector is in the data's own units (indicators uncentred, the
+#' logit designs in the covariates' units), so the fit's is a start of the
+#' replicate as it is. The profiles then keep the fit's order: this model's
+#' profiles are numbered as its start's, which is otherwise the model
+#' without random effects.
+#' @param spec The replicate's specification.
+#' @return The packed starting vector, or `NULL`: outside a replicate's fit,
+#'   for a model whose parameters are not the fit's, and where the
+#'   likelihood at the estimates is not finite; the replicate then has the
+#'   starts of the fit.
+#' @noRd
+.lrl_replicate_start <- function(spec) {
+  fit <- .latents_replicate_warm("multilpa_random_lta")
+  if (is.null(fit)) return(NULL)
+  start <- tryCatch({
+    stopifnot(identical(names(fit$theta), spec$names),
+              identical(fit$spec$effects, spec$effects),
+              identical(fit$spec$map, spec$map))
+    theta <- pmax(fit$theta, spec$lower)
+    stopifnot(all(is.finite(theta)), is.finite(
+      .lrl_evaluate(spec, theta, .lrl_locate(spec, theta))$log_likelihood))
+    theta
+  }, error = \(condition) NULL)
+  if (!is.null(start)) .latents_replicate_taken()
+  start
+}
+
 #' Both searches of a transition model with random logits
 #'
 #' The model without random effects by the general engine's own search, then
@@ -174,7 +203,11 @@
   })
   spec <- .lrl_spec(base, context$clusters$index, context$effects)
   .latents_local_seed(context$seed)
-  starts <- .lrl_starts(spec, .lrl_base_theta(spec, base), 0.5, context$n_starts)
+  # A replicate of a fit (replicate weights, a bootstrap sample, a Monte
+  # Carlo draw) has one start, the fit's estimates (R/replicate-weights.R).
+  warm <- .lrl_replicate_start(spec)
+  starts <- if (!is.null(warm)) list(theta = list(warm), kind = "estimates") else
+    .lrl_starts(spec, .lrl_base_theta(spec, base), 0.5, context$n_starts)
   found <- .lrl_search(spec, starts, context$tol, context$max_iter, context$select_start)
   settled <- .lrl_settle_rule(spec, found, context$tol, context$max_iter)
   spec <- settled$spec
