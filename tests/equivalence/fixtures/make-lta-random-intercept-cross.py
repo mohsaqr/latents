@@ -13,9 +13,12 @@
 import datetime, hashlib, json, os, re, shutil
 
 kit = os.path.join("equivalence", "ri-lta-cross")
+# og_group is not in the list: Mplus 9.1.1 leaves the slopes given in its
+# sections of two class variables out of the model (21 free parameters for
+# latents' 25), so its run is of another model (kit README).
 cases = ["so_occasion", "so_initial", "so_transition", "so_measurement", "so_direct",
          "st_initial", "st_measurement", "st_direct", "st_covariate", "sg_group",
-         "og_group", "ss_second", "sh_group", "sp_second", "so_partial", "st_partial"]
+         "ss_second", "sh_group", "sp_second", "so_partial", "st_partial"]
 
 
 def sha256(path):
@@ -115,4 +118,5 @@ for case in cases:
     with open(target, "w") as handle:
         json.dump(fixture, handle, indent=2)
         handle.write("\n")
-    print("wrote", target, free, "parameters,", len(estimate), "quantities, replicated:", replicated)
+    print("wrote", target, free, "parameters,", len(estimate), "quantities, replicated:",
+          replicated)
