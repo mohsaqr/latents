@@ -1,3 +1,38 @@
+# latents 1.8.14
+
+Refit if a model has
+
+* `enumerate_fmm()` with `"FMM-1"` (latent class factor analysis) and fewer
+  than one more profile than factors: such a candidate was fitted although
+  its loadings are not identified (one profile, log likelihood far below the
+  other candidates). It is now refused when fitted, and the grid keeps its
+  row with the reason in `error`, as `fmm()` already refused it.
+
+New
+
+* `fmm()` fits with covariates, with binary, ordinal or count indicators, or
+  with `cluster` take `predict()` (with `newdata`, except two-level fits),
+  `confint()` and `parameter_inference()` (Wald intervals); `compare_models()`
+  compares two fits of one such class on their information criteria.
+  `vcov()` takes `vcov_type` on every `fmm()` fit; `type` still works.
+
+Changed
+
+* The summary print of a single-level enumeration no longer speaks of group
+  classes, shows each criterion once when the two sample-size conventions
+  agree, and states why no knee was found instead of printing a table of
+  `NA`. Knee and plot lines name only what the grid varies (a line that holds
+  nothing fixed is "all candidates").
+* Printed counts take the noun in the right number ("1 candidate failed")
+  across the package's print methods.
+* `print()` of an `fmm()` fit names its tables in plain words, and the
+  printed `summary()` names the model as `print()` does.
+* `fmm()` and `enumerate_fmm()` without `data` or `vars`, and a `level` that is
+  not a name for the `classification_errors` and `bch_weights` tables, are
+  refused with `latents_bad_argument`.
+* The help pages of `fmm()`, `enumerate_fmm()` and the factor mixtures of
+  categorical indicators are rewritten for readers.
+
 # latents 1.8.13
 
 Refit if a model has
