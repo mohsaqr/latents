@@ -2,11 +2,23 @@
 # of this file outside the package finds no DESCRIPTION and would fall back to edition 2.
 testthat::local_edition(3)
 
-# Mplus User's Guide examples 10.9 and 10.10 (ledger row GRO-16): two-level
-# growth mixtures, occasions within persons within clusters, on the posted
-# data (data/mplus-ug-ex10.9.dat, 1000 persons in 110 clusters;
+# Mplus User's Guide examples 10.8, 10.9 and 10.10 (ledger row GRO-16):
+# two-level growth mixtures, occasions within persons within clusters, on the
+# posted data (data/mplus-ug-ex10.8.dat, 2000 persons in 100 clusters;
+# data/mplus-ug-ex10.9.dat, 1000 persons in 110 clusters;
 # data/mplus-ug-ex10.10.dat, 2000 persons in 100 clusters).
 #
+#   10.8   no growth classes of the persons; two classes of clusters with
+#          their own means of the cluster's intercept and slope factors and
+#          their own regression of the persons' slope factor on their
+#          intercept factor (`s | sw ON iw`, the mean of s of each class, its
+#          variance 0); a cluster random intercept and slope; the growth
+#          factors on x and w; the class logit on w:
+#          mixture_regression(cluster_random = "slope", n_group_classes = 2,
+#          slope_on_intercept = TRUE), 18 parameters. Given its class a
+#          cluster is multivariate normal: latents' likelihood is closed
+#          form. Its section is at the end of this file, with its own
+#          references and tolerances.
 #   10.9   growth classes of the persons; the growth factors on a person
 #          covariate x and a cluster covariate w; a cluster random intercept;
 #          the class logit on x and w with a cluster random effect:
@@ -561,4 +573,185 @@ test_that("classes of clusters are recovered, with and without the effect on the
     expect_true(fit$converged)
     expect_ug_recovered(fit, 1.2, c(0, 3), "both, 100 clusters of 6", seed)
   }))
+})
+
+# ---- example 10.8 --------------------------------------------------------------
+#
+# References:
+#   Mplus 9.1.1   the posted input run unchanged (MLR, 100 random starts, the
+#                 default integration: 15 points in each of two dimensions),
+#                 numbers as printed, three decimals
+#                 (fixtures/mplus-ug-ex10.8.json, written by
+#                 fixtures/make-mplus-ug-ex10.8.R).
+#   independent   the likelihood at a set of estimates with each cluster one
+#                 multivariate normal of dense covariance given its class,
+#                 base R.
+#
+# Mplus integrates this model numerically although every part of it is normal
+# given the cluster class; latents' likelihood is closed form. latents' log
+# likelihood is above Mplus's printed one by about 0.04, and the estimates
+# differ by up to 1.3e-3: recorded as a known difference of the log
+# likelihood, bounded, with the dense likelihood at both sets of estimates.
+#
+# Tolerances, stated before the comparison: log likelihood 1e-6 against the
+# dense normal; number of parameters exact; estimates 2e-3 and standard errors
+# (the sandwich over clusters, vcov_type = "robust", Mplus's MLR) 1e-3 against
+# Mplus's printed values.
+
+ug_ex108 <- reference_fixture("fixtures/mplus-ug-ex10.8.json")
+
+ug_slope_fit <- function(data, ...) {
+  mixture_regression(y ~ time + x + time:x + w + time:w, data, n_classes = 1, id = "person",
+                     class_level = "group", random = ~ 1 + time, cluster = "clus",
+                     cluster_random = "slope", n_group_classes = 2, group_membership = ~ w,
+                     slope_on_intercept = TRUE, n_starts = 10, seed = 1, ...)
+}
+
+# latents' estimates of example 10.8 and Mplus's printed ones in one order:
+# latents' place (`parameter`, `class`, `term`), its value in Mplus's
+# orientation (`ours`), Mplus's (`theirs`) and `sign`. Both number the cluster
+# class of the lower intercept first; Mplus's class logit is of its class 1
+# against its class 2, latents' of class 2 against class 1.
+ug_slope_pairs <- function(fit, column) {
+  estimates <- as.data.frame(fit)
+  rows <- ug_ex108$parameters
+  theirs <- function(level, block, section, name, column) {
+    at <- rows$level == level & rows$block == block & rows$section == section & rows$name == name
+    stopifnot("one Mplus row" = sum(at) == 1L)
+    rows[[column]][at]
+  }
+  class_block <- \(class) sprintf("Latent Class %d", class)
+  stopifnot("Mplus's first cluster class has the lower intercept, as latents' has" =
+              theirs("Between Level", class_block(1L), "Intercepts", "IB", "estimate") <
+              theirs("Between Level", class_block(2L), "Intercepts", "IB", "estimate"))
+  pair <- function(quantity, parameter, class, term, level, block, section, name, sign = 1) {
+    data.frame(quantity = quantity, parameter = parameter, class = as.character(class),
+               term = term,
+               ours = ug_ours(estimates, parameter, class, term, column) *
+                 (if (column == "estimate") sign else 1),
+               theirs = theirs(level, block, section, name, column), sign = sign)
+  }
+  within <- "Within Level"
+  between <- "Between Level"
+  first <- class_block(1L)
+  categorical <- "Categorical Latent Variables"
+  by_class <- do.call(rbind, lapply(1:2, \(class) rbind(
+    pair(sprintf("cluster class %d, slope factor on intercept factor", class),
+         "slope_on_intercept", class, "time", between, class_block(class), "Means", "S"),
+    pair(sprintf("cluster class %d, mean of the intercept factor", class),
+         "cluster_class_mean", class, "(Intercept)", between, class_block(class), "Intercepts",
+         "IB"),
+    pair(sprintf("cluster class %d, mean of the slope factor", class),
+         "cluster_class_mean", class, "time", between, class_block(class), "Intercepts", "SB"))))
+  rbind(
+    pair("intercept factor on x", "coefficient", 1, "x", within, first, "IW ON", "X"),
+    pair("slope factor on x, given the intercept factor", "coefficient", 1, "time:x", within,
+         first, "SW ON", "X"),
+    pair("residual variance", "residual_variance", 1, "residual", within, first,
+         "Residual Variances", "Y1"),
+    pair("person intercept variance", "random_variance", 1, "(Intercept)", within, first,
+         "Residual Variances", "IW"),
+    pair("person slope variance, given the intercept factor", "random_variance", 1, "time",
+         within, first, "Residual Variances", "SW"),
+    pair("intercept factor on w", "coefficient", 1, "w", between, first, "IB ON", "W"),
+    pair("slope factor on w", "coefficient", 1, "time:w", between, first, "SB ON", "W"),
+    pair("cluster intercept variance", "cluster_variance", "all", "(Intercept)", between, first,
+         "Residual Variances", "IB"),
+    pair("cluster slope variance", "cluster_variance", "all", "time", between, first,
+         "Residual Variances", "SB"),
+    pair("cluster intercept-slope covariance", "cluster_covariance", "all", "(Intercept):time",
+         between, first, "SB WITH", "IB"),
+    by_class,
+    pair("cluster class logit, intercept", "cluster_class_membership", 2, "(Intercept)", between,
+         categorical, "Intercepts", "CB#1", -1),
+    pair("cluster class logit on w", "cluster_class_membership", 2, "w", between, categorical,
+         "CB#1 ON", "W", -1))
+}
+
+# The log likelihood of example 10.8 at a table of estimates by independent
+# code, base R only: given its class a cluster of n persons is one normal of
+# 4n dimensions with the dense covariance of the persons' blocks
+# Z G_g Z' + sigma2 I plus Z T Z' over the whole cluster; the two classes are
+# summed with their probabilities given w.
+ug_slope_dense <- function(table, data) {
+  value <- function(...) ug_ours(table, ...)
+  cluster_covariance <- matrix(c(value("cluster_variance", "all", "(Intercept)"),
+                                 rep(value("cluster_covariance", "all", "(Intercept):time"), 2L),
+                                 value("cluster_variance", "all", "time")), 2L)
+  first <- value("random_variance", 1, "(Intercept)")
+  log_sum <- function(values) max(values) + log(sum(exp(values - max(values))))
+  sum(vapply(split(data, data$clus), \(rows) {
+    design <- cbind(1, rows$time)
+    by_class <- vapply(1:2, \(g) {
+      regression <- value("slope_on_intercept", g, "time")
+      random <- matrix(c(first, regression * first, regression * first,
+                         regression^2 * first + value("random_variance", 1, "time")), 2L)
+      mean <- value("cluster_class_mean", g, "(Intercept)") +
+        value("cluster_class_mean", g, "time") * rows$time +
+        value("coefficient", 1, "x") * rows$x + value("coefficient", 1, "w") * rows$w +
+        (value("coefficient", 1, "time:x") + regression * value("coefficient", 1, "x")) *
+        rows$time * rows$x + value("coefficient", 1, "time:w") * rows$time * rows$w
+      covariance <- design %*% cluster_covariance %*% t(design) +
+        outer(rows$person, rows$person, `==`) * (design %*% random %*% t(design)) +
+        diag(value("residual_variance", 1, "residual"), nrow(rows))
+      root <- chol(covariance)
+      scaled <- backsolve(root, rows$y - mean, transpose = TRUE)
+      -0.5 * (nrow(rows) * log(2 * pi) + sum(scaled^2)) - sum(log(diag(root)))
+    }, numeric(1))
+    second <- stats::plogis(value("cluster_class_membership", 2, "(Intercept)") +
+                              value("cluster_class_membership", 2, "w") * rows$w[[1L]])
+    log_sum(log(c(1 - second, second)) + by_class)
+  }, numeric(1)))
+}
+
+test_that("User's Guide example 10.8 is Mplus's two-level growth model with classes of clusters", {
+  data <- ug_long("ex10.8", c(paste0("y", 1:4), "x", "w", "dummy", "clus"))
+  fit <- ug_slope_fit(data, vcov_type = "robust")
+  label <- "User's Guide example 10.8"
+  expect_true(fit$converged)
+  ours <- as.numeric(logLik(fit))
+  dense_reference <- paste("independent: the likelihood at a set of estimates with each cluster",
+                           "one multivariate normal of dense covariance given its class, base R")
+  dense_ours <- ug_slope_dense(as.data.frame(fit), data)
+  expect_reference(ours, dense_ours, reference = dense_reference, covers = ug_fit_covers,
+                   tolerance = 1e-6,
+                   quantity = sprintf("log likelihood at the estimates, %s", label))
+  expect_reference(attr(logLik(fit), "df"), ug_ex108$fit$n_parameters, reference = ug_ex108,
+                   covers = ug_fit_covers, tolerance = 0,
+                   quantity = sprintf("number of parameters, %s", label))
+  # BIC less minus twice the log likelihood: two printed numbers of Mplus.
+  expect_reference(as.data.frame(fit, what = "fit")$bic + 2 * ours,
+                   ug_ex108$fit$bic + 2 * ug_ex108$fit$log_likelihood, reference = ug_ex108,
+                   covers = ug_table_covers, tolerance = 2e-3,
+                   quantity = sprintf("BIC penalty (sample size: the persons), %s", label))
+  estimates <- ug_slope_pairs(fit, "estimate")
+  expect_identical(nrow(estimates), 18L)
+  expect_reference(stats::setNames(estimates$ours, estimates$quantity),
+                   stats::setNames(estimates$theirs, estimates$quantity), reference = ug_ex108,
+                   covers = ug_table_covers, tolerance = 2e-3,
+                   quantity = sprintf("estimates, %s", label))
+  errors <- ug_slope_pairs(fit, "se")
+  expect_reference(stats::setNames(errors$ours, errors$quantity),
+                   stats::setNames(errors$theirs, errors$quantity), reference = ug_ex108,
+                   covers = ug_table_covers, tolerance = 1e-3,
+                   quantity = sprintf("standard errors (sandwich over clusters; Mplus MLR), %s",
+                                      label))
+  # Mplus's printed log likelihood is that of its numerical integration.
+  theirs <- ug_ex108$fit$log_likelihood
+  mplus_table <- data.frame(parameter = estimates$parameter, class = estimates$class,
+                            term = estimates$term, estimate = estimates$sign * estimates$theirs)
+  at_theirs <- ug_slope_dense(mplus_table, data)
+  expect_known_difference(
+    ours, theirs, reference = ug_ex108, covers = ug_fit_covers, tolerance = 1e-3,
+    quantity = sprintf("log likelihood, %s, Mplus with its default integration (15 points, 2 dimensions)",
+                       label),
+    reason = sprintf(paste(
+      "Mplus integrates this model numerically (15 points in each of two dimensions) and",
+      "prints %.3f. Given the cluster class the model is multivariate normal: the dense",
+      "normal likelihood gives %.4f at latents' estimates, latents' own closed-form value,",
+      "and %.4f at Mplus's printed estimates (three decimals). The difference is the error",
+      "of Mplus's integration."), theirs, dense_ours, at_theirs))
+  expect_gt(ours - theirs, 0)
+  expect_lt(ours - theirs, 0.05)
+  expect_lte(at_theirs, dense_ours + 1e-6)
 })

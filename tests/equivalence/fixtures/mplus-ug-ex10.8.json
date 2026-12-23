@@ -1,0 +1,297 @@
+{
+  "fit": {
+    "log_likelihood": -13129.012,
+    "n_parameters": 18,
+    "aic": 26294.024,
+    "bic": 26394.84,
+    "integration_points": 15,
+    "integration_dimensions": 2
+  },
+  "parameters": [
+    {
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "IW ON",
+      "name": "X",
+      "estimate": 0.996,
+      "se": 0.027
+    },
+    {
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "SW ON",
+      "name": "X",
+      "estimate": 0.233,
+      "se": 0.032
+    },
+    {
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y1",
+      "estimate": 0.495,
+      "se": 0.01
+    },
+    {
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y2",
+      "estimate": 0.495,
+      "se": 0.01
+    },
+    {
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y3",
+      "estimate": 0.495,
+      "se": 0.01
+    },
+    {
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y4",
+      "estimate": 0.495,
+      "se": 0.01
+    },
+    {
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "IW",
+      "estimate": 0.983,
+      "se": 0.043
+    },
+    {
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "SW",
+      "estimate": 0.548,
+      "se": 0.02
+    },
+    {
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "IW ON",
+      "name": "X",
+      "estimate": 0.996,
+      "se": 0.027
+    },
+    {
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "SW ON",
+      "name": "X",
+      "estimate": 0.233,
+      "se": 0.032
+    },
+    {
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y1",
+      "estimate": 0.495,
+      "se": 0.01
+    },
+    {
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y2",
+      "estimate": 0.495,
+      "se": 0.01
+    },
+    {
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y3",
+      "estimate": 0.495,
+      "se": 0.01
+    },
+    {
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y4",
+      "estimate": 0.495,
+      "se": 0.01
+    },
+    {
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "IW",
+      "estimate": 0.983,
+      "se": 0.043
+    },
+    {
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "SW",
+      "estimate": 0.548,
+      "se": 0.02
+    },
+    {
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "IB ON",
+      "name": "W",
+      "estimate": 0.603,
+      "se": 0.081
+    },
+    {
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "SB ON",
+      "name": "W",
+      "estimate": 0.271,
+      "se": 0.055
+    },
+    {
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "SB WITH",
+      "name": "IB",
+      "estimate": -0.008,
+      "se": 0.031
+    },
+    {
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "S",
+      "estimate": 0.484,
+      "se": 0.032
+    },
+    {
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Intercepts",
+      "name": "IB",
+      "estimate": 0.051,
+      "se": 0.111
+    },
+    {
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Intercepts",
+      "name": "SB",
+      "estimate": -0.058,
+      "se": 0.067
+    },
+    {
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "IB",
+      "estimate": 0.47,
+      "se": 0.062
+    },
+    {
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "SB",
+      "estimate": 0.185,
+      "se": 0.035
+    },
+    {
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "IB ON",
+      "name": "W",
+      "estimate": 0.603,
+      "se": 0.081
+    },
+    {
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "SB ON",
+      "name": "W",
+      "estimate": 0.271,
+      "se": 0.055
+    },
+    {
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "SB WITH",
+      "name": "IB",
+      "estimate": -0.008,
+      "se": 0.031
+    },
+    {
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Means",
+      "name": "S",
+      "estimate": -0.051,
+      "se": 0.026
+    },
+    {
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Intercepts",
+      "name": "IB",
+      "estimate": 1.663,
+      "se": 0.107
+    },
+    {
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Intercepts",
+      "name": "SB",
+      "estimate": 1.406,
+      "se": 0.075
+    },
+    {
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "IB",
+      "estimate": 0.47,
+      "se": 0.062
+    },
+    {
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "SB",
+      "estimate": 0.185,
+      "se": 0.035
+    },
+    {
+      "level": "Between Level",
+      "block": "Categorical Latent Variables",
+      "section": "CB#1 ON",
+      "name": "W",
+      "estimate": 1.189,
+      "se": 0.292
+    },
+    {
+      "level": "Between Level",
+      "block": "Categorical Latent Variables",
+      "section": "Intercepts",
+      "name": "CB#1",
+      "estimate": -0.047,
+      "se": 0.228
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-mplus-ug-ex10.8.R",
+    "generated_at": "2026-12-23T10:52:00+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/mplus-ug-ex10.8.dat",
+        "sha256": "de89b607bc16f9cad62a81001a60752e2f5ba2084efce73ff81793af7f54feec"
+      }
+    ],
+    "source": "Mplus 9.1.1, the posted input of User's Guide example 10.8 on its posted data, run unchanged (MLR, the default integration); numbers as printed"
+  }
+}
