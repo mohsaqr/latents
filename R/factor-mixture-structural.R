@@ -1697,7 +1697,8 @@
 #'
 #' The fit's estimates, in the covariates' own units, are carried to the
 #' replicate's search coordinates (its own centres and scales of the
-#' covariates, its own basis of the membership design) and searched from.
+#' covariates, its own basis of the membership design), moved inside the
+#' replicate's own bounds and searched from.
 #' @param problem The replicate's problem (`.fms_problem()`).
 #' @param max_iter The bound of the search.
 #' @return The search from the estimates (`.fms_search()`), or `NULL`:
@@ -1710,8 +1711,11 @@
   if (is.null(fit) || is.null(fit$coefficients)) return(NULL)
   spec <- problem$spec
   attempt <- tryCatch({
+    # The bounds themselves follow the data (the smallest variance is a
+    # share of each indicator's own), so a replicate on other rows has the
+    # fit's bounded coordinates, not its bounds.
     stopifnot(identical(spec$names, fit$spec$names), identical(spec$psi, fit$spec$psi),
-              identical(spec$lower, fit$spec$lower))
+              identical(is.finite(spec$lower), is.finite(fit$spec$lower)))
     phi <- .fms_phi(fit$coefficients, problem)
     stopifnot(all(is.finite(phi)))
     .fms_search(pmin(pmax(phi, problem$lower), problem$upper), problem, max_iter)

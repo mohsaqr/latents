@@ -101,3 +101,42 @@ test_that("a fit of another model leaves a factor mixture its own starts", {
   expect_false(started$warm)
   expect_identical(nrow(started$fit$starts), 2L)
 })
+
+test_that("a structural factor mixture of other rows is refitted from the fit's estimates", {
+  # The lower bounds of the unique variances follow the data, so a bootstrap
+  # sample has other bounds than the fit; the start is taken all the same and
+  # the profiles keep the fit's order.
+  data <- withr::with_seed(102, {
+    n <- 600L
+    x <- stats::rnorm(n)
+    high <- stats::rbinom(n, 1L, stats::plogis(-0.3 + 0.8 * x))
+    f <- stats::rnorm(n)
+    y <- outer(f, c(1, 0.8, 0.7, 0.9, 0.6)) + outer(high, c(1.5, 1.2, 1.8, 1.4, 1.6)) +
+      matrix(stats::rnorm(n * 5L, sd = 0.6), n, 5L)
+    stats::setNames(data.frame(y, x = x), c(paste0("y", 1:5), "x"))
+  })
+  call <- function(rows) {
+    fmm(rows, paste0("y", 1:5), n_profiles = 2, profile_covariates = "x", n_starts = 4,
+        seed = 1)
+  }
+  fit <- wsf_quiet(call(data))
+  samples <- lapply(1:4, function(seed) {
+    withr::with_seed(seed, data[sample.int(nrow(data), replace = TRUE), , drop = FALSE])
+  })
+  refits <- lapply(samples, function(rows) {
+    wsf_quiet(latents:::.latents_bootstrap_refit(fit, function() call(rows)))
+  })
+  expect_false(identical(refits[[1L]]$fit$spec$lower, fit$spec$lower))
+  expect_true(all(vapply(refits, `[[`, logical(1), "warm")))
+  expect_true(all(vapply(refits, function(refit) identical(refit$fit$starts$kind, "estimates"),
+                         logical(1))))
+  # The same profile is the higher one in every sample, as in the fit.
+  slope <- vapply(refits, function(refit) coef(refit$fit)[["logit[profile_1,x]"]], numeric(1))
+  expect_true(all(sign(slope) == sign(coef(fit)[["logit[profile_1,x]"]])))
+  # A fit of another model is still left its own starts.
+  other <- function() {
+    fmm(samples[[1L]], paste0("y", 1:5), n_profiles = 2, intercepts = "equal",
+        profile_covariates = "x", n_starts = 4, seed = 1)
+  }
+  expect_false(wsf_quiet(latents:::.latents_bootstrap_refit(fit, other))$warm)
+})
