@@ -228,8 +228,9 @@
 #' as its start
 #' @noRd
 .mc_family_takes_start <- function(fit) {
-  identical(class(fit), "latents_mixture_regression") ||
-    identical(class(fit), "latents_growth_mixture")
+  class(fit)[1L] %in% c("latents_mixture_regression", "latents_growth_mixture",
+                        "latents_survival_mixture", "latents_discrete_survival",
+                        "latents_joint_survival")
 }
 
 #' The data columns a draw of a fit replaces
