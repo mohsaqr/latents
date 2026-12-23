@@ -24,12 +24,12 @@
 
 #' Match `cluster_random`
 #' @param cluster_random The caller's value.
-#' @return `"none"` or `"intercept"`; raises `latents_bad_argument`.
+#' @return `"none"`, `"intercept"` or `"slope"`; raises `latents_bad_argument`.
 #' @noRd
 .gcr_match <- function(cluster_random) {
-  choices <- c("none", "intercept")
+  choices <- c("none", "intercept", "slope")
   .latents_require(
-    "`cluster_random` must be \"none\" or \"intercept\"" =
+    "`cluster_random` must be \"none\", \"intercept\" or \"slope\"" =
       is.character(cluster_random) && length(cluster_random) >= 1L &&
       !anyNA(cluster_random) && all(cluster_random %in% choices))
   cluster_random[[1L]]
@@ -374,12 +374,14 @@
 #' @param arguments The evaluated arguments of the caller.
 #' @param supplied Names of the arguments the caller gave.
 #' @param extra Further argument names the caller's model takes.
+#' @param errors The values of `vcov_type` the caller's model takes.
 #' @return A list with `baseline` (the single-level fit), `spec`, `stats`,
 #'   `with_errors`, `cluster`, `id`, `cluster_levels`, `cluster_index` (each
 #'   person's cluster) and `first_row` (each person's first row among the
 #'   rows of the fit); raises `latents_bad_argument` or `latents_bad_data`.
 #' @noRd
-.gcr_setup <- function(arguments, supplied, extra = character(0)) {
+.gcr_setup <- function(arguments, supplied, extra = character(0),
+                       errors = c("observed", "none")) {
   .mlr_check_supplied(
     supplied,
     c("formula", "data", "n_classes", "family", "id", "class_level", "cluster",
@@ -402,7 +404,7 @@
     "`cluster_random = \"intercept\"` is fitted for `family = \"gaussian\"`" =
       !"family" %in% supplied || identical(arguments$family, "gaussian"),
     "`vcov_type` must be \"observed\" or \"none\" with `cluster_random`" =
-      !"vcov_type" %in% supplied || all(arguments$vcov_type %in% c("observed", "none")))
+      !"vcov_type" %in% supplied || all(arguments$vcov_type %in% errors))
   with_errors <- !("vcov_type" %in% supplied && identical(arguments$vcov_type, "none"))
   # The model without the cluster effect: the single-level growth mixture, by
   # the released engine's own search.
@@ -459,6 +461,10 @@
   # A cluster effect on the class logits, or classes of clusters, beside the
   # random intercept: the two-dimensional model of R/growth-cluster-classes.R.
   if (.gcc_requested(arguments, supplied)) return(.gcc_fit(arguments, supplied, call))
+  .latents_require(
+    "`slope_on_intercept` needs `cluster_random = \"slope\"`" =
+      !"slope_on_intercept" %in% supplied || isFALSE(arguments$slope_on_intercept))
+  supplied <- setdiff(supplied, "slope_on_intercept")
   rule <- .gcr_rule(arguments$integration_points)
   setup <- .gcr_setup(arguments, supplied)
   baseline <- setup$baseline
@@ -565,7 +571,9 @@
 #'   `class`, `term`, `estimate`, `se`), `"persons"` (one row per person: the
 #'   person, its cluster, `class` and one `probability_<k>` column per class),
 #'   `"clusters"` (one row per cluster: `cluster`, `n_persons`, the posterior
-#'   mean `effect` and its `sd`; with `random_membership` also
+#'   mean `effect` and its `sd`; with `cluster_random = "slope"` also
+#'   `slope_effect` and `slope_sd`, those of the cluster's slope effect; with
+#'   `random_membership` also
 #'   `membership_effect`, the posterior mean of the standard normal effect on
 #'   the class logits, and with classes of clusters `cluster_class` and one
 #'   `cluster_class_probability_<g>` column per cluster class) or `"fit"` (one row: log likelihood,
@@ -593,7 +601,12 @@ as.data.frame.latents_growth_cluster_random <- function(x, row.names = NULL,
       out <- data.frame(cluster = x$cluster_values,
                         n_persons = tabulate(x$cluster_index, x$n_clusters),
                         effect = x$cluster_effects, sd = x$cluster_effect_sd)
-      # The model of R/growth-cluster-classes.R adds its own columns.
+      # The models of R/growth-cluster-slope.R and R/growth-cluster-classes.R
+      # add their own columns.
+      if (!is.null(x$cluster_slope_effects)) {
+        out$slope_effect <- x$cluster_slope_effects
+        out$slope_sd <- x$cluster_slope_effect_sd
+      }
       if (!is.null(x$membership_effects)) out$membership_effect <- x$membership_effects
       if (!is.null(x$cluster_class_posterior)) {
         probabilities <- as.data.frame(x$cluster_class_posterior)
@@ -625,6 +638,14 @@ print.latents_growth_cluster_random <- function(x, ...) {
     x$n_clusters, x$cluster))
   cat(sprintf("Cluster random intercept: variance %.4f (sd %.4f), common to the classes\n",
               x$cluster_variance, x$cluster_sd))
+  if (identical(x$cluster_random, "slope")) {
+    cat(sprintf("Cluster random slope: variance %.4f, covariance with the intercept %.4f\n",
+                x$cluster_covariance[2L, 2L], x$cluster_covariance[2L, 1L]))
+  }
+  if (isTRUE(x$slope_on_intercept)) {
+    cat(sprintf("Slope on intercept within clusters, by cluster class: %s\n",
+                paste(sprintf("%.4f", x$slope_regression), collapse = ", ")))
+  }
   if (isTRUE(x$random_membership)) {
     cat(sprintf("Cluster effect on the class logits: loading%s %s (class 1: 0)\n",
                 if (x$n_classes > 2L) "s" else "",
@@ -633,11 +654,20 @@ print.latents_growth_cluster_random <- function(x, ...) {
   if (isTRUE(x$n_group_classes > 1L)) {
     cat(sprintf("Classes of clusters: %d, intercept shifts %s\n", x$n_group_classes,
                 paste(sprintf("%.4f", x$cluster_class_shifts), collapse = ", ")))
+    if (!is.null(x$cluster_class_slope_shifts)) {
+      cat(sprintf("Slope shifts of the classes of clusters: %s\n",
+                  paste(sprintf("%.4f", x$cluster_class_slope_shifts), collapse = ", ")))
+    }
   }
   cat(sprintf("Log likelihood %.4f with %d parameters (single level: %.4f); BIC %.2f\n",
               x$log_likelihood, x$n_parameters, x$baseline$log_likelihood, x$bic))
-  cat(sprintf("Converged: %s; %d integration points (error %.1e)\n",
-              if (x$converged) "yes" else "no", x$quadrature$points, x$quadrature$error))
+  if (is.na(x$quadrature$points)) {
+    cat(sprintf("Converged: %s; closed-form likelihood (no numerical integration)\n",
+                if (x$converged) "yes" else "no"))
+  } else {
+    cat(sprintf("Converged: %s; %d integration points (error %.1e)\n",
+                if (x$converged) "yes" else "no", x$quadrature$points, x$quadrature$error))
+  }
   print(x$estimates, row.names = FALSE, digits = 4)
   cat("Tables: as.data.frame(x, what = \"estimates\" / \"persons\" / \"clusters\" / \"fit\")\n")
   invisible(x)

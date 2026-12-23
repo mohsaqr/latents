@@ -55,13 +55,14 @@ mixture_regression(
   restrict = NULL,
   training = NULL,
   dropout = c("none", "class", "trend", "selection"),
-  cluster_random = c("none", "intercept"),
+  cluster_random = c("none", "intercept", "slope"),
   breaks = NULL,
   strata = NULL,
   fpc = NULL,
   subpopulation = NULL,
   replicate_weights = NULL,
-  replicate_scale = NULL
+  replicate_scale = NULL,
+  slope_on_intercept = FALSE
 )
 }
 \arguments{
@@ -354,7 +355,24 @@ are then integrated by a product rule of \code{integration_points} points
 each; without \code{integration_points} the rule starts at 31 points and is
 doubled (61, 121) for as long as doubling moves the log likelihood at the
 estimates by more than 1e-5. A cluster covariate of the class logits goes
-in \code{membership}. \code{variance} may be any of its values.}
+in \code{membership}. \code{variance} may be any of its values.
+\code{"slope"} gives the clusters a normal random intercept and a normal
+random slope, correlated, on the two growth factors of their persons in
+a growth model with one growth class (\code{n_classes = 1}, \code{id},
+\code{class_level = "group"}, \code{random = ~ 1 + time}, one residual variance);
+\code{n_group_classes} above 1 then gives the clusters classes that shift the
+means of both growth factors (the first, with the lowest intercept, by
+0), with \code{group_membership} their covariates. Given its class a cluster
+is multivariate normal, so the likelihood is closed form and
+\code{integration_points} does not apply. \code{vcov_type} may be \code{"observed"},
+\code{"robust"} (the sandwich with the clusters as the independent units,
+Mplus's MLR) or \code{"none"}. The cluster classes are searched from
+\code{n_starts} divisions of the clusters by their effects under one class.
+The table of estimates has the fixed coefficients, the variances of the
+persons' and the clusters' effects, and, with classes of clusters, their
+means of the growth factors (\code{cluster_class_mean}), shifts, logit
+coefficients and shares; \code{as.data.frame(fit, what = "clusters")} gains
+\code{slope_effect} and \code{slope_sd}.}
 
 \item{breaks}{The cut points of the piecewise-constant baseline hazard of
 \code{family = "piecewise_exponential"} (\link{survival-mixtures}): positive
@@ -364,6 +382,8 @@ interval, a constant baseline hazard. Refused with any other family
 (\code{latents_bad_argument}).}
 
 \item{strata, fpc, subpopulation}{A complex sampling design, as in \code{\link[=multilpa]{multilpa()}}: \code{strata} names the column of each unit's stratum, \code{fpc} the column of each stratum's finite population correction (sampling fractions when all are at most 1, else population sizes, as \code{survey::svydesign()} reads them) and \code{subpopulation} the column marking the rows of the analysed subpopulation (\code{TRUE} or 1); the model is then estimated from those rows while every sampled unit stays in the design (Mplus \code{TYPE = COMPLEX} with \code{STRATIFICATION}, \code{FINITE} and \code{SUBPOPULATION}). The sampled units are the rows, or the \code{id} groups when \code{id} is given. The estimates are those of the fit without the design; the standard errors are design-based (the sandwich, unit scores centred within strata), the only \code{vcov_type} being \code{"robust"}. Fitted for a regression mixture and for a growth mixture with normal random effects (\code{random}, \code{family = "gaussian"}), with one group class; \code{known_class}, \code{constraints}, \code{restrict}, \code{training}, \code{cluster}, \code{dropout}, several outcomes, the survival and two-part families and the bootstrap are refused (\code{latents_bad_argument}).}
+
+\item{slope_on_intercept}{\code{TRUE} regresses the persons' slope factor on their intercept factor within clusters, in place of the covariance of the two, with a coefficient of each cluster class: needs \code{cluster_random = "slope"} (\code{latents_bad_argument} otherwise). The intercept factor of a person is their random intercept plus the fixed terms that are constant within the person and vary within their cluster (person covariates); a cluster covariate and the cluster's effects are not part of it. In cluster class \code{g} the slope of a person is \code{s_g} times that intercept factor, plus the slope's own fixed terms, the cluster's part and a residual. The table of estimates then has one \code{slope_on_intercept} row per cluster class, the \code{random_variance} of the slope is its residual variance given the intercept factor, and the coefficient of a slope-by-person-covariate term is the direct effect, given the intercept factor. With one cluster class the model is a reparameterization of the one with a covariance. This is Mplus's \code{s | sw ON iw} with a mean of \code{s} of each between-level class and its variance at 0 (User's Guide example 10.8). Default \code{FALSE}.}
 
 \item{replicate_weights, replicate_scale}{Replicate weights of a complex sample, as in \code{\link[=multilpa]{multilpa()}}, which documents \code{replicate_scale} for each replication method: \code{replicate_weights} names the columns holding one set of sampling weights per replicate, beside the full-sample \code{weights}, which is then required. The model is fitted again under each set from the fit's estimates as its one start (with the fit's own starts where that start does not converge), each refit's classes are matched to the fit's by their posterior memberships, and the covariance of the estimates is \code{sum_r scale_r (theta_r - theta)(theta_r - theta)'}, taken on the scale \code{\link[=coef]{coef()}} reports: \code{\link[=vcov]{vcov()}}, \code{\link[=confint]{confint()}}, \code{\link[=summary]{summary()}} and the tables of \code{\link[=get_results]{get_results()}} then report it (\code{vcov_type} \code{"replicate"}), and no other covariance is formed. The replicate weights carry the design, so \code{strata} and \code{fpc} are not given with them; \code{subpopulation} is. The models and the refusals are those of \code{strata}. A replicate whose fit does not converge or cannot be matched raises \code{latents_replicate_failed}; replicates whose posterior class probabilities overlap the fit's by less than 0.85 on average (a label switch or another maximum) are counted in a \code{latents_replicate_far} warning and stay in the covariance. Mplus does not take replicate weights with a mixture model.}
 

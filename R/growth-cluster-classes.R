@@ -800,6 +800,10 @@
   .latents_require(
     "`group_membership` holds the covariates of the cluster classes: it needs `n_group_classes` above 1 with `cluster_random` (a cluster covariate of the class logits goes in `membership`)" =
       !"group_membership" %in% supplied || n_group > 1L)
+  .latents_require(
+    "`slope_on_intercept` needs `cluster_random = \"slope\"`" =
+      !"slope_on_intercept" %in% supplied || isFALSE(arguments$slope_on_intercept))
+  supplied <- setdiff(supplied, "slope_on_intercept")
   rule <- .gcc_rule(arguments$integration_points)
   setup <- .gcr_setup(arguments, supplied,
                       c("random_membership", "n_group_classes", "group_membership"))

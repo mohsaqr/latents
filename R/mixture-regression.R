@@ -285,6 +285,23 @@
 #'   doubled (61, 121) for as long as doubling moves the log likelihood at the
 #'   estimates by more than 1e-5. A cluster covariate of the class logits goes
 #'   in `membership`. `variance` may be any of its values.
+#'   `"slope"` gives the clusters a normal random intercept and a normal
+#'   random slope, correlated, on the two growth factors of their persons in
+#'   a growth model with one growth class (`n_classes = 1`, `id`,
+#'   `class_level = "group"`, `random = ~ 1 + time`, one residual variance);
+#'   `n_group_classes` above 1 then gives the clusters classes that shift the
+#'   means of both growth factors (the first, with the lowest intercept, by
+#'   0), with `group_membership` their covariates. Given its class a cluster
+#'   is multivariate normal, so the likelihood is closed form and
+#'   `integration_points` does not apply. `vcov_type` may be `"observed"`,
+#'   `"robust"` (the sandwich with the clusters as the independent units,
+#'   Mplus's MLR) or `"none"`. The cluster classes are searched from
+#'   `n_starts` divisions of the clusters by their effects under one class.
+#'   The table of estimates has the fixed coefficients, the variances of the
+#'   persons' and the clusters' effects, and, with classes of clusters, their
+#'   means of the growth factors (`cluster_class_mean`), shifts, logit
+#'   coefficients and shares; `as.data.frame(fit, what = "clusters")` gains
+#'   `slope_effect` and `slope_sd`.
 #' @param breaks The cut points of the piecewise-constant baseline hazard of
 #'   `family = "piecewise_exponential"` ([survival-mixtures]): positive
 #'   numbers in increasing order. The hazard is constant on `(0, a_1]`,
@@ -292,6 +309,7 @@
 #'   interval, a constant baseline hazard. Refused with any other family
 #'   (`latents_bad_argument`).
 #' @param strata,fpc,subpopulation A complex sampling design, as in [multilpa()]: `strata` names the column of each unit's stratum, `fpc` the column of each stratum's finite population correction (sampling fractions when all are at most 1, else population sizes, as `survey::svydesign()` reads them) and `subpopulation` the column marking the rows of the analysed subpopulation (`TRUE` or 1); the model is then estimated from those rows while every sampled unit stays in the design (Mplus `TYPE = COMPLEX` with `STRATIFICATION`, `FINITE` and `SUBPOPULATION`). The sampled units are the rows, or the `id` groups when `id` is given. The estimates are those of the fit without the design; the standard errors are design-based (the sandwich, unit scores centred within strata), the only `vcov_type` being `"robust"`. Fitted for a regression mixture and for a growth mixture with normal random effects (`random`, `family = "gaussian"`), with one group class; `known_class`, `constraints`, `restrict`, `training`, `cluster`, `dropout`, several outcomes, the survival and two-part families and the bootstrap are refused (`latents_bad_argument`).
+#' @param slope_on_intercept `TRUE` regresses the persons' slope factor on their intercept factor within clusters, in place of the covariance of the two, with a coefficient of each cluster class: needs `cluster_random = "slope"` (`latents_bad_argument` otherwise). The intercept factor of a person is their random intercept plus the fixed terms that are constant within the person and vary within their cluster (person covariates); a cluster covariate and the cluster's effects are not part of it. In cluster class `g` the slope of a person is `s_g` times that intercept factor, plus the slope's own fixed terms, the cluster's part and a residual. The table of estimates then has one `slope_on_intercept` row per cluster class, the `random_variance` of the slope is its residual variance given the intercept factor, and the coefficient of a slope-by-person-covariate term is the direct effect, given the intercept factor. With one cluster class the model is a reparameterization of the one with a covariance. This is Mplus's `s | sw ON iw` with a mean of `s` of each between-level class and its variance at 0 (User's Guide example 10.8). Default `FALSE`.
 #' @param replicate_weights,replicate_scale Replicate weights of a complex sample, as in [multilpa()], which documents `replicate_scale` for each replication method: `replicate_weights` names the columns holding one set of sampling weights per replicate, beside the full-sample `weights`, which is then required. The model is fitted again under each set from the fit's estimates as its one start (with the fit's own starts where that start does not converge), each refit's classes are matched to the fit's by their posterior memberships, and the covariance of the estimates is `sum_r scale_r (theta_r - theta)(theta_r - theta)'`, taken on the scale [coef()] reports: [vcov()], [confint()], [summary()] and the tables of [get_results()] then report it (`vcov_type` `"replicate"`), and no other covariance is formed. The replicate weights carry the design, so `strata` and `fpc` are not given with them; `subpopulation` is. The models and the refusals are those of `strata`. A replicate whose fit does not converge or cannot be matched raises `latents_replicate_failed`; replicates whose posterior class probabilities overlap the fit's by less than 0.85 on average (a label switch or another maximum) are counted in a `latents_replicate_far` warning and stay in the covariance. Mplus does not take replicate weights with a mixture model.
 #' @param positive,binary_random The two parts of a `family = "two_part"`
 #'   outcome (an error with the others); see [growth-two-part].
@@ -489,9 +507,10 @@ mixture_regression <- function(formula, data, n_classes,
                    random_membership = FALSE, restrict = NULL,
                    training = NULL,
                    dropout = c("none", "class", "trend", "selection"),
-                   cluster_random = c("none", "intercept"), breaks = NULL,
+                   cluster_random = c("none", "intercept", "slope"), breaks = NULL,
                    strata = NULL, fpc = NULL, subpopulation = NULL,
-                   replicate_weights = NULL, replicate_scale = NULL) {
+                   replicate_weights = NULL, replicate_scale = NULL,
+                   slope_on_intercept = FALSE) {
   # Cut points of a baseline hazard belong to the piecewise exponential family.
   .survmix_breaks_scope(breaks, family, eval(formals()$family))
   # A transformation of the outcome (R/growth-link.R) belongs to a Gaussian
@@ -551,9 +570,23 @@ mixture_regression <- function(formula, data, n_classes,
     "`random_membership = FALSE`" = isFALSE(random_membership)))
   # A continuous random intercept of the clusters of persons in a growth
   # mixture is its own fit (R/growth-cluster-random.R); "none" changes nothing.
+  # A regression of the persons' slope factor on their intercept factor
+  # belongs to the model with a cluster random intercept and slope.
+  if (.gcs_match_regression(slope_on_intercept)) {
+    .latents_require(
+      "`slope_on_intercept = TRUE` needs `cluster_random = \"slope\"`" =
+        !missing(cluster_random) && identical(.gcr_match(cluster_random), "slope"))
+  }
   if (!missing(cluster_random) && identical(.gcr_match(cluster_random), "intercept")) {
     .latents_check_data_frame(data, substitute(data))
     return(.gcr_fit(as.list(environment()), names(match.call())[-1L], match.call()))
+  }
+  # A random intercept and slope of the clusters, classes of clusters and the
+  # regression of the slope factor on the intercept factor: a closed-form
+  # likelihood (R/growth-cluster-slope.R).
+  if (!missing(cluster_random) && identical(.gcr_match(cluster_random), "slope")) {
+    .latents_check_data_frame(data, substitute(data))
+    return(.gcs_fit(as.list(environment()), names(match.call())[-1L], match.call()))
   }
   # Several outcomes (a list of formulas) are one joint model
   # (R/mixture-regression-multivariate.R).
