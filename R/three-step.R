@@ -154,7 +154,7 @@
 .multilpa_classification_errors <- function(x,
                                             level = c("individuals", "groups",
                                                       "both")) {
-  level <- match.arg(level)
+  level <- .latents_match_arg(level, c("individuals", "groups", "both"), "level")
   result <- do.call(rbind, lapply(.multilpa_classification_levels(x, level),
                                   .multilpa_error_frame, x = x))
   row.names(result) <- NULL
@@ -232,7 +232,7 @@
 #' @noRd
 .multilpa_bch_weights <- function(x, level = c("individuals", "groups",
                                                "both")) {
-  level <- match.arg(level)
+  level <- .latents_match_arg(level, c("individuals", "groups", "both"), "level")
   result <- do.call(rbind, lapply(.multilpa_classification_levels(x, level),
                                   .multilpa_weight_frame, x = x))
   row.names(result) <- NULL
