@@ -578,25 +578,34 @@ test_that("classes of clusters are recovered, with and without the effect on the
 # ---- example 10.8 --------------------------------------------------------------
 #
 # References:
-#   Mplus 9.1.1   the posted input run unchanged (MLR, 100 random starts, the
-#                 default integration: 15 points in each of two dimensions),
-#                 numbers as printed, three decimals
-#                 (fixtures/mplus-ug-ex10.8.json, written by
-#                 fixtures/make-mplus-ug-ex10.8.R).
+#   Mplus 9.1.1   the posted input (MLR) under three integration rules, numbers
+#                 as printed, three decimals (fixtures/mplus-ug-ex10.8.json,
+#                 written by fixtures/make-mplus-ug-ex10.8.R): `posted`, run
+#                 unchanged (the default: 15 adaptive points in each of two
+#                 dimensions, 100 random starts), and `gh30off` and `gh50off`,
+#                 Gauss-Hermite with 30 and 50 points a dimension and
+#                 ADAPTIVE = OFF (100 and 20 random starts).
 #   independent   the likelihood at a set of estimates with each cluster one
 #                 multivariate normal of dense covariance given its class,
 #                 base R.
 #
 # Mplus integrates this model numerically although every part of it is normal
-# given the cluster class; latents' likelihood is closed form. latents' log
-# likelihood is above Mplus's printed one by about 0.04, and the estimates
-# differ by up to 1.3e-3: recorded as a known difference of the log
-# likelihood, bounded, with the dense likelihood at both sets of estimates.
+# given the cluster class; latents' likelihood is closed form and equals the
+# dense normal. What the rules decide (kit equivalence/ug-two-level-growth,
+# README-ex10.8.md): Mplus's printed log likelihood is 0.037 below latents'
+# under its default rule, 0.020 above it with 30 fixed Gauss-Hermite points
+# and latents' to the printed digit with 50 (-13128.975), while the estimates
+# of the two fixed rules are latents' to Mplus's printed digits and the dense
+# likelihood at each run's estimates is not above the one at latents'. The
+# differences of the log likelihood under the first two rules are the error
+# of Mplus's integration, recorded as known differences, each bounded.
 #
 # Tolerances, stated before the comparison: log likelihood 1e-6 against the
-# dense normal; number of parameters exact; estimates 2e-3 and standard errors
-# (the sandwich over clusters, vcov_type = "robust", Mplus's MLR) 1e-3 against
-# Mplus's printed values.
+# dense normal and 1e-3 against the 50-point run (Mplus's last printed
+# digit); number of parameters exact; estimates and standard errors (the
+# sandwich over clusters, vcov_type = "robust", Mplus's MLR) 1e-3 against the
+# 50-point run (the reference) and the 30-point run, and 2e-3 and 1e-3
+# against the posted run, whose rule moves the estimates by up to 1.3e-3.
 
 ug_ex108 <- reference_fixture("fixtures/mplus-ug-ex10.8.json")
 
@@ -607,23 +616,29 @@ ug_slope_fit <- function(data, ...) {
                      slope_on_intercept = TRUE, n_starts = 10, seed = 1, ...)
 }
 
-# latents' estimates of example 10.8 and Mplus's printed ones in one order:
+# latents' estimates of example 10.8 and those of an Mplus run in one order:
 # latents' place (`parameter`, `class`, `term`), its value in Mplus's
-# orientation (`ours`), Mplus's (`theirs`) and `sign`. Both number the cluster
-# class of the lower intercept first; Mplus's class logit is of its class 1
-# against its class 2, latents' of class 2 against class 1.
-ug_slope_pairs <- function(fit, column) {
+# orientation (`ours`), Mplus's (`theirs`) and `sign`. latents numbers the
+# cluster class of the lower intercept first; Mplus's classes are matched by
+# the intercept. Mplus's class logit is of its class 1 against its class 2,
+# latents' of class 2 against class 1: the negative when Mplus's class 1 is
+# latents' class 1.
+ug_slope_pairs <- function(fit, run, column) {
   estimates <- as.data.frame(fit)
-  rows <- ug_ex108$parameters
+  rows <- ug_ex108$parameters[ug_ex108$parameters$run == run, ]
   theirs <- function(level, block, section, name, column) {
     at <- rows$level == level & rows$block == block & rows$section == section & rows$name == name
     stopifnot("one Mplus row" = sum(at) == 1L)
     rows[[column]][at]
   }
-  class_block <- \(class) sprintf("Latent Class %d", class)
-  stopifnot("Mplus's first cluster class has the lower intercept, as latents' has" =
-              theirs("Between Level", class_block(1L), "Intercepts", "IB", "estimate") <
-              theirs("Between Level", class_block(2L), "Intercepts", "IB", "estimate"))
+  within <- "Within Level"
+  between <- "Between Level"
+  intercepts <- vapply(1:2, \(class) {
+    theirs(between, sprintf("Latent Class %d", class), "Intercepts", "IB", "estimate")
+  }, numeric(1))
+  # Mplus's block of latents' class: the lower intercept is latents' first.
+  class_block <- \(class) sprintf("Latent Class %d", order(intercepts)[[class]])
+  logit_sign <- if (intercepts[[1L]] < intercepts[[2L]]) -1 else 1
   pair <- function(quantity, parameter, class, term, level, block, section, name, sign = 1) {
     data.frame(quantity = quantity, parameter = parameter, class = as.character(class),
                term = term,
@@ -631,8 +646,6 @@ ug_slope_pairs <- function(fit, column) {
                  (if (column == "estimate") sign else 1),
                theirs = theirs(level, block, section, name, column), sign = sign)
   }
-  within <- "Within Level"
-  between <- "Between Level"
   first <- class_block(1L)
   categorical <- "Categorical Latent Variables"
   by_class <- do.call(rbind, lapply(1:2, \(class) rbind(
@@ -663,9 +676,16 @@ ug_slope_pairs <- function(fit, column) {
          between, first, "SB WITH", "IB"),
     by_class,
     pair("cluster class logit, intercept", "cluster_class_membership", 2, "(Intercept)", between,
-         categorical, "Intercepts", "CB#1", -1),
+         categorical, "Intercepts", "CB#1", logit_sign),
     pair("cluster class logit on w", "cluster_class_membership", 2, "w", between, categorical,
-         "CB#1 ON", "W", -1))
+         "CB#1 ON", "W", logit_sign))
+}
+
+# Mplus's printed estimates of a run as a table in the layout of
+# as.data.frame(fit): what ug_slope_dense() reads.
+ug_slope_mplus_table <- function(pairs) {
+  data.frame(parameter = pairs$parameter, class = pairs$class, term = pairs$term,
+             estimate = pairs$sign * pairs$theirs)
 }
 
 # The log likelihood of example 10.8 at a table of estimates by independent
@@ -704,6 +724,52 @@ ug_slope_dense <- function(table, data) {
   }, numeric(1)))
 }
 
+# One Mplus run of example 10.8 against the fit: estimates and standard errors
+# within their tolerances, and its printed log likelihood: latents' within
+# 1e-3 (`low` and `high` `NULL`), or a known difference lying between
+# `ours + low` and `ours + high`.
+expect_ug_slope_run <- function(fit, data, run, rule, estimate_tolerance, dense_ours,
+                                low = NULL, high = NULL) {
+  label <- sprintf("User's Guide example 10.8, Mplus with %s", rule)
+  ours <- as.numeric(logLik(fit))
+  theirs <- ug_ex108$fit$log_likelihood[ug_ex108$fit$run == run]
+  stopifnot("one Mplus run" = length(theirs) == 1L)
+  estimates <- ug_slope_pairs(fit, run, "estimate")
+  expect_identical(nrow(estimates), 18L)
+  expect_reference(stats::setNames(estimates$ours, estimates$quantity),
+                   stats::setNames(estimates$theirs, estimates$quantity), reference = ug_ex108,
+                   covers = ug_table_covers, tolerance = estimate_tolerance,
+                   quantity = sprintf("estimates, %s", label))
+  errors <- ug_slope_pairs(fit, run, "se")
+  expect_reference(stats::setNames(errors$ours, errors$quantity),
+                   stats::setNames(errors$theirs, errors$quantity), reference = ug_ex108,
+                   covers = ug_table_covers, tolerance = 1e-3,
+                   quantity = sprintf("standard errors (sandwich over clusters; Mplus MLR), %s",
+                                      label))
+  at_theirs <- ug_slope_dense(ug_slope_mplus_table(estimates), data)
+  # The same maximum: the exact likelihood at Mplus's estimates is not above latents'.
+  expect_lte(at_theirs, dense_ours + 1e-6)
+  expect_gt(at_theirs, dense_ours - 0.05)
+  if (is.null(low)) {
+    expect_reference(ours, theirs, reference = ug_ex108, covers = ug_fit_covers,
+                     tolerance = 1e-3, quantity = sprintf("log likelihood, %s", label))
+    return(invisible(NULL))
+  }
+  expect_known_difference(
+    ours, theirs, reference = ug_ex108, covers = ug_fit_covers, tolerance = 1e-3,
+    quantity = sprintf("log likelihood, %s", label),
+    reason = sprintf(paste(
+      "Mplus integrates this model numerically (%s) and prints %.3f. Given the cluster",
+      "class the model is multivariate normal: the dense normal likelihood gives %.4f at",
+      "latents' estimates, latents' own closed-form value, and %.4f at this run's printed",
+      "estimates (three decimals). Mplus's value is 0.037 below latents' under its default",
+      "rule, 0.020 above it with 30 Gauss-Hermite points and ADAPTIVE = OFF, and latents'",
+      "to the printed digit with 50: the difference is the error of Mplus's integration."),
+      rule, theirs, dense_ours, at_theirs))
+  expect_gt(theirs - ours, low)
+  expect_lt(theirs - ours, high)
+}
+
 test_that("User's Guide example 10.8 is Mplus's two-level growth model with classes of clusters", {
   data <- ug_long("ex10.8", c(paste0("y", 1:4), "x", "w", "dummy", "clus"))
   fit <- ug_slope_fit(data, vcov_type = "robust")
@@ -716,42 +782,19 @@ test_that("User's Guide example 10.8 is Mplus's two-level growth model with clas
   expect_reference(ours, dense_ours, reference = dense_reference, covers = ug_fit_covers,
                    tolerance = 1e-6,
                    quantity = sprintf("log likelihood at the estimates, %s", label))
-  expect_reference(attr(logLik(fit), "df"), ug_ex108$fit$n_parameters, reference = ug_ex108,
-                   covers = ug_fit_covers, tolerance = 0,
+  posted <- ug_ex108$fit[ug_ex108$fit$run == "posted", ]
+  expect_reference(attr(logLik(fit), "df"), unique(ug_ex108$fit$n_parameters),
+                   reference = ug_ex108, covers = ug_fit_covers, tolerance = 0,
                    quantity = sprintf("number of parameters, %s", label))
   # BIC less minus twice the log likelihood: two printed numbers of Mplus.
   expect_reference(as.data.frame(fit, what = "fit")$bic + 2 * ours,
-                   ug_ex108$fit$bic + 2 * ug_ex108$fit$log_likelihood, reference = ug_ex108,
+                   posted$bic + 2 * posted$log_likelihood, reference = ug_ex108,
                    covers = ug_table_covers, tolerance = 2e-3,
                    quantity = sprintf("BIC penalty (sample size: the persons), %s", label))
-  estimates <- ug_slope_pairs(fit, "estimate")
-  expect_identical(nrow(estimates), 18L)
-  expect_reference(stats::setNames(estimates$ours, estimates$quantity),
-                   stats::setNames(estimates$theirs, estimates$quantity), reference = ug_ex108,
-                   covers = ug_table_covers, tolerance = 2e-3,
-                   quantity = sprintf("estimates, %s", label))
-  errors <- ug_slope_pairs(fit, "se")
-  expect_reference(stats::setNames(errors$ours, errors$quantity),
-                   stats::setNames(errors$theirs, errors$quantity), reference = ug_ex108,
-                   covers = ug_table_covers, tolerance = 1e-3,
-                   quantity = sprintf("standard errors (sandwich over clusters; Mplus MLR), %s",
-                                      label))
-  # Mplus's printed log likelihood is that of its numerical integration.
-  theirs <- ug_ex108$fit$log_likelihood
-  mplus_table <- data.frame(parameter = estimates$parameter, class = estimates$class,
-                            term = estimates$term, estimate = estimates$sign * estimates$theirs)
-  at_theirs <- ug_slope_dense(mplus_table, data)
-  expect_known_difference(
-    ours, theirs, reference = ug_ex108, covers = ug_fit_covers, tolerance = 1e-3,
-    quantity = sprintf("log likelihood, %s, Mplus with its default integration (15 points, 2 dimensions)",
-                       label),
-    reason = sprintf(paste(
-      "Mplus integrates this model numerically (15 points in each of two dimensions) and",
-      "prints %.3f. Given the cluster class the model is multivariate normal: the dense",
-      "normal likelihood gives %.4f at latents' estimates, latents' own closed-form value,",
-      "and %.4f at Mplus's printed estimates (three decimals). The difference is the error",
-      "of Mplus's integration."), theirs, dense_ours, at_theirs))
-  expect_gt(ours - theirs, 0)
-  expect_lt(ours - theirs, 0.05)
-  expect_lte(at_theirs, dense_ours + 1e-6)
+  expect_ug_slope_run(fit, data, "gh50off", "50 Gauss-Hermite points a dimension, ADAPTIVE = OFF",
+                      1e-3, dense_ours)
+  expect_ug_slope_run(fit, data, "gh30off", "30 Gauss-Hermite points a dimension, ADAPTIVE = OFF",
+                      1e-3, dense_ours, low = 0, high = 0.03)
+  expect_ug_slope_run(fit, data, "posted", "its default rule (15 adaptive points a dimension)",
+                      2e-3, dense_ours, low = -0.05, high = 0)
 })

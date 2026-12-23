@@ -1,14 +1,36 @@
 {
-  "fit": {
-    "log_likelihood": -13129.012,
-    "n_parameters": 18,
-    "aic": 26294.024,
-    "bic": 26394.84,
-    "integration_points": 15,
-    "integration_dimensions": 2
-  },
+  "fit": [
+    {
+      "run": "posted",
+      "log_likelihood": -13129.012,
+      "n_parameters": 18,
+      "aic": 26294.024,
+      "bic": 26394.84,
+      "integration_points": 15,
+      "adaptive": true
+    },
+    {
+      "run": "gh30off",
+      "log_likelihood": -13128.955,
+      "n_parameters": 18,
+      "aic": 26293.911,
+      "bic": 26394.727,
+      "integration_points": 30,
+      "adaptive": false
+    },
+    {
+      "run": "gh50off",
+      "log_likelihood": -13128.975,
+      "n_parameters": 18,
+      "aic": 26293.951,
+      "bic": 26394.767,
+      "integration_points": 50,
+      "adaptive": false
+    }
+  ],
   "parameters": [
     {
+      "run": "posted",
       "level": "Within Level",
       "block": "Latent Class 1",
       "section": "IW ON",
@@ -17,6 +39,7 @@
       "se": 0.027
     },
     {
+      "run": "posted",
       "level": "Within Level",
       "block": "Latent Class 1",
       "section": "SW ON",
@@ -25,6 +48,7 @@
       "se": 0.032
     },
     {
+      "run": "posted",
       "level": "Within Level",
       "block": "Latent Class 1",
       "section": "Residual Variances",
@@ -33,6 +57,7 @@
       "se": 0.01
     },
     {
+      "run": "posted",
       "level": "Within Level",
       "block": "Latent Class 1",
       "section": "Residual Variances",
@@ -41,6 +66,7 @@
       "se": 0.01
     },
     {
+      "run": "posted",
       "level": "Within Level",
       "block": "Latent Class 1",
       "section": "Residual Variances",
@@ -49,6 +75,7 @@
       "se": 0.01
     },
     {
+      "run": "posted",
       "level": "Within Level",
       "block": "Latent Class 1",
       "section": "Residual Variances",
@@ -57,6 +84,7 @@
       "se": 0.01
     },
     {
+      "run": "posted",
       "level": "Within Level",
       "block": "Latent Class 1",
       "section": "Residual Variances",
@@ -65,6 +93,7 @@
       "se": 0.043
     },
     {
+      "run": "posted",
       "level": "Within Level",
       "block": "Latent Class 1",
       "section": "Residual Variances",
@@ -73,6 +102,7 @@
       "se": 0.02
     },
     {
+      "run": "posted",
       "level": "Within Level",
       "block": "Latent Class 2",
       "section": "IW ON",
@@ -81,6 +111,7 @@
       "se": 0.027
     },
     {
+      "run": "posted",
       "level": "Within Level",
       "block": "Latent Class 2",
       "section": "SW ON",
@@ -89,6 +120,7 @@
       "se": 0.032
     },
     {
+      "run": "posted",
       "level": "Within Level",
       "block": "Latent Class 2",
       "section": "Residual Variances",
@@ -97,6 +129,7 @@
       "se": 0.01
     },
     {
+      "run": "posted",
       "level": "Within Level",
       "block": "Latent Class 2",
       "section": "Residual Variances",
@@ -105,6 +138,7 @@
       "se": 0.01
     },
     {
+      "run": "posted",
       "level": "Within Level",
       "block": "Latent Class 2",
       "section": "Residual Variances",
@@ -113,6 +147,7 @@
       "se": 0.01
     },
     {
+      "run": "posted",
       "level": "Within Level",
       "block": "Latent Class 2",
       "section": "Residual Variances",
@@ -121,6 +156,7 @@
       "se": 0.01
     },
     {
+      "run": "posted",
       "level": "Within Level",
       "block": "Latent Class 2",
       "section": "Residual Variances",
@@ -129,6 +165,7 @@
       "se": 0.043
     },
     {
+      "run": "posted",
       "level": "Within Level",
       "block": "Latent Class 2",
       "section": "Residual Variances",
@@ -137,6 +174,7 @@
       "se": 0.02
     },
     {
+      "run": "posted",
       "level": "Between Level",
       "block": "Latent Class 1",
       "section": "IB ON",
@@ -145,6 +183,7 @@
       "se": 0.081
     },
     {
+      "run": "posted",
       "level": "Between Level",
       "block": "Latent Class 1",
       "section": "SB ON",
@@ -153,6 +192,7 @@
       "se": 0.055
     },
     {
+      "run": "posted",
       "level": "Between Level",
       "block": "Latent Class 1",
       "section": "SB WITH",
@@ -161,6 +201,7 @@
       "se": 0.031
     },
     {
+      "run": "posted",
       "level": "Between Level",
       "block": "Latent Class 1",
       "section": "Means",
@@ -169,6 +210,7 @@
       "se": 0.032
     },
     {
+      "run": "posted",
       "level": "Between Level",
       "block": "Latent Class 1",
       "section": "Intercepts",
@@ -177,6 +219,7 @@
       "se": 0.111
     },
     {
+      "run": "posted",
       "level": "Between Level",
       "block": "Latent Class 1",
       "section": "Intercepts",
@@ -185,6 +228,7 @@
       "se": 0.067
     },
     {
+      "run": "posted",
       "level": "Between Level",
       "block": "Latent Class 1",
       "section": "Residual Variances",
@@ -193,6 +237,7 @@
       "se": 0.062
     },
     {
+      "run": "posted",
       "level": "Between Level",
       "block": "Latent Class 1",
       "section": "Residual Variances",
@@ -201,6 +246,7 @@
       "se": 0.035
     },
     {
+      "run": "posted",
       "level": "Between Level",
       "block": "Latent Class 2",
       "section": "IB ON",
@@ -209,6 +255,7 @@
       "se": 0.081
     },
     {
+      "run": "posted",
       "level": "Between Level",
       "block": "Latent Class 2",
       "section": "SB ON",
@@ -217,6 +264,7 @@
       "se": 0.055
     },
     {
+      "run": "posted",
       "level": "Between Level",
       "block": "Latent Class 2",
       "section": "SB WITH",
@@ -225,6 +273,7 @@
       "se": 0.031
     },
     {
+      "run": "posted",
       "level": "Between Level",
       "block": "Latent Class 2",
       "section": "Means",
@@ -233,6 +282,7 @@
       "se": 0.026
     },
     {
+      "run": "posted",
       "level": "Between Level",
       "block": "Latent Class 2",
       "section": "Intercepts",
@@ -241,6 +291,7 @@
       "se": 0.107
     },
     {
+      "run": "posted",
       "level": "Between Level",
       "block": "Latent Class 2",
       "section": "Intercepts",
@@ -249,6 +300,7 @@
       "se": 0.075
     },
     {
+      "run": "posted",
       "level": "Between Level",
       "block": "Latent Class 2",
       "section": "Residual Variances",
@@ -257,6 +309,7 @@
       "se": 0.062
     },
     {
+      "run": "posted",
       "level": "Between Level",
       "block": "Latent Class 2",
       "section": "Residual Variances",
@@ -265,6 +318,7 @@
       "se": 0.035
     },
     {
+      "run": "posted",
       "level": "Between Level",
       "block": "Categorical Latent Variables",
       "section": "CB#1 ON",
@@ -273,11 +327,624 @@
       "se": 0.292
     },
     {
+      "run": "posted",
       "level": "Between Level",
       "block": "Categorical Latent Variables",
       "section": "Intercepts",
       "name": "CB#1",
       "estimate": -0.047,
+      "se": 0.228
+    },
+    {
+      "run": "gh30off",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "IW ON",
+      "name": "X",
+      "estimate": 0.996,
+      "se": 0.027
+    },
+    {
+      "run": "gh30off",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "SW ON",
+      "name": "X",
+      "estimate": 0.233,
+      "se": 0.032
+    },
+    {
+      "run": "gh30off",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y1",
+      "estimate": 0.495,
+      "se": 0.01
+    },
+    {
+      "run": "gh30off",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y2",
+      "estimate": 0.495,
+      "se": 0.01
+    },
+    {
+      "run": "gh30off",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y3",
+      "estimate": 0.495,
+      "se": 0.01
+    },
+    {
+      "run": "gh30off",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y4",
+      "estimate": 0.495,
+      "se": 0.01
+    },
+    {
+      "run": "gh30off",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "IW",
+      "estimate": 0.983,
+      "se": 0.043
+    },
+    {
+      "run": "gh30off",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "SW",
+      "estimate": 0.548,
+      "se": 0.02
+    },
+    {
+      "run": "gh30off",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "IW ON",
+      "name": "X",
+      "estimate": 0.996,
+      "se": 0.027
+    },
+    {
+      "run": "gh30off",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "SW ON",
+      "name": "X",
+      "estimate": 0.233,
+      "se": 0.032
+    },
+    {
+      "run": "gh30off",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y1",
+      "estimate": 0.495,
+      "se": 0.01
+    },
+    {
+      "run": "gh30off",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y2",
+      "estimate": 0.495,
+      "se": 0.01
+    },
+    {
+      "run": "gh30off",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y3",
+      "estimate": 0.495,
+      "se": 0.01
+    },
+    {
+      "run": "gh30off",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y4",
+      "estimate": 0.495,
+      "se": 0.01
+    },
+    {
+      "run": "gh30off",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "IW",
+      "estimate": 0.983,
+      "se": 0.043
+    },
+    {
+      "run": "gh30off",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "SW",
+      "estimate": 0.548,
+      "se": 0.02
+    },
+    {
+      "run": "gh30off",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "IB ON",
+      "name": "W",
+      "estimate": 0.602,
+      "se": 0.081
+    },
+    {
+      "run": "gh30off",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "SB ON",
+      "name": "W",
+      "estimate": 0.271,
+      "se": 0.056
+    },
+    {
+      "run": "gh30off",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "SB WITH",
+      "name": "IB",
+      "estimate": -0.008,
+      "se": 0.031
+    },
+    {
+      "run": "gh30off",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "S",
+      "estimate": -0.052,
+      "se": 0.026
+    },
+    {
+      "run": "gh30off",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Intercepts",
+      "name": "IB",
+      "estimate": 1.663,
+      "se": 0.107
+    },
+    {
+      "run": "gh30off",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Intercepts",
+      "name": "SB",
+      "estimate": 1.406,
+      "se": 0.075
+    },
+    {
+      "run": "gh30off",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "IB",
+      "estimate": 0.47,
+      "se": 0.062
+    },
+    {
+      "run": "gh30off",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "SB",
+      "estimate": 0.185,
+      "se": 0.035
+    },
+    {
+      "run": "gh30off",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "IB ON",
+      "name": "W",
+      "estimate": 0.602,
+      "se": 0.081
+    },
+    {
+      "run": "gh30off",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "SB ON",
+      "name": "W",
+      "estimate": 0.271,
+      "se": 0.056
+    },
+    {
+      "run": "gh30off",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "SB WITH",
+      "name": "IB",
+      "estimate": -0.008,
+      "se": 0.031
+    },
+    {
+      "run": "gh30off",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Means",
+      "name": "S",
+      "estimate": 0.483,
+      "se": 0.032
+    },
+    {
+      "run": "gh30off",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Intercepts",
+      "name": "IB",
+      "estimate": 0.052,
+      "se": 0.111
+    },
+    {
+      "run": "gh30off",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Intercepts",
+      "name": "SB",
+      "estimate": -0.057,
+      "se": 0.067
+    },
+    {
+      "run": "gh30off",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "IB",
+      "estimate": 0.47,
+      "se": 0.062
+    },
+    {
+      "run": "gh30off",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "SB",
+      "estimate": 0.185,
+      "se": 0.035
+    },
+    {
+      "run": "gh30off",
+      "level": "Between Level",
+      "block": "Categorical Latent Variables",
+      "section": "CB#1 ON",
+      "name": "W",
+      "estimate": -1.189,
+      "se": 0.293
+    },
+    {
+      "run": "gh30off",
+      "level": "Between Level",
+      "block": "Categorical Latent Variables",
+      "section": "Intercepts",
+      "name": "CB#1",
+      "estimate": 0.046,
+      "se": 0.228
+    },
+    {
+      "run": "gh50off",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "IW ON",
+      "name": "X",
+      "estimate": 0.996,
+      "se": 0.027
+    },
+    {
+      "run": "gh50off",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "SW ON",
+      "name": "X",
+      "estimate": 0.233,
+      "se": 0.032
+    },
+    {
+      "run": "gh50off",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y1",
+      "estimate": 0.495,
+      "se": 0.01
+    },
+    {
+      "run": "gh50off",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y2",
+      "estimate": 0.495,
+      "se": 0.01
+    },
+    {
+      "run": "gh50off",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y3",
+      "estimate": 0.495,
+      "se": 0.01
+    },
+    {
+      "run": "gh50off",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y4",
+      "estimate": 0.495,
+      "se": 0.01
+    },
+    {
+      "run": "gh50off",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "IW",
+      "estimate": 0.983,
+      "se": 0.043
+    },
+    {
+      "run": "gh50off",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "SW",
+      "estimate": 0.548,
+      "se": 0.02
+    },
+    {
+      "run": "gh50off",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "IW ON",
+      "name": "X",
+      "estimate": 0.996,
+      "se": 0.027
+    },
+    {
+      "run": "gh50off",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "SW ON",
+      "name": "X",
+      "estimate": 0.233,
+      "se": 0.032
+    },
+    {
+      "run": "gh50off",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y1",
+      "estimate": 0.495,
+      "se": 0.01
+    },
+    {
+      "run": "gh50off",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y2",
+      "estimate": 0.495,
+      "se": 0.01
+    },
+    {
+      "run": "gh50off",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y3",
+      "estimate": 0.495,
+      "se": 0.01
+    },
+    {
+      "run": "gh50off",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y4",
+      "estimate": 0.495,
+      "se": 0.01
+    },
+    {
+      "run": "gh50off",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "IW",
+      "estimate": 0.983,
+      "se": 0.043
+    },
+    {
+      "run": "gh50off",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "SW",
+      "estimate": 0.548,
+      "se": 0.02
+    },
+    {
+      "run": "gh50off",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "IB ON",
+      "name": "W",
+      "estimate": 0.603,
+      "se": 0.081
+    },
+    {
+      "run": "gh50off",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "SB ON",
+      "name": "W",
+      "estimate": 0.271,
+      "se": 0.056
+    },
+    {
+      "run": "gh50off",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "SB WITH",
+      "name": "IB",
+      "estimate": -0.008,
+      "se": 0.031
+    },
+    {
+      "run": "gh50off",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "S",
+      "estimate": 0.483,
+      "se": 0.032
+    },
+    {
+      "run": "gh50off",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Intercepts",
+      "name": "IB",
+      "estimate": 0.052,
+      "se": 0.111
+    },
+    {
+      "run": "gh50off",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Intercepts",
+      "name": "SB",
+      "estimate": -0.057,
+      "se": 0.067
+    },
+    {
+      "run": "gh50off",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "IB",
+      "estimate": 0.47,
+      "se": 0.062
+    },
+    {
+      "run": "gh50off",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "SB",
+      "estimate": 0.185,
+      "se": 0.035
+    },
+    {
+      "run": "gh50off",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "IB ON",
+      "name": "W",
+      "estimate": 0.603,
+      "se": 0.081
+    },
+    {
+      "run": "gh50off",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "SB ON",
+      "name": "W",
+      "estimate": 0.271,
+      "se": 0.056
+    },
+    {
+      "run": "gh50off",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "SB WITH",
+      "name": "IB",
+      "estimate": -0.008,
+      "se": 0.031
+    },
+    {
+      "run": "gh50off",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Means",
+      "name": "S",
+      "estimate": -0.052,
+      "se": 0.026
+    },
+    {
+      "run": "gh50off",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Intercepts",
+      "name": "IB",
+      "estimate": 1.663,
+      "se": 0.107
+    },
+    {
+      "run": "gh50off",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Intercepts",
+      "name": "SB",
+      "estimate": 1.406,
+      "se": 0.075
+    },
+    {
+      "run": "gh50off",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "IB",
+      "estimate": 0.47,
+      "se": 0.062
+    },
+    {
+      "run": "gh50off",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "SB",
+      "estimate": 0.185,
+      "se": 0.035
+    },
+    {
+      "run": "gh50off",
+      "level": "Between Level",
+      "block": "Categorical Latent Variables",
+      "section": "CB#1 ON",
+      "name": "W",
+      "estimate": 1.189,
+      "se": 0.293
+    },
+    {
+      "run": "gh50off",
+      "level": "Between Level",
+      "block": "Categorical Latent Variables",
+      "section": "Intercepts",
+      "name": "CB#1",
+      "estimate": -0.046,
       "se": 0.228
     }
   ],
@@ -285,13 +952,13 @@
     "program": "Mplus",
     "version": "9.1.1",
     "generated_by": "tests/equivalence/fixtures/make-mplus-ug-ex10.8.R",
-    "generated_at": "2026-12-23T10:52:00+0200",
+    "generated_at": "2026-12-23T13:01:38+0200",
     "data": [
       {
         "path": "tests/equivalence/data/mplus-ug-ex10.8.dat",
         "sha256": "de89b607bc16f9cad62a81001a60752e2f5ba2084efce73ff81793af7f54feec"
       }
     ],
-    "source": "Mplus 9.1.1, the posted input of User's Guide example 10.8 on its posted data, run unchanged (MLR, the default integration); numbers as printed"
+    "source": "Mplus 9.1.1, the posted input of User's Guide example 10.8 on its posted data: run unchanged (MLR, the default integration), and with 30 and 50 Gauss-Hermite points a dimension, ADAPTIVE = OFF; numbers as printed"
   }
 }
