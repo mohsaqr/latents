@@ -42,7 +42,7 @@ of one length, one per block, the same item at each position. Each
 subject then has, beside \code{f}, a normal block factor \code{g_b} for each block,
 of one free variance \code{omega} (\code{"block"} in \code{"factor_covariances"}), and
 item \code{j} at position \code{l} of block \code{b} has
-\code{logit P(u = 2) = lambda_l (f + g_b) - tau_kj}:
+\verb{logit P(u = 2) = lambda_l (f + g_b) - tau_kj}:
 a loading per position, shared by blocks and profiles,
 and thresholds in every profile. This is the latent class model with a
 random effect at a second level, randomLCA's \code{level2 = TRUE} (Beath,
@@ -102,6 +102,57 @@ factor's posterior mean and standard deviation per row), \code{"entropy"},
 \code{"information_criteria"}, \code{"fit"} and \code{"starts"}.
 }
 
+\examples{
+\donttest{
+# A random-effect latent class model (Qu, Tan and Kutner, 1996) of six
+# simulated binary answers: thresholds in each profile, and one factor with
+# loadings shared across profiles.
+set.seed(1)
+n <- 600
+profile <- rbinom(n, 1, 0.4)
+ability <- rnorm(n)
+answers <- data.frame(
+  q1 = rbinom(n, 1, plogis(1.2 * ability - 1 + 2.5 * profile)),
+  q2 = rbinom(n, 1, plogis(1.0 * ability - 0.5 + 2 * profile)),
+  q3 = rbinom(n, 1, plogis(0.8 * ability + 1 - 2.5 * profile)),
+  q4 = rbinom(n, 1, plogis(1.4 * ability + 0.5 - 2 * profile)),
+  q5 = rbinom(n, 1, plogis(1.0 * ability - 1.5 + 2 * profile)),
+  q6 = rbinom(n, 1, plogis(0.9 * ability + 1.5 - 2 * profile)))
+questions <- names(answers)
+irt <- fmm(answers, questions, n_profiles = 2, loadings = "equal",
+           categorical = questions, seed = 1)
+irt
+get_results(irt, "loadings")
+get_results(irt, "responses")
+}
+}
+\references{
+Beath, K. J. (2017). randomLCA: An R package for latent class with random
+effects analysis. \emph{Journal of Statistical Software, 81}(13), 1-25.
+
+Bock, R. D., & Aitkin, M. (1981). Marginal maximum likelihood estimation
+of item parameters: Application of an EM algorithm. \emph{Psychometrika, 46},
+443-459.
+
+Mislevy, R. J., & Verhelst, N. (1990). Modeling item responses when
+different subjects employ different solution strategies. \emph{Psychometrika,
+55}, 195-215.
+
+Naylor, J. C., & Smith, A. F. M. (1982). Applications of a method for the
+efficient computation of posterior distributions. \emph{Applied Statistics,
+31}, 214-225.
+
+Qu, Y., Tan, M., & Kutner, M. H. (1996). Random effects models in latent
+class analysis for evaluating accuracy of diagnostic tests. \emph{Biometrics,
+52}, 797-810.
+
+Rost, J. (1990). Rasch models in latent classes: An integration of two
+approaches to item analysis. \emph{Applied Psychological Measurement, 14},
+271-282.
+
+Trefethen, L. N., & Weideman, J. A. C. (2014). The exponentially
+convergent trapezoidal rule. \emph{SIAM Review, 56}, 385-458.
+}
 \seealso{
 \code{\link[=fmm]{fmm()}}
 }
