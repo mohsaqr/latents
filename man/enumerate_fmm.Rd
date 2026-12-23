@@ -125,16 +125,31 @@ not normal (Bauer and Curran, 2003). Read the criteria together with the
 classification quality, the replication of the best log likelihood, and
 whether the profiles differ in ways that can be interpreted.
 }
-\section{Conditions}{
+\section{Errors and warnings}{
 
-\code{latents_bad_argument} for an unknown name in \code{model}, for \code{model} given
-together with a switch in \code{...}, for an argument \code{\link[=fmm]{fmm()}} does not take
-or this function refuses, and for switches that define no model;
-\code{latents_unidentified} for more factors than the indicators identify. A
-\code{latents_collinear_references} warning, as in \code{\link[=fmm]{fmm()}}, when an indicator
-that sets a factor's scale is nearly collinear with another. A
-\code{latents_single_start} message names the candidates whose best log
-likelihood was reached from one start only.
+The grid is not fitted, and an error explains why, when:
+\itemize{
+\item \code{model} names a structure that does not exist, or is given together
+with a switch such as \code{loadings} in \code{...} (\code{latents_bad_argument});
+\item \code{...} holds an argument that a grid does not take, such as a
+covariate, \code{cluster} or \code{rotation} (\code{latents_bad_argument});
+\item the switches in \code{...} describe no model, such as loadings that differ
+across profiles with intercepts held equal (\code{latents_bad_argument});
+\item \code{n_factors} asks for more factors than the indicators can identify
+(\code{latents_unidentified}).
+}
+
+A warning (\code{latents_collinear_references}) says that the first
+indicators in \code{vars}, which set the scale of the factors in an
+exploratory Clark model with two or more factors, nearly measure the
+same factor. The factors are then nearly identical and the fit may not
+converge. Put an indicator of each factor first in \code{vars}, or name the
+indicators of each factor with a list in \code{n_factors}.
+
+A message (\code{latents_single_start}) names the candidates whose best log
+likelihood was reached from one start only. Another start may find a
+higher one, so refit those candidates with more starts before comparing
+them.
 }
 
 \examples{

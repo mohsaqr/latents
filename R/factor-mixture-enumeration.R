@@ -107,15 +107,28 @@
 #'   factors. A confirmatory model adds the positions in `vars` of each
 #'   factor's indicators, factors separated by `|`, as `"FMM2-2(2,3|1,4,5)"`.
 #'
-#' @section Conditions:
-#'   `latents_bad_argument` for an unknown name in `model`, for `model` given
-#'   together with a switch in `...`, for an argument [fmm()] does not take
-#'   or this function refuses, and for switches that define no model;
-#'   `latents_unidentified` for more factors than the indicators identify. A
-#'   `latents_collinear_references` warning, as in [fmm()], when an indicator
-#'   that sets a factor's scale is nearly collinear with another. A
-#'   `latents_single_start` message names the candidates whose best log
-#'   likelihood was reached from one start only.
+#' @section Errors and warnings:
+#'   The grid is not fitted, and an error explains why, when:
+#'   * `model` names a structure that does not exist, or is given together
+#'     with a switch such as `loadings` in `...` (`latents_bad_argument`);
+#'   * `...` holds an argument that a grid does not take, such as a
+#'     covariate, `cluster` or `rotation` (`latents_bad_argument`);
+#'   * the switches in `...` describe no model, such as loadings that differ
+#'     across profiles with intercepts held equal (`latents_bad_argument`);
+#'   * `n_factors` asks for more factors than the indicators can identify
+#'     (`latents_unidentified`).
+#'
+#'   A warning (`latents_collinear_references`) says that the first
+#'   indicators in `vars`, which set the scale of the factors in an
+#'   exploratory Clark model with two or more factors, nearly measure the
+#'   same factor. The factors are then nearly identical and the fit may not
+#'   converge. Put an indicator of each factor first in `vars`, or name the
+#'   indicators of each factor with a list in `n_factors`.
+#'
+#'   A message (`latents_single_start`) names the candidates whose best log
+#'   likelihood was reached from one start only. Another start may find a
+#'   higher one, so refit those candidates with more starts before comparing
+#'   them.
 #' @references
 #' Bauer, D. J., & Curran, P. J. (2003). Distributional assumptions of growth
 #' mixture models: Implications for overextraction of latent trajectory
