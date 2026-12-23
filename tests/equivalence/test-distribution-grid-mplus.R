@@ -131,7 +131,9 @@ test_that("the grid over distributions agrees with Mplus cell by cell", {
                      covers = covers, tolerance = 0, key = table$case[counted],
                      quantity = sprintf("number of parameters of each cell, %s", label))
     # A cell is compared when Mplus ended normally at a replicated best log
-    # likelihood without a warning about its estimates, and latents converged.
+    # likelihood without a warning about its estimates, and latents converged
+    # inside the parameter space: a skewed profile on the bound of its scale
+    # (`boundary`) has a log likelihood that depends on `min_variance`.
     sound <- expected$terminated_normally & expected$replicated & !expected$flagged
     # st1-2-VVI-normal: the normal profiles of latents end at -2225.451, a
     # local maximum that Mplus's own final-stage starts have too (2 of 8; its
@@ -139,7 +141,7 @@ test_that("the grid over distributions agrees with Mplus cell by cell", {
     # kit). The k-means starts of the normal engine all lead to the lower one
     # (4 to 50 starts tried).
     local_maximum <- table$case == "st1-2-VVI-normal"
-    compared <- sound & table$converged & !local_maximum
+    compared <- sound & table$converged & !(table$boundary %in% TRUE) & !local_maximum
     if (any(local_maximum)) {
       expect_lt(abs(table$log_likelihood[local_maximum] + 2225.451), 6e-4)
       expect_known_difference(
@@ -174,8 +176,9 @@ test_that("the grid over distributions agrees with Mplus cell by cell", {
         reason = paste("Mplus did not replicate its best log likelihood, did not end normally (or was",
                        "stopped at the fixture's time limit) or warned about the estimates of these",
                        "cells (the fixture's `replicated`, `terminated_normally`, `stopped` and",
-                       "`flagged`), or latents did not converge: there is no maximum of the one",
-                       "program to hold the other to."))
+                       "`flagged`), or latents did not converge or ended on the bound of a skewed",
+                       "profile's scale matrix (`boundary`): there is no maximum of the one program",
+                       "to hold the other to."))
     }
   }))
 })

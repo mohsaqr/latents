@@ -31,7 +31,7 @@ test_that("every candidate of the grid is the direct fit of its cell", {
   expect_identical(table$candidate[c(1L, 16L)], c("profiles1_VVI_normal", "profiles2_EEE_skew_t"))
   expect_named(table, c("candidate", "n_profiles", "distribution", "model", "log_likelihood",
                         "n_parameters", "aic", "bic", "sabic", "entropy", "smallest_profile",
-                        "min_df", "converged", "n_best_replicated", "error"))
+                        "min_df", "converged", "boundary", "n_best_replicated", "error"))
   structure_arguments <- list(
     VVI = list(variance_model = "varying", covariance_model = "diagonal"),
     EEE = list(variance_model = "equal", covariance_model = "full"))
@@ -96,7 +96,7 @@ test_that("get_best() names the lowest converged candidate overall and within ea
   grid <- quietly(
     enumerate_lpa(data, grid_vars, n_profiles = 1:3, model = "VVI",
                           distribution = c("skew_t", "normal"), n_starts = 2, seed = 3),
-    classes = "latents_no_converge")
+    classes = c("latents_no_converge", "latents_boundary"))
   table <- get_candidates(grid)
   best <- get_best(grid)
   expect_named(best, c("criterion", "among", "candidate", "n_profiles", "distribution", "model",
@@ -122,7 +122,7 @@ test_that("get_best() names the lowest converged candidate overall and within ea
   turned <- quietly(
     enumerate_lpa(data, grid_vars, n_profiles = 1:3, model = "VVI",
                             distribution = c("normal", "skew_t"), n_starts = 2, seed = 3),
-    classes = "latents_no_converge")
+    classes = c("latents_no_converge", "latents_boundary"))
   turned_table <- as.data.frame(turned)
   expect_identical(turned_table[match(table$candidate, turned_table$candidate), "log_likelihood"],
                    table$log_likelihood)
@@ -138,7 +138,7 @@ test_that("one skewed group is several normal profiles and one skewed profile", 
     enumerate_lpa(skewed, "score", n_profiles = 1:3, model = "VVI",
                           distribution = c("normal", "skew_normal", "skew_t"), n_starts = 5,
                           seed = 1),
-    classes = "latents_no_converge")
+    classes = c("latents_no_converge", "latents_boundary"))
   best <- get_best(grid)
   bic <- best[best$criterion == "bic", ]
   expect_gt(bic$n_profiles[bic$among == "normal"], 1L)
@@ -214,7 +214,7 @@ test_that("a candidate is taken by name, and a failed one keeps its row", {
   grid <- quietly(
     enumerate_lpa(data, grid_vars, n_profiles = 1:2, model = c("VVI", "VVV"),
                           distribution = c("t", "skew_normal"), n_starts = 1, seed = 3),
-    classes = "latents_no_converge")
+    classes = c("latents_no_converge", "latents_boundary"))
   expect_s3_class(get_candidate(grid, "profiles2_VVV_t"), "latents_lpa_distribution")
   expect_error(get_candidate(grid, "profiles9_VVV_t"), class = "latents_unknown_candidate")
   expect_error(get_candidate(grid, 2), class = "latents_unknown_candidate")
@@ -229,7 +229,7 @@ test_that("a candidate is taken by name, and a failed one keeps its row", {
   failed <- quietly(
     enumerate_lpa(small, grid_vars, n_profiles = c(1, 4), model = "VVV",
                             distribution = "skew_normal", n_starts = 2, seed = 1),
-    classes = "latents_no_converge")
+    classes = c("latents_no_converge", "latents_boundary"))
   table <- as.data.frame(failed)
   expect_identical(nrow(table), 2L)
   expect_true(is.na(table$log_likelihood[[2L]]))

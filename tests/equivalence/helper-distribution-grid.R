@@ -99,13 +99,15 @@ distribution_grid_search <- list(n_starts = 4, seed = 1, tol = 1e-10, max_iter =
 # them, and its table says the same in `converged`. Here the warning is held
 # against the table (given exactly when a candidate is unfinished, and naming
 # each one), and the grid is returned for the comparisons, which leave the
-# unfinished candidates out by that column.
+# unfinished candidates out by that column. A skewed candidate that ended on
+# the bound of its scale warns from its own fit (`latents_boundary`) and says
+# so in `boundary`; that warning is expected here.
 grid_checked <- function(...) {
   told <- character()
   grid <- withCallingHandlers(enumerate_lpa(...), latents_no_converge = \(condition) {
     told <<- c(told, conditionMessage(condition))
     invokeRestart("muffleWarning")
-  })
+  }, latents_boundary = \(condition) invokeRestart("muffleWarning"))
   table <- get_candidates(grid)
   unfinished <- table$candidate[!is.na(table$converged) & !table$converged]
   testthat::expect_identical(length(told), as.integer(length(unfinished) > 0L))
