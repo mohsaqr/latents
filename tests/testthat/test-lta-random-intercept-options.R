@@ -552,7 +552,8 @@ test_that("a stayer class and a second-order chain with each option: taken or re
     list(mover_stayer = TRUE, n_group_classes = 2),
     list(mover_stayer = TRUE, n_group_classes = 2, group_covariates = "w"),
     list(mover_stayer = TRUE, measurement = "occasion"),
-    list(mover_stayer = TRUE, direct_effects = "u1 ~ z"))
+    list(mover_stayer = TRUE, direct_effects = "u1 ~ z"),
+    list(mover_stayer = TRUE, measurement = list(occasion = "u1")))
   marks <- list(c("^transition2\\.", "^intercept\\.occasion_4\\.profile_2\\.u3$"),
                 c("^transition2\\.", "^intercept\\.occasion_4\\.profile_2\\.u1$",
                   "^intercept\\.profile_2\\.u3$"),
@@ -561,7 +562,9 @@ test_that("a stayer class and a second-order chain with each option: taken or re
                 c("^stayer\\.class$", "^group\\.group_class_2$"),
                 c("^stayer\\.w\\.class$", "^group\\.w\\.group_class_2$"),
                 c("^stayer\\.class$", "^intercept\\.occasion_4\\.profile_2\\.u3$"),
-                c("^stayer\\.class$", "^direct\\.u1\\.z$"))
+                c("^stayer\\.class$", "^direct\\.u1\\.z$"),
+                c("^stayer\\.class$", "^intercept\\.occasion_4\\.profile_2\\.u1$",
+                  "^intercept\\.profile_2\\.u3$"))
   held <- vapply(seq_along(taken), \(pair) {
     fit <- do.call(asked, taken[[pair]])
     all(vapply(marks[[pair]], \(mark) any(grepl(mark, names(coef(fit)))), logical(1))) &&
@@ -569,8 +572,6 @@ test_that("a stayer class and a second-order chain with each option: taken or re
   }, logical(1))
   expect_identical(held, rep(TRUE, length(taken)))
   refused <- list(
-    "`mover_stayer = TRUE` with `measurement` of a part" =
-      list(mover_stayer = TRUE, measurement = list(occasion = "u1")),
     "`order = 2` with `n_group_classes` above 1 or `group_covariates`" =
       list(order = 2, n_group_classes = 2),
     "`order = 2` with `n_group_classes` above 1 or `group_covariates`" =

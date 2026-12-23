@@ -279,9 +279,7 @@ test_that("what the combinations still do not take is refused by class", {
   }
   pairs <- list(
     "`order = 2` with `n_group_classes` above 1 or `group_covariates`" =
-      list(order = 2, n_group_classes = 2),
-    "`mover_stayer = TRUE` with `measurement` of a part" =
-      list(mover_stayer = TRUE, measurement = list(occasion = "u1")))
+      list(order = 2, n_group_classes = 2))
   named <- vapply(names(pairs), \(pair) {
     condition <- expect_error(do.call(refused, pairs[[pair]]), class = "latents_bad_argument")
     grepl(pair, conditionMessage(condition), fixed = TRUE)
