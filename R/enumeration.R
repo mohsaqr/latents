@@ -1280,7 +1280,17 @@ as.data.frame.summary_multilpa_enumeration <- function(x, row.names = NULL, opti
 #' @noRd
 .multilpa_enumeration_arguments <- function(code, vars, extra) {
   if (!is.na(code) && .latents_is_factor_structure(code)) {
-    return(list(.factor_structure = code))
+    # A factor mixture is fitted as fmm() fits it: the search fmm() makes
+    # when none is given (R/factor-mixture.R), each control only where the
+    # caller gave none. Until latents 1.8.13 the candidates took
+    # multilpa()'s own defaults (ten k-means starts, a start on a bound or
+    # unconverged reported), and a candidate could end at a lower maximum
+    # than fmm() reports for the same model.
+    search <- list(search = "emEM", n_starts = 30L, boundary = "exclude",
+                   select_start = "converged")
+    return(c(list(.factor_structure = code,
+                  .factor_second_pool = is.null(extra$n_starts) && is.null(extra$n_screen)),
+             search[setdiff(names(search), names(extra))]))
   }
   if (.multilpa_enumeration_patterned(vars, extra) && !is.na(code)) {
     return(list(variance_model = if (identical(code, "EEI")) "equal" else "varying"))

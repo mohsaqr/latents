@@ -68,8 +68,10 @@ structure for every candidate, so \code{model} must then be left out.}
 \item{...}{Further arguments of \code{\link[=fmm]{fmm()}}, applied to every candidate: the
 switches above; the search controls \code{n_starts}, \code{seed}, \code{max_iter},
 \code{tol}, \code{min_variance}, \code{search}, \code{n_screen}, \code{screen_iter},
-\code{select_start}, \code{boundary}, \code{acceleration} and \code{cores}; \code{missing} and
-\code{weights}; and the sampling design \code{strata}, \code{fpc} and \code{subpopulation},
+\code{select_start}, \code{boundary}, \code{acceleration}, \code{cores} and \code{finish}, with
+the defaults of \code{\link[=fmm]{fmm()}}, so each candidate is searched as \code{\link[=fmm]{fmm()}}
+searches it, including the second pool of starts with three or more
+profiles; \code{missing} and \code{weights}; and the sampling design \code{strata}, \code{fpc} and \code{subpopulation},
 which gives every candidate design-based standard errors. Other
 arguments of \code{\link[=fmm]{fmm()}}, such as covariates, \code{cluster} and \code{rotation}, are
 refused; fit those models one at a time with \code{\link[=fmm]{fmm()}}.}

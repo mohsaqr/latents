@@ -76,8 +76,10 @@
 #' @param ... Further arguments of [fmm()], applied to every candidate: the
 #'   switches above; the search controls `n_starts`, `seed`, `max_iter`,
 #'   `tol`, `min_variance`, `search`, `n_screen`, `screen_iter`,
-#'   `select_start`, `boundary`, `acceleration` and `cores`; `missing` and
-#'   `weights`; and the sampling design `strata`, `fpc` and `subpopulation`,
+#'   `select_start`, `boundary`, `acceleration`, `cores` and `finish`, with
+#'   the defaults of [fmm()], so each candidate is searched as [fmm()]
+#'   searches it, including the second pool of starts with three or more
+#'   profiles; `missing` and `weights`; and the sampling design `strata`, `fpc` and `subpopulation`,
 #'   which gives every candidate design-based standard errors. Other
 #'   arguments of [fmm()], such as covariates, `cluster` and `rotation`, are
 #'   refused; fit those models one at a time with [fmm()].
@@ -206,6 +208,9 @@ enumerate_fmm <- function(data, vars, n_profiles = 1:4, n_factors = 1, model = N
     structure$switches$intercepts))
   codes <- vapply(structures, `[[`, character(1), "structure")
   controls <- extra[setdiff(names(extra), switch_names)]
+  # Each candidate is fitted as fmm() fits it: enumerate_classes() gives a
+  # factor structure the search fmm() makes when none is given
+  # (`.multilpa_enumeration_arguments()`).
   grid <- .multilpa_quiet_single_level(do.call(enumerate_classes, c(
     list(data = data, vars = vars, id = NULL, n_profiles = n_profiles,
          model = unique(codes)), controls)))
