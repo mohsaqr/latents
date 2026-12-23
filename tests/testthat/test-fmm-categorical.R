@@ -307,7 +307,11 @@ test_that("arguments the categorical model cannot take are refused by class", {
   refuse <- function(..., class = "latents_bad_argument") {
     expect_error(fmm(data, vars, n_profiles = 2, categorical = vars, ...), class = class)
   }
-  refuse(n_factors = 2)
+  # Several factors are a model since they are integrated out
+  # (test-fmm-categorical-multi.R); no factor and Rasch loadings without
+  # each factor's indicators stay refused.
+  refuse(n_factors = 0)
+  refuse(n_factors = 2, loadings = "rasch")
   refuse(variance_model = "varying")
   refuse(factor_variances = "zero")
   refuse(intercepts = "equal", loadings = "varying")
