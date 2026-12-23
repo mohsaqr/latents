@@ -519,6 +519,10 @@
 #' @param screen A list of `n_pool` (starts screened, at least `n_starts`),
 #'   `iterations` (the screening budget) and `protect` (pool indices that go
 #'   to the end whatever their screened likelihood, such as a supplied start).
+#'   With `second`, a list of `after` and `n_starts`, the pool's starts after
+#'   index `after` are a second pool: the `n_starts` finalists are chosen
+#'   among the first `after` starts, and the best `second$n_starts` of the
+#'   rest are run to the end as well.
 #' @return As `.latents_run_starts()`, with `attempts` over the whole pool, a
 #'   screened-only attempt carrying `screened = TRUE`, its `state`,
 #'   `converged`, `iterations` and `expectation$log_likelihood`; `stage`
@@ -610,7 +614,12 @@
   protected <- intersect(screen$protect %||% integer(), pool[usable])
   ranked <- setdiff(pool[usable][order(-screened_scores[usable], pool[usable])],
                     protected)
-  finalists <- utils::head(c(protected, ranked), n_starts)
+  # A second pool (`screen$second`, fmm() with three or more profiles) adds
+  # its own best to the finalists of the first, which are chosen as if the
+  # second were not there: the starts run to the end without it are all run.
+  first <- ranked[ranked <= (screen$second$after %||% length(screened))]
+  finalists <- c(utils::head(c(protected, first), n_starts),
+                 utils::head(setdiff(ranked, first), screen$second$n_starts %||% 0L))
   list(finalists = finalists, screened_scores = screened_scores)
 }
 

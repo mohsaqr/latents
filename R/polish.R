@@ -17,8 +17,10 @@
 #'     without covariates, a prior or a noise component, and with no variance
 #'     or probability at its bound. Fixed and equal means and variances
 #'     (`constraints`) are kept: the search moves their free coordinates
-#'     only. Constrained response probabilities or class proportions, factor
-#'     mixtures and fits with ordinal or count indicators are not taken yet;
+#'     only. Constrained response probabilities or class proportions and
+#'     fits with ordinal or count indicators are not taken yet; a factor
+#'     mixture is refused because [fmm()] takes its starts to the maximum
+#'     itself;
 #'   * from [mixture_regression()], with no estimate at a bound and no
 #'     separating class; fixed and equal coefficients are kept. Growth
 #'     mixtures are finished by a quasi-Newton search when they are fitted
@@ -137,7 +139,8 @@ polish <- function(x, tol = 1e-12) {
     refuse(sprintf("a fit of class `%s`", class(x)[1L]))
   }
   if (.latents_is_factor_structure(x$covariance_structure)) {
-    refuse("a factor mixture model, which `fmm()` cannot yet restart from given estimates")
+    refuse(paste("a factor mixture model: `fmm()` takes its starts to the maximum itself",
+                 "(`finish = TRUE`, its default)"))
   }
   if (length(c(x$ordinal, x$count)) > 0L) {
     refuse("a fit with ordinal or count indicators, which cannot yet be restarted from given estimates")

@@ -131,14 +131,22 @@ parameterizations. For a list of two or more factors they do not:
 \code{missing} (\code{"fiml"} uses the rows with missing indicators), \code{weights},
 \code{search} (default \code{"emEM"}), \code{n_screen}, \code{screen_iter}, \code{select_start}
 (default \code{"converged"}), \code{boundary} (default \code{"exclude"}),
-\code{acceleration} and \code{cores}. The likelihood of a factor mixture model has
-many local maxima, and when variances differ across profiles it grows
-without bound as a profile of a few rows shrinks a variance to zero. The
-reported solution is therefore the best converged start with no variance
-at its lower bound. Before reporting a model, refit it with more starts,
-such as \code{n_starts = 100}, and check in \code{get_results(fit, "starts")} that
-several starts reach the best log likelihood. Binary, ordinal and count
-indicators take the controls listed in \link{fmm-categorical}.}
+\code{acceleration}, \code{cores} and \code{finish} (default \code{TRUE}). The likelihood of
+a factor mixture model has many local maxima, and when variances differ
+across profiles it grows without bound as a profile of a few rows
+shrinks a variance to zero. EM stops a little short of a maximum, so
+with \code{finish = TRUE} each start that is run to the end is carried on to
+its maximum by a quasi-Newton search on the likelihood, and the
+reported start by Newton steps until the scores vanish; \code{converged} is
+that search's verdict, and \code{finish = FALSE} reports where EM stopped.
+With three or more profiles, and neither \code{n_starts} nor \code{n_screen}
+given, a second pool of 350 random starts is screened and its best 20
+are run to the end beside the first 30. The reported solution is the
+best converged start with no variance at its lower bound. Before
+reporting a model, refit it with more starts, such as \code{n_starts = 100},
+and check in \code{get_results(fit, "starts")} that several starts reach the
+best log likelihood. Binary, ordinal and count indicators take the
+controls listed in \link{fmm-categorical}.}
 
 \item{categorical, ordinal, count}{Indicators that are binary (two
 categories, of any type), ordinal (an ordered factor or whole numbers) or

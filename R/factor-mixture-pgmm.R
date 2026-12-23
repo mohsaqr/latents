@@ -230,7 +230,8 @@
   sigma <- lapply(seq_len(chart$k), function(profile) {
     tcrossprod(loadings[[chart$loadings_of[profile]]]) + diag(uniquenesses[[profile]], d)
   })
-  if (!derivatives) return(list(sigma = sigma))
+  parts <- list(loadings = loadings[chart$loadings_of], uniquenesses = uniquenesses)
+  if (!derivatives) return(list(sigma = sigma, parts = parts))
   jacobian <- lapply(seq_len(chart$k), function(profile) {
     columns <- matrix(0, d * d, chart$width)
     row <- chart$loadings_of[profile]
@@ -247,7 +248,7 @@
     }, numeric(d * d))
     columns
   })
-  list(sigma = sigma, jacobian = jacobian)
+  list(sigma = sigma, jacobian = jacobian, parts = parts)
 }
 
 #' Delta-method standard errors of constrained unique variances

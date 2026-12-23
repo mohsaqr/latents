@@ -819,7 +819,8 @@
 #' @return A list with `sigma` (one matrix per profile), `means` (`NULL`
 #'   unless the intercepts are equal, then k by d) and, when asked,
 #'   `jacobian` (one d^2 by width matrix per profile) and `mean_jacobian`
-#'   (one d by width matrix per profile, or `NULL`).
+#'   (one d by width matrix per profile, or `NULL`); and `parts`, each
+#'   profile's `loadings`, `factor_covariances` and `uniquenesses`.
 #' @noRd
 .latents_clark_chart_map <- function(phi, chart, derivatives = FALSE) {
   stopifnot("`phi` must carry one value per chart coordinate" =
@@ -868,7 +869,12 @@
     }, numeric(d)))
   }
   if (!is.null(means)) means <- matrix(means, k, d)
-  if (!derivatives) return(list(sigma = sigma, means = means))
+  # Each profile's loadings, factor covariance and unique variances, for a
+  # caller that needs the factor model itself (R/factor-mixture-finish.R).
+  parts <- list(loadings = loadings[chart$loadings_of],
+                factor_covariances = lapply(seq_len(k), phi_of),
+                uniquenesses = uniquenesses[chart$uniqueness_of])
+  if (!derivatives) return(list(sigma = sigma, means = means, parts = parts))
   width <- chart$width
   jacobian <- lapply(seq_len(k), function(profile) {
     columns <- matrix(0, d * d, width)
@@ -917,7 +923,8 @@
     }
     columns
   })
-  list(sigma = sigma, means = means, jacobian = jacobian, mean_jacobian = mean_jacobian)
+  list(sigma = sigma, means = means, jacobian = jacobian, mean_jacobian = mean_jacobian,
+       parts = parts)
 }
 
 # ---------------------------------------------------------------------------

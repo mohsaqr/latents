@@ -261,3 +261,27 @@
     found$stage == "final"
 }
 
+
+#' The second pool of a factor mixture's default search
+#'
+#' With three or more profiles the likelihood of a factor mixture has more
+#' local maxima than the first pool reaches: in the search sweep of 2026-12-23
+#' (48 data sets against Mplus `STARTS = 500 125` and Latent GOLD) the search
+#' of latents 1.8.13 (150 starts screened, 30 run to the end) ended below a
+#' maximum both programs found in models of three and four profiles, and in
+#' none of two. A second pool of 350 random starts is therefore screened and
+#' its best 20 are run to the end with the 30 of the first: 500 screened and
+#' 50 run, the first 30 chosen as before, so that no fit ends lower than it
+#' did. It is added only where the search is the default one: `n_starts` and
+#' `n_screen` not given.
+#' @param screen The screening controls (`.latents_search_screen()`).
+#' @param n_profiles The number of profiles.
+#' @return `screen`, with `second` and the larger `n_pool` when a second pool
+#'   is screened.
+#' @noRd
+.latents_fmm_second_pool <- function(screen, n_profiles) {
+  if (is.null(screen) || n_profiles < 3L) return(screen)
+  screen$second <- list(after = screen$n_pool, n_starts = 20L)
+  screen$n_pool <- screen$n_pool + 350L
+  screen
+}

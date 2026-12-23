@@ -1567,6 +1567,13 @@ multilpa <- function(data, vars, id, n_profiles,
 #' @param .factor_structure `NULL`, or a factor-analyser structure code such
 #'   as `"CUU-2"` set by [fmm()]; it replaces the resolved covariance
 #'   structure.
+#' @param .factor_finish Whether the starts of a factor mixture are finished
+#'   from their EM points (R/factor-mixture-finish.R); read only with
+#'   `.factor_structure`.
+#' @param .factor_second_pool Whether the search of a factor mixture is
+#'   [fmm()]'s default one (`n_starts` and `n_screen` not given), which
+#'   screens a second pool with three or more profiles
+#'   (`.latents_fmm_second_pool()`); read only with `.factor_structure`.
 #' @return A prepared plan, or the existing fit for another fitting engine.
 #' @noRd
 .multilpa_setup <- function(data, vars, id, n_profiles,
@@ -1622,7 +1629,8 @@ multilpa <- function(data, vars, id, n_profiles,
                        weights_within = NULL,
                        weight_scale = c("cluster", "ecluster", "unscaled"),
                        weight_scale_between = c("sample", "unscaled",
-                                                "sample_size")) {
+                                                "sample_size"),
+                       .factor_finish = TRUE, .factor_second_pool = FALSE) {
   .call <- .call %||% match.call()
   # Observation-level weights and the scaling of the level weights
   # (R/within-weights.R) belong to the two-level profile model; the options
@@ -2307,6 +2315,10 @@ multilpa <- function(data, vars, id, n_profiles,
   if (!is.null(lpa_index) && !is.null(screen)) {
     screen$protect <- c(screen$protect, lpa_index)
   }
+  if (isTRUE(.factor_second_pool) && !is.null(.factor_structure) && is.null(start) &&
+      !known && max_iter > 0L) {
+    screen <- .latents_fmm_second_pool(screen, n_profiles)
+  }
   # Each start runs to completion or is recorded as failed; the best is
   # chosen by the shared rule (see .latents_run_starts()).
   prepare <- function(start_index) {
@@ -2350,6 +2362,9 @@ multilpa <- function(data, vars, id, n_profiles,
   }
   initial <- .latents_prepare_starts(
     if (is.null(screen)) n_starts else screen$n_pool, prepare)
+  # A factor mixture's starts are finished from their EM points by a
+  # quasi-Newton search (R/factor-mixture-finish.R).
+  factor_finish <- isTRUE(.factor_finish) && !is.null(.factor_structure)
   context <- as.list(environment())
   context[c("prepare", "start_kind", "initial")] <- NULL
   plan <- .lta_plan(context, initial, .multilpa_run_start, .multilpa_finalise,
@@ -2357,7 +2372,7 @@ multilpa <- function(data, vars, id, n_profiles,
       "covariance_model", "codes", "n_categories", "min_probability", "held",
       "structure", "prior_parameters", "acceleration", "sampling_weights",
       "fitting_extra", "covariance_pattern", "response_constraints",
-      "parameter_constraints"),
+      "parameter_constraints", "factor_finish"),
     n_observed = .latents_observed_values(
       x, codes, .latents_extra_matrix(fitting_extra),
       row_weights = if (is.null(sampling_weights)) NULL else
@@ -2367,6 +2382,18 @@ multilpa <- function(data, vars, id, n_profiles,
                                    parameter_constraints = parameter_constraints,
                                    extra = fitting_extra))
   plan$cores <- cores
+  # The reported start of a factor mixture is taken to where its scores
+  # vanish by Newton steps, in the parent (R/factor-mixture-finish.R).
+  if (factor_finish) {
+    plan$finish_best <- .lta_bind_context(
+      .latents_fmm_finish_best,
+      c(context[c("x", "group_index", "variance_model", "min_variance", "max_iter", "tol",
+                "covariance_model", "codes", "held", "structure", "prior_parameters",
+                "sampling_weights", "fitting_extra", "covariance_pattern",
+                "response_constraints", "parameter_constraints", "factor_finish",
+                "select_start")],
+        list(interior = plan$interior, tie = plan$tie)))
+  }
   # The translation the starting values were drawn on, so a caller that
   # supplies its own values (R/known-class.R) can put them on the same scale;
   # the known-class estimator also reads the prepared inputs.

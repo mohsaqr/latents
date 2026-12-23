@@ -1,0 +1,343 @@
+# The finish of a factor mixture start: from where EM stops to the maximum.
+#
+# EM stops on a small gain in the log likelihood over one step
+# (`.latents_em()`), and with factors its rate is slow: a start stops 1e-5 to
+# 1e-3 short of its maximum in the log likelihood (more in the estimates), or
+# reaches `max_iter` still climbing. Two starts in one basin then report
+# different log likelihoods, and a start that has not yet reached its maximum
+# is compared with one that has. Each start run to the end is therefore
+# finished from its EM point by a quasi-Newton search (L-BFGS-B) on the
+# likelihood in the structure's chart (the coordinates of the Wald
+# inference, R/factor-mixture.R and R/factor-mixture-clark.R) with the
+# analytic scores, and the reported start by Newton steps until the scores
+# vanish. The finish never lowers the log likelihood, and it keeps the
+# bounds: a unique variance is held at `min_variance` by the search's own
+# lower bound, and a search that leaves a bound it cannot express (the common
+# covariance of Clark's models, a constrained unique-variance structure) is
+# discarded and EM continued instead, which carries the start to that bound.
+
+#' Whether a start of this fit is finished by the quasi-Newton search
+#'
+#' Factor mixtures of continuous indicators alone, estimated without a prior,
+#' held blocks, constraints or a noise component, and iterated (`max_iter =
+#' 0` evaluates a start and moves nothing).
+#' @param context The start's context (`.multilpa_run_start()`).
+#' @param parameters The start's parameter list.
+#' @return `TRUE` or `FALSE`.
+#' @noRd
+.latents_fmm_finishes <- function(context, parameters) {
+  isTRUE(context$factor_finish) &&
+    !is.null(context$structure) && .latents_is_factor_structure(context$structure) &&
+    context$max_iter > 0L && is.null(context$codes) &&
+    is.null(context$fitting_extra) && is.null(context$prior_parameters) &&
+    is.null(context$held) && is.null(context$covariance_pattern) &&
+    is.null(context$response_constraints) && is.null(context$parameter_constraints) &&
+    is.null(parameters$noise_log_density) && !is.null(parameters$loadings) &&
+    !is.null(parameters$covariances) && ncol(context$x) > 0L
+}
+
+#' The likelihood of a factor mixture in its chart, at a start's point
+#'
+#' The start's parameters are dressed as the fit they would be, so that the
+#' coordinates, their free positions, the likelihood and its scores are those
+#' of the Wald inference (`.multilpa_coefficients_raw()`,
+#' `.multilpa_free_index()`, `.multilpa_decode()`, `.multilpa_score()`).
+#' @param parameters The start's parameter list, means on the centred scale.
+#' @param context The start's context.
+#' @return A list: `object` (the dressed fit), `point` (the free
+#'   coordinates), `restore` (free to full coordinates), `value` and
+#'   `gradient` (of the negative log likelihood, functions of a free point),
+#'   `lower` (the search's lower bounds), `parameters` (a function of a free
+#'   point returning the parameter list there) and `observed` (the observed
+#'   values).
+#' @noRd
+.latents_fmm_chart_problem <- function(parameters, context) {
+  x <- context$x
+  d <- ncol(x)
+  k <- nrow(parameters$means)
+  names <- colnames(x) %||% paste0("V", seq_len(d))
+  object <- structure(c(
+    parameters[intersect(c("means", "variances", "covariances", "loadings",
+                           "factor_covariances", "profile_probabilities",
+                           "group_probabilities"), names(parameters))],
+    list(n_profiles = k, n_group_classes = nrow(parameters$profile_probabilities),
+         continuous = names, vars = names, covariance_model = context$covariance_model,
+         variance_model = context$variance_model, covariance_structure = context$structure,
+         group_index = context$group_index, sampling_weights = context$sampling_weights,
+         n_groups = max(context$group_index))), class = "multilpa")
+  full <- .multilpa_coefficients_raw(object, "unconstrained")
+  free <- .multilpa_free_index(object, "unconstrained")
+  restore <- .multilpa_restore_held(full, free)
+  chart <- .multilpa_chart(context$structure, k, d)
+  n_means <- k * d
+  weights <- if (is.null(context$sampling_weights)) NULL else unname(context$sampling_weights)
+  decode <- function(point) .multilpa_decode(restore(point), object)
+  likelihood <- function(decoded) {
+    .multilpa_expectation(x, context$group_index, decoded, NULL, weights, NULL)
+  }
+  # A unique variance has its own coordinate, and so a box, unless the
+  # structure ties the unique variances together (R/factor-mixture-pgmm.R).
+  boxed <- is.null(chart$uniqueness_design) & grepl("^log_uniqueness\\[", names(full)[free])
+  list(
+    object = object, point = unname(full[free]), restore = restore, chart = chart,
+    value = function(point) {
+      reached <- tryCatch(-likelihood(decode(point))$log_likelihood,
+                          error = function(condition) Inf)
+      # L-BFGS-B needs a finite value at every point it tries.
+      if (is.finite(reached)) reached else .Machine$double.xmax^0.5
+    },
+    gradient = function(point) .multilpa_score(restore(point), x, object, NULL)[free],
+    lower = ifelse(boxed, log(context$min_variance), -Inf),
+    parameters = function(point) {
+      values <- restore(point)
+      decoded <- .multilpa_decode(values, object)
+      parts <- .multilpa_chart_map(values[n_means + seq_len(chart$width)], chart, NULL)$parts
+      q <- dim(parameters$loadings)[2L]
+      moved <- parameters
+      moved$means <- decoded$means
+      moved$variances <- decoded$variances
+      moved$covariances <- decoded$covariances
+      moved$loadings <- array(unlist(parts$loadings, use.names = FALSE), c(d, q, k))
+      if (!is.null(parameters$factor_covariances)) {
+        moved$factor_covariances <- array(unlist(parts$factor_covariances, use.names = FALSE),
+                                          c(q, q, k))
+      }
+      moved$profile_probabilities <- decoded$profile_probabilities
+      moved$group_probabilities <- decoded$group_probabilities
+      list(parameters = moved, uniquenesses = parts$uniquenesses)
+    },
+    expectation = function(moved) likelihood(moved),
+    observed = .latents_observed_values(
+      x, NULL, NULL, row_weights = if (is.null(context$sampling_weights)) NULL else
+        context$sampling_weights[context$group_index]))
+}
+
+#' Whether a point of the search has left the parameter space
+#'
+#' The search holds a unique variance with its own coordinate at
+#' `min_variance`; the other bounds it cannot express: the nonzero
+#' eigenvalues of the common covariance of Clark's models
+#' (`.latents_clark_bound()`) and the unique variances of a structure that
+#' ties them together.
+#' @param moved From the problem's `parameters()`.
+#' @param min_variance The variance lower bound.
+#' @return `TRUE` when a variance is below its bound.
+#' @noRd
+.latents_fmm_outside <- function(moved, min_variance) {
+  parameters <- moved$parameters
+  below <- min_variance * (1 - 1e-8)
+  if (any(unlist(moved$uniquenesses, use.names = FALSE) < below)) return(TRUE)
+  factors <- parameters$factor_covariances
+  if (is.null(factors) || isTRUE(parameters$factor_variances_zero)) return(FALSE)
+  d <- dim(parameters$loadings)[1L]
+  q <- dim(factors)[1L]
+  any(vapply(seq_len(dim(factors)[3L]), function(profile) {
+    common <- .latents_factor_common(matrix(factors[, , profile], q, q),
+                                     matrix(parameters$loadings[, , profile], d, q))
+    min(common$values) < below
+  }, logical(1)))
+}
+
+#' Finish one start of a factor mixture from its EM point
+#'
+#' @param attempt A complete EM attempt (`.multilpa_em()`).
+#' @param context The start's context.
+#' @return The attempt at the point the search reached, with `converged` the
+#'   search's own verdict and `finish`, a list of `status` (`"maximum"`: the
+#'   search's point is kept; `"bound"`: it left the parameter space, and EM
+#'   was continued; `"kept"`: it did not raise the log likelihood) and `gain`
+#'   (in the log likelihood over the EM point). An attempt the finish does not
+#'   apply to is returned as it is. Where the chart does not exist (a singular
+#'   factor covariance at the EM point: collinear reference indicators) or the
+#'   scores cannot be computed, the EM attempt is returned with status
+#'   `"unavailable"` and the reason in `finish$message`: EM's point and EM's
+#'   verdict stand, as they did before the finish existed.
+#' @noRd
+.latents_fmm_finish <- function(attempt, context) {
+  if (!is.null(attempt$error) || is.null(attempt$parameters) ||
+      !is.finite(attempt$expectation$log_likelihood %||% NA_real_) ||
+      !.latents_fmm_finishes(context, attempt$parameters)) {
+    return(attempt)
+  }
+  tryCatch(.latents_fmm_finish_search(attempt, context), error = function(condition) {
+    attempt$finish <- list(status = "unavailable", gain = 0,
+                           em_converged = isTRUE(attempt$converged),
+                           message = conditionMessage(condition))
+    attempt
+  })
+}
+
+#' The search of `.latents_fmm_finish()`
+#' @inheritParams .latents_fmm_finish
+#' @return The finished attempt.
+#' @noRd
+.latents_fmm_finish_search <- function(attempt, context) {
+  # A start already at a bound has no interior maximum to be finished at.
+  if (.multilpa_covariance_boundary(attempt$parameters, context$min_variance)) {
+    attempt$finish <- list(status = "boundary", gain = 0, em_converged = isTRUE(attempt$converged))
+    return(attempt)
+  }
+  problem <- .latents_fmm_chart_problem(attempt$parameters, context)
+  before <- attempt$expectation$log_likelihood
+  search <- .latents_quasi_newton(
+    problem$point, problem$lower, problem$value, problem$gradient, context$tol,
+    control = list(maxit = 500L, factr = 10, pgtol = 0), scale = problem$observed)
+  if (!search$improved) {
+    attempt$finish <- list(status = "kept", gain = 0, em_converged = isTRUE(attempt$converged))
+    return(attempt)
+  }
+  moved <- problem$parameters(search$par)
+  if (.latents_fmm_outside(moved, context$min_variance)) {
+    return(.latents_fmm_continue(attempt, context))
+  }
+  expectation <- problem$expectation(moved$parameters)
+  rounding <- 1e-12 * (1 + abs(before))
+  if (!is.finite(expectation$log_likelihood) ||
+      expectation$log_likelihood < before - rounding) {
+    attempt$finish <- list(status = "kept", gain = 0, em_converged = isTRUE(attempt$converged))
+    return(attempt)
+  }
+  attempt$parameters <- moved$parameters
+  attempt$expectation <- expectation
+  attempt$history <- c(attempt$history, expectation$log_likelihood)
+  attempt$finish <- list(status = "maximum", gain = expectation$log_likelihood - before,
+                         em_converged = isTRUE(attempt$converged))
+  attempt$converged <- isTRUE(search$converged)
+  attempt
+}
+
+#' Continue the EM of a start whose finish left the parameter space
+#'
+#' The likelihood still rises towards a bound the search cannot hold. EM
+#' holds every bound, so the start is carried on by EM at a tolerance ten
+#' thousand times tighter, for the iterations it has left: it ends on the
+#' bound, where `boundary = "exclude"` sets it aside, or at `max_iter`
+#' unconverged.
+#' @inheritParams .latents_fmm_finish
+#' @return The continued attempt, `finish$status` `"bound"`.
+#' @noRd
+.latents_fmm_continue <- function(attempt, context) {
+  before <- attempt$expectation$log_likelihood
+  left <- as.integer(context$max_iter - attempt$iterations)
+  if (left < 1L) {
+    attempt$finish <- list(status = "bound", gain = 0,
+                           em_converged = isTRUE(attempt$converged))
+    attempt$converged <- FALSE
+    return(attempt)
+  }
+  continued <- with(context, .multilpa_em(
+    x, group_index, attempt$parameters, variance_model, min_variance, left,
+    tol * 1e-4, covariance_model, codes, n_categories, min_probability, held,
+    structure, prior_parameters, accelerate_em = identical(acceleration, "squarem"),
+    sampling_weights = sampling_weights, extra = fitting_extra,
+    covariance_pattern = covariance_pattern, constraints = response_constraints,
+    parameter_constraints = parameter_constraints))
+  continued$iterations <- attempt$iterations + continued$iterations
+  continued$history <- c(attempt$history, continued$history[-1L])
+  continued$finish <- list(status = "bound",
+                           gain = continued$expectation$log_likelihood - before,
+                           em_converged = isTRUE(attempt$converged))
+  continued
+}
+
+#' Among starts finished at one maximum, report the one EM alone reported
+#'
+#' Finished starts of one basin have one log likelihood, and the selection
+#' then takes the earliest (`.multilpa_select_start()`). Where EM stopped,
+#' their log likelihoods differed in the sixth digit, and latents 1.8.13 and
+#' earlier reported whichever stopped highest. The two can be different
+#' starts with the profiles in a different order. So that a fit keeps the
+#' profile order it had, the start the EM points select is reported whenever
+#' its finished log likelihood ties the best (within `tie`, the fit's EM
+#' threshold) and it is itself converged and off the bounds.
+#' @param starts The selection (`.latents_run_starts()`).
+#' @param context The fit's context, with `interior`, `select_start`, `tie`.
+#' @return `starts`, `best_start` possibly moved to a tied start.
+#' @noRd
+.latents_fmm_released_start <- function(starts, context) {
+  attempts <- starts$attempts
+  final <- if (is.null(starts$stage)) starts$valid else starts$valid & starts$stage == "final"
+  finished <- vapply(attempts, function(attempt) !is.null(attempt$finish), logical(1))
+  if (!any(final & finished)) return(starts)
+  gain <- vapply(attempts, function(attempt) attempt$finish$gain %||% 0, numeric(1))
+  em_converged <- vapply(attempts, function(attempt) {
+    isTRUE(attempt$finish$em_converged %||% attempt$converged)
+  }, logical(1))
+  flags <- if (is.null(context$interior)) rep(TRUE, length(attempts)) else {
+    vapply(seq_along(attempts), function(index) {
+      final[index] && isTRUE(context$interior(attempts[[index]]))
+    }, logical(1))
+  }
+  eligible <- final & flags & is.finite(starts$scores)
+  # With every start on a bound the selection has already said so.
+  if (!any(eligible)) return(starts)
+  released <- .multilpa_select_start(
+    ifelse(eligible, starts$scores - gain, -Inf), em_converged & eligible,
+    context$select_start %||% "likelihood", tie = context$tie)
+  best <- starts$best_start
+  if (identical(released, best) || !eligible[best]) return(starts)
+  same_maximum <- starts$scores[released] >= starts$scores[best] - context$tie &&
+    (starts$converged[released] || !starts$converged[best])
+  if (same_maximum) starts$best_start <- released
+  starts
+}
+
+#' Newton steps for the reported start of a factor mixture
+#'
+#' The quasi-Newton search stops on the change in the log likelihood, where
+#' the scores are near 1e-5; Newton's method on the analytic scores takes the
+#' reported start to where they vanish (`.polish_newton()`), so that its
+#' estimates, not only its log likelihood, are those of the maximum. A step
+#' that lowers the log likelihood (a saddle) is not taken.
+#' @param starts The selection (`.latents_run_starts()`).
+#' @param context The fit's context.
+#' @return `starts`, the reported attempt and its score at the Newton point.
+#' @noRd
+.latents_fmm_finish_best <- function(starts, context) {
+  starts <- .latents_fmm_released_start(starts, context)
+  best <- starts$best_start
+  attempt <- starts$attempts[[best]]
+  if (!identical(attempt$finish$status, "maximum")) return(starts)
+  # Newton's steps need the chart and a Hessian that can be solved; where
+  # they fail the search's point, already a finished start, is reported.
+  tryCatch(.latents_fmm_newton_best(starts, context), error = function(condition) starts)
+}
+
+#' The Newton steps of `.latents_fmm_finish_best()`
+#' @inheritParams .latents_fmm_finish_best
+#' @return `starts`.
+#' @noRd
+.latents_fmm_newton_best <- function(starts, context) {
+  best <- starts$best_start
+  attempt <- starts$attempts[[best]]
+  problem <- .latents_fmm_chart_problem(attempt$parameters, context)
+  scale <- .multilpa_coordinate_scale(problem$object)
+  free <- .multilpa_free_index(problem$object, "unconstrained")
+  # A coordinate on the search's bound stays there.
+  inside <- problem$point > problem$lower + 1e-8
+  if (!all(inside)) return(starts)
+  point <- .polish_newton(problem$point, problem$gradient, 1e-5 * scale[free])
+  moved <- problem$parameters(point)
+  before <- attempt$expectation$log_likelihood
+  if (.latents_fmm_outside(moved, context$min_variance) ||
+      .multilpa_covariance_boundary(moved$parameters, context$min_variance)) {
+    return(starts)
+  }
+  expectation <- problem$expectation(moved$parameters)
+  if (!is.finite(expectation$log_likelihood) ||
+      expectation$log_likelihood < before - 1e-10 * (1 + abs(before))) {
+    return(starts)
+  }
+  score <- max(abs(problem$gradient(point)) * scale[free]) / max(1, problem$observed)
+  attempt$parameters <- moved$parameters
+  attempt$expectation <- expectation
+  attempt$history <- c(attempt$history, expectation$log_likelihood)
+  attempt$finish$score <- score
+  # At the maximum when the largest scaled score per observed value is below
+  # the fit's tolerance, whatever stopped the search before.
+  attempt$converged <- isTRUE(attempt$converged) || score <= context$tol
+  starts$attempts[[best]] <- attempt
+  starts$scores[best] <- expectation$log_likelihood
+  starts$converged[best] <- attempt$converged
+  starts
+}

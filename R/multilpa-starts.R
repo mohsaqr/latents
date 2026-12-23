@@ -11,7 +11,7 @@
     # A resumed start continues from its checkpoint, not from new values.
     if (!is.null(resume)) initial <- resume$state else
       initial <- .latents_mask_covariances(initial, covariance_pattern)
-    .multilpa_em(x, group_index, initial,
+    attempt <- .multilpa_em(x, group_index, initial,
                variance_model, min_variance, max_iter,
                tol, covariance_model, codes, n_categories, min_probability,
                held, structure, prior_parameters,
@@ -20,6 +20,9 @@
                covariance_pattern = covariance_pattern, pause = pause,
                resume = resume, constraints = response_constraints,
                parameter_constraints = parameter_constraints)
+    # A start of a factor mixture run to the end is finished from its EM
+    # point (R/factor-mixture-finish.R); a screened one is only paused.
+    if (is.finite(pause)) attempt else .latents_fmm_finish(attempt, context)
   })
 }
 
@@ -68,6 +71,7 @@
 #' @return A fitted profile or latent class model.
 #' @noRd
 .multilpa_finish_plan <- function(plan, starts) {
+  if (!is.null(plan$finish_best)) starts <- plan$finish_best(starts)
   .lta_finish_plan(plan, starts)
 }
 

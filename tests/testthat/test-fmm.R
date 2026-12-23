@@ -99,14 +99,19 @@ test_that("with no factors the engine is lpa()'s diagonal model", {
 })
 
 test_that("the implied covariance is the loadings and unique variances", {
+  # The data have one factor, so the second is flat and EM alone stops while
+  # the score is still a few percent of a standard error: the tables say so.
+  em <- fmm(fmm_data(), fmm_vars, n_factors = 2, loadings = "varying",
+            variance_model = "varying", n_starts = 3, seed = 2, finish = FALSE)
+  expect_warning(get_results(em, "loadings"), class = "latents_unconverged")
+  expect_warning(get_results(em, "unique_variances"), class = "latents_unconverged")
+  # The finish (the default) takes the start on to its maximum.
   fit <- fmm(fmm_data(), fmm_vars, n_factors = 2, loadings = "varying",
              variance_model = "varying", n_starts = 3, seed = 2)
-  # The data have one factor, so the second is flat and EM stops while the
-  # score is still a few percent of a standard error: the tables say so.
-  expect_warning(loadings <- get_results(fit, "loadings"),
-                 class = "latents_unconverged")
-  expect_warning(unique_variances <- get_results(fit, "unique_variances"),
-                 class = "latents_unconverged")
+  expect_true(fit$converged)
+  expect_gte(fit$log_likelihood, em$log_likelihood)
+  loadings <- get_results(fit, "loadings")
+  unique_variances <- get_results(fit, "unique_variances")
   expect_identical(nrow(loadings), 2L * 6L * 2L)
   expect_identical(names(loadings),
                    c("profile", "indicator", "factor", "loading", "standard_error"))
@@ -429,9 +434,12 @@ test_that("breaking the intercept step breaks the FMM-1 = EEI identity", {
     state$intercepts[, 1L] <- state$intercepts[, 1L] + 0.25
     state
   })
-  # A broken step is no longer monotone, so starts may fail as well.
+  # A broken step is no longer monotone, so starts may fail as well. EM
+  # alone is run (`finish = FALSE`): the finish searches the likelihood
+  # itself and would climb back to the maximum from the broken EM's point.
   broken <- withCallingHandlers(
-    without_unconverged(clark_fit("FMM1-1", frame, n_starts = 3, seed = 1, max_iter = 200)),
+    without_unconverged(clark_fit("FMM1-1", frame, n_starts = 3, seed = 1, max_iter = 200,
+                                  finish = FALSE)),
     latents_failed_starts = function(w) invokeRestart("muffleWarning"))
   expect_gt(reference$log_likelihood - broken$log_likelihood, 1)
 })

@@ -14,8 +14,10 @@ polish(x, tol = 1e-12)
 without covariates, a prior or a noise component, and with no variance
 or probability at its bound. Fixed and equal means and variances
 (\code{constraints}) are kept: the search moves their free coordinates
-only. Constrained response probabilities or class proportions, factor
-mixtures and fits with ordinal or count indicators are not taken yet;
+only. Constrained response probabilities or class proportions and
+fits with ordinal or count indicators are not taken yet; a factor
+mixture is refused because \code{\link[=fmm]{fmm()}} takes its starts to the maximum
+itself;
 \item from \code{\link[=mixture_regression]{mixture_regression()}}, with no estimate at a bound and no
 separating class; fixed and equal coefficients are kept. Growth
 mixtures are finished by a quasi-Newton search when they are fitted

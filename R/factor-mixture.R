@@ -563,7 +563,8 @@
 #' @param chart From `.latents_factor_chart()`.
 #' @param derivatives Whether to return the Jacobian as well.
 #' @return A list with `sigma` and, when asked, `jacobian`, as
-#'   `.multilpa_chart_map()` returns.
+#'   `.multilpa_chart_map()` returns, and `parts`: each profile's `loadings`
+#'   (d by q) and `uniquenesses`.
 #' @noRd
 .latents_factor_chart_map <- function(phi, chart, derivatives = FALSE) {
   stopifnot("`phi` must carry one value per chart coordinate" =
@@ -590,7 +591,11 @@
     tcrossprod(loadings[[chart$loadings_of[profile]]]) +
       diag(uniquenesses[[chart$uniqueness_of[profile]]], d)
   })
-  if (!derivatives) return(list(sigma = sigma))
+  # The loadings and unique variances of each profile, for a caller that
+  # needs the factor model itself (R/factor-mixture-finish.R).
+  parts <- list(loadings = loadings[chart$loadings_of],
+                uniquenesses = uniquenesses[chart$uniqueness_of])
+  if (!derivatives) return(list(sigma = sigma, parts = parts))
   jacobian <- lapply(seq_len(chart$k), function(profile) {
     columns <- matrix(0, d * d, chart$width)
     row <- chart$loadings_of[profile]
@@ -610,7 +615,7 @@
     }, numeric(d * d))
     columns
   })
-  list(sigma = sigma, jacobian = jacobian)
+  list(sigma = sigma, jacobian = jacobian, parts = parts)
 }
 
 #' The names of q factors
@@ -738,14 +743,22 @@
 #'   `missing` (`"fiml"` uses the rows with missing indicators), `weights`,
 #'   `search` (default `"emEM"`), `n_screen`, `screen_iter`, `select_start`
 #'   (default `"converged"`), `boundary` (default `"exclude"`),
-#'   `acceleration` and `cores`. The likelihood of a factor mixture model has
-#'   many local maxima, and when variances differ across profiles it grows
-#'   without bound as a profile of a few rows shrinks a variance to zero. The
-#'   reported solution is therefore the best converged start with no variance
-#'   at its lower bound. Before reporting a model, refit it with more starts,
-#'   such as `n_starts = 100`, and check in `get_results(fit, "starts")` that
-#'   several starts reach the best log likelihood. Binary, ordinal and count
-#'   indicators take the controls listed in [fmm-categorical].
+#'   `acceleration`, `cores` and `finish` (default `TRUE`). The likelihood of
+#'   a factor mixture model has many local maxima, and when variances differ
+#'   across profiles it grows without bound as a profile of a few rows
+#'   shrinks a variance to zero. EM stops a little short of a maximum, so
+#'   with `finish = TRUE` each start that is run to the end is carried on to
+#'   its maximum by a quasi-Newton search on the likelihood, and the
+#'   reported start by Newton steps until the scores vanish; `converged` is
+#'   that search's verdict, and `finish = FALSE` reports where EM stopped.
+#'   With three or more profiles, and neither `n_starts` nor `n_screen`
+#'   given, a second pool of 350 random starts is screened and its best 20
+#'   are run to the end beside the first 30. The reported solution is the
+#'   best converged start with no variance at its lower bound. Before
+#'   reporting a model, refit it with more starts, such as `n_starts = 100`,
+#'   and check in `get_results(fit, "starts")` that several starts reach the
+#'   best log likelihood. Binary, ordinal and count indicators take the
+#'   controls listed in [fmm-categorical].
 #' @param categorical,ordinal,count Indicators that are binary (two
 #'   categories, of any type), ordinal (an ordered factor or whole numbers) or
 #'   counts. Naming any of them fits a factor mixture of such indicators
@@ -1241,6 +1254,14 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
     stop(errorCondition("Every argument in `...` must be named.",
                         class = "latents_bad_argument", call = NULL))
   }
+  # Whether each start is finished from its EM point by the quasi-Newton
+  # search and the reported one by Newton steps (R/factor-mixture-finish.R).
+  finish <- if ("finish" %in% names(controls)) controls[["finish"]] else TRUE
+  if (!isTRUE(finish) && !isFALSE(finish)) {
+    stop(errorCondition("`finish` must be TRUE or FALSE.",
+                        class = "latents_bad_argument", call = NULL))
+  }
+  controls[["finish"]] <- NULL
   refused <- setdiff(names(controls), allowed)
   if (length(refused) > 0L) {
     stop(errorCondition(sprintf(paste(
@@ -1254,6 +1275,9 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
   # start where Latent GOLD's random sets found a higher one (the
   # latentgold-fmm kit, 2026-12-10). The screened emEM search draws its pool
   # at random and reaches those maxima.
+  # The default search screens a second pool with three or more profiles
+  # (`.latents_fmm_second_pool()`); a search that is given is run as given.
+  second_pool <- is.null(controls$n_starts) && is.null(controls$n_screen)
   controls$search <- controls$search %||% "emEM"
   controls$n_starts <- controls$n_starts %||% 30L
   # Random starts also reach the degenerate solutions of a mixture whose
@@ -1276,9 +1300,12 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
   .latents_rotation_check_reference(rotation, model$structure, n_profiles)
   arguments <- c(list(data = data, vars = vars, id = NULL,
                       n_profiles = n_profiles), controls,
-                 list(.call = call, .factor_structure = model$structure))
+                 list(.call = call, .factor_structure = model$structure,
+                      .factor_finish = finish, .factor_second_pool = second_pool))
   plan <- .multilpa_quiet_single_level(do.call(.multilpa_setup, arguments, quote = TRUE))
   fit <- .latents_fmm_label(.multilpa_run_plan(plan, plan$cores), model$names)
+  # Read by the refits of the bootstrap, bootstrap_lrt() and sensitivity().
+  if (isFALSE(finish)) fit$factor_finish <- FALSE
   .latents_warn_unspanned_factors(fit)
   .fmm_warn_few_observations(fit$n_parameters, fit$n_informative %||% fit$n_observations)
   fit <- .latents_rotate_fit(fit, rotation)
@@ -1657,7 +1684,8 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
        weights = x$weights, search = x$search %||% "kmeans",
        select_start = x$select_start %||% "likelihood",
        boundary = x$boundary_policy %||% "allow",
-       acceleration = x$acceleration %||% "squarem")
+       acceleration = x$acceleration %||% "squarem",
+       finish = !isFALSE(x$factor_finish))
 }
 
 #' The verb that refits a profile model
