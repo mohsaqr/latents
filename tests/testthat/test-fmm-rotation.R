@@ -374,16 +374,16 @@ test_that("a rotation the model or the request does not allow is refused by clas
   refused(n_factors = 2, rotation = list(method = "target", target = matrix(0, 6, 3)))
   refused(n_factors = 2,
           rotation = list(method = "target", target = rbind(c(0, NA), matrix(NA, 5, 2))))
-  # One factor, a confirmatory model, a model with factor means.
+  # One factor, a confirmatory model, factors without variance (a model with
+  # factor means and factor variances, and one with covariates, is rotated:
+  # test-fmm-rotation-models.R).
   refused(n_factors = 1, rotation = "geomin")
   refused(n_factors = list(a = vars[1:3], b = vars[4:6]), rotation = "geomin")
-  expect_error(fmm(data, c("y1", "y4", "y2", "y3", "y5", "y6"), n_profiles = 2,
-                   n_factors = 2, intercepts = "equal", n_starts = 2, seed = 1,
-                   rotation = "geomin"),
+  expect_error(fmm(data, c("y1", "y4", "y2", "y3", "y5", "y6"), n_profiles = 3,
+                   n_factors = 2, intercepts = "equal", factor_variances = "zero",
+                   n_starts = 2, seed = 1, rotation = "geomin"),
                class = "latents_bad_argument")
-  # Covariates and categorical indicators.
-  data$x <- rnorm(nrow(data))
-  refused(n_factors = 2, profile_covariates = "x", rotation = "geomin")
+  # Categorical indicators.
   expect_error(fmm(data.frame(a = c(0, 1, 1, 0), b = c(1, 1, 0, 0), c = c(0, 0, 1, 1)),
                    c("a", "b", "c"), categorical = c("a", "b", "c"), rotation = "geomin"),
                class = "latents_bad_argument")
