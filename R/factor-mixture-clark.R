@@ -136,13 +136,8 @@
       "needs equal loadings (Clark et al.'s FMM-1 and FMM-2). With loadings",
       "varying, the intercepts vary too: `intercepts = \"varying\"` (FMM-4)."))
   }
-  if (identical(factor_variances, "zero") && n_profiles - 1L < n_factors) {
-    stop(errorCondition(sprintf(paste(
-      "Latent class factor analysis (`factor_variances = \"zero\"`) identifies",
-      "%d factor%s only from the differences between at least %d profiles;",
-      "`n_profiles` is %d."), as.integer(n_factors), if (n_factors == 1) "" else "s",
-      as.integer(n_factors) + 1L, as.integer(n_profiles)),
-      class = "latents_unidentified", call = NULL))
+  if (identical(factor_variances, "zero")) {
+    .latents_lcfa_refuse(n_factors, n_profiles)
   }
   models <- .latents_clark_models()
   model <- models$model[models$intercepts_shared == identical(intercepts, "equal") &
@@ -151,6 +146,37 @@
   stopifnot("the switches name one model" = length(model) == 1L)
   sprintf("FMM%s%s-%d", model, if (identical(variance_model, "varying")) "R" else "",
           as.integer(n_factors))
+}
+
+#' Refuse latent class factor analysis with too few profiles
+#'
+#' In FMM-1 the factors have no variance within a profile, so `q` factors are
+#' identified only by the differences between at least `q + 1` profiles.
+#' @param n_factors,n_profiles The counts.
+#' @return `NULL`, invisibly; raises `latents_unidentified` when
+#'   `n_profiles - 1 < n_factors`.
+#' @noRd
+.latents_lcfa_refuse <- function(n_factors, n_profiles) {
+  if (n_profiles - 1L >= n_factors) return(invisible(NULL))
+  stop(errorCondition(sprintf(paste(
+    "Latent class factor analysis (`factor_variances = \"zero\"`, FMM-1) identifies",
+    "%d factor%s only from the differences between at least %d profiles;",
+    "`n_profiles` is %d."), as.integer(n_factors), if (n_factors == 1) "" else "s",
+    as.integer(n_factors) + 1L, as.integer(n_profiles)),
+    class = "latents_unidentified", call = NULL))
+}
+
+#' Refuse a latent class factor analysis structure with too few profiles
+#' @param structure A covariance structure code, factor or not.
+#' @param n_profiles The number of profiles.
+#' @return `NULL`, invisibly; see `.latents_lcfa_refuse()`.
+#' @noRd
+.latents_require_lcfa_profiles <- function(structure, n_profiles) {
+  factor <- .latents_factor_structure(structure)
+  if (identical(factor$factor_variances, "zero")) {
+    .latents_lcfa_refuse(factor$n_factors, n_profiles)
+  }
+  invisible(NULL)
 }
 
 #' The name of a Clark model, with its source

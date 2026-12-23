@@ -149,7 +149,7 @@ test_that("every condition class the package raises is in the catalogue", {
                "multilpa_ri_lta", "multilpa_transitions",
                "latents_bayes", "latents_class_variables", "latents_discrete_factors",
                "latents_growth_cluster_random", "latents_imputations", "latents_lasso_dif",
-               "latents_fmm_two_level", "latents_occasion_profiles",
+               "latents_fmm_two_level", "latents_occasion_profiles", "latents_distribution_enumeration",
                "latents_sequential_growth")
   catalogue <- readLines(file.path(source_dir, "conditions.R"), warn = FALSE)
   documented <- unique(unlist(regmatches(catalogue, gregexpr(

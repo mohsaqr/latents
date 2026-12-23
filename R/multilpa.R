@@ -2156,6 +2156,11 @@ multilpa <- function(data, vars, id, n_profiles,
       "n_group_classes cannot exceed the number of groups (of positive weight).",
       class = "latents_unidentified", call = NULL))
   }
+  # Latent class factor analysis (FMM-1) gives its factors no variance, so they
+  # are identified only by the differences between profiles: q factors need
+  # q + 1 profiles. fmm() refuses fewer before fitting; a grid of candidates
+  # reaches the fit with each count and records the refusal per candidate.
+  .latents_require_lcfa_profiles(structure, n_profiles)
   # An observed group class is identified by the data that name it.
   if (!known && n_group_classes > 1L &&
       (n_profiles == 1L || all(group_sizes[carrying] == 1L))) {
