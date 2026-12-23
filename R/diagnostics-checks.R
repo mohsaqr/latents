@@ -304,6 +304,47 @@
        average_posteriors = table_of(.multilpa_average_posterior_rows))
 }
 
+#' The smallest class of a factor mixture against its own parameters
+#'
+#' With loadings or variances of its own a class can sit on a few rows: the
+#' likelihood of a factor mixture has maxima with a small class, and the
+#' search reports the highest it finds. The row gives the estimated rows of
+#' the smallest class and the number of means, loadings and variances that
+#' are its own (`.latents_profile_parameters()`, the count behind the
+#' `latents_thin_profiles` warning). It is marked `"check"` when the class
+#' holds fewer rows than it has parameters of its own, a fact about the
+#' fit and not a rule of thumb: such a class does not determine its estimates.
+#' @param x A fitted model.
+#' @param level The classification level.
+#' @param table The level's classification table.
+#' @return One check row, or `NULL` when `x` is not a factor mixture with
+#'   class-specific parameters.
+#' @noRd
+.latents_factor_class_support <- function(x, level, table) {
+  structure <- x$covariance_structure
+  if (!identical(level, "individuals") || !inherits(x, "multilpa") ||
+      !is.character(structure) || length(structure) != 1L || is.na(structure) ||
+      !.latents_is_factor_structure(structure)) {
+    return(NULL)
+  }
+  own <- .latents_profile_parameters(length(.multilpa_continuous_names(x)), x$variance_model,
+                                     x$covariance_model, structure)
+  if (own == 0) return(NULL)
+  smallest <- which.min(table$estimated_n)
+  count <- table$estimated_n[[smallest]]
+  thin <- count < own
+  .latents_check_row(
+    "Class size", "smallest class against its own parameters", level, value = count / own,
+    display = sprintf("%s rows for %d parameters of its own (%s)",
+                      format(round(count, 1), nsmall = 1), as.integer(own),
+                      .latents_class_label(table$class[[smallest]])),
+    status = if (thin) "check" else "info",
+    detail = if (thin) paste(
+      "the class holds fewer rows than it has means, loadings and variances of its own:",
+      "its estimates are not determined by the data; compare the other maxima of",
+      "get_results(fit, \"starts\")") else "")
+}
+
 #' Class-size and classification checks of one level
 #' @noRd
 .latents_level_checks <- function(x, level, n_classes, entropy) {
@@ -331,6 +372,7 @@
       display = sprintf("%.1f%% (n = %s, %s)", 100 * share, format(round(count), big.mark = ","),
                         .latents_class_label(table$class[[smallest]])),
       status = "info")
+    rows[[length(rows) + 1L]] <- .latents_factor_class_support(x, level, table)
     input <- .latents_classification_inputs(x, level)
     posterior <- input$posteriors
     weights <- input$weights %||% rep(1, nrow(posterior))
