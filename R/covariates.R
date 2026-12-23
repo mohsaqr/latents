@@ -660,8 +660,8 @@ print.summary_multilpa_covariates <- function(x, digits = NULL, rows = 10L, ...)
   cat(sprintf("Individuals: %d; groups: %d; parameters: %d; converged: %s\n",
               model$n_observations, model$n_groups, model$n_parameters,
               model$converged))
-  cat(sprintf("%d profile covariate(s); %d group covariate(s)\n",
-              model$n_profile_covariates, model$n_group_covariates))
+  cat(sprintf("%s; %s\n", .latents_n(model$n_profile_covariates, "profile covariate"),
+              .latents_n(model$n_group_covariates, "group covariate")))
   cat(sprintf("Log likelihood: %.6f; AIC: %.3f\nBIC (groups): %.3f; BIC (individuals): %.3f\n",
               model$log_likelihood, model$aic, model$bic_groups,
               model$bic_individual))

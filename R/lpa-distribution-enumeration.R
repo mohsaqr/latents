@@ -352,8 +352,9 @@ print.latents_distribution_enumeration <- function(x, digits = NULL, ...) {
   }
   failed <- !is.na(x$table$error)
   if (any(failed)) {
-    cat(sprintf(paste("\n%d candidate(s) could not be fitted; the `error` column of",
-                      "get_candidates(x) gives the reason.\n"), sum(failed)))
+    cat(sprintf(paste("\n%s could not be fitted; the `error` column of",
+                      "get_candidates(x) gives the reason.\n"),
+                .latents_n(sum(failed), "candidate")))
   }
   cat("\nTables: get_candidates(x), get_best(x). One model: get_candidate(x, \"<name>\").\n")
   invisible(x)

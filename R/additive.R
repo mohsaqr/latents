@@ -1174,9 +1174,10 @@ print.multilpa_additive <- function(x, ...) {
   .latents_print_weights(x)
   if (isTRUE(x$n_missing > 0)) {
     empty <- sum(!(x$sufficient_statistics$informative %||% TRUE))
-    cat(sprintf("%d missing rating(s) left out of the likelihood (missing = \"fiml\")%s.\n",
-                as.integer(x$n_missing),
-                if (empty > 0L) sprintf("; %d group(s) with no rating are not counted", empty)
+    cat(sprintf("%s left out of the likelihood (missing = \"fiml\")%s.\n",
+                .latents_n(x$n_missing, "missing rating"),
+                if (empty == 1L) "; 1 group with no rating is not counted" else
+                  if (empty > 0L) sprintf("; %d groups with no rating are not counted", empty)
                 else ""))
   }
   if (any(x$between_zero) || any(x$within_floor)) {

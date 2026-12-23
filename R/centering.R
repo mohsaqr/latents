@@ -191,7 +191,7 @@
       "undefined for %s%s. %s"),
       scaling, paste(sprintf("`%s`", columns), collapse = ", "),
       if (identical(scaling, "person"))
-        sprintf(" in %d group(s)", sum(rowSums(degenerate) > 0L)) else "",
+        paste0(" in ", .latents_n(sum(rowSums(degenerate) > 0L), "group")) else "",
       if (identical(scaling, "person"))
         "Every group needs two or more different values of each indicator; drop the groups that do not have them, or scale with `scaling = \"grand\"`." else
         "A constant indicator identifies no profile; drop it."),

@@ -346,9 +346,9 @@ print.multilpa_known_class <- function(x, ...) {
   criteria <- .latents_known_criteria(x)
   cat(sprintf("Log likelihood: %.6f (known classes' own term %.3f included) | parameters: %d\n",
               x$log_likelihood, x$known_log_likelihood, x$n_parameters))
-  cat(sprintf("AIC: %.3f | BIC: %.3f | converged: %s | best log likelihood reached by %d start(s)\n",
+  cat(sprintf("AIC: %.3f | BIC: %.3f | converged: %s | best log likelihood reached by %s\n",
               criteria$aic, criteria$bic, isTRUE(x$converged),
-              as.integer(x$n_best_replicated)))
+              .latents_n(x$n_best_replicated, "start")))
   sizes <- .latents_known_sizes(x)
   wide <- stats::reshape(sizes[c("known_class", "profile", "probability")],
                          idvar = "known_class", timevar = "profile", direction = "wide")

@@ -272,7 +272,7 @@ test_that("a transition grid raises an input error every candidate shares (API-2
                                     n_profiles = c(2, 1000), time = "time",
                                     n_starts = 1, seed = 1))
   expect_identical(sum(!is.na(as.data.frame(grid)$error)), 1L)
-  expect_output(print(grid), "1 candidate(s) failed to fit", fixed = TRUE)
+  expect_output(print(grid), "1 candidate failed to fit", fixed = TRUE)
 })
 
 test_that("a transition or profile grid raises an argument error every candidate shares (API-2 handoff)", {

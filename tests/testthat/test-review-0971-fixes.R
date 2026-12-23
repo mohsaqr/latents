@@ -16,7 +16,7 @@ test_that("a candidate that never fitted is reported as failed, not unconverged"
   expect_true(is.na(table$log_likelihood[2L]))
   expect_false(is.na(table$error[2L]))
   printed <- capture.output(print(grid))
-  expect_true(any(grepl("1 candidate(s) failed to fit", printed, fixed = TRUE)))
+  expect_true(any(grepl("1 candidate failed to fit", printed, fixed = TRUE)))
   expect_false(any(grepl("did not converge", printed, fixed = TRUE)))
 })
 

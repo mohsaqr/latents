@@ -339,8 +339,8 @@ print.latents_known_mixture <- function(x, digits = 4L, ...) {
                     "parameters: %d\n"), fit$log_likelihood, fit$known_log_likelihood,
               fit$n_parameters))
   replicated <- x$known_class$n_best_replicated
-  starts <- if (is.null(replicated)) sprintf("%d start(s)", fit$n_best_replicated) else
-    sprintf("%s start(s) in each known class (%s)", paste(replicated, collapse = ", "),
+  starts <- if (is.null(replicated)) .latents_n(fit$n_best_replicated, "start") else
+    sprintf("%s starts in each known class (%s)", paste(replicated, collapse = ", "),
             paste(names(replicated), collapse = ", "))
   cat(sprintf("AIC: %.3f | BIC: %.3f | entropy %.3f | %s | best log likelihood reached by %s\n",
               fit$aic, fit$bic, fit$entropy,

@@ -949,12 +949,14 @@ print.multilpa_enumeration <- function(x, ...) {
   failed <- is.na(table$log_likelihood)
   unconverged <- !failed & !(table$converged %in% TRUE)
   if (any(failed)) {
-    cat(sprintf(paste("%d candidate(s) failed to fit; the `error` column of",
-                      "as.data.frame(x) gives the reason.\n"), sum(failed)))
+    cat(sprintf(paste("%s failed to fit; the `error` column of",
+                      "as.data.frame(x) gives the reason.\n"),
+                .latents_n(sum(failed), "candidate")))
   }
   if (any(unconverged)) {
-    cat(sprintf("%d candidate(s) were fitted but did not converge; see as.data.frame(x).\n",
-                sum(unconverged)))
+    cat(sprintf("%s fitted but did not converge; see as.data.frame(x).\n",
+                if (sum(unconverged) == 1L) "1 candidate was" else
+                  sprintf("%d candidates were", sum(unconverged))))
   }
   cat("No candidate is selected automatically. Compare one convention consistently.\n")
   invisible(x)
@@ -1139,16 +1141,16 @@ print.multilpa_start <- function(x, ...) {
               inherits(x, "multilpa_start"))
   n_profiles <- nrow(as.matrix(x$means))
   n_indicators <- ncol(as.matrix(x$means))
-  cat(sprintf("Starting values: %d profile(s), %d continuous indicator(s)\n",
-              n_profiles, n_indicators))
+  cat(sprintf("Starting values: %s, %s\n", .latents_n(n_profiles, "profile"),
+              .latents_n(n_indicators, "continuous indicator")))
   cat(sprintf("Residual covariance: %s\n",
               if (is.null(x$covariances)) "diagonal" else "full"))
   cat(sprintf("Categorical indicators: %d\n",
               length(x$response_probabilities)))
   cat(sprintf("Mixing blocks: %s\n",
               if (is.null(x$profile_probabilities)) "none (measurement only)"
-              else sprintf("%d group class(es)",
-                           length(x$group_probabilities))))
+              else .latents_n(length(x$group_probabilities), "group class",
+                              "group classes")))
   cat("Pass this to multilpa(start = ) as it is.\n")
   invisible(x)
 }

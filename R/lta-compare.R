@@ -848,8 +848,9 @@ print.latents_transition_enumeration <- function(x, ...) {
   # A failed candidate is an NA row; say so, as the profile grid does (API-2).
   failed <- !is.na(table$error)
   if (any(failed)) {
-    cat(sprintf(paste("%d candidate(s) failed to fit; the `error` column of",
-                      "as.data.frame(x) gives the reason.\n"), sum(failed)))
+    cat(sprintf(paste("%s failed to fit; the `error` column of",
+                      "as.data.frame(x) gives the reason.\n"),
+                .latents_n(sum(failed), "candidate")))
   }
   cat("Pick one by its name: get_candidate(x, \"<candidate>\").\n")
   invisible(x)

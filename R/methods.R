@@ -108,8 +108,10 @@ print.multilpa <- function(x, rows = 20L, ...) {
                 x, subject = if (.latents_is_bayes(x$prior)) "best log posterior " else
                   "best log likelihood ")))
   if (!is.null(x$n_informative) && x$n_informative < x$n_observations) {
-    cat(sprintf("%d row(s) carry no observed indicator; the individual-level BIC uses %d.\n",
-                x$n_observations - x$n_informative, x$n_informative))
+    n_empty <- x$n_observations - x$n_informative
+    cat(sprintf("%s no observed indicator; the individual-level BIC uses %d.\n",
+                if (n_empty == 1L) "1 row carries" else sprintf("%d rows carry", n_empty),
+                x$n_informative))
   }
   if (length(x$fixed %||% character()) > 0L) {
     cat(sprintf("Held fixed, not estimated here: %s%s\n",

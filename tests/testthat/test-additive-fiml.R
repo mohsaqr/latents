@@ -116,8 +116,8 @@ test_that("a fit with missing ratings is a maximum of the observed-data likeliho
   # The group with no rating keeps its prior as posterior.
   expect_equal(unname(fit$group_posteriors["g17", ]), unname(fit$group_probabilities),
                tolerance = 1e-10)
-  expect_output(print(fit), "missing rating\\(s\\) left out of the likelihood")
-  expect_output(print(fit), "1 group\\(s\\) with no rating are not counted")
+  expect_output(print(fit), "missing ratings? left out of the likelihood")
+  expect_output(print(fit), "1 group with no rating is not counted")
 })
 
 test_that("missing = \"fiml\" on complete ratings is the complete-data fit", {

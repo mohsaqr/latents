@@ -544,8 +544,9 @@ print.latents_regression_enumeration <-function(x, digits = NULL, ...) {
   print(.latents_result(shown), digits = digits, row.names = FALSE)
   failed <- !is.na(x$table$note)
   if (any(failed)) {
-    cat(sprintf(paste("\n%d model(s) could not be fitted; the `note` column of",
-                      "as.data.frame(x) gives the reason.\n"), sum(failed)))
+    cat(sprintf(paste("\n%s could not be fitted; the `note` column of",
+                      "as.data.frame(x) gives the reason.\n"),
+                .latents_n(sum(failed), "model")))
   }
   cat("\nOne model: get_results(x, \"model\", n_classes = ).\n")
   invisible(x)

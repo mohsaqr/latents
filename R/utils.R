@@ -189,3 +189,14 @@
     verb, single),
     class = "latents_bad_argument", call = NULL))
 }
+
+#' A count with its noun in the right number
+#'
+#' @param n A whole number.
+#' @param singular The noun for one.
+#' @param plural The noun for any other count; `singular` with an "s" by default.
+#' @return One string, such as `"1 candidate"` or `"3 candidates"`.
+#' @noRd
+.latents_n <- function(n, singular, plural = paste0(singular, "s")) {
+  sprintf("%d %s", as.integer(n), if (isTRUE(as.integer(n) == 1L)) singular else plural)
+}
