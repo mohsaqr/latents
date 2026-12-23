@@ -192,8 +192,8 @@ they reached another maximum or switched the profiles, are counted in a
 warning and kept.}
 }
 \value{
-A fitted model of class \code{multilpa}, which every verb for an \code{\link[=lpa]{lpa()}}
-fit takes. Printing it shows the log likelihood, convergence, profile
+A fitted model. For continuous indicators without covariates it
+has class \code{multilpa}, which every verb for an \code{\link[=lpa]{lpa()}} fit takes. Printing it shows the log likelihood, convergence, profile
 sizes and profile means. \code{\link[=get_results]{get_results()}} returns the tables of an
 \code{\link[=lpa]{lpa()}} fit and these:
 \itemize{
@@ -229,8 +229,17 @@ parameter with its estimate, standard error, test and confidence
 interval, the membership logits as for \code{\link[=lpa]{lpa()}}. It also has the factor
 tables above, \code{"factor_regressions"}, \code{"direct_effects"},
 \code{"profile_probabilities"}, \code{"assignments"}, \code{"posteriors"},
-\code{"entropy"}, \code{"information_criteria"}, \code{"fit"} and \code{"starts"}. The verbs
-that refit or compare \code{\link[=lpa]{lpa()}} fits do not take this class.
+\code{"entropy"}, \code{"information_criteria"}, \code{"fit"} and \code{"starts"}.
+
+Fits of binary, ordinal or count indicators have class
+\code{latents_fmm_categorical} (\link{fmm-categorical}), and two-level fits class
+\code{latents_fmm_two_level} (\link{fmm-two-level}). These and the structural fits
+take \code{\link[=predict]{predict()}} (posterior probabilities and the most likely profile of
+each row, for new data too except in two-level fits), \code{\link[=confint]{confint()}} and
+\code{\link[=parameter_inference]{parameter_inference()}} (Wald intervals from the observed or robust
+standard errors), and \code{\link[=compare_models]{compare_models()}}, which compares two fits of one
+class on their information criteria. The bootstrap and the verbs that
+refit \code{\link[=lpa]{lpa()}} fits do not take them.
 
 The fit records its structure as a code followed by the number of
 factors. A mixture of factor analysers has the pgmm code of its loadings
@@ -264,7 +273,7 @@ compared on the factor scale.
 
 A better fit with more profiles does not show that distinct groups exist.
 Profiles can also reproduce a factor whose distribution is skewed or
-otherwise not normal (Bauer and Curran, 2003). Compare the model with
+otherwise not normal (Bauer and Curran, 2004). Compare the model with
 factor analysis (one profile) and with latent profile models, as
 \code{\link[=enumerate_fmm]{enumerate_fmm()}} and \code{\link[=enumerate_lpa]{enumerate_lpa()}} do.
 
@@ -412,17 +421,17 @@ come from the delta method.
 scores <- c("cognitive_strategies", "intrinsic_value", "self_efficacy",
             "self_regulation", "test_anxiety")
 # A mixture of two factor analysers with one factor, the unique variances
-# differing across profiles. Five starts keep the example short; an
+# differing across profiles. Two starts keep the example short; an
 # analysis needs the default 30 or more.
 fit <- fmm(srl, scores, n_profiles = 2, variance_model = "varying",
-           n_starts = 5, seed = 1)
+           n_starts = 2, seed = 1)
 fit
 get_results(fit, "loadings")
 
 # FMM-2: the profiles share the measurement model and differ in the mean
 # and variance of the factor.
 fmm2 <- fmm(srl, scores, n_profiles = 2, intercepts = "equal",
-            factor_variances = "varying", n_starts = 5, seed = 1)
+            factor_variances = "varying", n_starts = 2, seed = 1)
 get_results(fmm2, "factor_means")
 get_results(fmm2, "factor_covariances")
 \donttest{
@@ -452,10 +461,10 @@ get_results(mimic, "coefficients")
 Arminger, G., Stein, P., & Wittenberg, J. (1999). Mixtures of conditional
 mean- and covariance-structure models. \emph{Psychometrika, 64}, 475-494.
 
-Bauer, D. J., & Curran, P. J. (2003). Distributional assumptions of growth
-mixture models: Implications for overextraction of latent trajectory
-classes. \emph{Psychological Methods, 8}(3), 338-363.
-\doi{10.1037/1082-989X.8.3.338}
+Bauer, D. J., & Curran, P. J. (2004). The integration of continuous and
+discrete latent variable models: Potential problems and promising
+opportunities. \emph{Psychological Methods, 9}(1), 3-29.
+\doi{10.1037/1082-989X.9.1.3}
 
 Clark, S. L., Muthén, B., Kaprio, J., D'Onofrio, B. M., Viken, R., & Rose,
 R. J. (2013). Models and strategies for factor mixture analysis: An example

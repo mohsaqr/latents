@@ -18,7 +18,7 @@
 #' A lower criterion for more profiles is evidence against the model with
 #' fewer, and it does not show that the profiles are distinct groups. Profiles
 #' can also stand in for a factor whose distribution is skewed or otherwise
-#' not normal (Bauer and Curran, 2003). Read the criteria together with the
+#' not normal (Bauer and Curran, 2004). Read the criteria together with the
 #' classification quality, the replication of the best log likelihood, and
 #' whether the profiles differ in ways that can be interpreted.
 #'
@@ -112,10 +112,10 @@
 #'   factor's indicators, factors separated by `|`, as `"FMM2-2(2,3|1,4,5)"`.
 #'
 #' @references
-#' Bauer, D. J., & Curran, P. J. (2003). Distributional assumptions of growth
-#' mixture models: Implications for overextraction of latent trajectory
-#' classes. *Psychological Methods, 8*(3), 338-363.
-#' \doi{10.1037/1082-989X.8.3.338}
+#' Bauer, D. J., & Curran, P. J. (2004). The integration of continuous and
+#' discrete latent variable models: Potential problems and promising
+#' opportunities. *Psychological Methods, 9*(1), 3-29.
+#' \doi{10.1037/1082-989X.9.1.3}
 #'
 #' Clark, S. L., Muthén, B., Kaprio, J., D'Onofrio, B. M., Viken, R., & Rose,
 #' R. J. (2013). Models and strategies for factor mixture analysis: An example

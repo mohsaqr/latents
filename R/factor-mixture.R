@@ -623,7 +623,7 @@
 #'
 #' A better fit with more profiles does not show that distinct groups exist.
 #' Profiles can also reproduce a factor whose distribution is skewed or
-#' otherwise not normal (Bauer and Curran, 2003). Compare the model with
+#' otherwise not normal (Bauer and Curran, 2004). Compare the model with
 #' factor analysis (one profile) and with latent profile models, as
 #' [enumerate_fmm()] and [enumerate_lpa()] do.
 #'
@@ -766,8 +766,8 @@
 #'   they reached another maximum or switched the profiles, are counted in a
 #'   warning and kept.
 #'
-#' @return A fitted model of class `multilpa`, which every verb for an [lpa()]
-#'   fit takes. Printing it shows the log likelihood, convergence, profile
+#' @return A fitted model. For continuous indicators without covariates it
+#'   has class `multilpa`, which every verb for an [lpa()] fit takes. Printing it shows the log likelihood, convergence, profile
 #'   sizes and profile means. [get_results()] returns the tables of an
 #'   [lpa()] fit and these:
 #'   * `"loadings"`: one row per profile, indicator and factor, with the
@@ -801,8 +801,17 @@
 #'   interval, the membership logits as for [lpa()]. It also has the factor
 #'   tables above, `"factor_regressions"`, `"direct_effects"`,
 #'   `"profile_probabilities"`, `"assignments"`, `"posteriors"`,
-#'   `"entropy"`, `"information_criteria"`, `"fit"` and `"starts"`. The verbs
-#'   that refit or compare [lpa()] fits do not take this class.
+#'   `"entropy"`, `"information_criteria"`, `"fit"` and `"starts"`.
+#'
+#'   Fits of binary, ordinal or count indicators have class
+#'   `latents_fmm_categorical` ([fmm-categorical]), and two-level fits class
+#'   `latents_fmm_two_level` ([fmm-two-level]). These and the structural fits
+#'   take [predict()] (posterior probabilities and the most likely profile of
+#'   each row, for new data too except in two-level fits), [confint()] and
+#'   [parameter_inference()] (Wald intervals from the observed or robust
+#'   standard errors), and [compare_models()], which compares two fits of one
+#'   class on their information criteria. The bootstrap and the verbs that
+#'   refit [lpa()] fits do not take them.
 #'
 #'   The fit records its structure as a code followed by the number of
 #'   factors. A mixture of factor analysers has the pgmm code of its loadings
@@ -944,10 +953,10 @@
 #' Arminger, G., Stein, P., & Wittenberg, J. (1999). Mixtures of conditional
 #' mean- and covariance-structure models. *Psychometrika, 64*, 475-494.
 #'
-#' Bauer, D. J., & Curran, P. J. (2003). Distributional assumptions of growth
-#' mixture models: Implications for overextraction of latent trajectory
-#' classes. *Psychological Methods, 8*(3), 338-363.
-#' \doi{10.1037/1082-989X.8.3.338}
+#' Bauer, D. J., & Curran, P. J. (2004). The integration of continuous and
+#' discrete latent variable models: Potential problems and promising
+#' opportunities. *Psychological Methods, 9*(1), 3-29.
+#' \doi{10.1037/1082-989X.9.1.3}
 #'
 #' Clark, S. L., Muthén, B., Kaprio, J., D'Onofrio, B. M., Viken, R., & Rose,
 #' R. J. (2013). Models and strategies for factor mixture analysis: An example
@@ -990,17 +999,17 @@
 #' scores <- c("cognitive_strategies", "intrinsic_value", "self_efficacy",
 #'             "self_regulation", "test_anxiety")
 #' # A mixture of two factor analysers with one factor, the unique variances
-#' # differing across profiles. Five starts keep the example short; an
+#' # differing across profiles. Two starts keep the example short; an
 #' # analysis needs the default 30 or more.
 #' fit <- fmm(srl, scores, n_profiles = 2, variance_model = "varying",
-#'            n_starts = 5, seed = 1)
+#'            n_starts = 2, seed = 1)
 #' fit
 #' get_results(fit, "loadings")
 #'
 #' # FMM-2: the profiles share the measurement model and differ in the mean
 #' # and variance of the factor.
 #' fmm2 <- fmm(srl, scores, n_profiles = 2, intercepts = "equal",
-#'             factor_variances = "varying", n_starts = 5, seed = 1)
+#'             factor_variances = "varying", n_starts = 2, seed = 1)
 #' get_results(fmm2, "factor_means")
 #' get_results(fmm2, "factor_covariances")
 #' \donttest{
