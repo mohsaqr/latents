@@ -127,29 +127,33 @@ whether the profiles differ in ways that can be interpreted.
 }
 \section{Errors and warnings}{
 
-The grid is not fitted, and an error explains why, when:
+\code{enumerate_fmm()} stops before fitting anything when:
 \itemize{
-\item \code{model} names a structure that does not exist, or is given together
-with a switch such as \code{loadings} in \code{...} (\code{latents_bad_argument});
-\item \code{...} holds an argument that a grid does not take, such as a
-covariate, \code{cluster} or \code{rotation} (\code{latents_bad_argument});
-\item the switches in \code{...} describe no model, such as loadings that differ
-across profiles with intercepts held equal (\code{latents_bad_argument});
-\item \code{n_factors} asks for more factors than the indicators can identify
-(\code{latents_unidentified}).
+\item \code{model} names an unknown structure, or is given together with
+\code{loadings}, \code{variance_model}, \code{intercepts} or \code{factor_variances},
+which also set the structure;
+\item an argument is given that applies to single models only, such as a
+covariate, \code{cluster} or \code{rotation};
+\item \code{loadings}, \code{variance_model}, \code{intercepts} and \code{factor_variances}
+combine into no model, such as loadings that differ across profiles
+with intercepts held equal;
+\item \code{n_factors} asks for more factors than the indicators can identify.
 }
 
-A warning (\code{latents_collinear_references}) says that the first
-indicators in \code{vars}, which set the scale of the factors in an
-exploratory Clark model with two or more factors, nearly measure the
-same factor. The factors are then nearly identical and the fit may not
-converge. Put an indicator of each factor first in \code{vars}, or name the
-indicators of each factor with a list in \code{n_factors}.
+These errors have the class \code{latents_bad_argument}, except the last,
+which has \code{latents_unidentified}.
 
-A message (\code{latents_single_start}) names the candidates whose best log
-likelihood was reached from one start only. Another start may find a
-higher one, so refit those candidates with more starts before comparing
-them.
+In a Clark structure with two or more factors, the first indicators in
+\code{vars} set the scale of the factors. When they nearly measure the same
+factor, the factors become nearly identical and the fit may not
+converge, and a warning says so (\code{latents_collinear_references}). Put an
+indicator of each factor first in \code{vars}, or list the indicators of each
+factor in \code{n_factors}.
+
+A candidate whose best log likelihood was reached from one start only
+may have a better solution that the other starts missed. A message names
+such candidates (\code{latents_single_start}); refit them with more starts
+before comparing them.
 }
 
 \examples{
