@@ -678,7 +678,8 @@
 #'   an exploratory model of Clark et al. with two or more factors,
 #'   the first indicators in `vars` set the scale of the factors, so put an
 #'   indicator of each factor first; when they measure the same factor, the
-#'   factors are nearly identical and the fit may not converge.
+#'   factors are nearly identical and the fit may not converge. Binary,
+#'   ordinal and count indicators take both forms ([fmm-categorical]).
 #' @param loadings Whether the loadings differ across profiles:
 #'   * `"equal"` (default): the same loadings in every profile, so a factor
 #'     measures the same thing in each;
@@ -1704,8 +1705,37 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
 #'   marginal likelihood is `loadings = "rasch"`; the random-effect latent
 #'   class model of Qu, Tan and Kutner (1996) is `loadings = "equal"` (and
 #'   `"varying"` for randomLCA's `byclass = TRUE`; its `constload = TRUE` is
-#'   `loadings = "rasch"`). `n_factors` must be one, and `variance_model`
-#'   and `factor_variances = "zero"` are refused.
+#'   `loadings = "rasch"`). `variance_model` and `factor_variances = "zero"`
+#'   are refused.
+#'
+#'   Several factors. `n_factors = 2` (or more) fits an exploratory model,
+#'   in which every indicator loads on every factor. A list fits a
+#'   confirmatory model, in which each indicator loads only on the factors
+#'   that name it: `n_factors = list(f1 = c("u1", "u2", "u3"), f2 = c("u4",
+#'   "u5", "u6"))`. The other arguments keep their meaning. With
+#'   `factor_variances = "equal"` the factors have unit variances; in a
+#'   confirmatory model they share one correlation matrix across profiles,
+#'   and in an exploratory model they are uncorrelated. With `"varying"` each
+#'   profile has its own factor covariance matrix, and the first indicator of
+#'   each factor has a loading of one. `loadings = "rasch"` needs the list.
+#'   `intercepts = "equal"` frees the factor means in every profile but the
+#'   first. [get_results()] gives the factor variances and covariances as
+#'   `"factor_covariances"`, and the loadings, factor means and factor scores
+#'   have a row for each factor.
+#'
+#'   The factors are integrated out by adaptive Gauss-Hermite quadrature (Liu
+#'   & Pierce, 1994), and the number of points is raised until the log
+#'   likelihood no longer changes; `"fit"` reports the points used per
+#'   factor. A fit takes longer than with one factor: minutes for a few
+#'   thousand rows. From ten factors on, or by choice, `integration_points =
+#'   "montecarlo"` integrates by simulation instead. If a loading grows
+#'   without bound, which happens in small samples with few indicators per
+#'   factor, the integral cannot be settled: the fit warns and is reported as
+#'   not converged. Blocks of repeated items take one factor only. With few
+#'   indicators per factor the search often ends at a local maximum with a
+#'   wrong factor correlation: use more starts than the default and check
+#'   that the best log likelihood is reached by more than one of them
+#'   (`n_best_replicated` in the `"fit"` table).
 #'
 #'   Repeated blocks of binary items (the same items on several occasions,
 #'   or by several raters) are given as `vars`, a list of character vectors
@@ -1779,7 +1809,8 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
 #'   Newton steps stop below it), `min_variance`
 #'   (the factor variance's lower bound, default `1e-4`), `missing`
 #'   (`"fiml"` integrates missing responses out), `ordinal_model` and
-#'   `select_start`. The fit, of class `latents_fmm_categorical`, has
+#'   `select_start`; with several factors also `integration_points`. The
+#'   fit, of class `latents_fmm_categorical`, has
 #'   [print()], [summary()], [coef()], [vcov()], [logLik()], [plot()] (the
 #'   loadings) and [as.data.frame()]; [get_results()] returns the tables
 #'   `"coefficients"` (the primary table: every free parameter with its
@@ -1797,6 +1828,9 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
 #' Bock, R. D., & Aitkin, M. (1981). Marginal maximum likelihood estimation
 #' of item parameters: Application of an EM algorithm. *Psychometrika, 46*,
 #' 443-459.
+#'
+#' Liu, Q., & Pierce, D. A. (1994). A note on Gauss-Hermite quadrature.
+#' *Biometrika, 81*(3), 624-629. \doi{10.1093/biomet/81.3.624}
 #'
 #' Mislevy, R. J., & Verhelst, N. (1990). Modeling item responses when
 #' different subjects employ different solution strategies. *Psychometrika,

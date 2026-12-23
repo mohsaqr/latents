@@ -59,7 +59,8 @@ and the other loadings are zero. The factors of a list are correlated
 an exploratory model of Clark et al. with two or more factors,
 the first indicators in \code{vars} set the scale of the factors, so put an
 indicator of each factor first; when they measure the same factor, the
-factors are nearly identical and the fit may not converge.}
+factors are nearly identical and the fit may not converge. Binary,
+ordinal and count indicators take both forms (\link{fmm-categorical}).}
 
 \item{loadings}{Whether the loadings differ across profiles:
 \itemize{

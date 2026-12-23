@@ -33,8 +33,35 @@ Mixture IRT as in Mplus (User's Guide ex7.27) is \verb{loadings = "varying", fac
 marginal likelihood is \code{loadings = "rasch"}; the random-effect latent
 class model of Qu, Tan and Kutner (1996) is \code{loadings = "equal"} (and
 \code{"varying"} for randomLCA's \code{byclass = TRUE}; its \code{constload = TRUE} is
-\code{loadings = "rasch"}). \code{n_factors} must be one, and \code{variance_model}
-and \code{factor_variances = "zero"} are refused.
+\code{loadings = "rasch"}). \code{variance_model} and \code{factor_variances = "zero"}
+are refused.
+
+Several factors. \code{n_factors = 2} (or more) fits an exploratory model,
+in which every indicator loads on every factor. A list fits a
+confirmatory model, in which each indicator loads only on the factors
+that name it: \verb{n_factors = list(f1 = c("u1", "u2", "u3"), f2 = c("u4", "u5", "u6"))}. The other arguments keep their meaning. With
+\code{factor_variances = "equal"} the factors have unit variances; in a
+confirmatory model they share one correlation matrix across profiles,
+and in an exploratory model they are uncorrelated. With \code{"varying"} each
+profile has its own factor covariance matrix, and the first indicator of
+each factor has a loading of one. \code{loadings = "rasch"} needs the list.
+\code{intercepts = "equal"} frees the factor means in every profile but the
+first. \code{\link[=get_results]{get_results()}} gives the factor variances and covariances as
+\code{"factor_covariances"}, and the loadings, factor means and factor scores
+have a row for each factor.
+
+The factors are integrated out by adaptive Gauss-Hermite quadrature (Liu
+& Pierce, 1994), and the number of points is raised until the log
+likelihood no longer changes; \code{"fit"} reports the points used per
+factor. A fit takes longer than with one factor: minutes for a few
+thousand rows. From ten factors on, or by choice, \code{integration_points = "montecarlo"} integrates by simulation instead. If a loading grows
+without bound, which happens in small samples with few indicators per
+factor, the integral cannot be settled: the fit warns and is reported as
+not converged. Blocks of repeated items take one factor only. With few
+indicators per factor the search often ends at a local maximum with a
+wrong factor correlation: use more starts than the default and check
+that the best log likelihood is reached by more than one of them
+(\code{n_best_replicated} in the \code{"fit"} table).
 
 Repeated blocks of binary items (the same items on several occasions,
 or by several raters) are given as \code{vars}, a list of character vectors
@@ -108,7 +135,8 @@ start, default 1000; \code{0} evaluates the starts and moves nothing), \code{tol
 Newton steps stop below it), \code{min_variance}
 (the factor variance's lower bound, default \code{1e-4}), \code{missing}
 (\code{"fiml"} integrates missing responses out), \code{ordinal_model} and
-\code{select_start}. The fit, of class \code{latents_fmm_categorical}, has
+\code{select_start}; with several factors also \code{integration_points}. The
+fit, of class \code{latents_fmm_categorical}, has
 \code{\link[=print]{print()}}, \code{\link[=summary]{summary()}}, \code{\link[=coef]{coef()}}, \code{\link[=vcov]{vcov()}}, \code{\link[=logLik]{logLik()}}, \code{\link[=plot]{plot()}} (the
 loadings) and \code{\link[=as.data.frame]{as.data.frame()}}; \code{\link[=get_results]{get_results()}} returns the tables
 \code{"coefficients"} (the primary table: every free parameter with its
@@ -152,6 +180,9 @@ effects analysis. \emph{Journal of Statistical Software, 81}(13), 1-25.
 Bock, R. D., & Aitkin, M. (1981). Marginal maximum likelihood estimation
 of item parameters: Application of an EM algorithm. \emph{Psychometrika, 46},
 443-459.
+
+Liu, Q., & Pierce, D. A. (1994). A note on Gauss-Hermite quadrature.
+\emph{Biometrika, 81}(3), 624-629. \doi{10.1093/biomet/81.3.624}
 
 Mislevy, R. J., & Verhelst, N. (1990). Modeling item responses when
 different subjects employ different solution strategies. \emph{Psychometrika,
