@@ -1039,6 +1039,11 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
                 rotation = "none", cluster = NULL, n_group_classes = 1,
                 strata = NULL, fpc = NULL, subpopulation = NULL,
                 replicate_weights = NULL, replicate_scale = NULL) {
+  # R's own "argument is missing, with no default" names no verb and has no
+  # class a caller can catch.
+  .latents_require(
+    "`fmm()` needs `data`, the data frame of the observations" = !missing(data),
+    "`fmm()` needs `vars`, the names of the indicator columns" = !missing(vars))
   # A sampling design (R/survey-design.R) changes the variance only: the
   # model is fitted without it, to the rows of the subpopulation when one is
   # named, and its sandwich is then the design's. Under replicate weights

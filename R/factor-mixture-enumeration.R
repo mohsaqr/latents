@@ -143,6 +143,9 @@
 #' @export
 enumerate_fmm <- function(data, vars, n_profiles = 1:4, n_factors = 1, model = NULL,
                           ...) {
+  .latents_require(
+    "`enumerate_fmm()` needs `data`, the data frame of the observations" = !missing(data),
+    "`enumerate_fmm()` needs `vars`, the names of the indicator columns" = !missing(vars))
   data_expression <- substitute(data)
   .latents_check_data_frame(data, data_expression)
   .latents_require(
