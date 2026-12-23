@@ -514,3 +514,66 @@ test_that("fmm()'s estimates and standard errors with blocks agree with Latent G
                    quantity = "standard errors on fmm()'s scale of the logit, first-block thresholds, loadings and log variances, Latent GOLD",
                    tolerance = 0.02, measure = "relative", key = "key")
 })
+
+# ---------------------------------------------------------------------------
+# Mplus 9.1.1 with ESTIMATOR = MLR (fixtures/make-fmm-categorical-blocks-mplus-mlr.R,
+# kit equivalence/fmm-inference/blocks-mlr/, 2026-12-23). Nothing here runs
+# Mplus.
+#
+# The two complete data sets of the ML comparison above, the same inputs
+# with the estimator changed. Mplus's sandwich has its clusters, the
+# subjects, as units and no small-sample factor; vcov(type = "robust") has
+# the rows of fmm()'s data (the same subjects) as units and the factor
+# n / (n - 1), so latents' errors are multiplied by sqrt((n - 1) / n), as in
+# test-fmm-categorical.R.
+#
+# Tolerances, fixed before the comparison, those of the ML comparison:
+# estimates 0.01 absolute, standard errors 2% relative, the log likelihood
+# Mplus prints (three decimals) 2e-3.
+mplus_mlr <- reference_fixture("fixtures/fmm-categorical-blocks-mplus-mlr.json")
+mlr_cases <- names(mplus_mlr$cases)
+
+test_that("the robust errors of fmm() with blocks are Mplus's MLR errors", {
+  expect_true(all(mlr_cases %in% names(block_fits)))
+  compared <- lapply(mlr_cases, function(case) {
+    fit <- block_fits[[case]]
+    reference <- mplus_mlr$cases[[case]]
+    ours <- aligned(fit, reference)
+    n <- fit$n_informative
+    robust <- sqrt(diag(vcov(fit, type = "robust"))) * sqrt((n - 1) / n)
+    # The profiles in Mplus's order: thresholds change places with them.
+    from <- names(ours$estimates)
+    if (ours$turned) {
+      thresholds <- grepl("^threshold", from)
+      from[thresholds] <- ifelse(grepl("profile_1", from[thresholds]),
+                                 sub("profile_1", "profile_2", from[thresholds]),
+                                 sub("profile_2", "profile_1", from[thresholds]))
+    }
+    list(estimates = keyed(case, ours$estimates, "estimate"),
+         expected = keyed(case, unlist(reference$estimates)[names(ours$estimates)], "estimate"),
+         errors = keyed(case, stats::setNames(robust[from], names(ours$estimates)),
+                        "standard_error"),
+         expected_errors = keyed(case, unlist(reference$standard_errors)[names(ours$estimates)],
+                                 "standard_error"))
+  })
+  part <- function(name) bind(lapply(compared, `[[`, name))
+  expect_reference(
+    data.frame(case = mlr_cases, log_likelihood = vapply(mlr_cases, function(case) {
+      as.numeric(logLik(block_fits[[case]]))
+    }, numeric(1))),
+    data.frame(case = mlr_cases, log_likelihood = vapply(mlr_cases, function(case) {
+      mplus_mlr$cases[[case]]$log_likelihood
+    }, numeric(1))),
+    reference = mplus_mlr, covers = c("fmm()", "logLik.latents_fmm_categorical()"),
+    quantity = "log likelihood printed by Mplus's MLR run (TWOLEVEL MIXTURE, GAUSSHERMITE(20), three decimals)",
+    tolerance = 2e-3, key = "case")
+  expect_reference(part("estimates"), part("expected"), reference = mplus_mlr,
+                   covers = c("fmm()", "coef.latents_fmm_categorical()"),
+                   quantity = "estimates on fmm()'s scale, Mplus TWOLEVEL MIXTURE with ESTIMATOR = MLR",
+                   tolerance = 0.01, key = "key")
+  expect_reference(part("errors"), part("expected_errors"), reference = mplus_mlr,
+                   covers = "vcov.latents_fmm_categorical()",
+                   quantity = "robust (MLR) standard errors on fmm()'s scale, blocks of repeated items",
+                   tolerance = 0.02, measure = "relative", key = "key",
+                   note = "latents' robust errors times sqrt((n - 1) / n): Mplus's MLR has no n / (n - 1) factor; its units are the subjects (its clusters)")
+})
