@@ -94,7 +94,15 @@
   n <- nrow(design)
   profile <- .latents_draw_rows(matrix(exp(parameters$log_pi), n, spec$n_profiles,
                                        byrow = TRUE))
-  f <- stats::rnorm(n, parameters$means[profile], sqrt(parameters$variances[profile]))
+  multi <- isTRUE(spec$multi)
+  # Several factors: f = alpha_k + L_k u, one row of standard normal u each.
+  f <- if (multi) {
+    u <- matrix(stats::rnorm(n * spec$n_factors), n, spec$n_factors)
+    parameters$means[profile, , drop = FALSE] +
+      t(vapply(seq_len(n), function(row) {
+        drop(parameters$chol[[profile[row]]] %*% u[row, ])
+      }, numeric(spec$n_factors)))
+  } else stats::rnorm(n, parameters$means[profile], sqrt(parameters$variances[profile]))
   # With blocks of repeated items, a row has a block factor for each block
   # beside its own factor, and an item responds to their sum.
   block_factor <- if (!is.null(spec$blocks)) {
@@ -102,8 +110,13 @@
            n, length(spec$blocks))
   }
   values <- lapply(seq_len(spec$n_items), function(item) {
-    own <- if (is.null(block_factor)) f else f + block_factor[, spec$block_of[item]]
-    linear <- parameters$loadings[profile, item] * own
+    own <- if (multi) NULL else if (is.null(block_factor)) f else
+      f + block_factor[, spec$block_of[item]]
+    linear <- if (multi) {
+      rowSums(matrix(parameters$loadings[cbind(rep(profile, times = spec$n_factors), item,
+                                               rep(seq_len(spec$n_factors), each = n))],
+                     n, spec$n_factors) * f)
+    } else parameters$loadings[profile, item] * own
     thresholds <- parameters$thresholds[[item]]
     if (identical(spec$family[item], "count")) {
       return(stats::rpois(n, exp(linear + thresholds[profile, 1L])))

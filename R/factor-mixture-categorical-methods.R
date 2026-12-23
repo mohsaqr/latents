@@ -106,6 +106,12 @@ utils::globalVariables(c("indicator", "loading", "profile"))
     })))
   transform <- function(theta) {
     parameters <- .fmc_unpack(theta, spec)
+    # Several factors: an indicator's linear predictor `lambda' f` is normal
+    # with mean `lambda' alpha` and variance `lambda' Psi lambda`, so its
+    # response distribution is the same one-dimensional average.
+    if (isTRUE(spec$multi)) {
+      parameters <- .fmq_predictor_moments(parameters, spec)
+    }
     probabilities <- unlist(lapply(categorical, function(item) {
       lapply(profiles, function(profile) {
         variance <- parameters$variances[profile]
@@ -114,14 +120,23 @@ utils::globalVariables(c("indicator", "loading", "profile"))
         }
         f <- parameters$means[profile] + sqrt(variance) * points
         cuts <- parameters$thresholds[[item]][profile, ]
+        loading <- if (isTRUE(spec$multi)) 1 else parameters$loadings[profile, item]
+        if (isTRUE(spec$multi)) {
+          f <- parameters$predictor_mean[profile, item] +
+            sqrt(parameters$predictor_variance[profile, item]) * points
+        }
         density <- vapply(seq_len(spec$n_categories[item]), function(category) {
           exp(.fmc_density(spec$family[item], spec$ordinal_model, rep(category, length(f)),
-                           matrix(parameters$loadings[profile, item] * f), cuts)$log_density)
+                           matrix(loading * f), cuts)$log_density)
         }, numeric(length(f)))
         drop(weight %*% density)
       })
     }))
     means <- unlist(lapply(counted, function(item) {
+      if (isTRUE(spec$multi)) {
+        return(exp(parameters$thresholds[[item]][, 1L] + parameters$predictor_mean[, item] +
+                     parameters$predictor_variance[, item] / 2))
+      }
       loading <- parameters$loadings[, item]
       exp(parameters$thresholds[[item]][, 1L] + loading * parameters$means +
             loading^2 * parameters$variances / 2)
@@ -179,6 +194,7 @@ utils::globalVariables(c("indicator", "loading", "profile"))
 #'   `profile` (a number, `NA` for a shared parameter), `indicator` and `cut`.
 #' @noRd
 .fmc_parameter_layout <- function(spec) {
+  if (isTRUE(spec$multi)) return(.fmq_parameter_layout(spec))
   cells <- rbind(
     data.frame(index = spec$logit_index, profile = seq_len(spec$n_profiles),
                item = NA_integer_, cut = NA_integer_),
@@ -245,6 +261,10 @@ utils::globalVariables(c("indicator", "loading", "profile"))
                stats::setNames(cells["estimate"], name), cells[measured],
                row.names = NULL)
   }
+  multi <- isTRUE(spec$multi)
+  if (multi && what %in% c("loadings", "factor_means", "factor_covariances")) {
+    return(.fmq_table(fit, what, coefficients))
+  }
   switch(what,
     coefficients = data.frame(coefficients, row.names = NULL),
     thresholds = {
@@ -306,11 +326,14 @@ utils::globalVariables(c("indicator", "loading", "profile"))
       uncertainty <- rep(NA_real_, fit$n_observations)
       classified <- !is.na(fit$profiles)
       uncertainty[classified] <- 1 - fit$posteriors[modal[classified, , drop = FALSE]]
+      scores <- if (multi) {
+        matrix(fit$factor_scores$estimate, fit$n_observations, spec$n_factors)
+      } else fit$factor_scores$estimate
       added <- stats::setNames(
         data.frame(fit$profiles, uncertainty, unname(fit$posteriors),
-                   fit$factor_scores$estimate, row.names = NULL),
+                   scores, row.names = NULL),
         c("profile", "uncertainty", paste0("posterior_profile_", profiles),
-          "factor_score"))
+          if (multi) paste0("factor_score_", spec$factor_names) else "factor_score"))
       frame <- .latents_joinable_data(fit, names(added)) %||%
         data.frame(row = seq_len(fit$n_observations))
       .latents_unmark_data(cbind(frame, added))
@@ -321,22 +344,38 @@ utils::globalVariables(c("indicator", "loading", "profile"))
       posterior = as.vector(fit$posteriors),
       modal = rep(fit$profiles, times = n_profiles) ==
         rep(profiles, each = fit$n_observations)),
-    factor_scores = data.frame(row = seq_len(fit$n_observations), profile = fit$profiles,
-                               fit$factor_scores, row.names = NULL),
+    factor_scores = if (multi) {
+      data.frame(row = fit$factor_scores$row, profile = fit$profiles[fit$factor_scores$row],
+                 fit$factor_scores[c("factor", "estimate", "standard_deviation")],
+                 row.names = NULL)
+    } else {
+      data.frame(row = seq_len(fit$n_observations), profile = fit$profiles,
+                 fit$factor_scores, row.names = NULL)
+    },
     entropy = data.frame(n_classes = n_profiles, n_units = fit$n_informative,
                          entropy_sum = fit$entropy_sum,
                          relative_entropy = fit$relative_entropy),
     information_criteria = .fmc_criteria(fit),
-    fit = data.frame(
-      n_profiles = n_profiles, loadings = spec$loadings, intercepts = spec$intercepts,
-      factor_variances = spec$factor_variances, log_likelihood = fit$log_likelihood,
-      n_parameters = fit$n_parameters, aic = fit$aic, bic = fit$bic, sabic = fit$sabic,
-      n_observations = fit$n_observations, converged = fit$converged,
-      boundary = fit$boundary, n_best_replicated = fit$n_best_replicated,
-      n_nodes = fit$n_nodes, quadrature_error = fit$quadrature_error,
-      max_score = fit$max_score,
-      # Absent from a fit made before the check existed.
-      coincident_profiles = isTRUE(fit$coincident_profiles)),
+    fit = {
+      table <- data.frame(
+        n_profiles = n_profiles, loadings = spec$loadings, intercepts = spec$intercepts,
+        factor_variances = spec$factor_variances, log_likelihood = fit$log_likelihood,
+        n_parameters = fit$n_parameters, aic = fit$aic, bic = fit$bic, sabic = fit$sabic,
+        n_observations = fit$n_observations, converged = fit$converged,
+        boundary = fit$boundary, n_best_replicated = fit$n_best_replicated,
+        n_nodes = fit$n_nodes, quadrature_error = fit$quadrature_error,
+        max_score = fit$max_score,
+        # Absent from a fit made before the check existed.
+        coincident_profiles = isTRUE(fit$coincident_profiles))
+      # Several factors: `n_nodes` counts the Gauss-Hermite points per factor
+      # or the Monte Carlo draws, and `quadrature_error` is then the Monte
+      # Carlo standard error of the log likelihood.
+      if (multi) {
+        table$n_factors <- spec$n_factors
+        table$integration <- fit$integration
+      }
+      table
+    },
     starts = fit$starts,
     data = .latents_unmark_data(.latents_fit_data(fit)))
 }
@@ -416,10 +455,23 @@ as.data.frame.latents_fmm_categorical <- function(x, row.names = NULL, optional 
   kind <- if (identical(x$loadings_model, "rasch")) "Mixed Rasch model" else
     if (identical(x$intercepts, "equal")) "Factor mixture model (equal thresholds)" else
       "Mixture IRT model"
-  sprintf("%s: %d profile%s, one factor, %s indicators", kind, x$n_profiles,
+  sprintf("%s: %d profile%s, %s, %s indicators", kind, x$n_profiles,
           if (x$n_profiles == 1L) "" else "s",
+          if (is.null(x$n_factors)) "one factor" else
+            sprintf("%d factor%s (%s)", x$n_factors, if (x$n_factors == 1L) "" else "s",
+                    if (is.null(x$factor_indicators)) "exploratory" else "confirmatory"),
           paste(unique(c(binary = "binary", ordinal = "ordinal", count = "count")[
             x$family]), collapse = ", "))
+}
+
+#' What a fit's `n_nodes` counts
+#' @param x A `latents_fmm_categorical` fit or its summary.
+#' @return A string.
+#' @noRd
+.fmc_rule_words <- function(x) {
+  if (identical(x$integration, "montecarlo")) return("Monte Carlo draws")
+  if (identical(x$integration, "gauss_hermite")) return("Gauss-Hermite points per factor")
+  "quadrature nodes"
 }
 
 #' @noRd
@@ -428,9 +480,10 @@ print.latents_fmm_categorical <- function(x, ...) {
   cat(.fmc_model_name(x), "\n", sep = "")
   cat(sprintf(paste0(
     "%d observations; log-likelihood %.3f, %d parameters, BIC %.3f\n",
-    "loadings %s, thresholds %s, factor variances %s; converged: %s; %d quadrature nodes\n"),
+    "loadings %s, thresholds %s, factor variances %s; converged: %s; %d %s\n"),
     x$n_observations, x$log_likelihood, x$n_parameters, x$bic, x$loadings_model,
-    x$intercepts, x$factor_variances, if (x$converged) "yes" else "no", x$n_nodes))
+    x$intercepts, x$factor_variances, if (x$converged) "yes" else "no", x$n_nodes,
+    .fmc_rule_words(x)))
   .latents_print_design(x)
   cat("Profile proportions:",
       paste(sprintf("%.3f", x$profile_probabilities), collapse = " "), "\n")
@@ -456,6 +509,8 @@ summary.latents_fmm_categorical <- function(object, ...) {
     log_likelihood = object$log_likelihood, aic = object$aic, bic = object$bic,
     sabic = object$sabic, converged = object$converged, boundary = object$boundary,
     n_nodes = object$n_nodes, n_best_replicated = object$n_best_replicated,
+    n_factors = object$n_factors, factor_indicators = object$factor_indicators,
+    integration = object$integration,
     tables = do.call(get_results.latents_fmm_categorical, c(list(object, "all"), extra))),
     class = "summary_latents_fmm_categorical")
   if (!is.null(object$blocks)) result$blocks <- object$blocks
@@ -467,8 +522,8 @@ summary.latents_fmm_categorical <- function(object, ...) {
 print.summary_latents_fmm_categorical <- function(x, digits = NULL, rows = 10L, ...) {
   .multilpa_check_print_arguments(digits, rows)
   cat(.fmc_model_name(x), "\n", sep = "")
-  cat(sprintf("Observations: %d; parameters: %d; converged: %s; quadrature nodes: %d\n",
-              x$n_observations, x$n_parameters, x$converged, x$n_nodes))
+  cat(sprintf("Observations: %d; parameters: %d; converged: %s; %s: %d\n",
+              x$n_observations, x$n_parameters, x$converged, .fmc_rule_words(x), x$n_nodes))
   cat(sprintf("Log likelihood: %.6f; AIC: %.3f; BIC: %.3f; SABIC: %.3f\n",
               x$log_likelihood, x$aic, x$bic, x$sabic))
   cat(sprintf("Starts reaching the best log likelihood: %d\n", x$n_best_replicated))
@@ -534,8 +589,14 @@ plot.latents_fmm_categorical <- function(x, main = NULL, subtitle = NULL, ...) {
   frame <- .fmc_table(x, "loadings")
   frame$profile <- factor(frame$profile)
   frame$indicator <- factor(frame$indicator, levels = x$vars)
+  # Several factors: a panel for each, with the indicators that load on it.
+  panels <- if (is.null(x$n_factors)) NULL else {
+    frame$factor <- factor(frame$factor, levels = x$factor_names)
+    ggplot2::facet_wrap(ggplot2::vars(factor), scales = "free_x")
+  }
   ggplot2::ggplot(frame, ggplot2::aes(x = indicator, y = loading, colour = profile,
                                       shape = profile, group = profile)) +
+    panels +
     ggplot2::geom_hline(yintercept = 0, colour = "#999999") +
     ggplot2::geom_line() +
     ggplot2::geom_point(size = 2.5) +
