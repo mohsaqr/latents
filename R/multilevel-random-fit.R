@@ -186,6 +186,36 @@
   invisible(NULL)
 }
 
+#' A cluster random-effect mixture's replicate search: from the full-sample
+#' estimates
+#'
+#' The model is fitted in the data's own coordinates and its classes are
+#' numbered by the packed vector, so the fit's vector is a point of the
+#' replicate's model as it is, and the replicate's classes are the fit's.
+#' A fit with a random effect held at zero gives no start: the likelihood is
+#' stationary there in that effect's standard deviation.
+#' @param spec The replicate's specification.
+#' @param settings The fit's settings (`tol`, `max_iter`, `select_start`).
+#' @return The result of `.mlr_search()` from that one start, or `NULL`:
+#'   outside a replicate's fit, for a specification whose parameters are not
+#'   the fit's, and where the search from the estimates fails; the replicate
+#'   then has the starts of the fit.
+#' @noRd
+.mlr_replicate_search <- function(spec, settings) {
+  fit <- .latents_replicate_warm("latents_multilevel_random")
+  if (is.null(fit) || is.null(fit$theta)) return(NULL)
+  found <- tryCatch({
+    theta <- unname(fit$theta)
+    stopifnot(identical(names(fit$theta), spec$names), all(is.finite(theta)),
+              all(theta[.mlr_random_positions(spec)] != 0))
+    .mlr_search(spec, list(theta = list(pmax(theta, spec$lower)), kind = "estimates"),
+                settings$tol, settings$max_iter, settings$select_start)
+  }, error = \(condition) NULL)
+  if (is.null(found)) return(NULL)
+  .latents_replicate_taken()
+  found
+}
+
 #' Run the search of a cluster random-effect mixture and finish the fit
 #' @param spec The specification.
 #' @param base Packed vector of the model without random effects.
@@ -205,7 +235,9 @@
   .mlr_check_clusters(spec$cluster, .mlr_cluster_parameters(
     spec$n_classes, spec$n_group_classes, spec$random_membership, spec$random_intercept,
     ncol(spec$factor_covariates)))
-  found <- .mixture_with_seed(settings$seed, {
+  # A replicate of a fit (replicate weights, a bootstrap sample, a Monte
+  # Carlo draw) has one start, the fit's estimates (R/replicate-weights.R).
+  found <- .mlr_replicate_search(spec, settings) %||% .mixture_with_seed(settings$seed, {
     starts <- .mlr_starts(spec, base, spread, settings$n_starts, alternatives)
     .mlr_search(spec, starts, settings$tol, settings$max_iter, settings$select_start)
   })

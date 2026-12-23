@@ -1421,18 +1421,20 @@
 #' @param params The parameters of the selected start.
 #' @param converged Whether the start converged.
 #' @param max_iter,tol As in `.mvr_finish()`.
+#' @param keep_order Whether the classes keep the order of the start (a fit
+#'   started from given estimates) and are not put in the reported order.
 #' @return A list with `params`, `converged`, `saddle` (whether the reported
 #'   point is one), `escapes` (restarts taken) and `curvature`
 #'   (`.mvr_curvature()` at the reported point).
 #' @noRd
-.mvr_settle <- function(spec, params, converged, max_iter, tol) {
+.mvr_settle <- function(spec, params, converged, max_iter, tol, keep_order = FALSE) {
   max_escapes <- 3L
   saddle <- FALSE
   escapes <- 0L
   # A genuine loop: each round starts where the last restart ended.
   for (round in seq_len(max_escapes + 1L)) {
     if (converged) params <- .mvr_newton(spec, params)$params
-    params <- .mvr_canonical(spec, params)
+    if (!keep_order) params <- .mvr_canonical(spec, params)
     curvature <- .mvr_curvature(spec, params)
     if (!converged || !curvature$suspect) break
     escaped <- .mvr_escape(spec, params, curvature$direction, max_iter, tol)
@@ -1479,6 +1481,44 @@
   structure(FALSE, involved = colnames(scores)[involved | flat])
 }
 
+#' A replicate start of a regression with several outcomes: the full-sample
+#' estimates
+#'
+#' The model is fitted in the data's own coordinates, so the fit's estimates
+#' are a point of the replicate's model as they are. Without a block they
+#' are continued by EM; with one, by the quasi-Newton search on the full
+#' likelihood, the block's covariance parameters kept.
+#' @param spec The replicate's specification.
+#' @param simple The same without its block (`.mvr_independent()`).
+#' @param max_iter,tol As in `.mvr_fit()`.
+#' @return One completed start as `.mvr_fit()` has them, or `NULL`: outside
+#'   a replicate's fit, for a specification whose parameters are not the
+#'   fit's, and where the start from the estimates fails or degenerates; the
+#'   replicate then has the starts of the fit.
+#' @noRd
+.mvr_replicate_start <- function(spec, simple, max_iter, tol) {
+  fit <- .latents_replicate_warm("latents_multivariate_regression")
+  if (is.null(fit) || is.null(fit$params)) return(NULL)
+  result <- tryCatch({
+    stopifnot(identical(spec$n_classes, fit$spec$n_classes),
+              identical(is.null(spec$block), is.null(fit$spec$block)),
+              identical(names(.mvr_pack(spec, fit$params)),
+                        names(.mvr_pack(fit$spec, fit$params))))
+    if (is.null(spec$block)) .mvr_em(simple, fit$params, max_iter, tol) else {
+      finished <- .mvr_finish(spec, fit$params, max_iter, tol, initialize = FALSE)
+      c(finished[c("params", "expectation", "converged")],
+        list(iterations = 0L,
+             degenerate = .mvr_degenerate(spec, finished$params, finished$expectation)))
+    }
+  }, error = \(condition) NULL)
+  if (is.null(result) || isTRUE(result$degenerate) ||
+      !is.finite(result$expectation$log_likelihood)) return(NULL)
+  result$kind <- "estimates"
+  result$stage <- "completed"
+  .latents_replicate_taken()
+  result
+}
+
 #' Run the starts and select one
 #'
 #' One k-means partition of the units' features (search `"informed"`) or a
@@ -1503,7 +1543,10 @@
   first <- if (informed) {
     list(labels = .multilpa_start_kmeans(features, k)$cluster, kind = "informed")
   } else list(labels = random_labels(), kind = "random")
-  launches <- c(list(first), if (k > 1L) c(
+  # A replicate of a fit (replicate weights, a bootstrap sample, a Monte
+  # Carlo draw) has one start, the fit's estimates (R/replicate-weights.R).
+  warm <- .mvr_replicate_start(spec, simple, max_iter, tol)
+  launches <- if (!is.null(warm)) list() else c(list(first), if (k > 1L) c(
     lapply(seq_len(n_starts), function(start) list(labels = random_labels(), kind = "random")),
     if (informed) .mixture_side_stream(lapply(
       seq_len(.mixture_informed_count(n_starts)), function(start) {
@@ -1526,7 +1569,7 @@
   screened_value[vapply(screened, `[[`, logical(1), "degenerate")] <- -Inf
   finalists <- utils::head(order(-screened_value),
                            max(2L, ceiling(length(screened) / 2)))
-  results <- lapply(seq_along(screened), function(start) {
+  results <- if (!is.null(warm)) list(warm) else lapply(seq_along(screened), function(start) {
     result <- screened[[start]]
     if (!start %in% finalists || result$degenerate) return(result)
     if (!result$converged && max_iter > screening) {
@@ -1586,7 +1629,9 @@
   tolerance <- .latents_replication_tolerance(spec$n_observations)
   # Newton steps to the maximum, a look at the curvature there, and the
   # classes in their reported order (decreasing size, then the estimates).
-  settled <- .mvr_settle(spec, chosen$params, chosen$converged, max_iter, tol)
+  # A fit started from estimates keeps the order of their classes.
+  settled <- .mvr_settle(spec, chosen$params, chosen$converged, max_iter, tol,
+                         keep_order = !is.null(warm))
   params <- settled$params
   expectation <- .mvr_expectation(spec, params)
   log_likelihood[best] <- expectation$log_likelihood
