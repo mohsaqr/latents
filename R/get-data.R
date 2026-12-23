@@ -124,7 +124,12 @@
 #'     variation distance on the logit scale. A standardised mean difference
 #'     is skewed in small samples, where a bootstrap interval is the better
 #'     one; a total variation distance has no delta-method error where two
-#'     response probabilities are equal.}
+#'     response probabilities are equal. An overlap or a Bhattacharyya
+#'     coefficient computed from estimates is biased downward in small
+#'     samples (in simulations with 145 persons and 19 parameters, by a
+#'     quarter to half of its standard error, with interval coverage 0.90 to
+#'     0.97), because estimated profiles lie further apart than the true
+#'     ones.}
 #'   \item{`"counts"`}{Effective class sizes (summed posteriors), one row
 #'     per level and class: `level`, `class`, `effective_count`,
 #'     `effective_proportion`.}
