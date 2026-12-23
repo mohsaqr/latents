@@ -161,9 +161,12 @@ utils::globalVariables(c("population", "average", "parameter_label", "low", "hig
 #'     `coefficient`, on the scale it reports them on (a log standard
 #'     deviation, a logit). Their standard errors are those of [vcov()], and
 #'     their tests against zero and their intervals are normal on that scale;
-#'   * a regression mixture and a growth mixture with normal random effects
-#'     start from the population values under `starts = "population"`; the
-#'     other models have the starts of their call;
+#'   * the population model starts from the population values under
+#'     `starts = "population"`, one start per data set, and keeps the order
+#'     of their classes, so a refit's classes are seldom renamed. A refit
+#'     that cannot take them (a data set without an observation in a
+#'     category or a period the model has a parameter for) or whose one
+#'     start does not converge has the starts of its call;
 #'   * when the match renames classes, a coefficient is renamed with its
 #'     class only when the model has the same coefficient for every class (a
 #'     class's regression coefficients, its variance, its response or

@@ -181,11 +181,13 @@
 #' The refit of a fit of these families, as a function of a data set
 #'
 #' The fit's own call with `data` replaced. `seed` is left out, so the
-#' starts of a refit are drawn from the replication's stream. A fit whose
-#' engine takes a start from estimates (a mixture regression, a growth
-#' mixture) is offered the population values where the model is the
-#' population's (`.latents_replicate_refit()`); the others, and a refit
-#' whose one start does not converge, have the starts of the call.
+#' starts of a refit are drawn from the replication's stream. The fit is
+#' offered the population values where the model is the population's
+#' (`.latents_replicate_refit()`): its engine then makes them its one start
+#' and keeps the order of their classes. A refit whose engine does not take
+#' them (the model on that data set is not the population's: a category or
+#' a period without an observation) or whose one start does not converge
+#' has the starts of the call.
 #' @inheritParams .mc_refitter
 #' @return A function of `data` returning a fit.
 #' @noRd
@@ -230,7 +232,11 @@
 .mc_family_takes_start <- function(fit) {
   class(fit)[1L] %in% c("latents_mixture_regression", "latents_growth_mixture",
                         "latents_survival_mixture", "latents_discrete_survival",
-                        "latents_joint_survival")
+                        "latents_joint_survival", "latents_growth_integrated",
+                        "latents_growth_two_part", "latents_multivariate_regression",
+                        "latents_multilevel_random", "multilpa_ct_lta",
+                        "multilpa_random_lta", "latents_fmm_categorical",
+                        "latents_fmm_structural", "latents_fmm_two_level")
 }
 
 #' The data columns a draw of a fit replaces

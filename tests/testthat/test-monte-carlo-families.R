@@ -122,7 +122,7 @@ test_that("growth mixtures with normal and with integrated random effects are st
   expect_s3_class(integrated, "latents_growth_integrated")
   study <- mcf_quiet(monte_carlo(integrated, reps = 3, seed = 2))
   expect_family_study(study, integrated, 3)
-  expect_false(study$models$population_start)
+  expect_true(study$models$population_start)
 })
 
 test_that("a two-part growth mixture is studied", {
@@ -163,16 +163,20 @@ test_that("survival mixtures in continuous and discrete time are studied", {
   expect_s3_class(fit, "latents_survival_mixture")
   study <- mcf_quiet(monte_carlo(fit, reps = 20, seed = 5))
   table <- expect_family_study(study, fit, 20)
-  # The coefficients every class has (its intercept, slope and scale) are
-  # renamed with the classes and summarised over every replication: bias
-  # within four Monte Carlo standard errors. The membership logits against
-  # the first class are summarised over the replications whose classes kept
-  # their numbers, a selection when the classes are of nearly equal size.
-  own <- table[table$n_excluded == 0L, ]
-  expect_identical(own$coefficient, names(coef(fit))[1:6])
-  expect_true(all(own$n_estimates == 20L))
-  expect_true(all(abs(own$bias) < 4 * own$sd / sqrt(own$n_estimates)))
-  expect_true(all(own$coverage >= 0.6))
+  # A refit starts from the population values and keeps their classes, so
+  # no replication's classes are renamed and every coefficient, the
+  # membership logits against the first class too, is summarised over every
+  # replication: bias within four Monte Carlo standard errors. (From the
+  # starts of the call the two classes, of nearly equal size, changed places
+  # in 10 of 20 replications, and the membership intercept of the other 10
+  # averaged -0.14 beside a population value of 0.08; mini-ci run
+  # 20261223-124042-latents-p6-warm.)
+  expect_true(study$models$population_start)
+  expect_false(any(get_candidates(study)$relabelled %in% TRUE))
+  expect_identical(table$coefficient, names(coef(fit)))
+  expect_true(all(table$n_estimates == 20L & table$n_excluded == 0L))
+  expect_true(all(abs(table$bias) < 4 * table$sd / sqrt(table$n_estimates)))
+  expect_true(all(table$coverage >= 0.6))
 
   periods <- withr::with_seed(1, {
     n <- 300L
