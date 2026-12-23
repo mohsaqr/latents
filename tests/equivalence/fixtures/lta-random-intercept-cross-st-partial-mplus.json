@@ -1,0 +1,62 @@
+{
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-lta-random-intercept-cross.py",
+    "generated_at": "2026-12-23",
+    "data": [
+      {
+        "path": "tests/equivalence/data/lta-random-intercept-cross-st.csv",
+        "sha256": "3ecd17cb21ee849da2e027851f3b8b6584ee95074ec2948873987a71c591417d"
+      }
+    ],
+    "source": "equivalence/ri-lta-cross/st_partial.res: TYPE = MIXTURE, ESTIMATOR = ML, ALGORITHM = INTEGRATION, INTEGRATION = GAUSSHERMITE(50)"
+  },
+  "estimate": {
+    "loading.u1": -0.75208635,
+    "loading.u2": -1.0546212,
+    "loading.u3": -0.84384468,
+    "threshold.t1.c1.u1": 1.2889189,
+    "threshold.c1.u2": 1.3463945,
+    "threshold.c1.u3": 1.1528399,
+    "threshold.t1.c2.u1": -1.6849936,
+    "threshold.c2.u2": -1.0001392,
+    "threshold.c2.u3": -1.7802845,
+    "threshold.t2.c1.u1": 0.71593697,
+    "threshold.t2.c2.u1": -1.6202256,
+    "threshold.t3.c1.u1": 1.5936618,
+    "threshold.t3.c2.u1": -1.0264333,
+    "threshold.t4.c1.u1": 0.96453735,
+    "threshold.t4.c2.u1": -1.3468689,
+    "class.1": 0.92170437,
+    "initial.g1": 0.096651513,
+    "initial.stayers": -0.18779382,
+    "move.from1.g1": 0.57377775,
+    "move.from2.g1": -0.75563819
+  },
+  "standard_error": {
+    "loading.u1": 0.09662722,
+    "loading.u2": 0.080074869,
+    "loading.u3": 0.11448118,
+    "threshold.t1.c1.u1": 0.14613278,
+    "threshold.c1.u2": 0.11307628,
+    "threshold.c1.u3": 0.12484233,
+    "threshold.t1.c2.u1": 0.19769412,
+    "threshold.c2.u2": 0.090795901,
+    "threshold.c2.u3": 0.13456119,
+    "threshold.t2.c1.u1": 0.12353836,
+    "threshold.t2.c2.u1": 0.14375065,
+    "threshold.t3.c1.u1": 0.16893147,
+    "threshold.t3.c2.u1": 0.12974666,
+    "threshold.t4.c1.u1": 0.13407386,
+    "threshold.t4.c2.u1": 0.13572289,
+    "class.1": 0.26026301,
+    "initial.g1": 0.18153422,
+    "initial.stayers": 0.41842846,
+    "move.from1.g1": 0.17519075,
+    "move.from2.g1": 0.16645158
+  },
+  "n_parameters": 20,
+  "log_likelihood": -18410.688,
+  "best_log_likelihood_replicated": true
+}

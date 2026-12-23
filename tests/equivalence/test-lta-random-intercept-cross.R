@@ -6,14 +6,14 @@ testthat::local_edition(3)
 # beside the other options, against Mplus 9.1.1: a second-order chain with
 # transitions per occasion, with a covariate of the initial logit, with a
 # covariate of the moves, with measurement per occasion (of every item, and
-# of the first only) and with a direct effect; a stayer class with a covariate of the initial logits, with a
-# covariate of its share, with measurement per occasion, with a direct
-# effect, and beside two group classes of movers with their covariate; a
+# of the first only) and with a direct effect; a stayer class with a
+# covariate of the initial logits, with a covariate of its share, with
+# measurement per occasion (of every item, and of the first only), with a
+# direct effect, and beside two group classes of movers with their covariate; a
 # stayer class beside movers of second order. TYPE = MIXTURE, ESTIMATOR =
 # ML, ALGORITHM = INTEGRATION, INTEGRATION = GAUSSHERMITE(50). The other
-# pairs (a second-order chain with group classes; a stayer class with
-# measurement of a part of the indicators per occasion) have no finished
-# Mplus run: lta() refuses them.
+# pair (a second-order chain with group classes) has no finished Mplus run:
+# lta() refuses it.
 # The runs are in the kit equivalence/ri-lta-cross/ (2026-12-22); every
 # compared quantity is a NEW parameter of the run's MODEL CONSTRAINT, so
 # that the fixture holds Mplus's own standard error of it
@@ -245,4 +245,13 @@ test_that("a random-intercept model with stayers and second-order movers equals 
                     list(mover_stayer = TRUE, order = 2L),
                     known = c("loadings of the random intercept",
                               "logits of the classes of persons and their slopes"))
+})
+
+test_that("a random-intercept model with stayers and one item per occasion equals Mplus's", {
+  data <- cross_read("st")
+  fit <- cross_fit(data, mover_stayer = TRUE, measurement = list(occasion = "u1"))
+  expect_cross_case(fit, cross_fixture("st-partial"), data,
+                    "panel with stayers, the first item measured per occasion",
+                    list(occasion_items = "u1", mover_stayer = TRUE),
+                    known = "loadings of the random intercept")
 })
