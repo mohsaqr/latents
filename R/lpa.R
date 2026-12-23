@@ -111,8 +111,18 @@
 #'   and rate `df / 2`: skewed profiles with heavy tails. It takes the
 #'   arguments of `"t"`, `df` included, and its tables are those of
 #'   `"skew_normal"` with the degrees of freedom; the degrees of freedom
-#'   maximise the log likelihood itself at every iteration. [enumerate_lpa()]
-#'   crosses the distributions with the numbers of profiles.
+#'   maximise the log likelihood itself at every iteration. The scale matrix
+#'   of a skewed profile (`"skew_normal"`, `"skew_t"`) can run to a singular
+#'   one, a profile with a hard edge on one side, which the likelihood
+#'   approaches without a maximum short of it. Its variances (the eigenvalues
+#'   of a full scale matrix) are kept at or above `min_variance` (in `...`;
+#'   by default 1e-5 of the smallest variance among the indicators), and a
+#'   start that reaches the bound ends there: the fit is a boundary fit, with
+#'   a `latents_boundary` warning, `boundary` `TRUE` in the `"fit"` and
+#'   `"starts"` tables, and a log likelihood that depends on `min_variance`.
+#'   `boundary = "exclude"` (in `...`) reports the best start that is not on
+#'   the bound, when there is one. [enumerate_lpa()] crosses the
+#'   distributions with the numbers of profiles.
 #' @param estimator `"ml"` (default): maximum likelihood, as described above.
 #'   `"bayes"`: the posterior distribution by Gibbs sampling with data
 #'   augmentation of profile membership, for numeric indicators that are
@@ -906,8 +916,10 @@ lca <- function(data, vars, n_classes, ..., known_class = NULL,
 #'   prefer is still preferred when a profile may be skewed or heavy-tailed.
 #'   Such a grid fits the structures `"EEI"`, `"VVI"`, `"EEE"` and `"VVV"`
 #'   (`model = "basic"` is all four, `NULL` is `"VVI"`), needs complete data,
-#'   and takes `n_starts`, `max_iter`, `tol`, `seed`, `df` and `min_variance`
-#'   in `...`, as [lpa()] does for those distributions.
+#'   and takes `n_starts`, `max_iter`, `tol`, `seed`, `df`, `min_variance`
+#'   and `boundary` in `...`, as [lpa()] does for those distributions; a
+#'   candidate that ended on a bound has `boundary` `TRUE` in the table of
+#'   candidates.
 #' @return An object of class `multilpa_enumeration`, as [enumerate_classes()]
 #'   returns. [get_candidates()] (also [as.data.frame()]) gives one row per
 #'   candidate with its log likelihood, information criteria, entropy,

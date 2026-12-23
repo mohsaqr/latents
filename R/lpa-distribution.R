@@ -210,6 +210,51 @@
   list(proportions = sizes / n, means = means, scales = scales, df = df)
 }
 
+#' Scale matrices of skewed profiles held at their lower bound
+#'
+#' The scale matrix of a skew-normal or skew-t profile can run to a singular
+#' one: the profile then ends on a hard edge, the half-normal limit of an
+#' infinite shape parameter (Azzalini and Capitanio 2014). The
+#' likelihood stays finite there and has no maximum short of it, and the
+#' steps of EM shrink with the scale, so the limit is approached without
+#' being reached. The variances of a diagonal scale matrix, or the
+#' eigenvalues of a full one, are kept at or above `design$min_variance`,
+#' which is the exact conditional M step under that bound, as for the
+#' covariance matrices of normal profiles; `.lpa_t_em()` ends a run whose
+#' scale is on the bound and reports it as a boundary fit. A matrix inside the
+#' bound is returned as it is.
+#'
+#' @param scales List of scale matrices, one per profile.
+#' @param design The model design; without `min_variance` nothing is bounded.
+#' @return The list of bounded scale matrices.
+#' @noRd
+.lpa_bound_scales <- function(scales, design) {
+  bound <- design$min_variance
+  if (is.null(bound)) return(scales)
+  lapply(scales, function(scale) {
+    if (!all(is.finite(scale))) return(scale)
+    if (identical(design$covariance_model, "diagonal")) {
+      if (all(diag(scale) >= bound)) return(scale)
+      return(diag(pmax(diag(scale), bound), nrow(scale)))
+    }
+    if (min(eigen(scale, symmetric = TRUE, only.values = TRUE)$values) >= bound) return(scale)
+    .multilpa_bound_covariance(scale, bound)
+  })
+}
+
+#' Whether a scale matrix of a skewed profile is at its lower bound
+#'
+#' @param scales List of scale matrices.
+#' @param min_variance The lower bound of their eigenvalues.
+#' @return `TRUE` or `FALSE`.
+#' @noRd
+.lpa_scales_at_bound <- function(scales, min_variance) {
+  any(vapply(scales, function(scale) {
+    min(eigen(scale, symmetric = TRUE, only.values = TRUE)$values) <=
+      min_variance * (1 + 1e-8)
+  }, logical(1)))
+}
+
 #' EM for a t mixture from one starting partition
 #'
 #' @param y Data matrix.
@@ -220,19 +265,26 @@
 #'   reversed (see `.lpa_sn_start()`).
 #' @param start A parameter list to start from in place of `partition`.
 #' @return A list with the parameters, posteriors, log likelihood, iteration
-#'   count, `converged`, and `failed` with a reason when the start was dropped.
+#'   count, `converged`, `boundary` (a scale matrix of a skewed profile at
+#'   `min_variance`), and `failed` with a reason when the start was dropped.
 #' @noRd
 .lpa_t_em <- function(y, partition, design, reversed = rep(FALSE, design$n_profiles),
                       start = NULL) {
   n_profiles <- design$n_profiles
   failed <- function(reason) list(failed = reason, log_likelihood = -Inf,
-                                  converged = FALSE, iterations = 0L)
+                                  converged = FALSE, boundary = NA, iterations = 0L)
+  # The scale matrices of skewed profiles are held at `min_variance` by their
+  # M steps (`.lpa_bound_scales()`), so one on the bound is a valid value; a t
+  # profile has no such bound and a start that runs to a singular scale is
+  # dropped.
+  skewed <- design$distribution %in% c("skew_normal", "skew_t")
   usable <- function(parameters) {
     all(parameters$proportions * nrow(y) > 1) &&
       all(vapply(parameters$scales, function(scale) {
-        all(is.finite(scale)) && all(diag(scale) > design$min_variance) &&
-          all(eigen(scale, symmetric = TRUE, only.values = TRUE)$values >
-                design$min_variance * 1e-4)
+        if (!all(is.finite(scale))) return(FALSE)
+        values <- eigen(scale, symmetric = TRUE, only.values = TRUE)$values
+        if (skewed) return(all(values >= design$min_variance * (1 - 1e-8)))
+        all(diag(scale) > design$min_variance) && all(values > design$min_variance * 1e-4)
       }, logical(1)))
   }
   hard <- outer(partition, seq_len(n_profiles), `==`) + 0
@@ -273,6 +325,12 @@
   if (!is.finite(e$log_likelihood)) return(failed("a non-finite log likelihood"))
   # A genuine loop: EM is a recursion whose length is not known in advance.
   repeat {
+    # A skewed profile whose scale reached its bound: the run ends there, as a
+    # boundary fit (see `.lpa_bound_scales()`).
+    if (skewed && .lpa_scales_at_bound(parameters$scales, design$min_variance)) {
+      converged <- TRUE
+      break
+    }
     if (iterations >= design$max_iter) break
     updated <- m_step(y, e, parameters, design)
     if (!usable(updated)) return(failed("an empty profile or a singular scale"))
@@ -294,6 +352,10 @@
     }
     if (!accelerated && length(trail) == 2L) {
       candidate <- .lpa_squarem(trail[[1L]], trail[[2L]], parameters, design)
+      # An extrapolated scale of a skewed profile is put back on its bound.
+      if (skewed && !is.null(candidate)) {
+        candidate$scales <- .lpa_bound_scales(candidate$scales, design)
+      }
       if (!is.null(candidate) && usable(candidate)) {
         ahead <- tryCatch(e_step(y, candidate), error = function(condition) NULL)
         if (!is.null(ahead) && is.finite(ahead$log_likelihood) &&
@@ -307,7 +369,8 @@
   }
   list(failed = NA_character_, parameters = parameters, posteriors = e$posteriors,
        log_likelihood = e$log_likelihood,
-       iterations = iterations, converged = converged)
+       iterations = iterations, converged = converged,
+       boundary = skewed && .lpa_scales_at_bound(parameters$scales, design$min_variance))
 }
 
 #' Log density of a multivariate skew-normal distribution
@@ -383,6 +446,8 @@
 #'
 #' Locations given the skews, skews given the new locations, scale matrices
 #' given both (Cabral, Lachos & Prates 2012), so the likelihood does not fall.
+#' The scale matrices stay at or above `design$min_variance`
+#' (`.lpa_bound_scales()`).
 #'
 #' @param y Data matrix.
 #' @param e The E step.
@@ -419,7 +484,8 @@
   if (identical(design$covariance_model, "diagonal")) {
     scales <- lapply(scales, function(matrix) diag(diag(matrix), p))
   }
-  list(proportions = sizes / n, means = means, skews = skews, scales = scales)
+  list(proportions = sizes / n, means = means, skews = skews,
+       scales = .lpa_bound_scales(scales, design))
 }
 
 #' Starting values of a skew-normal mixture from a partition
@@ -725,6 +791,7 @@
   if (identical(design$covariance_model, "diagonal")) {
     scales <- lapply(scales, function(matrix) diag(diag(matrix), p))
   }
+  scales <- .lpa_bound_scales(scales, design)
   updated <- list(proportions = sizes / n, means = means, skews = skews, scales = scales,
                   df = parameters$df)
   usable <- all(is.finite(unlist(scales))) && all(vapply(scales, function(scale) {
@@ -739,8 +806,8 @@
 #'
 #' The point `updated + stride * (updated - parameters)`, on the line through
 #' the last two iterates. It replaces `updated` when it is a valid parameter
-#' set (positive proportions, positive definite scales, degrees of freedom
-#' inside their bounds) with a higher log likelihood, and the stride doubles
+#' set (positive proportions, scales put back on their lower bound, degrees of
+#' freedom inside their bounds) with a higher log likelihood, and the stride doubles
 #' (up to 64); otherwise `updated` is kept and the stride halves (down to 1).
 #' The likelihood therefore rises at every iteration as in plain EM.
 #'
@@ -757,7 +824,7 @@
     proportions = ahead(updated$proportions, parameters$proportions),
     means = ahead(updated$means, parameters$means),
     skews = ahead(updated$skews, parameters$skews),
-    scales = Map(ahead, updated$scales, parameters$scales),
+    scales = .lpa_bound_scales(Map(ahead, updated$scales, parameters$scales), design),
     df = ahead(updated$df, parameters$df))
   kept <- list(parameters = updated, stride = max(1, stride / 2))
   valid <- all(candidate$proportions > 0) &&
@@ -827,7 +894,7 @@
 #' @noRd
 .lpa_distribution_design <- function(dots, distribution) {
   accepted <- c("variance_model", "covariance_model", "n_starts", "max_iter", "tol",
-                "seed", "df", "min_variance")
+                "seed", "df", "min_variance", "boundary")
   unknown <- setdiff(names(dots), accepted)
   if (length(dots) > 0L && (is.null(names(dots)) || length(unknown) > 0L)) {
     stop(errorCondition(sprintf(paste0(
@@ -869,7 +936,8 @@
        df_fixed_value = if (is.numeric(df)) df else NULL,
        df_bounds = c(2, 200), df_start = 30,
        n_starts = as.integer(n_starts), max_iter = as.integer(max_iter), tol = tol,
-       seed = dots$seed, min_variance = dots$min_variance)
+       seed = dots$seed, min_variance = dots$min_variance,
+       boundary = .latents_match_arg(dots$boundary, c("allow", "exclude"), "boundary"))
 }
 
 #' Fit a latent profile model with non-normal profiles
@@ -908,8 +976,16 @@
   .latents_require("there must be more observations than profiles" = nrow(y) > n_profiles)
   design$n_profiles <- n_profiles
   design$df_fixed <- if (!is.null(design$df_fixed_value)) rep(design$df_fixed_value, n_profiles)
+  # Skewed profiles: the lower bound of the scale variances (eigenvalues),
+  # 1e-5 of the smallest variance among the indicators (ten times the bound of
+  # a normal profile's variance: EM nears a singular scale as the inverse
+  # square of the iteration count, and reaches this bound in some hundreds of
+  # iterations). t profiles: the size below which a start's scale counts as
+  # singular and the start is dropped.
   design$min_variance <- design$min_variance %||%
-    (1e-8 * max(apply(y, 2L, stats::var), .Machine$double.eps))
+    if (distribution %in% c("skew_normal", "skew_t")) {
+      10 * .latents_resolve_min_variance(NULL, y)
+    } else 1e-8 * max(apply(y, 2L, stats::var), .Machine$double.eps)
 
   .latents_local_seed(design$seed)
   # Start 1 is k-means from its best of five; the others are random partitions
@@ -943,11 +1019,29 @@
                         collapse = "; ")),
       class = "latents_no_converge", call = NULL))
   }
-  best <- runs[[which.max(log_likelihoods)]]
+  # `boundary = "exclude"`: the best start among those with no scale on its
+  # bound, when there is one.
+  at_bound <- vapply(runs, function(run) isTRUE(run$boundary), logical(1))
+  interior <- is.finite(log_likelihoods) & !at_bound
+  eligible <- if (identical(design$boundary, "exclude") && any(interior)) interior else
+    rep(TRUE, length(runs))
+  if (identical(design$boundary, "exclude") && any(at_bound) && !any(interior)) {
+    warning(warningCondition(paste(
+      "Every start ended with a scale variance at min_variance, so none was set",
+      "aside; the start with the highest log likelihood is reported."),
+      class = "latents_all_starts_boundary", call = NULL))
+  }
+  best <- runs[[which.max(ifelse(eligible, log_likelihoods, -Inf))]]
   if (!best$converged) {
     warning(warningCondition(sprintf(
       "The model did not converge in %d iterations; raise `max_iter`.", design$max_iter),
       class = "latents_no_converge", call = NULL))
+  }
+  if (isTRUE(best$boundary)) {
+    warning(warningCondition(if (identical(design$covariance_model, "full"))
+      "A scale eigenvalue reached min_variance; this is a bound-active constrained fit." else
+      "A scale variance reached min_variance; this is a bound-active constrained fit.",
+      class = "latents_boundary", call = NULL))
   }
   # Profiles in the order of their first indicator's mean, so labels do not
   # depend on the start.
@@ -973,11 +1067,12 @@
     n_observations = nrow(y), parameters = parameters,
     posteriors = best$posteriors[, order_profiles, drop = FALSE],
     log_likelihood = best$log_likelihood, n_parameters = n_parameters,
-    converged = best$converged, iterations = best$iterations,
-    design = design,
+    converged = best$converged, boundary = isTRUE(best$boundary),
+    iterations = best$iterations, design = design,
     starts = data.frame(
       start = seq_along(runs), log_likelihood = log_likelihoods,
       converged = vapply(runs, function(run) run$converged, logical(1)),
+      boundary = vapply(runs, function(run) run$boundary %||% NA, logical(1)),
       iterations = vapply(runs, function(run) run$iterations, integer(1)),
       dropped = vapply(runs, function(run) run$failed, character(1))),
     call = call, data = data)
@@ -1120,7 +1215,8 @@
         aic = -2 * x$log_likelihood + 2 * x$n_parameters,
         bic = -2 * x$log_likelihood + log(n) * x$n_parameters,
         sabic = -2 * x$log_likelihood + log((n + 2) / 24) * x$n_parameters,
-        entropy = entropy, converged = x$converged, iterations = x$iterations)
+        entropy = entropy, converged = x$converged, boundary = isTRUE(x$boundary),
+        iterations = x$iterations)
     },
     # The columns of a normal fit's long posterior table, without its group.
     posteriors = function(x) data.frame(
@@ -1259,6 +1355,7 @@ print.latents_lpa_distribution <- function(x, ...) {
   cat(sprintf("Log likelihood %.3f, %d parameters, AIC %.2f, BIC %.2f%s\n",
               fit$log_likelihood, fit$n_parameters, fit$aic, fit$bic,
               if (isTRUE(x$converged)) "" else " (not converged)"))
+  if (isTRUE(x$boundary)) cat("Boundary fit: a scale variance is at min_variance.\n")
   cat("\n")
   print(get_results(x, "profiles"))
   cat(sprintf("\nFurther tables: get_results(fit, what = ) with %s.\n",

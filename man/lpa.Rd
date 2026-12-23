@@ -115,8 +115,18 @@ and Prates 2012; \code{DISTRIBUTION = SKEWT} of Mplus), an indicator being
 and rate \code{df / 2}: skewed profiles with heavy tails. It takes the
 arguments of \code{"t"}, \code{df} included, and its tables are those of
 \code{"skew_normal"} with the degrees of freedom; the degrees of freedom
-maximise the log likelihood itself at every iteration. \code{\link[=enumerate_lpa]{enumerate_lpa()}}
-crosses the distributions with the numbers of profiles.}
+maximise the log likelihood itself at every iteration. The scale matrix
+of a skewed profile (\code{"skew_normal"}, \code{"skew_t"}) can run to a singular
+one, a profile with a hard edge on one side, which the likelihood
+approaches without a maximum short of it. Its variances (the eigenvalues
+of a full scale matrix) are kept at or above \code{min_variance} (in \code{...};
+by default 1e-5 of the smallest variance among the indicators), and a
+start that reaches the bound ends there: the fit is a boundary fit, with
+a \code{latents_boundary} warning, \code{boundary} \code{TRUE} in the \code{"fit"} and
+\code{"starts"} tables, and a log likelihood that depends on \code{min_variance}.
+\code{boundary = "exclude"} (in \code{...}) reports the best start that is not on
+the bound, when there is one. \code{\link[=enumerate_lpa]{enumerate_lpa()}} crosses the
+distributions with the numbers of profiles.}
 \item{estimator}{\code{"ml"} (default): maximum likelihood, as described above.
 \code{"bayes"}: the posterior distribution by Gibbs sampling with data
 augmentation of profile membership, for numeric indicators that are

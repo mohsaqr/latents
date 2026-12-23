@@ -66,8 +66,10 @@ scale is fitted by normal profiles as several profiles (Bauer and Curran
 prefer is still preferred when a profile may be skewed or heavy-tailed.
 Such a grid fits the structures \code{"EEI"}, \code{"VVI"}, \code{"EEE"} and \code{"VVV"}
 (\code{model = "basic"} is all four, \code{NULL} is \code{"VVI"}), needs complete data,
-and takes \code{n_starts}, \code{max_iter}, \code{tol}, \code{seed}, \code{df} and \code{min_variance}
-in \code{...}, as \code{\link[=lpa]{lpa()}} does for those distributions.}
+and takes \code{n_starts}, \code{max_iter}, \code{tol}, \code{seed}, \code{df}, \code{min_variance}
+and \code{boundary} in \code{...}, as \code{\link[=lpa]{lpa()}} does for those distributions; a
+candidate that ended on a bound has \code{boundary} \code{TRUE} in the table of
+candidates.}
 }
 \value{
 An object of class \code{multilpa_enumeration}, as \code{\link[=enumerate_classes]{enumerate_classes()}}

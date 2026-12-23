@@ -86,7 +86,7 @@ utils::globalVariables(c("n_profiles", "bic", "distribution", "model"))
 #' @return A named list of arguments, without `data`.
 #' @noRd
 .lpa_distribution_cell_arguments <- function(cell, vars, dots) {
-  search <- dots[intersect(c("n_starts", "max_iter", "tol", "seed"), names(dots))]
+  search <- dots[intersect(c("n_starts", "max_iter", "tol", "seed", "boundary"), names(dots))]
   base <- list(vars = vars, n_profiles = cell$n_profiles)
   if (identical(cell$distribution, "normal")) return(c(base, list(model = cell$model), search))
   c(base, list(distribution = cell$distribution, variance_model = cell$variance_model,
@@ -113,7 +113,8 @@ utils::globalVariables(c("n_profiles", "bic", "distribution", "model"))
     return(cbind(identity, data.frame(
       log_likelihood = NA_real_, n_parameters = NA_integer_, aic = NA_real_, bic = NA_real_,
       sabic = NA_real_, entropy = NA_real_, smallest_profile = NA_real_, min_df = NA_real_,
-      converged = NA, n_best_replicated = NA_integer_, error = conditionMessage(fit))))
+      converged = NA, boundary = NA, n_best_replicated = NA_integer_,
+      error = conditionMessage(fit))))
   }
   normal <- !inherits(fit, "latents_lpa_distribution")
   posteriors <- if (normal) .multilpa_reported_posteriors(fit) else fit$posteriors
@@ -136,7 +137,8 @@ utils::globalVariables(c("n_profiles", "bic", "distribution", "model"))
     sabic = -2 * log_likelihood + log((n + 2) / 24) * n_parameters,
     entropy = entropy, smallest_profile = min(colMeans(posteriors)),
     min_df = if (is.null(fit$parameters$df) || normal) NA_real_ else min(fit$parameters$df),
-    converged = isTRUE(fit$converged), n_best_replicated = as.integer(replicated),
+    converged = isTRUE(fit$converged), boundary = isTRUE(fit$boundary),
+    n_best_replicated = as.integer(replicated),
     error = NA_character_))
 }
 
@@ -154,7 +156,7 @@ utils::globalVariables(c("n_profiles", "bic", "distribution", "model"))
 .lpa_distribution_enumerate <- function(data, vars, n_profiles, model, model_given,
                                         distribution, dots, data_expression, call) {
   accepted <- c("variance_model", "covariance_model", "n_starts", "max_iter", "tol", "seed",
-                "df", "min_variance")
+                "df", "min_variance", "boundary")
   unknown <- setdiff(names(dots), accepted)
   if (length(dots) > 0L && (is.null(names(dots)) || length(unknown) > 0L)) {
     stop(errorCondition(sprintf(paste(
@@ -330,7 +332,8 @@ print.latents_distribution_enumeration <- function(x, digits = NULL, ...) {
               length(x$vars), nrow(x$table)))
   shown <- x$table[c("candidate", "n_profiles", "distribution", "model", "log_likelihood",
                      "n_parameters", "bic", "entropy", "smallest_profile", "min_df",
-                     "converged", "n_best_replicated")]
+                     "converged", if (any(x$table$boundary %in% TRUE)) "boundary",
+                     "n_best_replicated")]
   print(.latents_result(shown), digits = digits, row.names = FALSE)
   best <- .lpa_distribution_best(x)
   best <- best[best$criterion == "bic", , drop = FALSE]
