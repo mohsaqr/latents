@@ -69,7 +69,13 @@ test_that("Gauss-Hermite fits reproduce the values stored before the change", {
       expect_identical(now[[name]]$estimates, stored[[name]]$estimates)
       expect_identical(now[[name]]$posterior, stored[[name]]$posterior)
     } else {
-      expect_equal(now[[name]]$posterior, stored[[name]]$posterior, tolerance = 1e-4)
+      # A posterior probability follows the estimates, and the seven-point
+      # ordinal fit's are held loosely: on GitHub's Ubuntu machines its log
+      # likelihood is within 2e-5 of the stored one while its estimates are up
+      # to 3e-3 away and its probabilities up to 2e-4 on one machine and 8e-4
+      # on another (the processor decides OpenBLAS's kernels). No probability
+      # may move by 5e-3.
+      expect_lt(max(abs(now[[name]]$posterior - stored[[name]]$posterior)), 5e-3)
     }
   }))
   if (!same_platform) {
