@@ -264,6 +264,52 @@ test_that("covariates enter at the level they vary at, in any units", {
   expect_equal(drawn$x, frame$x)
 })
 
+test_that("a covariate times 1e4 or 1e-4 is the same model, whatever it predicts", {
+  models <- list(
+    profile_covariates = list(vars = y, profile_covariates = "x", intercepts = "equal"),
+    group_covariates = list(vars = u, categorical = u, group_covariates = "size",
+                            n_group_classes = 2),
+    factor_regressions = list(vars = y, factor_regressions = "factor_1 ~ age",
+                              intercepts = "equal"),
+    `factor_regressions, cluster factor` =
+      list(vars = y, factor_regressions = "factor_1 ~ size", intercepts = "equal"),
+    `profile_covariates, binary indicators` =
+      list(vars = u, categorical = u, profile_covariates = "x", n_group_classes = 2))
+  # `size` has one value per cluster, related to its class but not deciding it;
+  # `age` is related to the factor but not to the profile.
+  data <- withr::with_seed(8, transform(
+    frame, size = kind + stats::rnorm(60)[as.integer(sub("s", "", school))],
+    age = y1 - 3 * profile + stats::rnorm(nrow(frame))))
+  invisible(lapply(names(models), function(name) {
+    call <- models[[name]]
+    column <- intersect(c("x", "size", "age"), unlist(strsplit(unlist(
+      call[c("profile_covariates", "group_covariates", "factor_regressions")]), " ")))
+    fitted <- function(times) {
+      changed <- replace(data, column, data[[column]] * times)
+      # A warning (not identified, on a bound) fails the test.
+      expect_no_warning(fit <- do.call(fmm, c(
+        list(changed, n_profiles = 2, cluster = "school", n_starts = 4, seed = 1), call)))
+      fit
+    }
+    before <- fitted(1)
+    effect <- grepl(paste0("\\.", column, "$"), names(coef(before)))
+    expect_true(any(effect), info = name)
+    invisible(lapply(c(1e4, 1e-4), function(times) {
+      after <- fitted(times)
+      back <- ifelse(effect, times, 1)
+      expect_equal(as.numeric(logLik(after)), as.numeric(logLik(before)), tolerance = 1e-9,
+                   info = name)
+      expect_equal(coef(after) * back, coef(before), tolerance = 1e-6, info = name)
+      invisible(lapply(c("observed", "robust"), function(type) {
+        errors <- sqrt(diag(vcov(after, vcov_type = type)))
+        expect_true(all(is.finite(errors)), info = name)
+        expect_equal(errors * back, sqrt(diag(vcov(before, vcov_type = type))),
+                     tolerance = 1e-6, info = name)
+      }))
+    }))
+  }))
+})
+
 test_that("mixed binary, ordinal and count indicators have their tables, plot and draws", {
   mixed <- withr::with_seed(5, transform(
     frame, o1 = pmin(u1 + u2, 2) + 1, o2 = factor(c("low", "mid", "high")[u3 + u4 + 1],
