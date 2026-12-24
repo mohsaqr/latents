@@ -1,0 +1,256 @@
+{
+  "provenance": {
+    "program": "lavaan",
+    "version": "0.7.3",
+    "generated_by": "tests/equivalence/fixtures/make-two-level-factor-mixture-rotation-lavaan.R",
+    "generated_at": "2026-12-24T14:37:44+0200",
+    "r": "R version 4.6.2 (2026-10-29)",
+    "data": {
+      "path": "tests/equivalence/data/two-level-factor-mixture/features-factors_single.dat",
+      "sha256": "6e0448e390f34392ecedd5cd7887ee3621f0603f79a4258f87c834a20c5722c1"
+    }
+  },
+  "model": "level: 1\n  efa(\"person\")*f1 + efa(\"person\")*f2 =~ y1 + y2 + y3 + y4 + y5 + y6\nlevel: 2\n  fb =~ y1 + y2 + y3 + y4 + y5 + y6\n  y1 ~~ 0*y1\n  y2 ~~ 0*y2\n  y3 ~~ 0*y3\n  y4 ~~ 0*y4\n  y5 ~~ 0*y5\n  y6 ~~ 0*y6",
+  "rotations": {
+    "geomin": {
+      "log_likelihood": -6132.15179484572,
+      "n_parameters": 29,
+      "loadings": [
+        {
+          "factor": "factor_1",
+          "indicator": "y1",
+          "loading": -0.0387485562550151,
+          "se": 0.013160240382706
+        },
+        {
+          "factor": "factor_1",
+          "indicator": "y2",
+          "loading": 0.770930999134657,
+          "se": 0.0409998599608477
+        },
+        {
+          "factor": "factor_1",
+          "indicator": "y3",
+          "loading": 0.107460641189292,
+          "se": 0.0493224172532195
+        },
+        {
+          "factor": "factor_1",
+          "indicator": "y4",
+          "loading": 0.605907165504671,
+          "se": 0.0394348693270428
+        },
+        {
+          "factor": "factor_1",
+          "indicator": "y5",
+          "loading": 0.427913009287023,
+          "se": 0.0386280490874478
+        },
+        {
+          "factor": "factor_1",
+          "indicator": "y6",
+          "loading": 0.616060224488229,
+          "se": 0.0365734558569331
+        },
+        {
+          "factor": "factor_2",
+          "indicator": "y1",
+          "loading": 0.933309375735823,
+          "se": 0.0397982267443479
+        },
+        {
+          "factor": "factor_2",
+          "indicator": "y2",
+          "loading": -0.0324197886951025,
+          "se": 0.0291633202645141
+        },
+        {
+          "factor": "factor_2",
+          "indicator": "y3",
+          "loading": 0.748680348018079,
+          "se": 0.0452184622542071
+        },
+        {
+          "factor": "factor_2",
+          "indicator": "y4",
+          "loading": 0.103867876473749,
+          "se": 0.0381286464168852
+        },
+        {
+          "factor": "factor_2",
+          "indicator": "y5",
+          "loading": 0.504556817511747,
+          "se": 0.0356910875352255
+        },
+        {
+          "factor": "factor_2",
+          "indicator": "y6",
+          "loading": 0.00107026517173189,
+          "se": 0.0177050383772542
+        }
+      ],
+      "correlation": 0.299418577713835,
+      "correlation_se": 0.0494347498907407
+    },
+    "oblimin": {
+      "log_likelihood": -6132.15179484572,
+      "n_parameters": 29,
+      "loadings": [
+        {
+          "factor": "factor_1",
+          "indicator": "y1",
+          "loading": 0.947426999831281,
+          "se": 0.0416383038634626
+        },
+        {
+          "factor": "factor_1",
+          "indicator": "y2",
+          "loading": -0.0599804103948012,
+          "se": 0.0185364387586572
+        },
+        {
+          "factor": "factor_1",
+          "indicator": "y3",
+          "loading": 0.755131902581517,
+          "se": 0.0445484033793583
+        },
+        {
+          "factor": "factor_1",
+          "indicator": "y4",
+          "loading": 0.0839744961136017,
+          "se": 0.0342755849125858
+        },
+        {
+          "factor": "factor_1",
+          "indicator": "y5",
+          "loading": 0.496400228295278,
+          "se": 0.0373290337863665
+        },
+        {
+          "factor": "factor_1",
+          "indicator": "y6",
+          "loading": -0.0205850859099712,
+          "se": 0.0314687187766821
+        },
+        {
+          "factor": "factor_2",
+          "indicator": "y1",
+          "loading": -0.0758997182203552,
+          "se": 0.0133680870482662
+        },
+        {
+          "factor": "factor_2",
+          "indicator": "y2",
+          "loading": 0.781684301803264,
+          "se": 0.0395500066313319
+        },
+        {
+          "factor": "factor_2",
+          "indicator": "y3",
+          "loading": 0.0793623259511539,
+          "se": 0.0392739715021254
+        },
+        {
+          "factor": "factor_2",
+          "indicator": "y4",
+          "loading": 0.609275867293477,
+          "se": 0.0399925162737709
+        },
+        {
+          "factor": "factor_2",
+          "indicator": "y5",
+          "loading": 0.413347888973676,
+          "se": 0.0376646314493597
+        },
+        {
+          "factor": "factor_2",
+          "indicator": "y6",
+          "loading": 0.623593235341492,
+          "se": 0.0386626964423503
+        }
+      ],
+      "correlation": 0.364815975739229,
+      "correlation_se": 0.0407144455438981
+    },
+    "varimax": {
+      "log_likelihood": -6132.15179484572,
+      "n_parameters": 29,
+      "loadings": [
+        {
+          "factor": "factor_1",
+          "indicator": "y1",
+          "loading": 0.920531601206783,
+          "se": 0.0423028526835929
+        },
+        {
+          "factor": "factor_1",
+          "indicator": "y2",
+          "loading": 0.1205505334568,
+          "se": 0.0306969128121584
+        },
+        {
+          "factor": "factor_1",
+          "indicator": "y3",
+          "loading": 0.765888744209745,
+          "se": 0.0396665472233714
+        },
+        {
+          "factor": "factor_1",
+          "indicator": "y4",
+          "loading": 0.223387154303924,
+          "se": 0.0326673249270322
+        },
+        {
+          "factor": "factor_1",
+          "indicator": "y5",
+          "loading": 0.586610165782253,
+          "se": 0.0344444852604802
+        },
+        {
+          "factor": "factor_1",
+          "indicator": "y6",
+          "loading": 0.123163327704039,
+          "se": 0.0310977800227797
+        },
+        {
+          "factor": "factor_2",
+          "indicator": "y1",
+          "loading": 0.0594376285202125,
+          "se": 0.0224232183468678
+        },
+        {
+          "factor": "factor_2",
+          "indicator": "y2",
+          "loading": 0.752254098305687,
+          "se": 0.039736817967183
+        },
+        {
+          "factor": "factor_2",
+          "indicator": "y3",
+          "loading": 0.183475152101437,
+          "se": 0.0328054514648289
+        },
+        {
+          "factor": "factor_2",
+          "indicator": "y4",
+          "loading": 0.604729360821452,
+          "se": 0.0367564573943537
+        },
+        {
+          "factor": "factor_2",
+          "indicator": "y5",
+          "loading": 0.472089429115344,
+          "se": 0.0333299720102828
+        },
+        {
+          "factor": "factor_2",
+          "indicator": "y6",
+          "loading": 0.603951142341046,
+          "se": 0.0358934659919257
+        }
+      ],
+      "correlation": 1.07851619416513e-17,
+      "correlation_se": 0
+    }
+  }
+}

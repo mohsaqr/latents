@@ -1,0 +1,6 @@
+TITLE: factors_single, exploratory;
+DATA: FILE IS factors_single.dat;
+VARIABLE: NAMES ARE cluster x w y1 y2 y3 y4 y5 y6;
+  USEVARIABLES = y1 y2 y3 y4 y5 y6;
+  CLUSTER = cluster;
+ANALYSIS: TYPE = TWOLEVEL EFA 2 2 1 1; ROTATION = GEOMIN; ESTIMATOR = ML;

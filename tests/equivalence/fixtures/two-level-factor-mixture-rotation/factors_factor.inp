@@ -1,0 +1,69 @@
+TITLE: factors_factor;
+DATA: FILE IS factors_factor.dat;
+VARIABLE: NAMES ARE cluster x w y1 y2 y3 y4 y5 y6;
+  USEVARIABLES = x y1 y2 y3 y4 y5 y6;
+  CLASSES = c(2); CLUSTER = cluster;
+  WITHIN = x;
+ANALYSIS: TYPE = TWOLEVEL MIXTURE; STARTS = 0;
+  ALGORITHM = INTEGRATION; INTEGRATION = GAUSSHERMITE(69); ADAPTIVE = OFF;
+  ESTIMATOR = ML; INFORMATION = OBSERVED; PROCESSORS = 1;
+  MCONVERGENCE = 0.00000001; CONVERGENCE = 0.000000001;
+  LOGCRITERION = 0.00000000001; RLOGCRITERION = 0.0000000000001;
+  MITERATIONS = 5000;
+MODEL:
+  %WITHIN%
+  %OVERALL%
+  fw1 BY y1@1 y2@0;
+  fw2 BY y1@0 y2@1;
+  fw1 BY y3*0.79;
+  fw1 BY y4*0.07;
+  fw1 BY y5*0.62;
+  fw1 BY y6*-0.00;
+  fw2 BY y3*0.21;
+  fw2 BY y4*0.87;
+  fw2 BY y5*0.43;
+  fw2 BY y6*0.82;
+  fw1*0.81;
+  fw2*0.54;
+  fw1 WITH fw2*0.16;
+  y1*0.37;
+  y2*0.49;
+  y3*0.44;
+  y4*0.45;
+  y5*0.43;
+  y6*0.48;
+  y5 ON x*0.45;
+  [c#1*-0.50];
+  %BETWEEN%
+  %OVERALL%
+  fb BY y1@1;
+  fb BY y2*1.00;
+  fb BY y3*0.80;
+  fb BY y4*1.13;
+  fb BY y5*0.63;
+  fb BY y6*1.01;
+  fb*0.28;
+  c#1*1.37;
+  y1@0;
+  y2@0;
+  y3@0;
+  y4@0;
+  y5@0;
+  y6@0;
+  [fb@0];
+  %c#1%
+  [y1*2.21];
+  [y2*1.84];
+  [y3*2.16];
+  [y4*1.89];
+  [y5*2.05];
+  [y6*2.29];
+  %c#2%
+  [y1*-0.02];
+  [y2*0.04];
+  [y3*-0.04];
+  [y4*-0.05];
+  [y5*-0.09];
+  [y6*-0.03];
+OUTPUT: TECH1;
+SAVEDATA: RESULTS = factors_factor_res.dat;

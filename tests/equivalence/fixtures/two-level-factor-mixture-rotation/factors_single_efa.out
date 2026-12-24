@@ -1,0 +1,414 @@
+Mplus VERSION 9.1.1 (Mac)
+MUTHEN & MUTHEN
+12/24/2026   2:46 PM
+
+INPUT INSTRUCTIONS
+
+  TITLE: factors_single, exploratory;
+  DATA: FILE IS factors_single.dat;
+  VARIABLE: NAMES ARE cluster x w y1 y2 y3 y4 y5 y6;
+    USEVARIABLES = y1 y2 y3 y4 y5 y6;
+    CLUSTER = cluster;
+  ANALYSIS: TYPE = TWOLEVEL EFA 2 2 1 1; ROTATION = GEOMIN; ESTIMATOR = ML;
+
+
+
+INPUT READING TERMINATED NORMALLY
+
+
+
+factors_single, exploratory;
+
+SUMMARY OF ANALYSIS
+
+Number of groups                                                 1
+Number of observations                                         800
+
+Number of dependent variables                                    6
+Number of independent variables                                  0
+Number of continuous latent variables                            0
+
+Observed dependent variables
+
+  Continuous
+   Y1          Y2          Y3          Y4          Y5          Y6
+
+Variables with special functions
+
+  Cluster variable      CLUSTER
+
+Estimator                                                       ML
+Rotation                                                    GEOMIN
+Row standardization                                    CORRELATION
+Type of rotation                                           OBLIQUE
+Epsilon value                                               Varies
+Information matrix                                        OBSERVED
+Maximum number of iterations                                   100
+Convergence criterion                                    0.100D-05
+Maximum number of EM iterations                                500
+Convergence criteria for the EM algorithm
+  Loglikelihood change                                   0.100D-02
+  Relative loglikelihood change                          0.100D-05
+  Derivative                                             0.100D-03
+Minimum variance                                         0.100D-03
+Maximum number of steepest descent iterations                   20
+Maximum number of iterations for H1                           2000
+Convergence criterion for H1                             0.100D-03
+Optimization Specifications for the Exploratory Factor Analysis
+Rotation Algorithm
+  Number of random starts                                       30
+  Maximum number of iterations                               10000
+  Derivative convergence criterion                       0.100D-04
+Optimization algorithm                                         EMA
+
+Input data file(s)
+  factors_single.dat
+Input data format  FREE
+
+
+SUMMARY OF DATA
+
+     Number of clusters                         80
+
+     Average cluster size       10.000
+
+     Estimated Intraclass Correlations for the Y Variables
+
+                Intraclass              Intraclass              Intraclass
+     Variable  Correlation   Variable  Correlation   Variable  Correlation
+
+     Y1           0.235      Y2           0.185      Y3           0.185
+     Y4           0.319      Y5           0.161      Y6           0.251
+
+
+
+
+UNIVARIATE SAMPLE STATISTICS
+
+
+     UNIVARIATE HIGHER-ORDER MOMENT DESCRIPTIVE STATISTICS
+
+         Variable/         Mean/     Skewness/   Minimum/ % with                Percentiles
+        Sample Size      Variance    Kurtosis    Maximum  Min/Max      20%/60%    40%/80%    Median
+
+     Y1                    0.209      -0.045      -3.564    0.12%      -0.823     -0.122      0.237
+             800.000       1.547       0.083       4.351    0.12%       0.540      1.267
+     Y2                   -0.032       0.166      -3.346    0.12%      -0.980     -0.396     -0.132
+             800.000       1.302      -0.209       3.619    0.12%       0.189      0.983
+     Y3                   -0.159      -0.025      -4.061    0.12%      -1.125     -0.464     -0.148
+             800.000       1.311      -0.053       3.308    0.12%       0.156      0.820
+     Y4                    0.094       0.045      -3.862    0.12%      -0.805     -0.264      0.032
+             800.000       1.348       0.289       4.269    0.12%       0.325      1.048
+     Y5                    0.286       0.050      -2.654    0.12%      -0.643      0.030      0.325
+             800.000       1.080      -0.127       4.131    0.12%       0.580      1.130
+     Y6                   -0.186       0.213      -3.689    0.12%      -1.054     -0.503     -0.227
+             800.000       1.120       0.392       3.702    0.12%       0.081      0.663
+
+
+     WARNING:  IN EXPLORATORY FACTOR ANALYSIS ON THE BETWEEN LEVEL
+     WITH 2 WITHIN FACTOR(S) AND 1 BETWEEN FACTOR(S)
+     NEGATIVE RESIDUAL VARIANCE FOUND FOR VARIABLE Y2.
+
+
+
+
+RESULTS FOR EXPLORATORY FACTOR ANALYSIS
+
+
+           EIGENVALUES FOR WITHIN LEVEL SAMPLE CORRELATION MATRIX
+                  1             2             3             4             5
+              ________      ________      ________      ________      ________
+                2.916         1.280         0.543         0.505         0.406
+
+
+           EIGENVALUES FOR WITHIN LEVEL SAMPLE CORRELATION MATRIX
+                  6
+              ________
+                0.351
+
+
+           EIGENVALUES FOR BETWEEN LEVEL SAMPLE CORRELATION MATRIX
+                  1             2             3             4             5
+              ________      ________      ________      ________      ________
+                5.780         0.157         0.041         0.020         0.002
+
+
+           EIGENVALUES FOR BETWEEN LEVEL SAMPLE CORRELATION MATRIX
+                  6
+              ________
+                0.001
+
+
+EXPLORATORY FACTOR ANALYSIS WITH 2 WITHIN FACTOR(S) AND 1 BETWEEN FACTOR(S):
+
+
+MODEL FIT INFORMATION
+
+Number of Free Parameters                       35
+
+Loglikelihood
+
+          H0 Value                       -6131.358
+          H1 Value                       -6127.244
+
+Information Criteria
+
+          Akaike (AIC)                   12332.715
+          Bayesian (BIC)                 12496.677
+          Sample-Size Adjusted BIC       12385.532
+            (n* = (n + 2) / 24)
+
+Chi-Square Test of Model Fit
+
+          Value                              8.228
+          Degrees of Freedom                    13
+          P-Value                           0.8284
+
+RMSEA (Root Mean Square Error Of Approximation)
+
+          Estimate                           0.000
+          90 Percent C.I.                    0.000  0.000
+          Probability RMSEA <= .05           0.000
+
+CFI/TLI
+
+          CFI                                1.000
+          TLI                                1.000
+
+Chi-Square Test of Model Fit for the Baseline Model
+
+          Value                           1972.826
+          Degrees of Freedom                    30
+          P-Value                           0.0000
+
+SRMR (Standardized Root Mean Square Residual)
+
+          Value for Within                   0.008
+          Value for Between                  0.031
+
+
+
+MINIMUM ROTATION FUNCTION VALUE       0.44057
+
+
+
+WITHIN LEVEL RESULTS
+
+
+
+           GEOMIN ROTATED LOADINGS (* significant at 5% level)
+                  1             2
+              ________      ________
+ Y1             0.852*       -0.023
+ Y2            -0.036         0.748*
+ Y3             0.714*        0.112*
+ Y4             0.107*        0.634*
+ Y5             0.523*        0.452*
+ Y6             0.001         0.668*
+
+
+           GEOMIN FACTOR CORRELATIONS (* significant at 5% level)
+                  1             2
+              ________      ________
+      1         1.000
+      2         0.293*        1.000
+
+
+           ESTIMATED RESIDUAL VARIANCES
+              Y1            Y2            Y3            Y4            Y5
+              ________      ________      ________      ________      ________
+                0.286         0.456         0.431         0.547         0.384
+
+
+           ESTIMATED RESIDUAL VARIANCES
+              Y6
+              ________
+                0.553
+
+
+           S.E. GEOMIN ROTATED LOADINGS
+                  1             2
+              ________      ________
+ Y1             0.023         0.022
+ Y2             0.047         0.033
+ Y3             0.037         0.054
+ Y4             0.045         0.034
+ Y5             0.038         0.042
+ Y6             0.003         0.029
+
+
+           S.E. GEOMIN FACTOR CORRELATIONS
+                  1             2
+              ________      ________
+      1         0.000
+      2         0.057         0.000
+
+
+           S.E. ESTIMATED RESIDUAL VARIANCES
+              Y1            Y2            Y3            Y4            Y5
+              ________      ________      ________      ________      ________
+                0.046         0.041         0.037         0.036         0.030
+
+
+           S.E. ESTIMATED RESIDUAL VARIANCES
+              Y6
+              ________
+                0.038
+
+
+           Est./S.E. GEOMIN ROTATED LOADINGS
+                  1             2
+              ________      ________
+ Y1            37.103        -1.046
+ Y2            -0.757        22.454
+ Y3            19.224         2.086
+ Y4             2.351        18.649
+ Y5            13.609        10.663
+ Y6             0.415        23.164
+
+
+           Est./S.E. GEOMIN FACTOR CORRELATIONS
+                  1             2
+              ________      ________
+      1         0.000
+      2         5.123         0.000
+
+
+           Est./S.E. ESTIMATED RESIDUAL VARIANCES
+              Y1            Y2            Y3            Y4            Y5
+              ________      ________      ________      ________      ________
+                6.254        11.129        11.799        15.087        12.934
+
+
+           Est./S.E. ESTIMATED RESIDUAL VARIANCES
+              Y6
+              ________
+               14.435
+
+
+           FACTOR STRUCTURE
+                  1             2
+              ________      ________
+ Y1             0.845         0.226
+ Y2             0.183         0.737
+ Y3             0.747         0.321
+ Y4             0.292         0.665
+ Y5             0.655         0.605
+ Y6             0.197         0.669
+
+
+EXPLORATORY FACTOR ANALYSIS WITH 2 WITHIN FACTOR(S) AND 1 BETWEEN FACTOR(S):
+
+
+
+MINIMUM ROTATION FUNCTION VALUE       5.88304
+
+
+
+BETWEEN LEVEL RESULTS
+
+
+
+           GEOMIN ROTATED LOADINGS (* significant at 5% level)
+                  1
+              ________
+ Y1             0.986*
+ Y2             1.000*
+ Y3             0.976*
+ Y4             0.996*
+ Y5             0.992*
+ Y6             0.991*
+
+
+           GEOMIN FACTOR CORRELATIONS (* significant at 5% level)
+                  1
+              ________
+      1         1.000
+
+
+           ESTIMATED RESIDUAL VARIANCES
+              Y1            Y2            Y3            Y4            Y5
+              ________      ________      ________      ________      ________
+                0.028         0.000         0.047         0.008         0.017
+
+
+           ESTIMATED RESIDUAL VARIANCES
+              Y6
+              ________
+                0.018
+
+
+           S.E. GEOMIN ROTATED LOADINGS
+                  1
+              ________
+ Y1             0.022
+ Y2             0.029
+ Y3             0.027
+ Y4             0.017
+ Y5             0.026
+ Y6             0.022
+
+
+           S.E. GEOMIN FACTOR CORRELATIONS
+                  1
+              ________
+      1         0.000
+
+
+           S.E. ESTIMATED RESIDUAL VARIANCES
+              Y1            Y2            Y3            Y4            Y5
+              ________      ________      ________      ________      ________
+                0.043         0.057         0.053         0.034         0.051
+
+
+           S.E. ESTIMATED RESIDUAL VARIANCES
+              Y6
+              ________
+                0.043
+
+
+           Est./S.E. GEOMIN ROTATED LOADINGS
+                  1
+              ________
+ Y1            45.132
+ Y2            34.918
+ Y3            35.881
+ Y4            57.706
+ Y5            38.609
+ Y6            45.189
+
+
+           Est./S.E. GEOMIN FACTOR CORRELATIONS
+                  1
+              ________
+      1         0.000
+
+
+           Est./S.E. ESTIMATED RESIDUAL VARIANCES
+              Y1            Y2            Y3            Y4            Y5
+              ________      ________      ________      ________      ________
+                0.653        -0.006         0.888         0.238         0.328
+
+
+           Est./S.E. ESTIMATED RESIDUAL VARIANCES
+              Y6
+              ________
+                0.408
+
+
+     Beginning Time:  14:46:13
+        Ending Time:  14:46:13
+       Elapsed Time:  00:00:00
+
+
+
+MUTHEN & MUTHEN
+3463 Stoner Ave.
+Los Angeles, CA  90066
+
+Tel: (310) 391-9971
+Fax: (310) 391-8971
+Web: www.StatModel.com
+Support: Support@StatModel.com
+
+Copyright (c) 1998-2026 Muthen & Muthen
