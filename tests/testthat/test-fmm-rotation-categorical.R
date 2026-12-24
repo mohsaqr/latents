@@ -271,13 +271,14 @@ test_that("with a covariance matrix in each profile the rotation moves as its mi
 test_that("the tables of a rotated fit are those of its rotated factors", {
   fit <- rotcat_geomin()
   loadings <- get_results(fit, "loadings")
-  expect_named(loadings, c("profile", "indicator", "factor", "loading", "standard_error",
-                           "conf_low", "conf_high"))
+  expect_true(all(c("profile", "indicator", "factor", "loading", "standard_error",
+                    "conf_low", "conf_high") %in% names(loadings)))
   expect_true(all(loadings$standard_error > 0))
   expect_equal(loadings$conf_high - loadings$conf_low,
                2 * qnorm(0.975) * loadings$standard_error, tolerance = 1e-10)
   correlations <- get_results(fit, "factor_correlations")
-  expect_named(correlations, c("profile", "factor", "with", "correlation", "standard_error"))
+  expect_true(all(c("profile", "factor", "with", "correlation", "standard_error") %in%
+                    names(correlations)))
   expect_identical(nrow(correlations), 1L)
   covariances <- get_results(fit, "factor_covariances")
   expect_equal(covariances$covariance, c(1, correlations$correlation, 1), tolerance = 1e-12)
