@@ -110,15 +110,25 @@ is a boundary fit, marked \code{coincident_profiles} in its \code{"fit"} table, 
 has no Wald standard errors. Fit fewer profiles, or search from more
 starts.
 
-The intervals are Wald intervals, and with blocks the data can say
-little about a threshold or a variance: in 200 samples of 2000 subjects
-(four blocks of two items, Rasch loadings) the standard errors from the
-observed information averaged 0.93 of the standard deviation of the
-estimates and the 95\% intervals covered the generating values in 0.89
-to 0.97 of the samples (0.94 on average); those of the sandwich
-(\code{vcov_type = "robust"}) covered in 0.92 to 0.98 (0.95 on average), and
+The intervals are Wald intervals, and with blocks the data can say little
+about a threshold or a variance, so in samples of moderate size the
+standard errors from the observed information are somewhat too small. In
+1000 samples at each of four sizes (four blocks of two items, Rasch
+loadings) they averaged 0.94 of the standard deviation of the estimates
+with 2000 subjects, 0.96 with 4000, 0.97 with 8000 and 0.99 with 32000,
+and the 95\% intervals covered the generating values in 0.935, 0.944,
+0.946 and 0.948 of the samples on average; for single parameters, in 0.90
+to 0.96 with 2000 subjects and in 0.94 to 0.96 with 32000. The intervals
+of the sandwich (\code{vcov_type = "robust"}) covered in 0.95 on average
+at every size (0.92 to 0.97 for single parameters with 2000 subjects), and
 the likelihood ratio test of the generating values rejected in 0.055 of
-the samples at the 5\% level.
+the samples of 2000 subjects at the 5\% level. The shortfall belongs to
+the sample size and not to the computation: Mplus and randomLCA give the
+same standard errors on the same data. With 2000 subjects a threshold ran
+off without bound in 7 of the 1000 samples, where a profile is estimated
+to answer an item in one way only; such a fit is reported as a boundary
+fit, without Wald standard errors, and these samples are left out of the
+figures above.
 
 The factor is integrated out of each response pattern in each profile by
 adaptive quadrature, equally spaced nodes at the pattern's posterior
