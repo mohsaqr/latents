@@ -826,3 +826,41 @@ test_that("continuous and categorical indicators count the factor correlations a
               df(binary, "uncorrelated", categorical = names(binary), n_screen = 4))
   expect_identical(gain, c(continuous = pairs, categorical = pairs))
 })
+
+test_that("half of the starts take their profiles from a latent class solution", {
+  set.seed(31)
+  n <- 600
+  group <- rbinom(n, 1, 0.4)
+  values <- cbind(vapply(1:4, function(item) rbinom(n, 1, ifelse(group == 1, 0.85, 0.15)) + 1,
+                         numeric(n)),
+                  rpois(n, ifelse(group == 1, 4, 0.5)))
+  values[sample(n, 40), 2] <- NA
+  design <- .fmc_design(values)
+  vars <- paste0("y", 1:5)
+  spec <- .fmq_spec(vars, c(rep("binary", 4), "count"), c(rep(2L, 4), NA), 2L, "equal",
+                    "varying", "equal", "adjacent",
+                    fmq_factors(list(a = vars[1:3], b = vars[4:5]), vars))
+  random <- matrix(stats::rexp(design$n_patterns * 2)^2, design$n_patterns, 2)
+  random <- random / rowSums(random)
+  shares <- .fmq_class_shares(spec, design, random)
+  expect_identical(dim(shares), dim(random))
+  expect_equal(rowSums(shares), rep(1, design$n_patterns), tolerance = 1e-12)
+  expect_true(all(shares >= 0))
+  # The two groups are far apart: every pattern is given to one profile,
+  # and the profiles have the groups' sizes.
+  expect_gt(mean(pmax(shares[, 1], shares[, 2]) > 0.9), 0.8)
+  sizes <- colSums(design$weights * shares) / sum(design$weights)
+  expect_equal(sort(sizes), c(0.4, 0.6), tolerance = 0.06)
+  # No step: the shares given.
+  expect_identical(.fmq_class_shares(spec, design, random, iterations = 0L), random)
+  # The starts differ in their thresholds across the profiles when the
+  # shares are a latent class solution, and both kinds are drawn.
+  working <- .fmc_working(spec)
+  set.seed(5)
+  gaps <- vapply(1:40, function(start) {
+    theta <- .fmc_natural(.fmq_start(working, design), working)
+    abs(theta[["threshold.profile_1.y1.1"]] - theta[["threshold.profile_2.y1.1"]])
+  }, numeric(1))
+  expect_gt(sum(gaps > 2), 8)
+  expect_gt(sum(gaps < 1), 8)
+})
