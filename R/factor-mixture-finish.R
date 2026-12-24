@@ -250,16 +250,21 @@
 #' and starts kept. Each small variance (`.latents_fmm_near_bound()`) is
 #' therefore tried on its bound: those that lose no likelihood there are put
 #' on it together, and EM, which holds the bounds, is continued from that
-#' point (`.latents_fmm_continue()`). The start becomes the boundary solution
-#' EM ends at, or the point on the bound itself (unconverged) when EM leaves
-#' the bound again, whichever is higher, provided it is not below the
-#' search's point. A small variance that is a maximum of its own loses
-#' likelihood on the bound and stays where it is.
+#' point (`.latents_fmm_continue()`). The start becomes the higher of two
+#' points, provided it is not below the search's point: where EM ends, and the
+#' point on the bound itself (unconverged). EM can end on the bound, a
+#' boundary solution, or leave the bound again for a maximum inside the
+#' parameter space, which is then the start's maximum when EM converged
+#' there. Where EM left the bound and did not converge, its point is a place
+#' on the way and no estimate, and the point on the bound stands. A small
+#' variance that is a maximum of its own loses likelihood on the bound and
+#' stays where it is.
 #' @inheritParams .latents_fmm_finish
 #' @param before The log likelihood where EM stopped.
 #' @param expectation The E-step as a function of a parameter list.
-#' @return The attempt, or the boundary solution with `finish$status`
-#'   `"bound"`.
+#' @return The attempt; or the boundary solution, with `finish$status`
+#'   `"bound"`; or the maximum EM reached inside from the bound, with
+#'   `finish$status` `"maximum"`.
 #' @noRd
 .latents_fmm_settle <- function(attempt, context, before, expectation) {
   near <- .latents_fmm_near_bound(attempt$parameters, context$min_variance)
@@ -290,16 +295,23 @@
   held$expectation <- expectation(held$parameters)
   held$converged <- FALSE
   candidates <- list(.latents_fmm_continue(held, context), held)
-  value <- vapply(candidates, function(candidate) {
+  on_bound <- vapply(candidates, function(candidate) {
+    .multilpa_covariance_boundary(candidate$parameters, context$min_variance)
+  }, logical(1))
+  # A point inside the parameter space is an estimate only where EM converged.
+  value <- vapply(seq_along(candidates), function(index) {
+    candidate <- candidates[[index]]
     reached <- candidate$expectation$log_likelihood
     usable <- is.finite(reached) && reached >= floor &&
-      .multilpa_covariance_boundary(candidate$parameters, context$min_variance)
+      (on_bound[index] || isTRUE(candidate$converged))
     if (usable) reached else -Inf
   }, numeric(1))
   if (!any(is.finite(value))) return(attempt)
-  settled <- candidates[[which.max(value)]]
+  chosen <- which.max(value)
+  settled <- candidates[[chosen]]
   settled$history <- c(attempt$history, max(value))
-  settled$finish <- list(status = "bound", gain = max(value) - before,
+  settled$finish <- list(status = if (on_bound[chosen]) "bound" else "maximum",
+                         gain = max(value) - before,
                          em_converged = attempt$finish$em_converged)
   settled
 }
