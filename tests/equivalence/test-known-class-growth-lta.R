@@ -690,7 +690,7 @@ boundary_rows <- c(
     "Latent GOLD prints 0.8595 even at tolerance 1e-16 on a coordinate whose error is 0.155."))
 # A row whose value is itself determined to 1e-5 only, and lies at Latent
 # GOLD's rounding boundary: on macOS it is past the boundary by less than
-# 1e-6 and on GitHub's Ubuntu within it (GITHUB_VALUE), so a declared
+# 1e-6 and on GitHub's Ubuntu within it (2.8809476), so a declared
 # difference held on one platform only. Its bound is half a unit of the last
 # printed place plus that 1e-5.
 flat_rows <- c(
