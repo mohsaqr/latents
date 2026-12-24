@@ -99,6 +99,14 @@ Changed
     its factors reversed in sign is recognised as the same profile.
   * Factors correlated at exactly one give a fit marked at the edge of its
     range in place of an error.
+  * With `factor_variances = "varying"` or Rasch loadings, `min_variance` is
+    now the least variance of each factor on its own. Before, it bounded the
+    variance a factor has beyond the factors named before it, so the same
+    model could end at the edge or not with the order of the factors: with
+    variances of 1 and 0.001 and a correlation of 0.96, the small factor was
+    held at the bound when it was named second and not when it was named
+    first. Factors correlated at one are now found in these models as they
+    are with unit variances. Fits away from the edge are unchanged.
   * The help says that `max_iter` and `screen_iter` count quasi-Newton steps
     for models with several factors or with blocks.
 * `simulate()` works for a categorical factor mixture whose `n_factors` is a
