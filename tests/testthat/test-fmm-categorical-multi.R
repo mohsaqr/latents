@@ -57,6 +57,12 @@ fmq_base <- local({
   }
 })
 
+# The first free covariance matrix of a working vector.
+fmq_covariance_of <- function(theta, spec) {
+  holder <- .fmq_holders(spec)[[1L]]
+  tcrossprod(.fmq_chart(unname(theta[holder$positions]), holder$kind, spec$n_factors))
+}
+
 # A generic point of a specification: no two values alike.
 fmq_point <- function(spec, seed = 4) {
   old <- if (exists(".Random.seed", globalenv())) get(".Random.seed", globalenv())
@@ -721,6 +727,111 @@ test_that("a model the response table cannot identify is refused", {
   identified <- .fmq_spec(paste0("u", 1:6), rep("binary", 6), rep(2L, 6), 2L, "equal",
                           "varying", "equal", "adjacent", fmq_factors(fmq_sets, paste0("u", 1:6)))
   expect_identical(.fmq_jacobian_rank(identified), identified$n)
+})
+
+test_that("a free covariance matrix is at the edge by its factors' own variances and their correlation, in either order", {
+  vars <- paste0("u", 1:6)
+  natural <- .fmq_spec(vars, rep("binary", 6), rep(2L, 6), 2L, "equal", "varying",
+                       "varying", "adjacent", fmq_factors(fmq_sets, vars))
+  spec <- .fmc_working(natural)
+  theta <- .fmc_to_working(fmq_point(natural), spec)
+  holder <- .fmq_holders(spec)[[1L]]
+  lower <- .fmc_lower(spec, 1e-4)[holder$positions]
+  # The bounded coordinates are the two standard deviations.
+  expect_identical(lower, c(log(1e-4) / 2, log(1e-4) / 2, -Inf))
+  expect_identical(holder$positions[1:2], .fmq_scale_positions(spec)[1:2])
+  edge_of <- function(covariance) {
+    point <- theta
+    point[holder$positions] <- .fmq_chart_inverse(covariance, "free", 2L)
+    edge <- .fmq_edge(point, spec, 1e-4)
+    rows <- do.call(rbind, edge$rows)
+    list(held = match(edge$held, holder$positions), named = match(edge$named, holder$positions),
+         parameter = rows$parameter, factor = rows$factor, estimate = rows$estimate,
+         bound = .fmq_correlation_bound(point, spec, 1e-4)[holder$positions])
+  }
+  matrix_of <- function(first, second, correlation) {
+    covariance <- correlation * sqrt(first * second)
+    matrix(c(first, covariance, covariance, second), 2, 2)
+  }
+  turned <- function(covariance) covariance[2:1, 2:1]
+  # Away from the edge nothing is held, in either order.
+  inside <- matrix_of(1, 0.001, 0.96)
+  invisible(lapply(list(edge_of(fmq_covariance_of(theta, spec)), edge_of(inside),
+                        edge_of(turned(inside))), function(found) {
+    expect_identical(found$held, integer())
+    expect_identical(found$named, integer())
+    expect_null(found$parameter)
+  }))
+  # A correlation beyond 0.9 is tried where it leaves a share of
+  # `min_variance`, whichever factor is small.
+  expect_equal(edge_of(inside)$bound, c(NA, NA, atanh(sqrt(1 - 1e-4))))
+  expect_equal(edge_of(turned(inside))$bound, c(NA, NA, atanh(sqrt(1 - 1e-4))))
+  expect_equal(edge_of(matrix_of(1, 0.001, -0.96))$bound, c(NA, NA, -atanh(sqrt(1 - 1e-4))))
+  expect_identical(edge_of(matrix_of(1, 0.001, 0.5))$bound, rep(NA_real_, 3))
+  # A correlation of one: the correlation is held, both variances stay free.
+  one <- matrix_of(4, 0.09, 0.99999)
+  invisible(lapply(list(edge_of(one), edge_of(turned(one))), function(found) {
+    expect_identical(found$held, 3L)
+    expect_identical(found$named, 3L)
+    expect_identical(found$parameter, "correlation")
+    expect_identical(found$factor, "verbal and spatial")
+    expect_equal(found$estimate, 0.99999, tolerance = 1e-9)
+  }))
+  # A factor without variance: its standard deviation and its correlation
+  # are held, the other factor's variance stays free.
+  none <- matrix_of(1, 1e-4, 0.5)
+  second <- edge_of(none)
+  expect_identical(sort(second$held), c(2L, 3L))
+  expect_identical(sort(second$named), c(2L, 3L))
+  expect_identical(second$parameter, "factor variance")
+  expect_identical(second$factor, "spatial")
+  expect_equal(second$estimate, 1e-4, tolerance = 1e-9)
+  first <- edge_of(turned(none))
+  expect_identical(sort(first$held), c(1L, 3L))
+  expect_identical(sort(first$named), c(1L, 3L))
+  expect_identical(first$parameter, "factor variance")
+  expect_identical(first$factor, "verbal")
+  expect_equal(first$estimate, 1e-4, tolerance = 1e-9)
+})
+
+test_that("three factors: a factor without variance, and a factor the other two explain", {
+  vars <- paste0("u", 1:9)
+  sets <- list(a = vars[1:3], b = vars[4:6], c = vars[7:9])
+  natural <- .fmq_spec(vars, rep("binary", 9), rep(2L, 9), 2L, "equal", "varying",
+                       "varying", "adjacent", fmq_factors(sets, vars))
+  spec <- .fmc_working(natural)
+  theta <- .fmc_to_working(fmq_point(natural), spec)
+  holder <- .fmq_holders(spec)[[1L]]
+  edge_of <- function(covariance) {
+    point <- theta
+    point[holder$positions] <- .fmq_chart_inverse(covariance, "free", 3L)
+    edge <- .fmq_edge(point, spec, 1e-4)
+    rows <- do.call(rbind, edge$rows)
+    list(held = sort(match(edge$held, holder$positions)),
+         named = sort(match(edge$named, holder$positions)),
+         parameter = rows$parameter, factor = rows$factor)
+  }
+  correlation <- matrix(c(1, 0.3, 0.5, 0.3, 1, 0.2, 0.5, 0.2, 1), 3, 3)
+  # The positions: three standard deviations, then the cells (2,1), (3,1),
+  # (3,2). Whichever factor is without variance, what is held is its standard
+  # deviation and its correlations with the other two.
+  invisible(lapply(1:3, function(a) {
+    sizes <- replace(c(1.5, 0.7, 1.1), a, 0.01)
+    found <- edge_of(sizes * correlation * rep(sizes, each = 3))
+    cells <- .fmq_lower_cells(3L)
+    with_a <- 3L + which(cells[, 1L] == a | cells[, 2L] == a)
+    expect_identical(found$held, sort(c(a, with_a)))
+    expect_identical(found$named, sort(c(a, with_a)))
+    expect_identical(found$parameter, "factor variance")
+    expect_identical(found$factor, names(sets)[a])
+  }))
+  # The third factor is the sum of the first two, which are not correlated at
+  # one with it: its last partial correlation is held, the variances are free.
+  joint <- tcrossprod(rbind(c(1, 0), c(0, 1), c(0.8, 0.6))) * tcrossprod(c(1.5, 0.7, 1.1))
+  found <- edge_of(joint)
+  expect_identical(found$held, 6L)
+  expect_identical(found$parameter, "variance beyond the other factors'")
+  expect_identical(found$factor, "c")
 })
 
 test_that("a factor of two indicators is identified through its correlation, or refused", {

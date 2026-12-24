@@ -1,7 +1,8 @@
-# A fault of the review of 2026-12-24 that is not fixed: the test fails. The
-# bound of `min_variance` on a covariance matrix of several factors depends
-# on the order of the factors; mending it changes the scale the search runs
-# on, which the rule for estimates at the edge reads.
+# A fault of the review of 2026-12-24, held here while it failed and mended
+# since: the bound of `min_variance` on a covariance matrix of several
+# factors depended on the order of the factors. The search now runs on the
+# factors' standard deviations and the partial correlations of their
+# correlation matrix, and the bound is on each factor's own variance.
 
 held_sample <- function(n = 200, seed = 21) {
   old <- if (exists(".Random.seed", globalenv())) get(".Random.seed", globalenv())
