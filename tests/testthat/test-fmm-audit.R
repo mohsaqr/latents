@@ -256,3 +256,94 @@ test_that("the printed summary names a factor mixture as print() does", {
   plain <- quietly(lpa(audit_d, audit_y, n_profiles = 2, n_starts = 2, seed = 1))
   expect_match(header(summary(plain)), "^Latent profile analysis: 2 profiles$")
 })
+
+test_that("a factor mixture with more parameters than observations says so", {
+  caught <- character()
+  record <- function(expression) withCallingHandlers(expression, warning = function(w) {
+    caught <<- c(caught, class(w)[[1L]])
+    invokeRestart("muffleWarning")
+  })
+  few <- record(fmm(audit_d[1:8, ], audit_y, n_starts = 2, seed = 1))
+  expect_true("latents_few_observations" %in% caught)
+  expect_gt(few$n_parameters, 8L)
+  expect_warning(quietly(fmm(audit_d[1:8, ], audit_y, n_starts = 2, seed = 1)),
+                 "25 free parameters and the data 8 observations",
+                 class = "latents_few_observations")
+  # The estimates are those of the fit without the warning.
+  expect_s3_class(few, "multilpa")
+  caught <- character()
+  enough <- record(fmm(audit_d, audit_y, n_starts = 2, seed = 1))
+  expect_false("latents_few_observations" %in% caught)
+  expect_identical(enough$log_likelihood, audit_fits$continuous$log_likelihood)
+  caught <- character()
+  covariates <- tryCatch(record(fmm(audit_d[1:12, ], audit_y, intercepts = "equal",
+                                    profile_covariates = "x1", n_starts = 3, seed = 1)),
+                         error = function(e) e)
+  expect_true(inherits(covariates, "error") || "latents_few_observations" %in% caught)
+})
+
+test_that("the printed summary of every class of fit has no `what =` wording", {
+  invisible(lapply(audit_fits, function(fit) {
+    printed <- paste(utils::capture.output(print(summary(fit))), collapse = "\n")
+    expect_false(grepl("what = ", printed, fixed = TRUE))
+    expect_true(grepl("get_results(x, \"all\")", printed, fixed = TRUE))
+  }))
+  plain <- quietly(lpa(audit_d, audit_y, n_profiles = 2, n_starts = 2, seed = 1))
+  expect_false(grepl("what = ", paste(utils::capture.output(print(plain)), collapse = "\n"),
+                     fixed = TRUE))
+})
+
+test_that("a data.table is read as a data frame by the model with covariates", {
+  skip_if_not_installed("data.table")
+  table <- data.table::as.data.table(audit_d)
+  fit <- quietly(fmm(table, audit_y, intercepts = "equal", profile_covariates = "x1",
+                     n_starts = 3, seed = 1))
+  expect_s3_class(fit, "latents_fmm_structural")
+  expect_equal(fit$log_likelihood, audit_fits$structural$log_likelihood)
+  expect_equal(coef(fit), coef(audit_fits$structural))
+})
+
+test_that("a two-level model refuses a cluster column that is not a vector", {
+  listed <- audit_t
+  listed$school <- as.list(listed$school)
+  expect_error(fmm(listed, c("y1", "y2", "y3"), intercepts = "equal", cluster = "school",
+                   n_starts = 2, seed = 1), class = "latents_bad_data")
+  expect_error(fmm(listed, c("y1", "y2", "y3"), intercepts = "equal", cluster = "school",
+                   n_starts = 2, seed = 1), "must be a vector")
+})
+
+test_that("binary indicators held as factors are fitted in a two-level model", {
+  binary <- withr::with_seed(3, {
+    cluster <- rep(seq_len(30L), each = 8L)
+    kind <- stats::rbinom(30L, 1, 0.5)[cluster]
+    f <- stats::rnorm(length(cluster))
+    answer <- \(x) stats::rbinom(length(cluster), 1, stats::plogis(x))
+    data.frame(school = cluster, u1 = answer(f + 2 * kind - 1), u2 = answer(f + 2 * kind - 1),
+               u3 = answer(f - 2 * kind + 1), u4 = answer(f + 2 * kind - 1))
+  })
+  items <- paste0("u", 1:4)
+  numbers <- quietly(fmm(binary, items, categorical = items, cluster = "school",
+                         n_group_classes = 2, n_starts = 2, seed = 1))
+  as_factor <- binary
+  as_factor[items] <- lapply(binary[items], \(x) factor(x, levels = 0:1, labels = c("no", "yes")))
+  factors <- quietly(fmm(as_factor, items, categorical = items, cluster = "school",
+                         n_group_classes = 2, n_starts = 2, seed = 1))
+  expect_s3_class(factors, "latents_fmm_two_level")
+  expect_equal(factors$log_likelihood, numbers$log_likelihood)
+  expect_identical(unname(factors$response), rep("yes", 4L))
+  expect_identical(unname(numbers$response), rep("1", 4L))
+})
+
+test_that("more profiles than distinct rows are refused by every engine", {
+  expect_error(fmm(audit_t, c("y1", "y2", "y3"), n_profiles = 241, intercepts = "equal",
+                   cluster = "school", n_starts = 2, seed = 1),
+               class = "latents_unidentified")
+  expect_error(fmm(audit_c, audit_u, n_profiles = 65, categorical = audit_u, n_starts = 2,
+                   seed = 1), class = "latents_unidentified")
+  counts <- withr::with_seed(1, data.frame(c1 = stats::rpois(60, 2), c2 = stats::rpois(60, 2),
+                                           c3 = stats::rpois(60, 2)))
+  expect_error(fmm(counts, names(counts), n_profiles = 61, count = names(counts),
+                   n_starts = 2, seed = 1), class = "latents_unidentified")
+  expect_error(fmm(audit_d, audit_y, n_profiles = 241, n_starts = 2, seed = 1),
+               class = "latents_unidentified")
+})
