@@ -308,11 +308,66 @@ test_that("two-level: a threshold is followed to its bound only where the likeli
   expect_identical(moved[[3L]], 9)
 })
 
+# A stored fit of two profiles with their numbers exchanged. Starts that end at
+# the same maximum differ in the last digits, so another start, with the
+# profiles in the other order, can be the reported one on another machine.
+bounds_exchanged <- function(stored) {
+  other <- c(profile_1 = "profile_2", profile_2 = "profile_1")
+  renamed <- function(x) {
+    at <- regmatches(x, regexpr("profile_[12]", x))
+    regmatches(x, regexpr("profile_[12]", x)) <- unname(other[at])
+    x
+  }
+  # The logit against the other profile has the other sign, and its name.
+  moved <- function(names) ifelse(startsWith(names, "logit"), names, renamed(names))
+  names <- names(stored$coef)
+  sign <- ifelse(startsWith(names, "logit"), -1, 1)
+  at <- match(names, moved(names))
+  stored$coef <- stats::setNames((stored$coef * sign)[at], names)
+  covariance <- (stored$vcov * outer(sign, sign))[at, at]
+  dimnames(covariance) <- dimnames(stored$vcov)
+  stored$vcov <- covariance
+  stored$tables <- lapply(stored$tables, function(table) {
+    if (!any(c("profile", "outcome") %in% names(table)) || nrow(table) == 0L) return(table)
+    logit <- startsWith(table[["parameter"]] %||% rep("", nrow(table)), "logit")
+    new <- table
+    if (!is.null(table$profile)) new$profile[!logit] <- 3L - table$profile[!logit]
+    words <- names(table)[vapply(table, is.character, TRUE)]
+    new[words] <- lapply(table[words], \(x) ifelse(logit, x, renamed(x)))
+    if (any(logit)) {
+      new[logit, c("estimate", "statistic")] <- -table[logit, c("estimate", "statistic")]
+      new[logit, c("conf_low", "conf_high")] <- -table[logit, c("conf_high", "conf_low")]
+    }
+    keys <- intersect(c("group_class", "level", "outcome", "term", "profile", "indicator",
+                        "factor", "with", "category", "cut", "parameter"), names(table))
+    key <- function(x) do.call(paste, c(x[keys], sep = "|"))
+    new <- new[match(key(table), key(new)), ]
+    attr(new, "row.names") <- attr(table, "row.names")
+    new
+  })
+  # With equal intercepts the factor is scaled in the first profile, so these
+  # tables are another form of the coefficients, which are compared.
+  if (identical(stored$arguments$intercepts, "equal")) {
+    stored$tables[c("loadings", "factor_covariances", "intercepts")] <- NULL
+  }
+  stored
+}
+
 test_that("away from a bound nothing is held, named or changed", {
   fits <- readRDS(test_path("fixtures", "fmm-away-from-bounds.rds"))
+  # Exchanged twice, a stored fit is itself.
+  same <- fits$counts
+  expect_equal(bounds_exchanged(bounds_exchanged(same)), same)
   invisible(lapply(names(fits), function(name) {
     stored <- fits[[name]]
     fit <- do.call(fmm, stored$arguments)
+    shares <- get_results(fit, "profile_probabilities")$probability
+    kept <- stored$tables$profile_probabilities$probability
+    if (length(kept) == 2L && abs(shares[1L] - kept[2L]) < abs(shares[1L] - kept[1L])) {
+      # The profiles of a two-level fit are numbered by size.
+      expect_false(name == "two_level")
+      stored <- bounds_exchanged(stored)
+    }
     expect_false(fit$boundary, info = name)
     expect_identical(nrow(.latents_fmm_bounds(fit)), 0L, info = name)
     expect_equal(fit$log_likelihood, stored$log_likelihood, tolerance = 1e-9, info = name)

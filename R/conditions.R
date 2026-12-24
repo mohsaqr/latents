@@ -444,6 +444,12 @@
 #'     perfectly correlated random effects), or, with `residual_correlation`,
 #'     the residual variance, process variance or process rate is on its
 #'     bound, or a cluster random effect of [multilevel-random] or [lta-random-logits] has no spread; the standard errors of those parameters are not reported.}
+#'   \item{`latents_quadrature`}{[fmm()] with categorical indicators or with
+#'     `cluster`: the log likelihood still changes on a finer rule than the
+#'     fit's own, so the integral over the factors is not settled; the message
+#'     gives the change. With categorical indicators the fit is reported as
+#'     not converged; with several factors, raise `integration_points`. With
+#'     `cluster`, a cluster may be very large.}
 #'   \item{`latents_quadrature_inaccurate`}{[growth-integration], [multilevel-random], [lta-random-logits]: four more
 #'     quadrature points per random effect change the log likelihood at the estimates by more than 0.01; raise `integration_points` ([lta-random-logits] chooses its own number of points and warns when its finest rule still moves the log likelihood). With a Monte Carlo rule ([growth-integration]): the Monte Carlo standard error of the log likelihood at the estimates, from the fit's draws and independent ones of the same number, is above 0.1; raise the draws.}
 #'   \item{`latents_quadrature_multimodal`}{[multilevel-random], [lta-random-logits]: integrating clusters over all the modes of their integrands changes the log likelihood by more than 0.01.}
