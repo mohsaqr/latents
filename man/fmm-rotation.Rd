@@ -370,8 +370,8 @@ the factors' rows of \code{"r_squared"}, for a model of Clark et al. or with
 covariates: as without a rotation, for the rotated factors.
 \item For a model with binary, ordinal or count indicators: \code{"loadings"},
 \code{"factor_means"} and \code{"factor_covariances"} with standard errors and
-intervals, \code{"factor_scores"}, and \code{"standardized"}, which that section
-describes.
+intervals, \code{"factor_scores"}, and \code{"standardized"}, which the section
+on these indicators describes.
 }
 
 \code{\link[=plot]{plot()}} draws the rotated loadings, with intervals where they have

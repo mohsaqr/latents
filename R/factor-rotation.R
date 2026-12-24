@@ -1827,8 +1827,8 @@
 #'   covariates: as without a rotation, for the rotated factors.
 #' - For a model with binary, ordinal or count indicators: `"loadings"`,
 #'   `"factor_means"` and `"factor_covariances"` with standard errors and
-#'   intervals, `"factor_scores"`, and `"standardized"`, which that section
-#'   describes.
+#'   intervals, `"factor_scores"`, and `"standardized"`, which the section
+#'   on these indicators describes.
 #'
 #' [plot()] draws the rotated loadings, with intervals where they have
 #' standard errors. [coef()], [vcov()] and [parameter_inference()] keep the
