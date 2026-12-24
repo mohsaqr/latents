@@ -1,3 +1,19 @@
+# latents 1.8.16
+
+New
+
+* `fmm(cluster = )`, the two-level factor mixture, takes ordinal and count
+  indicators, and binary ones also with a factor of the clusters;
+  `profile_covariates`, `factor_regressions` and `variance_model = "varying"`
+  with continuous indicators; and a new last argument, `group_covariates`,
+  whose columns predict the class of each cluster. Compared with Mplus 9.1.1
+  on 11 designs: log likelihoods within 4.9e-5, estimates within 8.9e-5, ML
+  standard errors within 6.3e-5 and MLR standard errors within 3.5e-4. The
+  three designs with categorical or count items and a factor of the clusters
+  were compared at a shared rule of 10 integration points; `fmm()`'s own
+  adaptive rule is much more accurate.
+* The help page of the two-level factor mixture is rewritten.
+
 # latents 1.8.15
 
 Refit if a model has
