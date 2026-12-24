@@ -751,3 +751,78 @@ test_that("the factor covariances are counted once where they are shared", {
   expect_identical(count("rasch", "equal", c("factor_variance", "factor_covariance")), 6L)
   expect_identical(count("rasch", "varying", c("factor_variance", "factor_covariance")), 18L)
 })
+
+test_that("factor_variances sets the correlations of a confirmatory model", {
+  vars <- paste0("u", 1:6)
+  count <- function(value, block, loadings = "equal") {
+    spec <- .fmq_spec(vars, rep("binary", 6), rep(2L, 6), 2L, loadings, "varying", value,
+                      "adjacent", fmq_factors(fmq_sets, vars))
+    c(total = spec$n, block = sum(spec$block %in% block))
+  }
+  free <- c("factor_variance", "factor_covariance")
+  # "equal": one correlation for each pair of factors, shared by the profiles.
+  expect_identical(count("equal", free), c(total = 20L, block = 1L))
+  # "uncorrelated": none, and the same loadings.
+  expect_identical(count("uncorrelated", free), c(total = 19L, block = 0L))
+  expect_identical(count("uncorrelated", "loading"), count("equal", "loading") - c(1L, 0L))
+  expect_identical(count("uncorrelated", free, "varying"), c(total = 25L, block = 0L))
+  # "varying": two variances and a covariance in each profile, a reference
+  # loading fixed for each factor.
+  expect_identical(count("varying", free), c(total = 23L, block = 6L))
+  expect_identical(count("varying", "loading")[["block"]], 4L)
+
+  correlated <- fmq_base()
+  orthogonal <- fmq_fit(factor_variances = "uncorrelated")
+  expect_true(orthogonal$converged)
+  expect_identical(orthogonal$factor_variances, "uncorrelated")
+  expect_identical(attr(logLik(orthogonal), "df"), attr(logLik(correlated), "df") - 1L)
+  # Nested in the correlated model, whose data have a correlation of 0.4.
+  expect_lt(as.numeric(logLik(orthogonal)), as.numeric(logLik(correlated)) - 1)
+  expect_identical(unname(orthogonal$parameters$covariances[[1]]), diag(2))
+  expect_identical(unname(orthogonal$parameters$covariances[[2]]), diag(2))
+  expect_false(any(startsWith(names(coef(orthogonal)), "factor_covariance")))
+  expect_false(anyNA(sqrt(diag(vcov(orthogonal)))))
+  expect_output(print(orthogonal))
+  # The loadings of each factor are positive in sum: the sign is settled.
+  loadings <- get_results(orthogonal, "loadings")
+  expect_true(all(tapply(loadings$loading, loadings$factor, sum) > 0))
+
+  data <- fmq_sample(100)
+  refused <- function(...) {
+    expect_error(fmm(data, names(data), n_profiles = 2, categorical = names(data),
+                     factor_variances = "uncorrelated", ...), class = "latents_bad_argument")
+  }
+  refused(n_factors = 2)
+  refused(n_factors = 1)
+  refused(n_factors = list(f = names(data)))
+  refused(n_factors = fmq_sets, loadings = "rasch")
+})
+
+test_that("continuous and categorical indicators count the factor correlations alike", {
+  # The continuous route takes "uncorrelated" from the change that made its
+  # confirmatory factors correlated; without it there is nothing to compare.
+  skip_if_not(exists(".latents_check_uncorrelated", asNamespace("latents"), inherits = FALSE),
+              "the continuous route has no `factor_variances = \"uncorrelated\"` here")
+  set.seed(3)
+  n <- 400
+  profile <- rbinom(n, 1, 0.5)
+  first <- rnorm(n)
+  f <- cbind(first, 0.5 * first + sqrt(0.75) * rnorm(n))
+  y <- vapply(1:6, function(item) {
+    f[, (item > 3) + 1L] + 1.5 * profile * (-1)^item + rnorm(n)
+  }, numeric(n))
+  continuous <- as.data.frame(y)
+  names(continuous) <- paste0("u", 1:6)
+  binary <- as.data.frame(1 * (y > 0))
+  names(binary) <- names(continuous)
+  df <- function(data, value, ...) {
+    fit <- quietly(fmm(data, names(data), n_profiles = 2, n_factors = fmq_sets,
+                       factor_variances = value, n_starts = 2, seed = 1, ...))
+    attr(logLik(fit), "df")
+  }
+  pairs <- 1L  # two factors
+  gain <- c(continuous = df(continuous, "equal") - df(continuous, "uncorrelated"),
+            categorical = df(binary, "equal", categorical = names(binary), n_screen = 4) -
+              df(binary, "uncorrelated", categorical = names(binary), n_screen = 4))
+  expect_identical(gain, c(continuous = pairs, categorical = pairs))
+})
