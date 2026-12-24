@@ -33,13 +33,14 @@
 #' @return TRUE when the start is interior.
 #' @noRd
 .multilpa_start_interior <- function(attempt, context) {
-  # A start of a factor mixture that its finish put on a bound
-  # (R/factor-mixture-finish.R) stays a candidate: EM alone had stopped it
-  # short of the bound, where latents 1.8.13 and earlier counted it, and in a
-  # Heywood case it is the maximum Mplus (variances kept above zero) and
-  # Latent GOLD report. The fit then says it is on a bound. A start EM itself
-  # carried onto a bound is set aside as before.
-  if (identical(attempt$finish$status, "bound")) return(TRUE)
+  # With boundary = "exclude" every start that ends with a variance on its
+  # bound is set aside, whether EM or the finish of a factor mixture
+  # (R/factor-mixture-finish.R) took it there: which of the two it was can
+  # turn on the last digits of the machine. On the data of test-fmm-finish.R
+  # the maxima above the interior one are small profiles of a few rows with a
+  # variance at zero (Mplus reports one with a negative variance, Latent GOLD
+  # without its priors one with variances near zero); boundary = "allow"
+  # reports them.
   !.latents_variance_boundary(attempt$parameters, context$min_variance,
                               context$parameter_constraints) &&
     !.latents_proportion_at_ceiling(attempt$parameters, context$extra)

@@ -442,7 +442,7 @@ test_that("a start is settled on the bound only where the bound loses no likelih
                                        function(parameters) stop("not called")), far)
 })
 
-test_that("a start its finish put on a bound stays a candidate; one EM carried there does not", {
+test_that("a start on a bound is set aside however it came there", {
   bound <- 1e-6
   unique <- rbind(c(0.3, bound, 0.4, 0.5), c(0.2, 0.3, 0.4, 0.5))
   context <- list(min_variance = bound, parameter_constraints = NULL, extra = NULL)
@@ -450,8 +450,10 @@ test_that("a start its finish put on a bound stays a candidate; one EM carried t
   expect_false(.multilpa_start_interior(on_bound, context))
   expect_false(.multilpa_start_interior(c(on_bound, list(finish = list(status = "boundary"))),
                                         context))
-  expect_true(.multilpa_start_interior(c(on_bound, list(finish = list(status = "bound"))),
-                                       context))
+  # The finish put it there: set aside all the same, as the last digits can
+  # decide whether EM or the finish reached the bound.
+  expect_false(.multilpa_start_interior(c(on_bound, list(finish = list(status = "bound"))),
+                                        context))
   inside <- list(parameters = bound_parameters(pmax(unique, 0.01)),
                  finish = list(status = "maximum"))
   expect_true(.multilpa_start_interior(inside, context))

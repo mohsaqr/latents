@@ -111,6 +111,15 @@ Changed
     for models with several factors or with blocks.
 * `simulate()` works for a categorical factor mixture whose `n_factors` is a
   list of one factor.
+* `fmm()` with the default `boundary = "exclude"` sets aside every start that
+  ends with a variance on its bound, whether EM or the finish of the search
+  took it there. Before, a start that the finish put on the bound stayed a
+  candidate, and which of the two happened could turn on the last digits of
+  the machine. In these models such maxima are usually a profile of a few
+  rows whose variance has shrunk to zero: on one test data set Mplus reports
+  one with a negative variance and Latent GOLD without its priors one with
+  variances near zero, while the reported fit is the interior maximum that
+  Mplus also finds. `boundary = "allow"` reports such starts, as Mplus does.
 * `fmm()`: when a start's variance was put on its bound and EM from there
   returned to a higher maximum away from the bound, that maximum was
   discarded and the unconverged point on the bound reported. The start is

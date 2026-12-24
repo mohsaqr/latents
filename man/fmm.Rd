@@ -148,10 +148,14 @@ that search's verdict, and \code{finish = FALSE} reports where EM stopped.
 A variance the search leaves all but on its bound, where the likelihood
 no longer changes, is put on the bound (a Heywood case: a unique or
 factor variance of zero), and EM is continued from there. A start that
-stays on the bound remains a candidate, and a fit that reports it names
-the variance (\emph{Estimates at the edge of their range}). A start that EM
-takes from the bound to a higher maximum away from it is reported at
-that maximum.
+EM takes from the bound to a higher maximum away from it is reported at
+that maximum. A start that stays on the bound is set aside under the
+default \code{boundary = "exclude"}: in these models such maxima are usually
+a profile of a few rows whose variance has shrunk to zero, not a
+solution to interpret. With \code{boundary = "allow"} it remains a candidate,
+as in Mplus, and a fit that reports it names the variance (\emph{Estimates at
+the edge of their range}). When every start ends on a bound, the best of
+them is reported with a warning.
 With three or more profiles, and neither \code{n_starts} nor \code{n_screen}
 given, a second pool of 350 random starts is screened and its best 20
 are run to the end beside the first 30. A start is a division of the
