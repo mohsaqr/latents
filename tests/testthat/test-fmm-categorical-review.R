@@ -103,3 +103,30 @@ test_that("simulate() draws from a model whose factors are a list of one", {
   # Two factors draw what they drew.
   expect_identical(nrow(simulate(fmr_fit(data), seed = 4, n = 60)), 60L)
 })
+
+# The error of a rule at a generic point of the two-factor model, on 60 rows.
+fmr_error <- function(rule_of) {
+  data <- fmr_sample(60)
+  design <- .fmc_design(as.matrix(data) + 1)
+  spec <- fmr_spec(names(data), fmr_sets)
+  theta <- fmr_point(spec)
+  rule <- rule_of(design)
+  at <- .fmc_at(theta, spec, design, rule, scores = FALSE)
+  .fmc_quadrature_error(at, theta, spec, design, rule)
+}
+
+test_that("the error of a product rule is read on a rule that exists, from 67 points on", {
+  # `integration_points = 45` is refined to 67 points, whose next step on the
+  # ladder (101) is past the 100 a rule has.
+  expect_identical(.fmq_finer_size(.agh_rule(45L, 1L)), 67L)
+  error <- fmr_error(function(design) .agh_rule(67L, 2L))
+  expect_true(is.finite(error) && error >= 0)
+  expect_identical(.fmq_check_points(list(n_points = 67L)), 100L)
+  expect_identical(.fmq_check_points(list(n_points = 97L)), 100L)
+  # Below that, the next step of the ladder as before.
+  expect_identical(vapply(c(3L, 5L, 13L, 19L, 29L, 43L, 65L), function(points) {
+    .fmq_check_points(list(n_points = points))
+  }, integer(1)), c(5L, 7L, 19L, 29L, 43L, 65L, 97L))
+  # The finest rule is read against a coarser one, not against itself.
+  expect_identical(.fmq_check_points(list(n_points = 100L)), 67L)
+})

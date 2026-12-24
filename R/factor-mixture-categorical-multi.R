@@ -607,6 +607,23 @@
 #' @noRd
 .fmq_finer <- function(rule) .agh_rule(.fmq_finer_size(rule), rule$n_random)
 
+#' Points per factor of the rule a product rule's error is read against
+#'
+#' The next finer rule of the ladder, and 100 points, the most a rule has,
+#' where that would be more: from 67 points on (reached from
+#' `integration_points = 45`) the ladder's next step is past 100. A rule of
+#' 100 points is read against the next coarser one, which overstates its
+#' error.
+#' @param rule A product rule.
+#' @return A whole number that is not the rule's own.
+#' @noRd
+.fmq_check_points <- function(rule) {
+  points <- rule$n_points
+  finer <- min(2L * as.integer(floor(0.75 * points)) + 1L, 100L)
+  if (finer > points) return(finer)
+  2L * as.integer(ceiling(points / 3)) - 1L
+}
+
 #' Most points per factor of a product rule within a budget of nodes
 #' @param q Number of factors.
 #' @param budget Most nodes.
@@ -941,8 +958,8 @@
 #' The integration error of a rule at a point
 #'
 #' A product rule: the same placement is summed on the next finer rule
-#' (`.fmq_finer()`), and the changes of the patterns' log likelihoods are
-#' added. A Monte Carlo rule: the Monte Carlo standard error of the log
+#' (`.fmq_check_points()`), and the changes of the patterns' log likelihoods
+#' are added. A Monte Carlo rule: the Monte Carlo standard error of the log
 #' likelihood, from an independent rule of the same number of draws (the
 #' next seed) at the same placement; a pattern's draws serve every row that
 #' gave it, so its squared difference is weighted by the square of their
@@ -956,9 +973,7 @@
   other <- if (monte_carlo) {
     .agh_rule_monte_carlo(rule$n_points, rule$n_random, rule$seed + 1L,
                           n_sets = design$n_patterns, sequence = rule$sequence)
-  } else if (rule$n_points >= 97L) {
-    .agh_rule(100L, rule$n_random)
-  } else .fmq_finer(rule)
+  } else .agh_rule(.fmq_check_points(rule), rule$n_random)
   grid <- list(location = at$grid$location, rule = other, n_nodes = nrow(other$nodes))
   change <- at$evaluation$log_likelihood -
     .fmq_evaluate(theta, spec, design, grid, scores = FALSE)$log_likelihood
