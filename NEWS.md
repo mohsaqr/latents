@@ -13,6 +13,22 @@ New
   were compared at a shared rule of 10 integration points; `fmm()`'s own
   adaptive rule is much more accurate.
 * The help page of the two-level factor mixture is rewritten.
+* `fmm(rotation = )` rotates exploratory factor mixtures with binary, ordinal
+  or count indicators and two or more factors (geomin, oblimin, varimax or a
+  target), with standard errors for the rotated loadings, factor means,
+  covariances and correlations, and factor scores of the rotated factors. A
+  rotated fit of such a model also has the table `"standardized"`: the
+  loadings divided by the standard deviation of the latent response, the
+  loadings Mplus prints for these models. The results agree with Mplus 9.1.1
+  (TYPE = MIXTURE EFA, one and two classes, binary and ordinal items) to the
+  three decimals it prints. Two-level models, latent class factor analysis
+  and confirmatory models are still not rotated.
+* A recovery study of `fmm()` by simulation (21 designs: mixtures of factor
+  analysers, the models of Clark et al., covariates and regressions, binary
+  and ordinal items, two levels) found the standard errors of the observed
+  information and of the robust covariance in line with the spread of the
+  estimates at the larger sample sizes; a declared test keeps nine of the
+  designs.
 
 # latents 1.8.15
 
