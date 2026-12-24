@@ -280,3 +280,22 @@ test_that("factors correlated at exactly one are reported as a fit at the edge, 
   expect_equal(unname(fit$parameters$covariances[[1L]][1, 2]), 1, tolerance = 1e-8)
   expect_true(fit$boundary)
 })
+
+test_that("the replications counted are those of the reported start (finding 13a)", {
+  data <- fmr_sample()
+  # Two starts that did not converge, ten above the one that is reported.
+  search <- .fmc_search
+  testthat::local_mocked_bindings(.fmc_search = function(context) {
+    found <- search(context)
+    others <- which(!found$table$selected & !is.na(found$table$log_likelihood))
+    stopifnot(length(others) == 2L)
+    found$table$log_likelihood[others] <-
+      found$table$log_likelihood[found$table$selected] + 10
+    found$table$converged[others] <- FALSE
+    found
+  })
+  fit <- suppressWarnings(fmm(data, names(data), n_profiles = 2, categorical = names(data),
+                              n_starts = 3, n_screen = 3, seed = 3))
+  expect_identical(sum(fit$starts$selected), 1L)
+  expect_identical(fit$n_best_replicated, 1L)
+})
