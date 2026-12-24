@@ -172,7 +172,9 @@ predict.latents_fmm_structural <- function(object, newdata = NULL,
 #' Posterior profile membership under a factor mixture of categorical indicators
 #'
 #' Without `newdata` the fitted rows. New rows are classified at the fit's
-#' estimates, their factor integrated by the fit's quadrature rule.
+#' estimates, their factors integrated by the fit's rule: its equally spaced
+#' nodes (one factor), its Gauss-Hermite points per factor or its number of
+#' Monte Carlo draws (several).
 #' @param object A `latents_fmm_categorical` fit.
 #' @param newdata `NULL`, or a data frame with the indicators, coded as the
 #'   fit's were.
@@ -195,8 +197,13 @@ predict.latents_fmm_categorical <- function(object, newdata = NULL,
   posterior <- matrix(NA_real_, nrow(values), object$n_profiles)
   if (any(observed)) {
     design <- .fmc_design(values[observed, , drop = FALSE])
-    at <- .fmc_at(object$coefficients, object$spec, design,
-                  .quadrature_rule(object$n_nodes), scores = FALSE)
+    # Several factors: the product rule of the fit's points per factor, or
+    # Monte Carlo draws from the fit's seed, a set for each response pattern.
+    rule <- if (!isTRUE(object$spec$multi)) .quadrature_rule(object$n_nodes) else {
+      .fmq_rule(list(method = object$integration, points = object$n_nodes),
+                object$spec$n_factors, object$seed, design$n_patterns)
+    }
+    at <- .fmc_at(object$coefficients, object$spec, design, rule, scores = FALSE)
     posterior[observed, ] <- at$evaluation$profile_posterior[design$pattern_of_row, ,
                                                              drop = FALSE]
   }

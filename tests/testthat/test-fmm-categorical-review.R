@@ -69,3 +69,25 @@ test_that("names that paste to the same text are still two loadings", {
   expect_identical(plain$names[plain$block == "loading"],
                    sprintf("loading.shared.u%d.%s", 1:6, rep(c("verbal", "spatial"), each = 3)))
 })
+
+test_that("predict() classifies new rows under several factors as it did the fitted ones", {
+  data <- fmr_sample()
+  # A product Gauss-Hermite rule.
+  fit <- fmr_fit(data)
+  fitted <- predict(fit, type = "posterior")
+  expect_equal(predict(fit, newdata = data, type = "posterior"), fitted, tolerance = 1e-8)
+  some <- c(7L, 3L, 150L)
+  expect_equal(predict(fit, newdata = data[some, ], type = "posterior")[, -1L],
+               fitted[some, -1L], tolerance = 1e-8, ignore_attr = TRUE)
+  expect_identical(predict(fit, newdata = data)$profile, predict(fit)$profile)
+  # Monte Carlo draws: the same rows have the same response patterns, and so
+  # the same draws.
+  drawn <- fmr_fit(data, integration_points = c(montecarlo = 200))
+  expect_identical(drawn$integration, "montecarlo")
+  expect_equal(predict(drawn, newdata = data, type = "posterior"),
+               predict(drawn, type = "posterior"), tolerance = 1e-8)
+  # A list of one factor is fitted by the same engine.
+  listed <- fmr_fit(data, n_factors = list(f = names(data)))
+  expect_equal(predict(listed, newdata = data, type = "posterior"),
+               predict(listed, type = "posterior"), tolerance = 1e-8)
+})
