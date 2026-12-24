@@ -107,6 +107,12 @@ jobs:
           gone <- wanted[!vapply(wanted, requireNamespace, logical(1), quietly = TRUE)]
           cat("Reference packages not available:", if (length(gone)) gone else "none", "\n")
 
+      # Tests of the socket backend start fresh R processes, which load latents
+      # from the library, not from the source the tests load.
+      - name: Install latents from this commit
+        run: R CMD INSTALL --no-docs --no-multiarch .
+        shell: bash
+
       - name: Run the shard's test files
         run: Rscript .github/scripts/run-tests.R ${{ matrix.shard }} ${{ needs.plan.outputs.shards }} "${{ github.event.inputs.pattern }}"
         shell: bash
