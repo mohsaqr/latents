@@ -614,15 +614,28 @@
 #' `integration_points = 45`) the ladder's next step is past 100. A rule of
 #' 100 points is read against the next coarser one, which overstates its
 #' error.
-#' @param rule A product rule.
+#'
+#' The finer rule is summed once, without scores, and is allowed
+#' `.fmq_check_budget()` nodes, ten times what a rule the likelihood is
+#' maximized on may have. With eight or nine factors the default rule of
+#' three points a factor has no finer rule within that (five points are
+#' 390,625 and 1,953,125 nodes): it is read against one point a factor, the
+#' Laplace approximation, which again overstates the error. Such a fit is
+#' reported with an integral that is not settled, as it was when the finer
+#' rule was built whatever its size.
+#' @param rule A product rule (`n_points`, `n_random`).
 #' @return A whole number that is not the rule's own.
 #' @noRd
 .fmq_check_points <- function(rule) {
   points <- rule$n_points
   finer <- min(2L * as.integer(floor(0.75 * points)) + 1L, 100L)
-  if (finer > points) return(finer)
+  if (finer > points && finer^rule$n_random <= .fmq_check_budget()) return(finer)
   2L * as.integer(ceiling(points / 3)) - 1L
 }
+
+#' Most nodes of the product rule an integration error is read against
+#' @noRd
+.fmq_check_budget <- function() 10L * .gi_product_nodes()
 
 #' Most points per factor of a product rule within a budget of nodes
 #' @param q Number of factors.

@@ -121,14 +121,14 @@ test_that("the error of a product rule is read on a rule that exists, from 67 po
   expect_identical(.fmq_finer_size(.agh_rule(45L, 1L)), 67L)
   error <- fmr_error(function(design) .agh_rule(67L, 2L))
   expect_true(is.finite(error) && error >= 0)
-  expect_identical(.fmq_check_points(list(n_points = 67L)), 100L)
-  expect_identical(.fmq_check_points(list(n_points = 97L)), 100L)
+  expect_identical(.fmq_check_points(list(n_points = 67L, n_random = 2L)), 100L)
+  expect_identical(.fmq_check_points(list(n_points = 97L, n_random = 2L)), 100L)
   # Below that, the next step of the ladder as before.
   expect_identical(vapply(c(3L, 5L, 13L, 19L, 29L, 43L, 65L), function(points) {
-    .fmq_check_points(list(n_points = points))
+    .fmq_check_points(list(n_points = points, n_random = 2L))
   }, integer(1)), c(5L, 7L, 19L, 29L, 43L, 65L, 97L))
   # The finest rule is read against a coarser one, not against itself.
-  expect_identical(.fmq_check_points(list(n_points = 100L)), 67L)
+  expect_identical(.fmq_check_points(list(n_points = 100L, n_random = 2L)), 67L)
 })
 
 test_that("the largest seed has a Monte Carlo standard error too", {
@@ -144,4 +144,35 @@ test_that("the largest seed has a Monte Carlo standard error too", {
   expect_true(is.finite(fmr_error(monte_carlo(as.numeric(.Machine$integer.max)))))
   # Any other seed is checked against the next one, as before.
   expect_identical(fmr_error(monte_carlo(7L)), fmr_error(monte_carlo(7L)))
+})
+
+test_that("the rule an integration error is read against stays within its budget of nodes", {
+  # What `.fmq_quadrature_error()` asks `.agh_rule()` for, for the rule a fit
+  # of `q` factors starts from and for every finer one it may reach.
+  asked <- function(points, q) {
+    seen <- NULL
+    testthat::local_mocked_bindings(.agh_rule = function(n_points, n_random, ...) {
+      seen <<- c(n_points, n_random)
+      stop("asked")
+    })
+    try(.fmq_quadrature_error(list(), numeric(), list(), list(),
+                              list(n_points = points, n_random = q)), silent = TRUE)
+    seen
+  }
+  nodes <- vapply(2:9, function(q) {
+    rule <- asked(.fmq_integration(NULL, q)$points, q)
+    expect_identical(rule[2L], q)
+    rule[1L]^q
+  }, numeric(1))
+  # Nine factors of three points were read against five points a factor,
+  # 1,953,125 nodes.
+  expect_true(all(nodes <= .fmq_check_budget()))
+  expect_identical(.fmq_check_budget(), 200000L)
+  # Two to seven factors are read against the next step of the ladder, as
+  # before; eight and nine against one point a factor.
+  expect_identical(vapply(2:9, function(q) {
+    asked(.fmq_integration(NULL, q)$points, q)[1L]
+  }, integer(1)), c(19L, 17L, 7L, 7L, 7L, 5L, 1L, 1L))
+  # The finest rules of three factors keep theirs (37 points, 50,653 nodes).
+  expect_identical(asked(25L, 3L), c(37L, 3L))
 })
