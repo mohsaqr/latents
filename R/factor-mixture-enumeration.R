@@ -170,7 +170,7 @@ enumerate_fmm <- function(data, vars, n_profiles = 1:4, n_factors = 1, model = N
   switch_names <- c("loadings", "variance_model", "intercepts", "factor_variances")
   # The sampling design of the candidates (`strata`, `fpc`, `subpopulation`)
   # is that of enumerate_classes(), which fits them.
-  refused <- setdiff(names(extra), c(switch_names, .latents_factor_controls(),
+  refused <- setdiff(names(extra), c(switch_names, .latents_factor_controls(), "finish",
                                      "strata", "fpc", "subpopulation"))
   if (length(refused) > 0L) {
     stop(errorCondition(sprintf(
@@ -208,12 +208,21 @@ enumerate_fmm <- function(data, vars, n_profiles = 1:4, n_factors = 1, model = N
     structure$switches$intercepts))
   codes <- vapply(structures, `[[`, character(1), "structure")
   controls <- extra[setdiff(names(extra), switch_names)]
+  # `finish` is fmm()'s own control (R/factor-mixture-finish.R): the profile
+  # engine takes it under another name.
+  finish <- if ("finish" %in% names(controls)) controls[["finish"]] else TRUE
+  if (!isTRUE(finish) && !isFALSE(finish)) {
+    stop(errorCondition("`finish` must be TRUE or FALSE.",
+                        class = "latents_bad_argument", call = NULL))
+  }
+  engine_controls <- c(controls[setdiff(names(controls), "finish")],
+                       if (isFALSE(finish)) list(.factor_finish = FALSE))
   # Each candidate is fitted as fmm() fits it: enumerate_classes() gives a
   # factor structure the search fmm() makes when none is given
   # (`.multilpa_enumeration_arguments()`).
   grid <- .multilpa_quiet_single_level(do.call(enumerate_classes, c(
     list(data = data, vars = vars, id = NULL, n_profiles = n_profiles,
-         model = unique(codes)), controls)))
+         model = unique(codes)), engine_controls)))
   # Each candidate is an fmm() fit: its factors named, its call fmm()'s.
   table <- .subset2(grid, "table")
   grid$fits <- stats::setNames(lapply(seq_along(grid$fits), function(i) {
@@ -221,6 +230,8 @@ enumerate_fmm <- function(data, vars, n_profiles = 1:4, n_factors = 1, model = N
     if (is.null(fit)) return(fit)
     structure <- structures[[match(table$model[i], codes)]]
     fit <- .latents_fmm_label(fit, structure$names)
+    # Read by the refits of the bootstrap, bootstrap_lrt() and sensitivity().
+    if (isFALSE(finish)) fit$factor_finish <- FALSE
     .latents_warn_unspanned_factors(fit)
     fit$call <- as.call(c(list(as.name("fmm"), data = data_expression, vars = vars,
                                n_profiles = table$n_profiles[i],

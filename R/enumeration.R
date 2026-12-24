@@ -369,8 +369,11 @@ enumerate_classes <- function(data, vars, id, n_profiles = 1:4,
   # candidate and be recorded as a grid of failures; refuse it here instead.
   # The sampler of `estimator = "bayes"` is not enumerated: `estimator` and
   # its settings in `...` are refused like any other unknown argument.
-  unknown_arguments <- setdiff(names(extra), setdiff(names(formals(multilpa)),
-                                                     c("estimator", "...")))
+  # `.factor_finish` is enumerate_fmm()'s `finish = FALSE`, read only by the
+  # candidates with a factor structure.
+  unknown_arguments <- setdiff(names(extra), c(setdiff(names(formals(multilpa)),
+                                                       c("estimator", "...")),
+                                               ".factor_finish"))
   if (length(unknown_arguments) > 0L) {
     hint <- if ("structure" %in% unknown_arguments) {
       " Covariance models are named with `model`."

@@ -39,3 +39,27 @@ test_that("enumerate_fmm() fits each candidate with the search of fmm()", {
   # The recorded call names the controls that were given, not the defaults.
   expect_false("search" %in% names(as.list(grid$fits[[1L]]$call)))
 })
+
+test_that("enumerate_fmm(finish = FALSE) fits each candidate as fmm(finish = FALSE)", {
+  # Codex review of 2026-12-24, finding 14: `finish` was refused although the
+  # help lists it.
+  frame <- enumerate_search_data(n = 250L, seed = 4L)
+  fit <- function(...) {
+    quietly(fmm(frame, enumerate_search_vars, 2, seed = 3, n_starts = 2, search = "kmeans", ...))
+  }
+  grid <- quietly(enumerate_fmm(frame, enumerate_search_vars, n_profiles = 2, model = "CCU",
+                                seed = 3, n_starts = 2, search = "kmeans", finish = FALSE))
+  candidate <- grid$fits[[1L]]
+  unfinished <- fit(finish = FALSE)
+  expect_identical(candidate$log_likelihood, unfinished$log_likelihood)
+  expect_identical(candidate$factor_finish, FALSE)
+  expect_identical(as.list(candidate$call)$finish, FALSE)
+  # Where EM stopped, which is below where the finish ends.
+  expect_lt(candidate$log_likelihood, fit()$log_likelihood)
+  finished <- quietly(enumerate_fmm(frame, enumerate_search_vars, n_profiles = 2, model = "CCU",
+                                    seed = 3, n_starts = 2, search = "kmeans", finish = TRUE))
+  expect_identical(finished$fits[[1L]]$log_likelihood, fit()$log_likelihood)
+  expect_null(finished$fits[[1L]]$factor_finish)
+  expect_error(enumerate_fmm(frame, enumerate_search_vars, n_profiles = 2, model = "CCU",
+                             finish = "newton"), class = "latents_bad_argument")
+})
