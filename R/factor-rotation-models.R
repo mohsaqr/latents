@@ -49,12 +49,13 @@
 
 #' Whether a fit's rotation is that of this file
 #' @param x A fitted model.
-#' @return `TRUE` for a factor mixture with covariates and for a model of
-#'   Clark et al.; `FALSE` for a mixture of factor analysers of rows, whose
-#'   rotation is R/factor-rotation.R's.
+#' @return `TRUE` for a factor mixture with covariates, for one of
+#'   categorical indicators and for a model of Clark et al.; `FALSE` for a
+#'   mixture of factor analysers of rows, whose rotation is
+#'   R/factor-rotation.R's.
 #' @noRd
 .rotation_is_model <- function(x) {
-  inherits(x, "latents_fmm_structural") ||
+  inherits(x, c("latents_fmm_structural", "latents_fmm_categorical")) ||
     .latents_is_clark_structure(x$covariance_structure)
 }
 
@@ -107,8 +108,9 @@
 #'
 #' The model's coordinates, the matrices of every profile as a function of
 #' them, and the covariance of the coordinates.
-#' @param x A model of Clark et al. (`multilpa`) or a `latents_fmm_structural`
-#'   fit.
+#' @param x A model of Clark et al. (`multilpa`), a `latents_fmm_structural`
+#'   fit or a `latents_fmm_categorical` fit of several factors
+#'   (R/factor-rotation-categorical.R).
 #' @return A list with the sizes `k`, `d`, `q`, `vars`, `factors` (the names
 #'   the tables show), `covariates`, `loadings_shared`, `has_means` (factor
 #'   means are estimated), `covariances_shared` (the factor covariances are
@@ -121,6 +123,7 @@
 #'   triangles of the profiles' covariate covariances, or `NULL`).
 #' @noRd
 .rotation_model <- function(x) {
+  if (inherits(x, "latents_fmm_categorical")) return(.rotation_categorical_model(x))
   if (inherits(x, "latents_fmm_structural")) {
     spec <- x$spec
     return(list(

@@ -188,9 +188,10 @@ factors: \code{"none"} (default, the form in which the model is estimated),
 \code{"geomin"}, \code{"oblimin"}, \code{"varimax"} or \code{"target"}, or a list with the
 \code{method} and its settings. The loadings are then reported rotated, with
 standard errors, and the fit gains the tables \code{"factor_correlations"}
-and \code{"rotation"}. \link{fmm-rotation} describes the forms and criteria. Not
-available with binary, ordinal or count indicators, with \code{cluster}, or
-for latent class factor analysis (\code{factor_variances = "zero"}).}
+and \code{"rotation"}. A model with binary, ordinal or count indicators is
+rotated in the same way and also gains the table \code{"standardized"}.
+\link{fmm-rotation} describes the forms and criteria. Not available with
+\code{cluster}, or for latent class factor analysis (\code{factor_variances = "zero"}).}
 
 \item{cluster}{\code{NULL} (default), or the column of \code{data} that names the
 cluster of every observation, such as the school of each student, for a
@@ -380,7 +381,8 @@ et al., so the order of \code{vars} decides the form. \code{rotation} reports an
 exploratory model with two or more factors under a geomin, oblimin,
 varimax or target rotation instead, with standard errors: a mixture of
 factor analysers or a model of Clark et al. whose factors have variance,
-with or without covariates or a sampling design. A
+with or without covariates or a sampling design, and a factor mixture of
+binary, ordinal or count indicators. A
 confirmatory model has no rotation. \link{fmm-rotation} describes the forms,
 the criteria and their settings.
 }

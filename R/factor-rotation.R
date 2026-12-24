@@ -1528,8 +1528,12 @@
 #'   and estimated factor variances, as in Mplus: with `q` factors,
 #'   indicator `j` of the first `q` loads one on factor `j` and zero on the
 #'   other factors, and the factors are correlated.
+#' - A model with binary, ordinal or count indicators has one of these two
+#'   forms: uncorrelated factors of variance one and loadings of zero above
+#'   the diagonal with `factor_variances = "equal"`, and one reference
+#'   indicator per factor with `"varying"`.
 #'
-#' In both, the order of `vars` decides the form when there are two or more
+#' In all of them, the order of `vars` decides the form when there are two or more
 #' factors. The fit does not depend on that order, but the speed of
 #' estimation of a model of Clark et al. does: when the first `q` indicators
 #' measure the same factor, the factors are nearly collinear and the
@@ -1683,6 +1687,37 @@
 #' the model gives the indicator in the reference profile, given the
 #' covariates.
 #'
+#' @section Binary, ordinal and count indicators:
+#' An exploratory model with `categorical`, `ordinal` or `count` indicators
+#' and two or more factors ([fmm-categorical]) is rotated like a model of
+#' continuous indicators, with the same criteria and settings. The rotation
+#' changes the loadings, the factor means and the factor covariances
+#' together, so the probability of every response in every profile stays
+#' the same, and with it the log likelihood and the posterior probabilities.
+#' Loadings that vary across profiles are rotated profile by profile, and
+#' loadings equal across profiles once; with `factor_variances = "varying"`
+#' the rotated factors have variance one in the profile that `reference`
+#' names, as the section on factor means, factor variances and covariates
+#' explains.
+#'
+#' These indicators have no unique variance, so `standardize =
+#' "correlation"` scales each row by the standard deviation of the latent
+#' response behind the indicator. For a binary or ordinal indicator the
+#' variance of that response is the variance the factors give its linear
+#' predictor plus `pi^2 / 3`, the variance of the logistic distribution. A
+#' count has no such residual, and its variance is the one the factors give
+#' the log of its mean.
+#' This is the row standardization of Mplus in `TYPE = MIXTURE EFA` with
+#' categorical or count indicators.
+#'
+#' The table `"loadings"` holds the rotated loadings on the scale of the
+#' model, which is the logit of a response or the log of a count's mean.
+#' The table `"standardized"` holds the same loadings divided by the
+#' standard deviation of the latent response, which are the loadings Mplus
+#' prints for these models. It also holds the factor means divided by the standard
+#' deviations of the factors, and the factor correlations. The factor scores
+#' are those of the rotated factors.
+#'
 #' @section Complex samples:
 #' With `strata`, `fpc`, `subpopulation` or `replicate_weights`, the
 #' rotated loadings are those of the fit, which the design does not change
@@ -1790,6 +1825,10 @@
 #' - `"factor_means"`, `"factor_covariances"`, `"factor_regressions"` and
 #'   the factors' rows of `"r_squared"`, for a model of Clark et al. or with
 #'   covariates: as without a rotation, for the rotated factors.
+#' - For a model with binary, ordinal or count indicators: `"loadings"`,
+#'   `"factor_means"` and `"factor_covariances"` with standard errors and
+#'   intervals, `"factor_scores"`, and `"standardized"`, which that section
+#'   describes.
 #'
 #' [plot()] draws the rotated loadings, with intervals where they have
 #' standard errors. [coef()], [vcov()] and [parameter_inference()] keep the
@@ -1804,8 +1843,7 @@
 #' - latent class factor analysis (`factor_variances = "zero"`, FMM-1),
 #'   whose factors have no variance within a profile to set the scale of a
 #'   rotation;
-#' - `categorical`, `ordinal` or `count` indicators, and two-level models
-#'   (`cluster`); their loadings are reported as estimated.
+#' - two-level models (`cluster`), whose loadings are reported as estimated.
 #'
 #' @references
 #' Asparouhov, T., & Muthen, B. (2009). Exploratory structural equation

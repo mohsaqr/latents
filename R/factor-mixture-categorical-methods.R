@@ -6,14 +6,17 @@ utils::globalVariables(c("indicator", "loading", "profile"))
 #' @param fit A `latents_fmm_categorical` fit, or `NULL` for the tables of
 #'   any fit.
 #' @return A character vector; the first is the primary table. A fit has the
-#'   measurement tables of the kinds of indicator it holds.
+#'   measurement tables of the kinds of indicator it holds, and a rotated fit
+#'   the tables of its rotation.
 #' @noRd
 .fmc_tables <- function(fit = NULL) {
   family <- if (is.null(fit)) c("binary", "ordinal", "count") else fit$family
   has <- function(kind) any(family %in% kind)
   c("coefficients",
     if (has(c("binary", "ordinal"))) "thresholds", if (has("count")) "intercepts",
-    "loadings", "factor_means", "factor_covariances", "profile_probabilities",
+    "loadings", "factor_means", "factor_covariances",
+    if (!is.null(fit[["rotation"]])) c("factor_correlations", "standardized", "rotation"),
+    "profile_probabilities",
     if (has("binary")) "responses", if (has("ordinal")) "ordinal",
     if (has("count")) "count_means",
     "assignments", "posteriors", "factor_scores", "entropy", "information_criteria",
@@ -235,6 +238,10 @@ utils::globalVariables(c("indicator", "loading", "profile"))
   n_profiles <- spec$n_profiles
   profiles <- seq_len(n_profiles)
   items <- fit$vars
+  # A rotated fit reports its rotated factors (R/factor-rotation-categorical.R).
+  if (!is.null(fit[["rotation"]]) && what %in% .rotation_categorical_tables()) {
+    return(.rotation_categorical_table(fit, what, level, vcov_type))
+  }
   needs_inference <- c("coefficients", "thresholds", "intercepts", "loadings",
                        "factor_means", "factor_covariances", "profile_probabilities",
                        "responses", "ordinal", "count_means")
@@ -485,6 +492,7 @@ print.latents_fmm_categorical <- function(x, ...) {
     x$intercepts, x$factor_variances, if (x$converged) "yes" else "no", x$n_nodes,
     .fmc_rule_words(x)))
   .latents_print_design(x)
+  .latents_print_rotation(x)
   cat("Profile proportions:",
       paste(sprintf("%.3f", x$profile_probabilities), collapse = " "), "\n")
   cat("Tables by name: get_results(x, \"loadings\"); also \"thresholds\",",
@@ -510,7 +518,7 @@ summary.latents_fmm_categorical <- function(object, ...) {
     sabic = object$sabic, converged = object$converged, boundary = object$boundary,
     n_nodes = object$n_nodes, n_best_replicated = object$n_best_replicated,
     n_factors = object$n_factors, factor_indicators = object$factor_indicators,
-    integration = object$integration,
+    integration = object$integration, rotation = object[["rotation"]],
     tables = do.call(get_results.latents_fmm_categorical, c(list(object, "all"), extra))),
     class = "summary_latents_fmm_categorical")
   if (!is.null(object$blocks)) result$blocks <- object$blocks
@@ -529,6 +537,7 @@ print.summary_latents_fmm_categorical <- function(x, digits = NULL, rows = 10L, 
   cat(sprintf("Starts reaching the best log likelihood: %d\n", x$n_best_replicated))
   if (!isTRUE(x$converged)) cat("WARNING: the fit did not converge.\n")
   if (isTRUE(x$boundary)) cat("WARNING: the fit is at a boundary.\n")
+  .latents_print_rotation(x)
   .multilpa_print_tables(x$tables, rows = rows, digits = digits)
   .multilpa_print_table_footer(x$tables)
   invisible(x)

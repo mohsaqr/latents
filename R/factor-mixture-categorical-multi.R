@@ -708,13 +708,18 @@
 #' @param spec,design,grid As for `.fmq_evaluate()`.
 #' @param rows The patterns.
 #' @param scores Whether to compute the scores.
+#' @param transforms `NULL`, or one q by q matrix per profile: the factors
+#'   whose posterior moments are returned are then `W_k f`, the rotated
+#'   factors of profile k (R/factor-rotation-categorical.R).
 #' @return A list with `log_likelihood` and `profile_posterior` and, with
 #'   `scores`, `scores` (patterns by `spec$n` columns for the parameters that
 #'   enter directly, then one column for each cell of each profile's Cholesky
-#'   factor), `factor_mean` and `factor_square` (patterns by factors: the
-#'   posterior means of the factors and of their squares).
+#'   factor); with `scores` or `transforms`, `factor_mean` and
+#'   `factor_square` (patterns by factors: the posterior means of the factors
+#'   and of their squares).
 #' @noRd
-.fmq_evaluate_rows <- function(parameters, spec, design, grid, rows, scores) {
+.fmq_evaluate_rows <- function(parameters, spec, design, grid, rows, scores,
+                               transforms = NULL) {
   q <- spec$n_factors
   profiles <- seq_len(spec$n_profiles)
   items <- seq_len(spec$n_items)
@@ -758,6 +763,24 @@
   profile_posterior <- matrix(vapply(posterior, rowSums, numeric(n_rows)), n_rows,
                               spec$n_profiles)
   result <- list(log_likelihood = log_likelihood, profile_posterior = profile_posterior)
+  if (!scores && is.null(transforms)) return(result)
+  # A profile's factors as they are reported: its own, or their rotation.
+  reported <- lapply(profiles, function(profile) {
+    f <- per_profile[[profile]]$f
+    if (is.null(transforms)) return(f)
+    lapply(seq_len(q), function(a) {
+      Reduce(`+`, lapply(seq_len(q), function(b) transforms[[profile]][a, b] * f[[b]]))
+    })
+  })
+  moment <- function(power) {
+    matrix(vapply(seq_len(q), function(a) {
+      Reduce(`+`, lapply(profiles, function(profile) {
+        rowSums(posterior[[profile]] * reported[[profile]][[a]]^power)
+      }))
+    }, numeric(n_rows)), n_rows, q)
+  }
+  result$factor_mean <- moment(1L)
+  result$factor_square <- moment(2L)
   if (!scores) return(result)
   pi <- exp(parameters$log_pi)
   n_cells <- nrow(cells)
@@ -801,15 +824,6 @@
                    length(contributions))
   result$scores <- values %*% (outer(index, seq_len(spec$n + spec$n_profiles * n_cells),
                                      `==`) + 0)
-  moment <- function(power) {
-    matrix(vapply(seq_len(q), function(a) {
-      Reduce(`+`, lapply(profiles, function(profile) {
-        rowSums(posterior[[profile]] * per_profile[[profile]]$f[[a]]^power)
-      }))
-    }, numeric(n_rows)), n_rows, q)
-  }
-  result$factor_mean <- moment(1L)
-  result$factor_square <- moment(2L)
   result
 }
 
@@ -857,11 +871,13 @@
 #' block of one pattern) with the nodes.
 #' @param theta,spec,design,scores As for `.fmc_evaluate()`.
 #' @param grid From `.fmq_place()`.
+#' @param transforms As for `.fmq_evaluate_rows()`.
 #' @return A list with `log_likelihood` (per pattern), `profile_posterior`
 #'   and, with `scores`, `scores` (patterns by parameters, in the vector's
-#'   own scale), `factor_mean` and `factor_square`.
+#'   own scale); with `scores` or `transforms`, `factor_mean` and
+#'   `factor_square`.
 #' @noRd
-.fmq_evaluate <- function(theta, spec, design, grid, scores = TRUE) {
+.fmq_evaluate <- function(theta, spec, design, grid, scores = TRUE, transforms = NULL) {
   parameters <- .fmq_unpack(theta, spec)
   n_patterns <- design$n_patterns
   kept <- spec$n_profiles * (if (scores) sum(spec$n_thresholds) + spec$n_items else 1L) +
@@ -869,12 +885,16 @@
   size <- max(1L, .fmq_block_cells %/% (grid$n_nodes * kept))
   chunks <- split(seq_len(n_patterns), (seq_len(n_patterns) - 1L) %/% size)
   parts <- lapply(chunks, function(rows) {
-    .fmq_evaluate_rows(parameters, spec, design, grid, rows, scores)
+    .fmq_evaluate_rows(parameters, spec, design, grid, rows, scores, transforms)
   })
   stack <- function(name) do.call(rbind, lapply(parts, `[[`, name))
   result <- list(
     log_likelihood = unlist(lapply(parts, `[[`, "log_likelihood"), use.names = FALSE),
     profile_posterior = stack("profile_posterior"))
+  if (scores || !is.null(transforms)) {
+    result$factor_mean <- stack("factor_mean")
+    result$factor_square <- stack("factor_square")
+  }
   if (!scores) return(result)
   raw <- stack("scores")
   direct <- seq_len(spec$n)
@@ -885,8 +905,6 @@
     result$scores <- result$scores %*% .fmc_jacobian(theta, .fmq_plain(spec))
   }
   colnames(result$scores) <- spec$names
-  result$factor_mean <- stack("factor_mean")
-  result$factor_square <- stack("factor_square")
   result
 }
 

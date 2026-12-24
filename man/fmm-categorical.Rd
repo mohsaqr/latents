@@ -51,6 +51,13 @@ first. \code{\link[=get_results]{get_results()}} gives the factor variances and 
 \code{"factor_covariances"}, and the loadings, factor means and factor scores
 have a row for each factor.
 
+The loadings of an exploratory model are reported in the form in which
+they are estimated, which is chosen for computing and not for reading.
+\code{rotation} reports them under a geomin, oblimin, varimax or target
+rotation instead, with standard errors, together with the factor means,
+factor covariances and factor scores of the rotated factors
+(\link{fmm-rotation}).
+
 The factors are integrated out by adaptive Gauss-Hermite quadrature (Liu
 & Pierce, 1994), and the number of points is raised until the log
 likelihood no longer changes; \code{"fit"} reports the points used per

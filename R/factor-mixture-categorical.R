@@ -2261,10 +2261,13 @@
 #' @param call The public call.
 #' @param blocks `NULL`, or the caller's `vars` when it is a list of blocks
 #'   of repeated binary items (`.fmb_blocks()`).
+#' @param rotation `fmm()`'s `rotation`: the rotation of an exploratory model
+#'   of several factors (R/factor-rotation-categorical.R).
 #' @return A `latents_fmm_categorical` fit.
 #' @noRd
 .fmc_entry <- function(data, vars, n_profiles, n_factors, switches, variance_given,
-                       categorical, ordinal, count, controls, call, blocks = NULL) {
+                       categorical, ordinal, count, controls, call, blocks = NULL,
+                       rotation = "none") {
   kinds <- list(categorical = categorical, ordinal = ordinal, count = count)
   .latents_require(
     "`categorical`, `ordinal` and `count` must be character vectors of names in `vars`" =
@@ -2281,6 +2284,8 @@
       !identical(switches$factor_variances, "zero"),
     "Equal intercepts need loadings that are equal (or Rasch) in every profile: the factor means would not be on one scale" =
       !(identical(switches$intercepts, "equal") && identical(switches$loadings, "varying")))
+  rotation <- .rotation_categorical_spec(rotation, vars, factors, switches, n_profiles,
+                                         controls$seed)
   if (length(controls) > 0L &&
       (is.null(names(controls)) || any(!nzchar(names(controls))))) {
     stop(errorCondition("Every argument in `...` must be named.",
@@ -2348,5 +2353,7 @@
   # Blocks: the outer rule of a nested integral, whose 21 nodes are too few
   # for the search (an error of 5e-3 on a design of the kit, 5e-7 at 31).
   controls$n_nodes <- if (is.null(controls$blocks)) 41L else 31L
-  .fmc_fit(data, vars, n_profiles, switches, categorical, ordinal, count, controls, call)
+  fit <- .fmc_fit(data, vars, n_profiles, switches, categorical, ordinal, count, controls,
+                  call)
+  .rotation_categorical_fit(fit, rotation)
 }

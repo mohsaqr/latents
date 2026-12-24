@@ -794,9 +794,11 @@
 #'   `"geomin"`, `"oblimin"`, `"varimax"` or `"target"`, or a list with the
 #'   `method` and its settings. The loadings are then reported rotated, with
 #'   standard errors, and the fit gains the tables `"factor_correlations"`
-#'   and `"rotation"`. [fmm-rotation] describes the forms and criteria. Not
-#'   available with binary, ordinal or count indicators, with `cluster`, or
-#'   for latent class factor analysis (`factor_variances = "zero"`).
+#'   and `"rotation"`. A model with binary, ordinal or count indicators is
+#'   rotated in the same way and also gains the table `"standardized"`.
+#'   [fmm-rotation] describes the forms and criteria. Not available with
+#'   `cluster`, or for latent class factor analysis (`factor_variances =
+#'   "zero"`).
 #' @param cluster `NULL` (default), or the column of `data` that names the
 #'   cluster of every observation, such as the school of each student, for a
 #'   two-level factor mixture ([fmm-two-level]). This is a model of the
@@ -945,7 +947,8 @@
 #' exploratory model with two or more factors under a geomin, oblimin,
 #' varimax or target rotation instead, with standard errors: a mixture of
 #' factor analysers or a model of Clark et al. whose factors have variance,
-#' with or without covariates or a sampling design. A
+#' with or without covariates or a sampling design, and a factor mixture of
+#' binary, ordinal or count indicators. A
 #' confirmatory model has no rotation. [fmm-rotation] describes the forms,
 #' the criteria and their settings.
 #'
@@ -1236,14 +1239,6 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
       "`factor_variances` other than \"equal\" or \"uncorrelated\"" =
         !factor_variances %in% c("equal", "uncorrelated"),
       "`rotation`" = .latents_rotation_requested(rotation)))
-  if (.latents_rotation_requested(rotation) &&
-      length(c(categorical, ordinal, count)) > 0L) {
-    stop(errorCondition(paste(
-      "`rotation` belongs to an exploratory factor mixture of continuous",
-      "indicators; with `categorical`, `ordinal` or `count` indicators the",
-      "loadings are reported as estimated."),
-      class = "latents_bad_argument", call = NULL))
-  }
   if (structural && length(c(categorical, ordinal, count)) > 0L) {
     stop(errorCondition(paste(
       "`profile_covariates`, `factor_regressions` and `direct_effects` belong to",
@@ -1256,7 +1251,7 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
                       list(loadings = loadings, intercepts = intercepts,
                            factor_variances = factor_variances),
                       variance_given, categorical, ordinal, count,
-                      controls, call, blocks = blocks))
+                      controls, call, blocks = blocks, rotation = rotation))
   }
   if (identical(loadings, "rasch")) {
     stop(errorCondition(paste(
@@ -1773,6 +1768,13 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
 #'   first. [get_results()] gives the factor variances and covariances as
 #'   `"factor_covariances"`, and the loadings, factor means and factor scores
 #'   have a row for each factor.
+#'
+#'   The loadings of an exploratory model are reported in the form in which
+#'   they are estimated, which is chosen for computing and not for reading.
+#'   `rotation` reports them under a geomin, oblimin, varimax or target
+#'   rotation instead, with standard errors, together with the factor means,
+#'   factor covariances and factor scores of the rotated factors
+#'   ([fmm-rotation]).
 #'
 #'   The factors are integrated out by adaptive Gauss-Hermite quadrature (Liu
 #'   & Pierce, 1994), and the number of points is raised until the log
