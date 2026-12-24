@@ -143,8 +143,9 @@ test_that("what the model does not take is refused", {
   bad(loadings = "varying")
   bad(variance_model = "isotropic")
   bad(factor_variances = "zero")
+  # Three indicators do not determine two factors of the person.
   bad(n_factors = 2)
-  bad(direct_effects = "y1 ~ kind")
+  bad(direct_effects = "kind ~ y1")
   bad(group_covariates = "kind")
   bad(factor_regressions = "ability ~ kind")
   bad(factor_regressions = list("factor_1 ~ kind" = "varying"))

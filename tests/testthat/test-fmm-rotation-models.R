@@ -317,11 +317,10 @@ test_that("a rotation the model does not have is refused by class", {
                      seed = 1, ...), class = "latents_bad_argument")
   }
   # Factors without variance (FMM-1), one covariate for one factor only, a
-  # confirmatory model, a second level.
+  # confirmatory model.
   refused(n_profiles = 3, intercepts = "equal", factor_variances = "zero")
   refused(n_profiles = 1, factor_regressions = "factor_1 ~ x1")
   refused(n_profiles = 1, factor_regressions = c("factor_1 ~ x1 + x2", "factor_2 ~ x1"))
-  refused(n_profiles = 2, profile_covariates = "x1", cluster = "stratum")
   expect_error(fmm(data, models_vars, 1, n_factors = 1, factor_regressions = "factor_1 ~ x1",
                    rotation = "geomin", seed = 1), class = "latents_bad_argument")
   expect_error(fmm(data, models_vars, 1, n_factors = list(a = models_vars[1:3],
