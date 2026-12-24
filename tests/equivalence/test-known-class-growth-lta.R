@@ -662,9 +662,15 @@ expect_latentgold_case <- function(case, fit, joint, maps, units, covers) {
   compare <- function(actual, expected, what) {
     keys <- sprintf("%s %s", what, ours$term)
     known <- keys %in% names(boundary_rows)
-    expect_reference(actual[!known], expected[!known], reference = latentgold_known, covers = covers,
-                     quantity = sprintf("every term's %s, %s", what, case), tolerance = 0.00005,
-                     key = ours$term[!known])
+    flat <- keys %in% names(flat_rows)
+    expect_reference(actual[!known & !flat], expected[!known & !flat], reference = latentgold_known,
+                     covers = covers, quantity = sprintf("every term's %s, %s", what, case),
+                     tolerance = 0.00005, key = ours$term[!known & !flat])
+    invisible(lapply(which(flat), function(i) {
+      expect_reference(actual[[i]], expected[[i]], reference = latentgold_known, covers = covers,
+                       quantity = sprintf("%s, %s", keys[[i]], case), tolerance = 0.00005 + 0.00001,
+                       note = flat_rows[[keys[[i]]]])
+    }))
     invisible(lapply(which(known), function(i) {
       expect_known_difference(actual[[i]], expected[[i]], reference = latentgold_known, covers = covers,
                               quantity = sprintf("%s, %s", keys[[i]], case), tolerance = 0.00005,
@@ -675,18 +681,25 @@ expect_latentgold_case <- function(case, fit, joint, maps, units, covers) {
   compare(ours$se, printed$standard_error[at], "standard error")
 }
 
-# Two rows past Latent GOLD's rounding boundary by less than 1 % of the
+# A row past Latent GOLD's rounding boundary by less than 1 % of the
 # tolerance, diagnosed (equivalence/latentgold-known-class/known-differences.csv).
 boundary_rows <- c(
   "estimate y<-g3|Class(2)" = paste(
     "A rounding boundary: latents' 0.85955025 is 2.5e-7 above the boundary between 0.8595 and 0.8596;",
     "an independent likelihood with a numDeriv Newton step puts the maximum within 1.3e-8 of it, and",
-    "Latent GOLD prints 0.8595 even at tolerance 1e-16 on a coordinate whose error is 0.155."),
+    "Latent GOLD prints 0.8595 even at tolerance 1e-16 on a coordinate whose error is 0.155."))
+# A row whose value is itself determined to 1e-5 only, and lies at Latent
+# GOLD's rounding boundary: on macOS it is past the boundary by less than
+# 1e-6 and on GitHub's Ubuntu within it (GITHUB_VALUE), so a declared
+# difference held on one platform only. Its bound is half a unit of the last
+# printed place plus that 1e-5.
+flat_rows <- c(
   "standard error State(3)<-g(1)|State[-1](1)" = paste(
-    "A rounding boundary on a flat coordinate (the logit of a transition probability of 0.029, error",
-    "2.88): the error moves with where the search stops (latents 2.880994 at tol 1e-12, 2.880950 at",
-    "1e-15; an independent numDeriv Hessian 2.880939 at its own optimum) around Latent GOLD's",
-    "boundary 2.88095."))
+    "Latent GOLD prints 2.8809, so its boundary is 2.88095. The coordinate is flat (the logit of a",
+    "transition probability of 0.029, error 2.88) and the error moves with where the search stops:",
+    "latents 2.880994 at tol 1e-12 and 2.880950 at 1e-15, an independent numDeriv Hessian 2.880939",
+    "at its own optimum. The bound is half a unit of the last printed place plus 1e-5, the distance",
+    "between the last two."))
 
 test_that("latent class growth with known classes is Latent GOLD 6.1's with g on the classes", {
   long <- utils::read.delim(reference_data("data/known-class-lg-growth.dat"))
