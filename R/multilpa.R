@@ -2341,6 +2341,13 @@ multilpa <- function(data, vars, id, n_profiles,
                          kind = start_kind(start_index),
                          row_weights = sampling_weights[group_index])
     }
+    # Part of a factor mixture's starts also vary the factor parameters,
+    # which the others take from the partition (R/factor-mixture-starts.R).
+    if (!is.null(.factor_structure) && is.null(start) && !known &&
+        !identical(start_index, lpa_index) &&
+        .latents_fmm_varies(start_index, n_profiles, screen)) {
+      initial <- .latents_fmm_vary_start(initial, structure, min_variance, seed, start_index)
+    }
     # Known classes start from one profile distribution for every class; the
     # first E-step already assigns each unit to its own.
     if (known) initial <- .latents_known_start(initial, .known_index)

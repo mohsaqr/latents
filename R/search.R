@@ -272,7 +272,8 @@
 #' none of two. A second pool of 350 random starts is therefore screened and
 #' its best 20 are run to the end with the 30 of the first: 500 screened and
 #' 50 run, the first 30 chosen as before, so that no fit ends lower than it
-#' did. It is added only where the search is the default one: `n_starts` and
+#' did. Every other start of the second pool also varies the factor
+#' parameters (`.latents_fmm_vary_start()`). It is added only where the search is the default one: `n_starts` and
 #' `n_screen` not given.
 #' @param screen The screening controls (`.latents_search_screen()`).
 #' @param n_profiles The number of profiles.

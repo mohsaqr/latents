@@ -753,7 +753,12 @@
 #'   that search's verdict, and `finish = FALSE` reports where EM stopped.
 #'   With three or more profiles, and neither `n_starts` nor `n_screen`
 #'   given, a second pool of 350 random starts is screened and its best 20
-#'   are run to the end beside the first 30. The reported solution is the
+#'   are run to the end beside the first 30. A start is a division of the
+#'   rows into profiles, from which its loadings and variances follow; so
+#'   that starts with the same division are not the same start, every
+#'   other start of the second pool, and with one profile every start after
+#'   the first, also moves the loadings and variances at random. The
+#'   reported solution is the
 #'   best converged start with no variance at its lower bound. Before
 #'   reporting a model, refit it with more starts, such as `n_starts = 100`,
 #'   and check in `get_results(fit, "starts")` that several starts reach the
