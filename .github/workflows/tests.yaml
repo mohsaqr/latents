@@ -24,14 +24,39 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # One shard for every four files, at most twenty: a short list takes few machines.
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      shards: ${{ steps.count.outputs.shards }}
+      list: ${{ steps.count.outputs.list }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: count
+        shell: bash
+        run: |
+          if [ -f .github/test-list.txt ]; then
+            files=$(grep -v '^#' .github/test-list.txt | sed '/^\s*$/d' | while read f; do [ -f "$f" ] && echo "$f"; done)
+          else
+            files=$(ls tests/testthat/test-*.R tests/equivalence/test-*.R)
+          fi
+          pattern='${{ github.event.inputs.pattern }}'
+          [ -n "$pattern" ] && files=$(echo "$files" | grep -E "$pattern")
+          n=$(echo "$files" | sed '/^$/d' | wc -l)
+          k=$(( (n + 3) / 4 )); [ $k -gt 20 ] && k=20; [ $k -lt 1 ] && k=1
+          echo "files $n, shards $k"
+          echo "shards=$k" >> "$GITHUB_OUTPUT"
+          echo "list=[$(seq 1 $k | paste -sd, -)]" >> "$GITHUB_OUTPUT"
+
   shard:
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 300
     name: shard ${{ matrix.shard }}
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+        shard: ${{ fromJSON(needs.plan.outputs.list) }}
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
@@ -83,7 +108,7 @@ jobs:
           cat("Reference packages not available:", if (length(gone)) gone else "none", "\n")
 
       - name: Run the shard's test files
-        run: Rscript .github/scripts/run-tests.R ${{ matrix.shard }} 20 "${{ github.event.inputs.pattern }}"
+        run: Rscript .github/scripts/run-tests.R ${{ matrix.shard }} ${{ needs.plan.outputs.shards }} "${{ github.event.inputs.pattern }}"
         shell: bash
 
       - uses: actions/upload-artifact@v4
