@@ -1,0 +1,120 @@
+# The unit and equivalence tests of latents, split across twenty machines.
+#
+# Runs on a push to features or to a test branch ci/<name>, and by hand. A
+# branch that carries .github/test-list.txt (one test file a line) runs those
+# files only; the `pattern` of a manual run narrows the files by a regular
+# expression. The equivalence tests compare with saved Mplus, Latent GOLD and R
+# results in tests/equivalence/fixtures, so they need none of those programs.
+on:
+  push:
+    branches: [features, 'ci/**']
+  workflow_dispatch:
+    inputs:
+      pattern:
+        description: 'Regular expression on the test file paths (empty: all)'
+        required: false
+        default: ''
+
+name: tests
+
+permissions: read-all
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    name: shard ${{ matrix.shard }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      NOT_CRAN: true
+      LATENTS_TEST_CORES: 4
+      OMP_NUM_THREADS: 1
+      OPENBLAS_NUM_THREADS: 1
+
+    steps:
+      - uses: actions/checkout@v5
+
+      # simulab (the owner's simulator) is not on CRAN; it is served by the owner's r-universe.
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+          extra-repositories: https://mohsaqr.r-universe.dev
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: |
+            any::pkgload
+            any::testthat
+            any::withr
+          needs: check
+          cache-version: tests-1
+
+      # The references of the tests, one by one, so that a package that cannot be
+      # installed leaves its tests to skip instead of stopping the run. They stay
+      # in the library that the step above caches.
+      - name: Install the reference packages
+        shell: Rscript {0}
+        run: |
+          wanted <- c("AER", "BayesLCA", "GLMMadaptive", "GPArotation", "LMest", "MASS",
+            "MoEClust", "MplusAutomation", "Rmixmod", "Rmpfr", "TraMineR", "VGAM", "betareg",
+            "censReg", "data.table", "depmixS4", "dplyr", "effectsize", "expm", "flexmix",
+            "flexsurv", "fpc", "ggplot2", "glca", "glmmTMB", "glmnet", "jsonlite", "knitr",
+            "lattice", "lavaan", "lcmm", "lme4", "marginaleffects", "mclust", "mice", "mirt",
+            "misty", "mitools", "mixsmsn", "mixtools", "msm", "multilevLCA", "multilevel",
+            "mvtnorm", "nlme", "nnet", "numDeriv", "ordinal", "overlapping", "poLCA",
+            "posterior", "pscl", "psych", "randomLCA", "rmarkdown", "sandwich", "seqHMM",
+            "simulab", "sn", "survey", "survival", "teigen", "tidyLPA", "tidySEM", "tna")
+          missing <- wanted[!vapply(wanted, requireNamespace, logical(1), quietly = TRUE)]
+          if (length(missing) && !requireNamespace("pak", quietly = TRUE)) install.packages("pak")
+          for (p in missing) {
+            ok <- tryCatch({ pak::pkg_install(p, upgrade = FALSE, ask = FALSE); TRUE },
+                           error = function(e) { message("not installed: ", p, ": ", conditionMessage(e)); FALSE })
+          }
+          gone <- wanted[!vapply(wanted, requireNamespace, logical(1), quietly = TRUE)]
+          cat("Reference packages not available:", if (length(gone)) gone else "none", "\n")
+
+      - name: Run the shard's test files
+        run: Rscript .github/scripts/run-tests.R ${{ matrix.shard }} 20 "${{ github.event.inputs.pattern }}"
+        shell: bash
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-${{ matrix.shard }}
+          path: results/
+          if-no-files-found: ignore
+
+  summary:
+    needs: shard
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: r-lib/actions/setup-r@v2
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: results
+          pattern: results-*
+
+      - name: Gather the results
+        run: Rscript .github/scripts/summarise-tests.R
+        shell: bash
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-all
+          path: |
+            results/all.csv
+            results/failures.txt
