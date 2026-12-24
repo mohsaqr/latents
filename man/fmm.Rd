@@ -116,7 +116,10 @@ profiles are points on the factors (latent class factor analysis).
 This needs \code{intercepts = "equal"};
 \item \code{"uncorrelated"}: factors with variance one and correlations of zero in
 every profile. This needs a list of two or more factors in \code{n_factors}
-and \code{intercepts = "varying"}.
+and \code{intercepts = "varying"}. A factor of two indicators is then
+refused when each indicator has its own unique variance: its two
+loadings are told apart from the unique variances only through its
+correlation with another factor. Give such a factor a third indicator.
 }
 
 With \code{intercepts = "varying"}, \code{"equal"} fixes the factor variances at
@@ -144,8 +147,11 @@ reported start by Newton steps until the scores vanish; \code{converged} is
 that search's verdict, and \code{finish = FALSE} reports where EM stopped.
 A variance the search leaves all but on its bound, where the likelihood
 no longer changes, is put on the bound (a Heywood case: a unique or
-factor variance of zero); such a start stays a candidate, and a fit that
-reports it names the variance (\emph{Estimates at the edge of their range}).
+factor variance of zero), and EM is continued from there. A start that
+stays on the bound remains a candidate, and a fit that reports it names
+the variance (\emph{Estimates at the edge of their range}). A start that EM
+takes from the bound to a higher maximum away from it is reported at
+that maximum.
 With three or more profiles, and neither \code{n_starts} nor \code{n_screen}
 given, a second pool of 350 random starts is screened and its best 20
 are run to the end beside the first 30. A start is a division of the
