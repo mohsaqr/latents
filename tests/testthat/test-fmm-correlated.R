@@ -236,3 +236,62 @@ test_that("uncorrelated confirmatory factors are not rotated, and fit without a 
   plain <- fc_fit(factor_variances = "uncorrelated")
   expect_true(is.finite(plain$log_likelihood))
 })
+
+test_that("a factor of two indicators that no other factor is correlated with is refused", {
+  # Two loadings and two unique variances, four parameters, for the two
+  # variances and the one covariance of the pair: one direction is free.
+  data <- withr::with_seed(9, {
+    n <- 300L
+    first <- stats::rnorm(n)
+    second <- stats::rnorm(n)
+    values <- cbind(outer(first, c(0.9, 0.7)), outer(second, c(0.8, 0.7, 0.6, 0.9))) +
+      matrix(stats::rnorm(n * 6L, sd = 0.6), n, 6L)
+    stats::setNames(as.data.frame(values), paste0("y", 1:6))
+  })
+  vars <- paste0("y", 1:6)
+  sets <- list(pair = vars[1:2], rest = vars[3:6])
+  isolated <- function(...) {
+    fmm(data, vars, n_factors = sets, factor_variances = "uncorrelated", n_starts = 2,
+        seed = 1, ...)
+  }
+  expect_error(isolated(n_profiles = 1), class = "latents_unidentified")
+  expect_error(isolated(n_profiles = 1), "`y1` and `y2`")
+  expect_error(isolated(n_profiles = 2), class = "latents_unidentified")
+  expect_error(isolated(n_profiles = 2, loadings = "varying", variance_model = "varying"),
+               class = "latents_unidentified")
+  # Correlated with the other factor, the pair is identified through it.
+  expect_no_error(quietly(fmm(data, vars, 1, n_factors = sets, n_starts = 2, seed = 1)))
+  # One unique variance for every indicator is identified by the other
+  # factor's indicators, and the pair's two loadings by what is left.
+  expect_no_error(quietly(isolated(n_profiles = 1, variance_model = "isotropic")))
+  # enumerate_fmm() keeps the candidate's row, with the reason.
+  grid <- quietly(enumerate_fmm(data, vars, n_profiles = 1, n_factors = sets,
+                                factor_variances = "uncorrelated", n_starts = 2, seed = 1))
+  expect_match(as.data.frame(grid)$error, "not identified")
+})
+
+test_that("the rank of the implied covariances tells identified patterns from others", {
+  identified <- function(structure, k, d) {
+    is.null(.latents_pattern_free_directions(structure, k, d))
+  }
+  # Two indicators a factor: identified when the factors are correlated.
+  expect_true(identified("CCUcor-2(1,2|3,4)", 1L, 4L))
+  expect_true(identified("UUUcor-3(1,2|3,4|5,6)", 2L, 6L))
+  expect_false(identified("CCU-2(1,2|3,4)", 1L, 4L))
+  expect_false(identified("UUU-2(1,2|3,4,5)", 2L, 5L))
+  expect_false(identified("CUU-2(1,2|3,4,5)", 3L, 5L))
+  # Three indicators a factor are identified without a correlation.
+  expect_true(identified("CCU-2(1,2,3|4,5,6)", 1L, 6L))
+  expect_true(identified("UUU-2(1,2,3|4,5,6)", 2L, 6L))
+  # A pair that shares an indicator with the other factor has the free
+  # direction all the same.
+  expect_false(identified("CCU-2(1,2|3,4,5,2)", 1L, 5L))
+  # One unique variance for every indicator, and unique variances in one
+  # proportion across two profiles, are identified by the other indicators.
+  expect_true(identified("CCC-2(1,2|3,4,5)", 1L, 5L))
+  expect_true(identified("CCUU-2(1,2|3,4,5)", 2L, 5L))
+  expect_false(identified("CCUU-2(1,2|3,4,5)", 1L, 5L))
+  # The pair of the free direction is named.
+  expect_identical(.latents_pattern_free_directions("CCU-3(1,2|3,4,5|6,7)", 1L, 7L),
+                   list(1:2, 6:7))
+})
