@@ -1,3 +1,41 @@
+# latents 1.8.15
+
+Refit if a model has
+
+* `fmm()` with a list of two or more factors in `n_factors`: the factors are
+  now correlated, with the same correlations in every profile. Before, the
+  correlations were fixed at zero without saying so (on data with a
+  correlation of .5, the log likelihood rises from -7941.28 to -7844.21 with
+  one parameter more). `factor_variances = "uncorrelated"` gives the earlier
+  model. The results agree with lavaan (one profile) and Mplus 9.1.1 (two
+  profiles).
+
+New
+
+* `fmm(rotation = )` rotates the factor mixture models of Clark et al.
+  (FMM-2E, FMM-2, FMM-3, FMM-4), models with `profile_covariates`,
+  `factor_regressions` and `direct_effects`, and fits with `strata`, `fpc`,
+  `subpopulation` or `replicate_weights`, with delta-method or design-based
+  standard errors. With loadings equal across profiles and varying factor
+  variances, the factors have variance one in a reference profile,
+  `rotation = list(reference = )`, as in the multiple-group rotation of
+  Mplus. Compared with Mplus 9.1.1 and Latent GOLD 6.1.
+* `fmm()` warns (`latents_few_observations`) when a model has more free
+  parameters than observations.
+
+Changed
+
+* The standardized and R-squared tables of a factor fit with `strata`, `fpc`
+  or `subpopulation` but no weights withhold their standard errors with a
+  notice; they reported errors that ignored the design.
+* `fmm()` reads a data.table with covariates, takes binary indicators held as
+  factors in a two-level model, and refuses a cluster column that is not a
+  vector, and more profiles than distinct rows, in every engine.
+* Printed summaries name tables as `get_results(x, "<name>")`.
+* The help page of the rotation of `fmm()` is rewritten for readers; it states
+  that geomin intervals of loadings that are zero in the population cover
+  less than their level.
+
 # latents 1.8.14
 
 Refit if a model has
