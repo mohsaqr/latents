@@ -111,6 +111,19 @@ Changed
     for models with several factors or with blocks.
 * `simulate()` works for a categorical factor mixture whose `n_factors` is a
   list of one factor.
+* `fmm()`: when a start's variance was put on its bound and EM from there
+  returned to a higher maximum away from the bound, that maximum was
+  discarded and the unconverged point on the bound reported. The start is
+  now that maximum.
+* `fmm()` refuses a confirmatory model whose factors the covariances of the
+  indicators do not identify, and names the factor. The case that arises is
+  a factor of two indicators with `factor_variances = "uncorrelated"`, which
+  was fitted before and ended on a bound. Two-indicator factors that are
+  correlated with another factor are fitted as before, and `enumerate_fmm()`
+  keeps the row of such a candidate with the reason.
+* `compare_models(test = "vuong")` refuses a factor mixture with an estimate
+  at the edge of its range, where Vuong's reference distributions do not
+  hold.
 * `align_labels()` moves the estimates under replicate weights with the
   profiles. Before, the replicate standard errors of a relabelled fit
   compared one profile's estimates with another's and were wrong.
