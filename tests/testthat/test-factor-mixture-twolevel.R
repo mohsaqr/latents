@@ -338,6 +338,84 @@ test_that("mixed binary, ordinal and count indicators have their tables, plot an
   expect_true(all(drawn$o1 %in% 1:3))
 })
 
+test_that("a category that a profile never uses has its threshold on the bound", {
+  # Profile 1 answers 1 or 2 to `o`, profile 2 answers 2 or 3.
+  data <- withr::with_seed(6, {
+    school <- rep(1:40, each = 15)
+    second <- stats::rbinom(600, 1, 0.4)
+    kind <- stats::rbinom(40, 1, 0.4)[school]
+    push <- 4 * second - 2 + stats::rnorm(600, sd = 0.8)
+    item <- function(shift) as.integer(push + shift + stats::rlogis(600) > 0)
+    data.frame(school, o = 1L + second + stats::rbinom(600, 1, stats::plogis(0.5 * push)),
+               a = item(0), b = item(3 * kind), c = item(0), d = item(-3 * kind))
+  })
+  invisible(lapply(c("cumulative", "adjacent"), function(model) {
+    expect_warning(fit <- fmm(data, c("o", "a", "b", "c", "d"), n_profiles = 2, ordinal = "o",
+                              categorical = c("a", "b", "c", "d"), ordinal_model = model,
+                              cluster = "school", n_group_classes = 2, n_starts = 4, seed = 1),
+                   class = "latents_boundary")
+    expect_true(any(grepl("\\.o\\.", fit$spec$names[fit$held])))
+    errors <- sqrt(diag(vcov(fit)))
+    expect_true(all(is.na(errors[fit$held])))
+    expect_true(all(is.finite(errors[!fit$held])))
+    # Every estimate at the edge is named, with its indicator.
+    rows <- .ftl_bound_rows(fit)
+    expect_identical(nrow(rows), sum(fit$held))
+    expect_true(any(grepl("^threshold \\(cut [12], group class [12]\\)$",
+                          rows$parameter[rows$indicator == "o"])))
+    # The delta method on the search's own scale, where nothing follows a held one.
+    free <- !fit$held
+    slopes <- .inference_numeric_jacobian(function(theta) {
+      .ftl_natural(fit, .ftl_report(fit$spec, fit$data, theta)$coefficients)$estimate
+    }, unname(fit$theta))[, free]
+    wanted <- sqrt(rowSums((slopes %*% solve(fit$information[free, free])) * slopes))
+    table <- .ftl_inference(fit, 0.95, "observed")
+    told <- !is.na(table$std_error)
+    expect_gt(sum(told & table$block == "ordinal"), 0)
+    expect_equal(table$std_error[told], wanted[told], tolerance = 1e-5)
+    # A second time nothing moves.
+    again <- .ftl_follow(fit$spec, fit$theta, .ftl_bounds(fit$spec, 1e-4), function(at) {
+      .ftl_evaluate(fit$spec, at, fit$data, fit$rules)$value
+    })
+    expect_identical(again[fit$held], fit$theta[fit$held])
+  }))
+})
+
+test_that("a cumulative threshold on its bound leaves the next one where it was", {
+  spec <- .ftl_spec(c("o", "p", "q"), "items", 1L, 2L, "varying", "equal",
+                    kind = rep("ordinal", 3), n_categories = rep(3L, 3), cumulative = TRUE)
+  bounds <- .ftl_bounds(spec, 1e-4)
+  first <- spec$index$nu[1, 1, 1]
+  gap <- spec$index$cut[1, 1, 1]
+  theta <- replace(numeric(spec$n), c(first, gap), c(-9, log(10)))
+  # Flat below in the first threshold; the second one has its maximum at 1.
+  second <- function(at) at[[first]] + exp(at[[gap]])
+  value <- function(at) {
+    -(second(at) - 1)^2 - exp(at[[first]]) - sum(at[-c(first, gap)]^2)
+  }
+  moved <- .ftl_follow(spec, theta, bounds, value)
+  expect_identical(moved[[first]], -15)
+  expect_equal(second(moved), 1)
+  expect_identical(moved[-c(first, gap)], theta[-c(first, gap)])
+})
+
+test_that("an empty profile has no information on its own effects and unique variances", {
+  spec <- .ftl_spec(c("a", "b", "c"), "gaussian", 2L, 2L, "varying", "equal", "varying",
+                    covariates = list(member = "x", group = "z"))
+  bounds <- .ftl_bounds(spec, 1e-4)
+  empty <- .ftl_edge(spec, replace(numeric(spec$n), spec$index$logit[[2L]], -15), bounds)
+  expect_identical(which(empty$edge), as.integer(spec$index$logit[[2L]]))
+  expect_true(all(empty$idle[c(spec$index$member[2, ], spec$index$theta[2, ],
+                               spec$index$nu[2, , ])]))
+  expect_false(any(empty$idle[c(spec$index$theta[1, ], spec$index$group[2, ])]))
+  # Unless a covariate brings people into it.
+  lifted <- replace(numeric(spec$n), c(spec$index$logit[[2L]], spec$index$member[2, ]), c(-15, 10))
+  expect_false(any(.ftl_edge(spec, lifted, bounds)$idle))
+  vacant <- .ftl_edge(spec, replace(numeric(spec$n), spec$index$omega[[2L]], -15), bounds)
+  expect_true(all(vacant$idle[c(spec$index$group[2, ], spec$index$nu[, 2, ])]))
+  expect_false(any(vacant$idle[spec$index$member[2, ]]))
+})
+
 test_that("profiles with unique variances of their own fit no worse", {
   equal <- fmm(frame, y, n_profiles = 2, cluster = "school", n_group_classes = 2, n_starts = 4,
                seed = 1)

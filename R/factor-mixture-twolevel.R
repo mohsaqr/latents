@@ -764,7 +764,10 @@
   lower[logits] <- -15
   upper[logits] <- 15
   # The log of the gap between two cumulative thresholds.
-  if (spec$cumulative) lower[at$cut] <- log(1e-4)
+  if (spec$cumulative) {
+    lower[at$cut] <- log(1e-4)
+    upper[at$cut] <- log(30)
+  }
   list(lower = lower, upper = upper)
 }
 
@@ -1315,10 +1318,13 @@
 #' Covariance of the packed estimates, in the indicators' units
 #' @param fit A `latents_fmm_two_level` fit.
 #' @param type `"observed"` or `"robust"` (clusters as the units).
+#' @param held Whether the rows of the estimates on a boundary are `NA`;
+#'   otherwise they are as they follow from the others (a threshold a held gap
+#'   above another moves with it).
 #' @return A named matrix, `NA` for an estimate on a boundary. Raises
 #'   `latents_no_converge` for a fit that did not converge.
 #' @noRd
-.ftl_vcov <- function(fit, type = "observed") {
+.ftl_vcov <- function(fit, type = "observed", held = TRUE) {
   if (!isTRUE(fit$converged)) {
     stop(errorCondition(paste(
       "This fit did not converge, so it has no Wald covariance; fit it with more",
@@ -1339,8 +1345,10 @@
   # it is one of them.
   jacobian <- fit$jacobian[, free, drop = FALSE]
   covariance[] <- tcrossprod(jacobian %*% covariance[free, free, drop = FALSE], jacobian)
-  covariance[fit$held, ] <- NA_real_
-  covariance[, fit$held] <- NA_real_
+  if (held) {
+    covariance[fit$held, ] <- NA_real_
+    covariance[, fit$held] <- NA_real_
+  }
   covariance
 }
 
@@ -1497,16 +1505,14 @@
   table <- .ftl_natural(fit)
   # Without a maximum, or a covariance there, the tables have no errors.
   covariance <- if (isTRUE(fit$converged) && !isTRUE(fit$singular_information)) {
-    .ftl_vcov(fit, vcov_type)
+    .ftl_vcov(fit, vcov_type, held = FALSE)
   }
   jacobian <- .inference_numeric_jacobian(function(theta) .ftl_natural(fit, theta)$estimate,
                                           unname(fit$coefficients))
   # A quantity that moves with an estimate on a boundary has no error of its
   # own only where it is that estimate; the others are conditional on it.
   error <- if (is.null(covariance)) rep(NA_real_, nrow(table)) else {
-    usable <- covariance
-    usable[is.na(usable)] <- 0
-    .inference_delta_se(jacobian, usable, "rowsums")
+    .inference_delta_se(jacobian, covariance, "rowsums")
   }
   table$boundary <- .ftl_edge_rows(fit, table, jacobian)
   error[!table$free | table$boundary | error <= 0] <- NA_real_

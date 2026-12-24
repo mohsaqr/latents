@@ -1331,15 +1331,26 @@
   on <- function(index) !is.na(index) & edge[replace(index, is.na(index), 1L)]
   idle <- logical(spec$n)
   # Profiles are numbered by size, so an empty one is never the reference.
-  empty <- on(at$logit) & theta[replace(at$logit, is.na(at$logit), 1L)] < 0
-  vacant <- on(at$omega) & theta[replace(at$omega, is.na(at$omega), 1L)] < 0
+  # Its logit is at the bound, and no covariate (standardized) lifts it from there.
+  out <- function(intercept, slopes) {
+    lift <- if (length(slopes) == 0L) 0 else {
+      rowSums(abs(matrix(theta[slopes], nrow(slopes))), na.rm = TRUE)
+    }
+    on(intercept) & theta[replace(intercept, is.na(intercept), 1L)] + 3 * lift < -10
+  }
+  empty <- out(at$logit, at$member)
+  vacant <- out(at$omega, at$group)
   own <- c(at$slope[empty], at$alpha[empty],
            # A parameter shared by the profiles is not an empty one's own.
-           if (identical(spec$intercepts, "varying")) c(at$nu[empty, , ], at$nu[, vacant, ]),
+           if (identical(spec$intercepts, "varying")) {
+             c(at$nu[empty, , ], at$nu[, vacant, ], at$cut[empty, , ], at$cut[, vacant, ])
+           },
+           at$member[empty, ], at$group[vacant, ],
            if (length(unique(at$psi)) > 1L) at$psi[empty],
-           # The loadings of a factor without variance, and without means.
-           if (all(on(at$psi))) at$within,
-           if (all(on(at$sd)) && all(is.na(at$alpha))) at$between)
+           if (identical(spec$unique_variances, "varying")) at$theta[empty, ],
+           # The loadings of a factor without variance, means and predictors.
+           if (all(on(at$psi)) && length(at$beta) == 0L) at$within,
+           if (all(on(at$sd)) && all(is.na(at$alpha)) && length(at$kappa) == 0L) at$between)
   idle[own[!is.na(own)]] <- TRUE
   list(edge = edge & !idle, idle = idle)
 }
@@ -1369,18 +1380,55 @@
   }, moves, list(theta = theta, value = value(theta)))$theta
 }
 
-#' The far thresholds and logits of a two-level fit, taken to their bounds
+#' The far thresholds, logits and slopes of a two-level fit, taken to their bounds
+#'
+#' Besides one estimate at a time, two moves of an ordinal indicator's
+#' thresholds. In an adjacent-category model whose middle category nobody
+#' uses, two thresholds part and only their sum counts, so they move together.
+#' In a cumulative model a further threshold is the first one plus a gap: when
+#' the first one goes down, the gap takes up the difference.
 #' @param spec,theta,bounds As in `.ftl_edge()`.
 #' @param value A function of a packed vector: its log likelihood.
 #' @return `theta`, with such coordinates at their bound.
 #' @noRd
 .ftl_follow <- function(spec, theta, bounds, value) {
-  far <- which(is.finite(bounds$upper) & abs(theta) > 7 & abs(theta) < bounds$upper)
-  .latents_follow_bound(theta, lapply(far, function(coordinate) {
+  lower <- bounds$lower
+  upper <- bounds$upper
+  cuts <- unique(as.vector(spec$index$cut))
+  # Each threshold of an indicator and its next one, by cell.
+  steps <- unique(do.call(rbind, lapply(seq_along(spec$cut_item), function(cut) {
+    item <- spec$cut_item[[cut]]
+    after <- cut > 1L && spec$cut_item[[cut - 1L]] == item
+    cbind(as.vector(if (after) spec$index$cut[, , cut - 1L] else spec$index$nu[, , item]),
+          as.vector(spec$index$cut[, , cut]), !after)
+  })))
+  parted <- if (is.null(steps) || spec$cumulative) integer() else {
+    which(theta[steps[, 1L]] - theta[steps[, 2L]] > 8)
+  }
+  part <- lapply(parted, function(row) {
+    first <- steps[[row, 1L]]
+    second <- steps[[row, 2L]]
     function(current) {
-      replace(current, coordinate, sign(current[[coordinate]]) * bounds$upper[[coordinate]])
+      room <- min(upper[[first]] - current[[first]], current[[second]] - lower[[second]])
+      replace(current, c(first, second), current[c(first, second)] + c(room, -room))
     }
-  }), value)
+  })
+  # A gap lies between bounds that are not symmetric, and a further threshold
+  # counts for nothing once the one before it is far out: every one is tried.
+  middle <- (lower + upper) / 2
+  far <- which(is.finite(upper) & abs(theta) > 7 & abs(theta) < upper)
+  single <- lapply(union(far, cuts), function(one) {
+    function(current) {
+      down <- current[[one]] < middle[[one]]
+      to <- if (down) lower[[one]] else upper[[one]]
+      gap <- if (spec$cumulative && down) steps[steps[, 1L] == one & steps[, 3L] == 1, 2L]
+      if (length(gap) == 1L) {
+        current[[gap]] <- min(upper[[gap]], log(exp(current[[gap]]) + current[[one]] - to))
+      }
+      replace(current, one, to)
+    }
+  })
+  .latents_follow_bound(theta, c(part, single), value)
 }
 
 #' The rows of a two-level fit's parameters at the edge
@@ -1406,21 +1454,47 @@
   k <- spec$n_profiles
   classes <- spec$n_group_classes
   cells <- expand.grid(profile = seq_len(k), group = seq_len(classes), item = seq_len(spec$d))
-  place <- if (identical(spec$family, "binary")) "threshold" else "intercept"
+  kind <- ifelse(spec$kind %in% c("binary", "ordinal"), "threshold", "intercept")
+  # The threshold's number of an ordinal indicator, and the class of clusters.
+  in_class <- function(names, group, cut = NA_integer_) {
+    place <- paste0(ifelse(is.na(cut), "", sprintf("cut %d", cut)),
+                    ifelse(is.na(cut) | classes == 1L, "", ", "),
+                    if (classes > 1L) sprintf("group class %d", group) else "")
+    ifelse(nzchar(place), sprintf("%s (%s)", names, place), names)
+  }
+  number <- sequence(tabulate(spec$cut_item, spec$d)) + 1L
+  cuts <- expand.grid(profile = seq_len(k), group = seq_len(classes),
+                      cut = seq_along(spec$cut_item))
+  effect <- function(names, on) sprintf("effect of %s on %s", rep(names, each = length(on)), on)
   shared <- identical(spec$intercepts, "equal")
   rows <- do.call(rbind, list(
     one(at$logit, "logit", seq_len(k)),
     one(at$slope, "random effect on the logit", seq_len(k), scale = \(x) x^2),
     one(at$omega, sprintf("logit of group class %d", seq_len(classes))),
-    one(at$nu, if (classes > 1L) sprintf("%s (group class %d)", place, cells$group) else place,
+    if (length(at$member) > 0L) {
+      one(at$member, effect(spec$covariates$member, rep("the logit", k)),
+          rep(seq_len(k), ncol(at$member)))
+    },
+    if (length(at$group) > 0L) {
+      one(at$group, effect(spec$covariates$group,
+                           sprintf("the logit of group class %d", seq_len(classes))))
+    },
+    one(at$nu, in_class(kind[cells$item], cells$group,
+                        ifelse(spec$kind[cells$item] == "ordinal", 1L, NA_integer_)),
         if (shared) NA_integer_ else cells$profile, spec$vars[cells$item]),
+    if (length(at$cut) > 0L) {
+      one(at$cut, in_class(rep("threshold", nrow(cuts)), cuts$group, number[cuts$cut]),
+          if (shared) NA_integer_ else cuts$profile, spec$vars[spec$cut_item[cuts$cut]])
+    },
     one(at$alpha, "factor mean", seq_len(k), factor = "between"),
     one(at$within, "loading", indicator = spec$vars, factor = "within"),
     one(at$between, "loading", indicator = spec$vars, factor = "between"),
     one(at$psi, "factor variance",
         if (length(unique(at$psi)) > 1L) seq_len(k) else NA_integer_,
         factor = "within", scale = exp),
-    one(at$theta, "unique variance", indicator = spec$vars, scale = exp),
+    one(at$theta, "unique variance",
+        if (identical(spec$unique_variances, "varying")) rep(seq_len(k), spec$d) else NA_integer_,
+        rep(spec$vars, each = k), scale = exp),
     one(at$sd, "factor variance", factor = "between", scale = \(x) x^2)))
   rownames(rows) <- NULL
   rows
@@ -1437,7 +1511,8 @@
   rows <- .ftl_bound_rows(fit)
   still <- rowSums(abs(jacobian[, !fit$held, drop = FALSE])) < 1e-8
   certain <- table$kind == "probability" &
-    (table$estimate <= 1e-6 | table$estimate >= 1 - 1e-6)
+    (table$estimate <= 1e-6 | table$estimate >= 1 - 1e-6) |
+    table$block == "count_mean" & table$estimate <= 1e-6
   empty <- rows$profile[rows$parameter == "logit" & rows$estimate < 0]
   table$free & (still | certain | table$profile %in% stats::na.omit(empty))
 }
