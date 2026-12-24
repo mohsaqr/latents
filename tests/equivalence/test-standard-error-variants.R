@@ -465,21 +465,15 @@ test_that("jackknife errors match Latent GOLD's standarderrors=jackknife", {
   }))
 })
 
-# The two classes of gss82 are weakly separated (shares 0.81 and 0.19), and
-# the two programs refit a resample differently. The first run of this block
-# found 8 of the 22 errors of gss82 outside the bound (the largest: 0.097
-# against 0.046 for a response probability of the smaller class); the bound
-# was kept and the difference declared.
-gss82_bootstrap_difference <- list(
-  reason = paste("Latent GOLD refits every resample from the estimates of the sample, so each replicate is the",
-                 "maximum nearest them; latents refits from random starts (3 here) and keeps the best. On this",
-                 "weakly separated model a refit from random starts ends at another maximum in some resamples: a",
-                 "better one in a few, and with only 3 starts also an inferior one (a response probability of the",
-                 "smaller class at 0). Both widen the spread of the replicates, most for the smaller class."),
-  agrees_with = paste("poLCA on 299 resamples (kit equivalence/se-identification, probe-bootstrap-gss82.R): refits",
-                      "from the sample's estimates reproduce Latent GOLD (0.0435 against 0.0457 for cooperat:1 of",
-                      "the smaller class) and the best of 5 random starts gives 0.0649; latents with its default",
-                      "10 starts gives 0.0609 on 199 resamples (probe-bootstrap-gss82-starts.R)"))
+# The two classes of gss82 are weakly separated (shares 0.81 and 0.19).
+# Latent GOLD refits every resample from the estimates of the sample, so each
+# replicate is the maximum nearest them. While latents refitted a resample
+# from random starts alone (3 here) and kept the best, 8 of the 22 errors of
+# gss82 were outside the bound (the largest: 0.097 against 0.046 for a
+# response probability of the smaller class), and the difference was a
+# declared one. Since 3ceee4c8 latents starts every refit from the fit's
+# estimates too (from its own starts only where that refit fails), every error
+# is within the bound, and gss82 is compared like the other cases.
 
 test_that("bootstrap errors agree with Latent GOLD's standarderrors=npbootstrap within Monte Carlo error", {
   skip_on_cran()
@@ -490,7 +484,6 @@ test_that("bootstrap errors agree with Latent GOLD's standarderrors=npbootstrap 
     compare_with_latentgold(case, "npbootstrap", boot, 0.219, "relative",
                             note = paste("Seeded Monte Carlo: four standard deviations of the relative difference of",
                                          "two bootstrap standard errors (499 and 1000 resamples, kurtosis 5),",
-                                         "fixed before the run."),
-                            known = if (identical(case, "gss82")) gss82_bootstrap_difference)
+                                         "fixed before the run."))
   }))
 })
