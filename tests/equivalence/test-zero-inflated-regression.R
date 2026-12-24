@@ -349,11 +349,17 @@ test_that("a ZINB regression with an inflation covariate and ZIP and ZINB trajec
                    covers = c("mixture_regression()", "vcov.latents_mixture_regression()"),
                    quantity = "observed-information standard errors, case 18 zero-inflated models",
                    tolerance = 0.0005, key = "key")
-  # Proportions printed to five decimals.
+  # Proportions printed to five decimals: one unit of the last. Half a unit
+  # is the rounding of the printed value alone; the other half is for where
+  # the two searches stop. The ZINB trajectories' class logit (0.1158, error
+  # 0.389) moves a proportion by 2.5e-6 for each 1e-5 of it, and latents'
+  # 0.4710874 (GitHub's Ubuntu) is 2.4e-6 past the boundary of the printed
+  # 0.47108, with the log likelihoods equal to the three decimals printed
+  # (-3968.946).
   expect_reference(side(compared$proportions, "actual"), side(compared$proportions, "expected"),
                    reference = mplus_families, covers = "mixture_regression()",
                    quantity = "model-estimated class proportions, case 18 zero-inflated models",
-                   tolerance = 0.000005, key = "key")
+                   tolerance = 0.00001, key = "key")
   expect_reference(side(compared$logits, "actual"), side(compared$logits, "expected"),
                    reference = mplus_families, covers = c("mixture_regression()", "coef.latents_mixture_regression()"),
                    quantity = "class logits [c#j], case 18 zero-inflated models", tolerance = 0.0005, key = "key")
