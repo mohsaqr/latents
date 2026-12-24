@@ -176,3 +176,36 @@ test_that("the rule an integration error is read against stays within its budget
   # The finest rules of three factors keep theirs (37 points, 50,653 nodes).
   expect_identical(asked(25L, 3L), c(37L, 3L))
 })
+
+test_that("a model of four factors is judged by its response table, and one not judged says so", {
+  u <- paste0("u", 1:8)
+  pairs <- list(a = u[1:2], b = u[3:4], c = u[5:6], d = u[7:8])
+  # Four uncorrelated factors of two binary items in one profile: each pair
+  # of items has a table of three free cells for its two thresholds and two
+  # loadings, so 12 of the 16 parameters are identified.
+  loose <- fmr_spec(u, pairs, factor_variances = "uncorrelated", n_profiles = 1L)
+  expect_identical(loose$n, 16L)
+  expect_identical(.fmq_jacobian_rank(loose), 12L)
+  expect_error(.fmc_check_identified(loose), class = "latents_not_identified")
+  set.seed(4)
+  data <- as.data.frame(matrix(rbinom(8 * 120, 1, 0.5), 120, 8, dimnames = list(NULL, u)))
+  expect_error(fmm(data, u, n_profiles = 1, n_factors = pairs, categorical = u,
+                   factor_variances = "uncorrelated"), class = "latents_not_identified")
+  # With their correlations free the loadings are found across the factors.
+  tied <- fmr_spec(u, pairs, n_profiles = 1L)
+  expect_identical(.fmq_jacobian_rank(tied), tied$n)
+  expect_true(.fmc_check_identified(tied))
+  # Five factors and models with a count are not judged: the answer is that
+  # there is none, and the fit carries it.
+  ten <- paste0("u", 1:10)
+  five <- fmr_spec(ten, c(pairs, list(e = ten[9:10])), n_profiles = 1L)
+  expect_true(is.na(.fmq_jacobian_rank(five)))
+  expect_false(.fmc_check_identified(five))
+  expect_true(fmr_fit()$identification_checked)
+  counted <- fmr_sample()
+  counted$u6 <- rpois(nrow(counted), 2)
+  fit <- suppressWarnings(fmm(counted, names(counted), n_profiles = 2, n_factors = fmr_sets,
+                              categorical = paste0("u", 1:5), count = "u6", n_starts = 1,
+                              n_screen = 1, seed = 5, max_iter = 0))
+  expect_false(fit$identification_checked)
+})

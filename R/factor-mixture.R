@@ -1826,7 +1826,16 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
 #'   "montecarlo"` integrates by simulation instead. If a loading grows
 #'   without bound, which happens in small samples with few indicators per
 #'   factor, the integral cannot be settled: the fit warns and is reported as
-#'   not converged. Blocks of repeated items take one factor only.
+#'   not converged. With several factors the response table is asked whether
+#'   it can tell the parameters apart when it has up to 4096 cells (two
+#'   factors) or 1024 (three or four); it is not asked with five or more
+#'   factors, nor with a count indicator. A model that was not asked is
+#'   fitted, and `identification_checked` in the fit is `FALSE`. Such a
+#'   model can have parameters that the data cannot determine (a factor of
+#'   two indicators that is uncorrelated with the others has one): missing or
+#'   very large standard errors, and starts that reach the same log
+#'   likelihood with different estimates, are its signs. Blocks of repeated
+#'   items take one factor only.
 #'
 #'   With few indicators per factor the likelihood has two kinds of maxima.
 #'   In one the profiles are the groups of respondents. In the other the

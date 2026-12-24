@@ -1147,19 +1147,31 @@
 #' Rank of the Jacobian of the response table's probabilities
 #'
 #' As `.fmc_jacobian_rank()`, at a fixed generic point, the table summed on
-#' an adaptive product rule of 21 points a factor (two factors) or 13
-#' (three). Tables of more than 4096 cells (1024 with three factors), models
-#' with a count and models of more than three factors are not judged.
+#' an adaptive product rule of 21 points a factor (two factors), 13 (three)
+#' or 9 (four). Tables of more than 4096 cells (1024 from three factors on),
+#' models with a count and models of more than four factors are not judged.
+#'
+#' A direction the table does not move is zero in the integral and only
+#' nearly so in a sum on nodes. Among uncorrelated factors of two binary
+#' items, where each factor has one such direction, all but one were below
+#' 1e-12 of the largest singular value and that one was 4e-8 with three
+#' factors on 13 points, and 4e-5, 1e-5, 2e-6 and 4e-7 with four on 5, 7, 9
+#' and 11 points; the smallest singular values of identified models of four
+#' factors were 1e-4 and above. Four factors are therefore read on nine
+#' points with a threshold of 1e-5 in place of 1e-7. Five factors of two
+#' items on seven points took 20 seconds and left no such margin (review
+#' 2026-12-24).
 #' @param spec Result of `.fmq_spec()`.
-#' @return The rank, or `NA`.
+#' @return The rank, or `NA` where it is not judged.
 #' @noRd
 .fmq_jacobian_rank <- function(spec) {
   q <- spec$n_factors
   max_cells <- if (q <= 2L) 4096L else 1024L
-  if (q > 3L || any(spec$family == "count") ||
+  if (q > 4L || any(spec$family == "count") ||
       sum(log2(spec$n_categories)) > log2(max_cells)) {
     return(NA_integer_)
   }
+  points <- c(21L, 21L, 13L, 9L)[q]
   cells <- as.matrix(expand.grid(lapply(spec$n_categories, seq_len)))
   design <- .fmc_design(matrix(as.numeric(cells), nrow(cells), spec$n_items))
   wave <- function(size, shift) sin(seq_len(size) + shift)
@@ -1188,10 +1200,10 @@
       correlation[lower[, 2:1, drop = FALSE]] <- values
       spread * correlation * rep(spread, each = q)
     })))
-  at <- .fmc_at(theta, spec, design, .agh_rule(if (q <= 2L) 21L else 13L, q))
+  at <- .fmc_at(theta, spec, design, .agh_rule(points, q))
   jacobian <- exp(at$evaluation$log_likelihood) * at$evaluation$scores
   singular <- svd(jacobian, nu = 0L, nv = 0L)$d
-  sum(singular > 1e-7 * singular[1L])
+  sum(singular > (if (q <= 3L) 1e-7 else 1e-5) * singular[1L])
 }
 
 # ---------------------------------------------------------------------------

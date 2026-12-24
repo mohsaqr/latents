@@ -1751,10 +1751,13 @@
 #' through the distribution of the total score.
 #'
 #' Checked for tables of up to 4096 cells; models with a count indicator
-#' (whose table is not finite) and larger tables are not judged.
+#' (whose table is not finite) and larger tables are not judged, nor are
+#' those `.fmq_jacobian_rank()` leaves out with several factors. A model
+#' that is not judged is fitted, and its fit says that it was not
+#' (`identification_checked`): no rank is not a rank that passed.
 #' @param spec Result of `.fmc_spec()`.
-#' @return `NULL`, invisibly. Raises `latents_not_identified` when the
-#'   Jacobian is rank deficient.
+#' @return Invisibly, whether the model was judged. Raises
+#'   `latents_not_identified` when the Jacobian is rank deficient.
 #' @references Goodman, L. A. (1974). Exploratory latent structure analysis
 #'   using both identifiable and unidentifiable models. Biometrika, 61,
 #'   215-231.
@@ -1764,7 +1767,7 @@
 #' @noRd
 .fmc_check_identified <- function(spec) {
   rank <- .fmc_jacobian_rank(spec)
-  if (is.na(rank) || rank >= spec$n) return(invisible(NULL))
+  if (is.na(rank) || rank >= spec$n) return(invisible(!is.na(rank)))
   stop(errorCondition(sprintf(paste(
     "This model is not identified: its %d parameters move the probabilities",
     "of the response patterns in only %d directions, so different parameter",
@@ -1913,7 +1916,7 @@
       "parameters of this model."), prod(n_categories) - 1, spec$n),
       class = "latents_unidentified", call = NULL))
   }
-  .fmc_check_identified(spec)
+  controls$identification_checked <- .fmc_check_identified(spec)
   design <- .fmc_design(values[informative, , drop = FALSE])
   # Several factors: the nodes of a block of patterns are laid out when the
   # block is evaluated (`.fmq_evaluate()`), so no array grows with the data.
@@ -2155,6 +2158,9 @@
     fit$integration <- if (identical(context$rule$method, "montecarlo")) "montecarlo" else
       "gauss_hermite"
   }
+  # Whether the response table was asked if it can tell the parameters apart
+  # (`.fmc_check_identified()`).
+  fit$identification_checked <- isTRUE(inputs$controls$identification_checked)
   .fmc_warn(fit, context)
   table <- search$table
   # A start whose integral is not settled is above the reported one only where
