@@ -86,7 +86,8 @@ In one the profiles are the groups of respondents. In the other the
 factors take up the differences between the groups, and the factor
 correlation comes out with the wrong sign. Half of the starts therefore
 begin from a latent class solution, which leads the search to the first
-kind. In samples of a thousand or two the second kind is now and then
+kind; with \code{intercepts = "equal"} the profiles differ in their factor
+means instead, and every start is random. In samples of a thousand or two the second kind is now and then
 the slightly higher maximum, and the default search does not report it:
 a fit with more starts (\code{n_starts}, \code{n_screen}) shows whether there is
 one.
