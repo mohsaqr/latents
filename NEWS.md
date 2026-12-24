@@ -47,6 +47,21 @@ New
 
 Changed
 
+* `fmm()`: an estimate at the edge of its range (a unique variance of zero,
+  a response probability of 0 or 1, a count mean of zero, an empty profile)
+  is named by indicator and profile and marked `boundary = TRUE` in the
+  tables, in all four engines. It has no standard error; the other standard
+  errors are conditional on it, as in Mplus. Before, one such estimate could
+  remove every standard error of the fit.
+* `fmm()`: a threshold that meets the one before it, because nobody in the
+  profile gives the answer between them, has that threshold's standard error
+  (checked against Mplus).
+* `fmm(rotation = )`: rotated tables of categorical indicators keep their
+  standard errors when another estimate is at its edge.
+* `fmm(cluster = )`: `converged` is `TRUE` only where the score is near zero,
+  and a fit whose information is singular says why its tables have no
+  standard errors.
+* `compare_models()` has a last column `boundary`.
 * `fmm()` with binary, ordinal or count indicators and several factors:
   * `predict(newdata = )` works; it failed before.
   * Indicator and factor names that contain a dot can no longer make two
