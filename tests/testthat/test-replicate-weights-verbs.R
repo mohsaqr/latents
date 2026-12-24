@@ -226,6 +226,50 @@ replicate_factor_data <- function(seed = 9L) {
   })
 }
 
+test_that("the estimates under replicate weights move with the profiles of align_labels()", {
+  # Codex review of 2026-12-24, finding 1: the profiles were reordered and the
+  # replicates' columns were not, so the replicate covariance subtracted one
+  # profile's estimates from another's.
+  data <- withr::with_seed(11, {
+    n <- 240L
+    profile <- rep(1:3, each = n / 3L)
+    score <- stats::rnorm(n)
+    data <- as.data.frame(vapply(1:5, \(j) c(0, 3, 6)[profile] * (j < 3) +
+                                   c(0.9, 0.5, 0.2)[profile] * score +
+                                   stats::rnorm(n, sd = 0.6), numeric(n)))
+    names(data) <- paste0("v", 1:5)
+    data$w <- stats::runif(n, 0.5, 2)
+    with_jackknife(data, "w", seq_len(n))
+  })
+  fit <- quietly(fmm(data, paste0("v", 1:5), 3, loadings = "varying", n_starts = 3, seed = 1,
+                     weights = "w", replicate_weights = jackknife_columns,
+                     replicate_scale = jackknife_scale))
+  order <- c(3L, 1L, 2L)
+  aligned <- align_labels(fit, .multilpa_permute_profiles(fit, order))
+  expect_equal(unname(aligned$means), unname(fit$means[order, ]))
+  errors <- function(x, name) {
+    table <- as.data.frame(get_results(x, name))
+    split(table$standard_error, table$profile)
+  }
+  before <- errors(fit, "loadings")
+  expect_true(all(is.finite(unlist(before))))
+  # New profile j is old profile order[j], with its standard errors.
+  expect_equal(unname(errors(aligned, "loadings")), unname(before[order]), tolerance = 1e-10)
+  moved <- sub("profile_9", "profile_2", sub("profile_2", "profile_3", sub(
+    "profile_3", "profile_1", sub("profile_1", "profile_9", names(coef(fit))))))
+  expect_setequal(moved, names(coef(aligned)))
+  expect_equal(unname(vcov(aligned)[moved, moved]), unname(vcov(fit)), tolerance = 1e-10)
+  # The estimation scale: a logit against the last profile is against the new
+  # last profile, as the replicates' own probabilities give it.
+  design <- aligned$design
+  share <- function(j) design$replicates[, sprintf("profile.probability.profile_%d.group_class_1", j)]
+  for (j in 1:2) {
+    expect_equal(design$replicates_unconstrained[, sprintf("profile.logit.profile_%d.group_class_1", j)],
+                 log(share(j) / share(3)), tolerance = 1e-10)
+  }
+  expect_identical(colnames(design$replicates), names(coef(aligned)))
+})
+
 test_that("a factor mixture of continuous indicators takes replicate weights", {
   data <- replicate_factor_data()
   vars <- paste0("v", 1:4)

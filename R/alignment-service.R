@@ -811,12 +811,16 @@
   }
   profile_order <- .multilpa_match_order(profile_signature(reference), profile_signature(fit),
                                          allowed = allowed)
+  given <- fit
   fit <- permute(fit, profile_order)
   if (reference$n_group_classes == 1L) {
-    return(list(fit = fit, profile_order = profile_order, group_order = 1L))
+    # The estimates under replicate weights move with the classes.
+    return(list(fit = .latents_replicates_relabel(given, fit, profile_order, 1L),
+                profile_order = profile_order, group_order = 1L))
   }
   group_order <- .multilpa_match_order(group_signature(reference), group_signature(fit))
-  list(fit = permute(fit, group_order = group_order),
+  fit <- permute(fit, group_order = group_order)
+  list(fit = .latents_replicates_relabel(given, fit, profile_order, group_order),
        profile_order = profile_order, group_order = group_order)
 }
 
@@ -828,4 +832,98 @@
 #' @noRd
 .multilpa_align_labels <- function(replicate, reference) {
   .multilpa_pool_align(replicate, reference)$fit
+}
+
+#' Move a fit's replicate estimates with its classes
+#'
+#' The estimates under each set of replicate weights are kept by coefficient
+#' name (`replicates`, and `replicates_unconstrained` on the estimation
+#' scale). A coefficient of old profile `order[j]` is a coefficient of new
+#' profile `j`, and a logit against the last class is taken against the new
+#' last class. The same map applied to the fit's own estimates must give the
+#' relabelled fit's estimates: where it does not on the estimation scale (a
+#' chart that is no renaming of its coordinates), that scale is dropped and
+#' vcov() has the natural scale only; where it does not on the natural scale,
+#' the relabelling is refused, since the replicate covariance would subtract
+#' one class's estimates from another's.
+#' @param old The fit before relabelling.
+#' @param new The relabelled fit, its design still `old`'s.
+#' @param profile_order,group_order Integer permutations: new label `j` is
+#'   old label `order[j]`.
+#' @return `new`, the replicate estimates of its design under the new labels.
+#' @noRd
+.latents_replicates_relabel <- function(old, new, profile_order, group_order) {
+  slot <- if (inherits(new[["design"]], "latents_survey_design")) "design" else "survey_design"
+  design <- .latents_fit_design(new)
+  if (is.null(design$replicates) || !inherits(new, "multilpa") ||
+      (identical(as.integer(profile_order), seq_along(profile_order)) &&
+         identical(as.integer(group_order), seq_along(group_order)))) {
+    return(new)
+  }
+  token <- function(names, stem, order) {
+    found <- regmatches(names, gregexpr(sprintf("\\b%s_[0-9]+\\b", stem), names))
+    regmatches(names, gregexpr(sprintf("\\b%s_[0-9]+\\b", stem), names)) <-
+      lapply(found, function(labels) {
+        sprintf("%s_%d", stem, match(as.integer(sub(".*_", "", labels)), order))
+      })
+    names
+  }
+  rename <- function(names) token(token(names, "profile", profile_order),
+                                  "group_class", group_order)
+  # Logits against the last class: the columns of one family, the last
+  # class's zero put back, reordered and taken against the new last class.
+  rebase <- function(values, pattern, order) {
+    columns <- grep(pattern, colnames(values))
+    if (length(columns) == 0L || length(order) < 2L) return(values)
+    class_of <- as.integer(sub(pattern, "\\2", colnames(values)[columns]))
+    family <- sub(pattern, "\\1#\\3", colnames(values)[columns])
+    free <- seq_len(length(order) - 1L)
+    for (member in unique(family)) {
+      at <- columns[family == member]
+      if (!setequal(class_of[family == member], free)) next
+      at <- at[base::order(class_of[family == member])]
+      moved <- .latents_rebase_logits(cbind(values[, at, drop = FALSE], 0), order)
+      values[, at] <- moved[, free, drop = FALSE]
+      # Under the old number of the class each column now belongs to, which
+      # the renaming below turns into its new one.
+      colnames(values)[at] <- sub("#", "", fixed = TRUE, paste0(
+        sub("#.*$", "", member), order[free], "#", sub("^.*#", "", member)))
+    }
+    values
+  }
+  move <- function(values, logits) {
+    if (logits) {
+      values <- rebase(values, "^(profile\\.logit\\.profile_)([0-9]+)(\\..*)$", profile_order)
+      values <- rebase(values, "^(group\\.logit\\.group_class_)([0-9]+)(.*)$", group_order)
+    }
+    colnames(values) <- rename(colnames(values))
+    values
+  }
+  agrees <- function(scale, logits) {
+    before <- .multilpa_coefficients(old, scale)
+    after <- .multilpa_coefficients(new, scale)
+    moved <- move(matrix(before, 1L, dimnames = list(NULL, names(before))), logits)
+    setequal(colnames(moved), names(after)) && anyDuplicated(colnames(moved)) == 0L &&
+      isTRUE(all.equal(unname(moved[1L, names(after)]), unname(after), tolerance = 1e-8))
+  }
+  if (!agrees("natural", FALSE)) {
+    stop(errorCondition(paste(
+      "The estimates under the replicate weights of this fit cannot be moved",
+      "with its classes, so the relabelled fit would have wrong replicate",
+      "standard errors. Refit the model with the classes in the order wanted",
+      "(for example with other starting values), or read the standard errors",
+      "from the fit as it is."), class = "latents_unsupported_inference", call = NULL))
+  }
+  replicates <- move(design$replicates, FALSE)
+  design$replicates <- replicates[, names(.multilpa_coefficients(new, "natural")), drop = FALSE]
+  if (!is.null(design$replicates_unconstrained)) {
+    design$replicates_unconstrained <- if (isTRUE(tryCatch(agrees("unconstrained", TRUE),
+                                                           error = function(condition) FALSE))) {
+      moved <- move(design$replicates_unconstrained, TRUE)
+      moved[, intersect(names(.multilpa_coefficients(new, "unconstrained")), colnames(moved)),
+            drop = FALSE]
+    }
+  }
+  new[[slot]] <- design
+  new
 }
