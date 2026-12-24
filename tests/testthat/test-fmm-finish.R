@@ -290,11 +290,39 @@ bound_parameters <- function(unique, phi = NULL) {
     if (!is.null(factors)) list(factor_covariances = factors))
 }
 
-test_that("a variance near its bound is put on the bound, and nothing else moves", {
+test_that("the small variances of a start are found, shared ones together", {
+  bound <- 1e-6
+  unique <- rbind(c(0.3, 2e-5, 0.4, 5e-3), c(0.2, 0.3, 0.4, 5e-3))
+  near <- .latents_fmm_near_bound(bound_parameters(unique), bound)
+  # One variance of profile 1, and one both profiles share.
+  expect_length(near, 2L)
+  expect_identical(which(near[[1L]]$unique, arr.ind = TRUE, useNames = FALSE),
+                   cbind(1L, 2L))
+  expect_identical(which(near[[2L]]$unique[, 4L]), 1:2)
+  expect_false(any(near[[1L]]$common, near[[2L]]$common))
+  # No variance within ten thousand bounds, or already on the bound: none.
+  expect_length(.latents_fmm_near_bound(bound_parameters(pmax(unique, 0.011)), bound), 0L)
+  on_it <- pmax(unique, 0.011)
+  on_it[1L, 2L] <- bound
+  expect_length(.latents_fmm_near_bound(bound_parameters(on_it), bound), 0L)
+  # A factor variance near zero is a small eigenvalue of the common covariance.
+  factors <- .latents_fmm_near_bound(bound_parameters(pmax(unique, 0.011), phi = c(4e-6, 0.7)),
+                                     bound)
+  expect_length(factors, 1L)
+  expect_identical(factors[[1L]]$common, matrix(c(TRUE, FALSE), 2L, 1L))
+  expect_false(any(factors[[1L]]$unique))
+  # Factor variances the structure fixes at zero are no bound.
+  zero <- bound_parameters(pmax(unique, 0.011), phi = c(0, 0))
+  zero$factor_variances_zero <- TRUE
+  expect_length(.latents_fmm_near_bound(zero, bound), 0L)
+})
+
+test_that("a chosen variance is put on the bound, and nothing else moves", {
   bound <- 1e-6
   unique <- rbind(c(0.3, 2e-5, 0.4, 0.5), c(0.2, 0.3, 0.4, 0.5))
   parameters <- bound_parameters(unique)
-  lowered <- .latents_fmm_on_bound(parameters, bound)
+  mask <- .latents_fmm_near_bound(parameters, bound)[[1L]]
+  lowered <- .latents_fmm_on_bound(parameters, bound, mask$unique, mask$common)
   after <- .latents_factor_uniquenesses(lowered$covariances, lowered$loadings)
   expected <- unique
   expected[1L, 2L] <- bound
@@ -304,44 +332,45 @@ test_that("a variance near its bound is put on the bound, and nothing else moves
   expect_identical(lowered$means, parameters$means)
   expect_equal(lowered$variances[1L, ], diag(lowered$covariances[, , 1L]), tolerance = 1e-14)
   expect_equal(lowered$covariances[, , 2L], parameters$covariances[, , 2L], tolerance = 1e-14)
-  # No variance within a thousand bounds: nothing to do.
-  expect_null(.latents_fmm_on_bound(bound_parameters(pmax(unique, 0.0011)), bound))
-  # A variance already on the bound is not near it: `boundary` sees it as it is.
-  on_it <- unique
-  on_it[1L, 2L] <- bound
-  expect_null(.latents_fmm_on_bound(bound_parameters(on_it), bound))
 })
 
 test_that("a factor variance near zero is put on the bound of the common covariance", {
   bound <- 1e-6
   unique <- matrix(c(0.3, 0.2, 0.4, 0.5), 2L, 4L, byrow = TRUE)
   parameters <- bound_parameters(unique, phi = c(4e-6, 0.7))
-  lowered <- .latents_fmm_on_bound(parameters, bound)
+  mask <- .latents_fmm_near_bound(parameters, bound)[[1L]]
+  lowered <- .latents_fmm_on_bound(parameters, bound, mask$unique, mask$common)
   common <- vapply(1:2, \(k) {
     .latents_factor_common(matrix(lowered$factor_covariances[, , k], 1L),
                            matrix(lowered$loadings[, , k], 4L))$values
   }, numeric(1))
   expect_equal(common[1L], bound, tolerance = 1e-10)
-  expect_equal(lowered$factor_covariances[, , 2L], 0.7)
+  expect_equal(lowered$factor_covariances[, , 2L], 0.7, tolerance = 1e-14)
   expect_true(.multilpa_covariance_boundary(lowered, bound))
   # The unique variances are the ones it had.
   expect_equal(.latents_factor_uniquenesses(lowered$covariances, lowered$loadings,
                                             lowered$factor_covariances), unique,
                tolerance = 1e-12)
-  # Factor variances the structure fixes at zero are no bound.
-  zero <- bound_parameters(unique, phi = c(0, 0))
-  zero$factor_variances_zero <- TRUE
-  expect_null(.latents_fmm_on_bound(zero, bound))
 })
 
-test_that("a start is settled on the bound only where the bound keeps its log likelihood", {
+test_that("a start is settled on the bound only where the bound loses no likelihood", {
   bound <- 1e-6
-  unique <- rbind(c(0.3, 2e-5, 0.4, 0.5), c(0.2, 0.3, 0.4, 0.5))
+  # Two small variances: the second indicator's (profile 1) and the fourth's
+  # (profile 2).
+  unique <- rbind(c(0.3, 2e-5, 0.4, 0.5), c(0.2, 0.3, 0.4, 3e-5))
   attempt <- list(parameters = bound_parameters(unique), expectation = list(log_likelihood = -100),
                   converged = TRUE, iterations = 10L, history = c(-101, -100),
                   finish = list(status = "maximum", gain = 0.5, em_converged = TRUE))
   context <- list(min_variance = bound, max_iter = 100L)
-  at <- function(value) function(parameters) list(log_likelihood = value)
+  # The likelihood of a point, by which of the two variances are on the bound.
+  by_bound <- function(first, second, both) {
+    function(parameters) {
+      now <- .latents_factor_uniquenesses(parameters$covariances, parameters$loadings)
+      on <- c(now[1L, 2L] <= bound * (1 + 1e-8), now[2L, 4L] <= bound * (1 + 1e-8))
+      list(log_likelihood = if (all(on)) both else if (on[1L]) first else if (on[2L]) second else
+        -100)
+    }
+  }
   continued_at <- function(value) {
     function(attempt, context) {
       attempt$expectation$log_likelihood <- value
@@ -349,43 +378,44 @@ test_that("a start is settled on the bound only where the bound keeps its log li
       attempt
     }
   }
-  settle <- function(on_bound) {
-    .latents_fmm_settle(attempt, context, before = -100.5, threshold = 1e-3,
-                        expectation = at(on_bound))
+  settle <- function(expectation) {
+    .latents_fmm_settle(attempt, context, before = -100.5, expectation = expectation)
   }
-  # EM from the bound ends as high: the start is that boundary solution.
-  local_mocked_bindings(.latents_fmm_continue = continued_at(-99.9999))
-  settled <- settle(-100.0002)
+  on_bound <- function(settled) {
+    now <- .latents_factor_uniquenesses(settled$parameters$covariances, settled$parameters$loadings)
+    c(now[1L, 2L], now[2L, 4L]) <= bound * (1 + 1e-8)
+  }
+  # Only the first loses nothing on its bound: it alone is put there, and EM
+  # from that point ends higher. The start is that boundary solution.
+  local_mocked_bindings(.latents_fmm_continue = continued_at(-99.99))
+  settled <- settle(by_bound(first = -99.999, second = -100.3, both = -100.2))
   expect_identical(settled$finish$status, "bound")
-  expect_equal(settled$finish$gain, 0.5001, tolerance = 1e-12)
+  expect_identical(on_bound(settled), c(TRUE, FALSE))
+  expect_equal(settled$finish$gain, 0.51, tolerance = 1e-12)
   expect_true(settled$finish$em_converged)
   expect_true(settled$converged)
-  expect_identical(settled$expectation$log_likelihood, -99.9999)
-  expect_identical(settled$history, c(-101, -100, -99.9999))
-  expect_true(.multilpa_covariance_boundary(settled$parameters, bound))
-  # The bound loses likelihood, at the point and after EM: the small variance
-  # is a maximum of its own.
-  local_mocked_bindings(.latents_fmm_continue = continued_at(-100.5))
-  expect_identical(settle(-100.6), attempt)
-  # EM leaves the bound again, and the point on the bound is as high as the
-  # search's: the start is that point, a boundary solution not converged.
+  expect_identical(settled$history, c(-101, -100, -99.99))
+  # Both lose nothing: both are put on the bound.
+  expect_identical(on_bound(settle(by_bound(-99.999, -99.998, -99.997))), c(TRUE, TRUE))
+  # Both lose likelihood: each small variance is a maximum of its own.
+  expect_identical(settle(by_bound(-100.1, -100.3, -100.4)), attempt)
+  # EM leaves the bound again: the start is the point on the bound, a
+  # boundary solution not converged.
   local_mocked_bindings(.latents_fmm_continue = function(attempt, context) {
-    attempt$parameters <- bound_parameters(pmax(unique, 0.01))
+    attempt$parameters <- bound_parameters(pmax(unique, 0.02))
     attempt$expectation$log_likelihood <- -99
     attempt$converged <- TRUE
     attempt
   })
-  on_point <- settle(-100.0002)
+  on_point <- settle(by_bound(first = -99.999, second = -100.3, both = -100.2))
   expect_identical(on_point$finish$status, "bound")
   expect_false(on_point$converged)
-  expect_identical(on_point$expectation$log_likelihood, -100.0002)
+  expect_identical(on_point$expectation$log_likelihood, -99.999)
   expect_true(.multilpa_covariance_boundary(on_point$parameters, bound))
-  # EM leaves the bound and the point on it is lower: the search's point.
-  expect_identical(settle(-100.6), attempt)
-  # No variance near a bound: nothing is evaluated.
+  # No small variance: nothing is evaluated.
   local_mocked_bindings(.latents_fmm_continue = function(attempt, context) stop("not called"))
   far <- attempt
-  far$parameters <- bound_parameters(pmax(unique, 0.01))
-  expect_identical(.latents_fmm_settle(far, context, -100.5, 1e-3,
+  far$parameters <- bound_parameters(pmax(unique, 0.02))
+  expect_identical(.latents_fmm_settle(far, context, -100.5,
                                        function(parameters) stop("not called")), far)
 })

@@ -181,6 +181,19 @@
   }
   problem <- .latents_fmm_chart_problem(attempt$parameters, context)
   before <- attempt$expectation$log_likelihood
+  # Wherever the search leaves the start, a variance all but on its bound is
+  # settled there.
+  .latents_fmm_settle(.latents_fmm_finish_move(attempt, context, problem), context, before,
+                      problem$expectation)
+}
+
+#' The quasi-Newton search of `.latents_fmm_finish_search()`
+#' @inheritParams .latents_fmm_finish
+#' @param problem The start's chart problem (`.latents_fmm_chart_problem()`).
+#' @return The attempt where the search left it, with `finish`.
+#' @noRd
+.latents_fmm_finish_move <- function(attempt, context, problem) {
+  before <- attempt$expectation$log_likelihood
   search <- .latents_quasi_newton(
     problem$point, problem$lower, problem$value, problem$gradient, context$tol,
     control = list(maxit = 500L, factr = 10, pgtol = 0), scale = problem$observed)
@@ -205,8 +218,7 @@
   attempt$finish <- list(status = "maximum", gain = expectation$log_likelihood - before,
                          em_converged = isTRUE(attempt$converged))
   attempt$converged <- isTRUE(search$converged)
-  .latents_fmm_settle(attempt, context, before, context$tol * max(1, problem$observed),
-                      problem$expectation)
+  attempt
 }
 
 #' A finished start with a variance all but on its bound, put on the bound
@@ -216,34 +228,45 @@
 #' the variance: the search stops a little above the bound and calls it a
 #' maximum, or is still creeping towards it when its iterations end. Neither
 #' is on the bound as `boundary` tests it, so one basin gave starts set aside
-#' and starts kept. Every variance within a thousand bounds of its bound is
-#' therefore put on it (`.latents_fmm_on_bound()`), and EM, which holds the
-#' bounds, is continued from there (`.latents_fmm_continue()`). The start
-#' becomes the boundary solution EM ends at, or the point on the bound
-#' itself (unconverged) when EM leaves the bound again, whichever is higher,
-#' provided its log likelihood is the search's (within `threshold`, EM's
-#' stopping threshold) or higher. A small variance that is a maximum of its
-#' own loses likelihood on the bound, and the search's point is kept.
+#' and starts kept. Each small variance (`.latents_fmm_near_bound()`) is
+#' therefore tried on its bound: those that lose no likelihood there are put
+#' on it together, and EM, which holds the bounds, is continued from that
+#' point (`.latents_fmm_continue()`). The start becomes the boundary solution
+#' EM ends at, or the point on the bound itself (unconverged) when EM leaves
+#' the bound again, whichever is higher, provided it is not below the
+#' search's point. A small variance that is a maximum of its own loses
+#' likelihood on the bound and stays where it is.
 #' @inheritParams .latents_fmm_finish
 #' @param before The log likelihood where EM stopped.
-#' @param threshold The log likelihood difference two points of one maximum
-#'   may have.
 #' @param expectation The E-step as a function of a parameter list.
 #' @return The attempt, or the boundary solution with `finish$status`
 #'   `"bound"`.
 #' @noRd
-.latents_fmm_settle <- function(attempt, context, before, threshold, expectation) {
-  lowered <- .latents_fmm_on_bound(attempt$parameters, context$min_variance)
-  if (is.null(lowered)) return(attempt)
+.latents_fmm_settle <- function(attempt, context, before, expectation) {
+  near <- .latents_fmm_near_bound(attempt$parameters, context$min_variance)
+  if (!length(near)) return(attempt)
+  at_search <- attempt$expectation$log_likelihood
+  # A move to the bound that changes the log likelihood by less than this is
+  # no loss: ten digits of it.
+  floor <- at_search - 1e-10 * (1 + abs(at_search))
+  lowered <- function(masks) {
+    .latents_fmm_on_bound(attempt$parameters, context$min_variance,
+                          Reduce(`|`, lapply(masks, `[[`, "unique")),
+                          Reduce(`|`, lapply(masks, `[[`, "common")))
+  }
+  free <- vapply(near, function(mask) {
+    reached <- expectation(lowered(list(mask)))$log_likelihood
+    is.finite(reached) && reached >= floor
+  }, logical(1))
+  if (!any(free)) return(attempt)
   held <- attempt
-  held$parameters <- lowered
-  held$expectation <- expectation(lowered)
+  held$parameters <- lowered(near[free])
+  held$expectation <- expectation(held$parameters)
   held$converged <- FALSE
   candidates <- list(.latents_fmm_continue(held, context), held)
   value <- vapply(candidates, function(candidate) {
     reached <- candidate$expectation$log_likelihood
-    usable <- is.finite(reached) &&
-      reached >= attempt$expectation$log_likelihood - threshold &&
+    usable <- is.finite(reached) && reached >= floor &&
       .multilpa_covariance_boundary(candidate$parameters, context$min_variance)
     if (usable) reached else -Inf
   }, numeric(1))
@@ -255,44 +278,94 @@
   settled
 }
 
-#' The parameters with every variance near its bound put on the bound
+#' The spectrum of each profile's common covariance
+#' @param parameters A start's parameter list.
+#' @return `NULL` when the factor covariances are not free; otherwise one
+#'   list per profile with `root` and the eigen decomposition of
+#'   `.latents_factor_common()`'s `inner`.
+#' @noRd
+.latents_fmm_common_spectra <- function(parameters) {
+  factors <- parameters$factor_covariances
+  if (is.null(factors) || isTRUE(parameters$factor_variances_zero)) return(NULL)
+  d <- dim(parameters$loadings)[1L]
+  q <- dim(parameters$loadings)[2L]
+  lapply(seq_len(dim(factors)[3L]), function(profile) {
+    common <- .latents_factor_common(matrix(factors[, , profile], q, q),
+                                     matrix(parameters$loadings[, , profile], d, q))
+    c(list(root = common$root), eigen(common$inner, symmetric = TRUE))
+  })
+}
+
+#' The small variances of a start, as masks
 #'
 #' The unique variances, and the nonzero eigenvalues of the common covariance
-#' of a structure with free factor covariances (`.latents_factor_common()`),
-#' that are below `near` and not yet on the bound.
+#' of a structure with free factor covariances, that are below `near` and not
+#' yet on the bound. Variances the profiles share (equal to eight digits, for
+#' one indicator or one position of the spectrum) are one mask.
 #' @param parameters A start's parameter list.
 #' @param min_variance The variance lower bound.
-#' @param near What counts as near: a thousand bounds (with the default
-#'   bound, a thousandth of the smallest indicator variance).
-#' @return The parameter list, or `NULL` when no variance is near its bound.
+#' @param near What counts as small: ten thousand bounds (with the default
+#'   bound, a hundredth of the smallest indicator variance).
+#' @return A list of masks, each a list of `unique` (profiles by indicators,
+#'   logical) and `common` (profiles by factors, logical); empty when no
+#'   variance is small.
 #' @noRd
-.latents_fmm_on_bound <- function(parameters, min_variance, near = 1e3 * min_variance) {
+.latents_fmm_near_bound <- function(parameters, min_variance, near = 1e4 * min_variance) {
+  loadings <- parameters$loadings
+  d <- dim(loadings)[1L]
+  q <- dim(loadings)[2L]
+  k <- dim(loadings)[3L]
+  spectra <- .latents_fmm_common_spectra(parameters)
+  values <- list(
+    unique = .latents_factor_uniquenesses(parameters$covariances, loadings,
+                                          parameters$factor_covariances),
+    common = if (is.null(spectra)) matrix(Inf, k, q) else
+      t(matrix(vapply(spectra, `[[`, numeric(q), "values"), q, k)))
+  empty <- list(unique = matrix(FALSE, k, d), common = matrix(FALSE, k, q))
+  masks_of <- function(part) {
+    small <- values[[part]] < near & values[[part]] > min_variance * (1 + 1e-8)
+    unlist(lapply(which(colSums(small) > 0L), function(column) {
+      profiles <- which(small[, column])
+      lapply(unname(split(profiles, signif(values[[part]][profiles, column], 8L))),
+             function(together) {
+               mask <- empty
+               mask[[part]][together, column] <- TRUE
+               mask
+             })
+    }), recursive = FALSE)
+  }
+  c(masks_of("unique"), masks_of("common"))
+}
+
+#' The parameters with chosen variances put on their bound
+#' @param parameters A start's parameter list.
+#' @param min_variance The variance lower bound.
+#' @param unique,common Logical matrices, profiles by indicators and profiles
+#'   by factors (the spectrum of the common covariance, largest first): the
+#'   variances to put on the bound.
+#' @return The parameter list.
+#' @noRd
+.latents_fmm_on_bound <- function(parameters, min_variance, unique, common) {
   loadings <- parameters$loadings
   factors <- parameters$factor_covariances
   d <- dim(loadings)[1L]
   q <- dim(loadings)[2L]
   k <- dim(loadings)[3L]
-  free_factors <- !is.null(factors) && !isTRUE(parameters$factor_variances_zero)
-  is_near <- function(values) values < near & values > min_variance * (1 + 1e-8)
+  spectra <- .latents_fmm_common_spectra(parameters)
   uniquenesses <- .latents_factor_uniquenesses(parameters$covariances, loadings, factors)
-  near_unique <- is_near(uniquenesses)
+  uniquenesses[unique] <- min_variance
   profiles <- lapply(seq_len(k), function(profile) {
     block <- matrix(loadings[, , profile], d, q)
     phi <- if (is.null(factors)) diag(q) else matrix(factors[, , profile], q, q)
-    common <- if (free_factors) .latents_factor_common(phi, block) else NULL
-    moved <- !is.null(common) && any(is_near(common$values))
-    if (moved) {
-      spectrum <- eigen(common$inner, symmetric = TRUE)
-      values <- ifelse(is_near(spectrum$values), min_variance, spectrum$values)
-      inner <- spectrum$vectors %*% (values * t(spectrum$vectors))
-      phi <- backsolve(common$root, t(backsolve(common$root, inner)))
+    if (!is.null(spectra) && any(common[profile, ])) {
+      spectrum <- spectra[[profile]]
+      inner <- spectrum$vectors %*%
+        (ifelse(common[profile, ], min_variance, spectrum$values) * t(spectrum$vectors))
+      phi <- backsolve(spectrum$root, t(backsolve(spectrum$root, inner)))
       phi <- (phi + t(phi)) / 2
     }
-    unique <- ifelse(near_unique[profile, ], min_variance, uniquenesses[profile, ])
-    list(moved = moved, phi = phi,
-         covariance = block %*% phi %*% t(block) + diag(unique, d))
+    list(phi = phi, covariance = block %*% phi %*% t(block) + diag(uniquenesses[profile, ], d))
   })
-  if (!any(near_unique) && !any(vapply(profiles, `[[`, logical(1), "moved"))) return(NULL)
   bind <- function(part, size) {
     array(unlist(lapply(profiles, `[[`, part), use.names = FALSE), c(size, size, k))
   }
@@ -301,7 +374,7 @@
     parameters$variances[] <- t(vapply(profiles, function(part) diag(part$covariance),
                                        numeric(d)))
   }
-  if (free_factors) parameters$factor_covariances[] <- bind("phi", q)
+  if (!is.null(spectra)) parameters$factor_covariances[] <- bind("phi", q)
   parameters
 }
 

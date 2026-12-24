@@ -105,9 +105,12 @@ test_that("the implied covariance is the loadings and unique variances", {
             variance_model = "varying", n_starts = 3, seed = 2, finish = FALSE)
   expect_warning(get_results(em, "loadings"), class = "latents_unconverged")
   expect_warning(get_results(em, "unique_variances"), class = "latents_unconverged")
-  # The finish (the default) takes the start on to its maximum.
-  fit <- fmm(fmm_data(), fmm_vars, n_factors = 2, loadings = "varying",
-             variance_model = "varying", n_starts = 3, seed = 2)
+  # The finish (the default) takes the start on to its maximum. With a factor
+  # too many that is a Heywood case: a unique variance loses no likelihood on
+  # its bound and is settled there, in every start.
+  fit <- quietly(fmm(fmm_data(), fmm_vars, n_factors = 2, loadings = "varying",
+                     variance_model = "varying", n_starts = 3, seed = 2),
+                 c("latents_all_starts_boundary", "latents_boundary"))
   expect_true(fit$converged)
   expect_gte(fit$log_likelihood, em$log_likelihood)
   loadings <- get_results(fit, "loadings")
