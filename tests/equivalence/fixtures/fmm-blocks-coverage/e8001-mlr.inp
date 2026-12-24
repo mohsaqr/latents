@@ -1,0 +1,87 @@
+TITLE: blocks design E, n = 8000, data seed 15001, MLR, started at the generating values;
+DATA: FILE = long.dat;
+VARIABLE: NAMES = id d2 d3 d4 u1 u2;
+  USEVARIABLES = u1 u2 d2 d3 d4;
+  CATEGORICAL = u1 u2;
+  CLUSTER = id;
+  WITHIN = d2 d3 d4;
+  CLASSES = cb(2);
+  BETWEEN = cb;
+ANALYSIS: TYPE = TWOLEVEL MIXTURE RANDOM;
+  ESTIMATOR = MLR;
+  LINK = LOGIT;
+  ALGORITHM = INTEGRATION;
+  INTEGRATION = GAUSSHERMITE(20);
+  STARTS = 0;
+  PROCESSORS = 1;
+  MCONVERGENCE = 0.000001;
+  LOGCRITERION = 0.00000001;
+  MITERATIONS = 2000;
+MODEL:
+  %WITHIN%
+  %OVERALL%
+  fw BY u1@1 u2@1;
+  fw*0.5 (om);
+  r1_2 | u1 ON d2;
+  r2_2 | u2 ON d2;
+  r1_3 | u1 ON d3;
+  r2_3 | u2 ON d3;
+  r1_4 | u1 ON d4;
+  r2_4 | u2 ON d4;
+  %BETWEEN%
+  %OVERALL%
+  fb BY u1@1 u2@1;
+  fb*1.5 (psi);
+  u1@0 u2@0;
+  r1_2@0;
+  r2_2@0;
+  r1_3@0;
+  r2_3@0;
+  r1_4@0;
+  r2_4@0;
+  [fb@0];
+  [cb#1*0.2007] (lg);
+  %cb#1%
+  [u1$1*1.6] (t1_1);
+  [u2$1*1.1] (t1_2);
+  [r1_2*0.2] (s1_1_2);
+  [r2_2*0.2] (s1_2_2);
+  [r1_3*0.4] (s1_1_3);
+  [r2_3*0.4] (s1_2_3);
+  [r1_4*0.6] (s1_1_4);
+  [r2_4*0.6] (s1_2_4);
+  [fb@0];
+  %cb#2%
+  [u1$1*-1.8] (t2_1);
+  [u2$1*-1.2] (t2_2);
+  [r1_2*-0.2] (s2_1_2);
+  [r2_2*-0.2] (s2_2_2);
+  [r1_3*-0.4] (s2_1_3);
+  [r2_3*-0.4] (s2_2_3);
+  [r1_4*-0.6] (s2_1_4);
+  [r2_4*-0.6] (s2_2_4);
+  [fb@0];
+MODEL CONSTRAINT:
+  NEW(c_lg n1_1_1 n1_2_1 n2_1_1 n2_2_1 n1_1_2 n1_2_2 n1_1_3 n1_2_3 n1_1_4
+  n1_2_4 n2_1_2 n2_2_2 n2_1_3 n2_2_3 n2_1_4 n2_2_4 c_psi c_om);
+  c_lg = lg;
+  n1_1_1 = t1_1;
+  n1_2_1 = t1_2;
+  n2_1_1 = t2_1;
+  n2_2_1 = t2_2;
+  n1_1_2 = t1_1 - s1_1_2;
+  n1_2_2 = t1_2 - s1_2_2;
+  n1_1_3 = t1_1 - s1_1_3;
+  n1_2_3 = t1_2 - s1_2_3;
+  n1_1_4 = t1_1 - s1_1_4;
+  n1_2_4 = t1_2 - s1_2_4;
+  n2_1_2 = t2_1 - s2_1_2;
+  n2_2_2 = t2_2 - s2_2_2;
+  n2_1_3 = t2_1 - s2_1_3;
+  n2_2_3 = t2_2 - s2_2_3;
+  n2_1_4 = t2_1 - s2_1_4;
+  n2_2_4 = t2_2 - s2_2_4;
+  c_psi = psi;
+  c_om = om;
+OUTPUT: TECH1 TECH8;
+SAVEDATA: RESULTS ARE results-mlr.est;

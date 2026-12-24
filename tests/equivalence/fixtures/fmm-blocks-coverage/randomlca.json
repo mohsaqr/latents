@@ -1,0 +1,62 @@
+{
+  "provenance": {
+    "program": "randomLCA",
+    "version": "1.1.5",
+    "generated_by": "tests/equivalence/fixtures/fmm-blocks-coverage/make-references.R",
+    "generated_at": "2026-12-24T14:24:00+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/fmm-blocks-coverage-e001.dat",
+        "sha256": "1d58d45b8c24c4e1211afddf665499f7d15909645e09fc30e235852d6cf04dae"
+      }
+    ],
+    "source": "equivalence/fmm-blocks-coverage/randomlca.R"
+  },
+  "cases": {
+    "e001": {
+      "log_likelihood": -9692.47470366653,
+      "estimates": {
+        "logit.profile_2": -0.581797123806219,
+        "threshold.profile_1.b1_i1.1": 1.47938843605389,
+        "threshold.profile_2.b1_i1.1": -2.32945398685404,
+        "threshold.profile_1.b1_i2.1": 1.08588240517822,
+        "threshold.profile_2.b1_i2.1": -1.47819067619069,
+        "threshold.profile_1.b2_i1.1": 1.35446820771809,
+        "threshold.profile_2.b2_i1.1": -1.97371569410566,
+        "threshold.profile_1.b2_i2.1": 0.76538859286169,
+        "threshold.profile_2.b2_i2.1": -1.29426456247294,
+        "threshold.profile_1.b3_i1.1": 1.1810823046071,
+        "threshold.profile_2.b3_i1.1": -1.91989396402402,
+        "threshold.profile_1.b3_i2.1": 0.630381287052155,
+        "threshold.profile_2.b3_i2.1": -1.02580433958329,
+        "threshold.profile_1.b4_i1.1": 0.856717166136672,
+        "threshold.profile_2.b4_i1.1": -1.45422528698345,
+        "threshold.profile_1.b4_i2.1": 0.433524123648732,
+        "threshold.profile_2.b4_i2.1": -0.679052478601898,
+        "log_factor_variance.shared": 0.165901346614416,
+        "log_block_variance.shared": -0.576723984435469
+      },
+      "standard_errors": {
+        "logit.profile_2": 0.172522896888021,
+        "threshold.profile_1.b1_i1.1": 0.17933746446876,
+        "threshold.profile_2.b1_i1.1": 0.379103528558512,
+        "threshold.profile_1.b1_i2.1": 0.13457698807652,
+        "threshold.profile_2.b1_i2.1": 0.212641374783427,
+        "threshold.profile_1.b2_i1.1": 0.161937736061149,
+        "threshold.profile_2.b2_i1.1": 0.293078412164112,
+        "threshold.profile_1.b2_i2.1": 0.122292382505099,
+        "threshold.profile_2.b2_i2.1": 0.183876228753058,
+        "threshold.profile_1.b3_i1.1": 0.156209451231112,
+        "threshold.profile_2.b3_i1.1": 0.255056591865559,
+        "threshold.profile_1.b3_i2.1": 0.114328874155504,
+        "threshold.profile_2.b3_i2.1": 0.163841255245728,
+        "threshold.profile_1.b4_i1.1": 0.133649397634732,
+        "threshold.profile_2.b4_i1.1": 0.190452731802441,
+        "threshold.profile_1.b4_i2.1": 0.112665938105375,
+        "threshold.profile_2.b4_i2.1": 0.155868155176981,
+        "log_factor_variance.shared": 0.171979667742188,
+        "log_block_variance.shared": 0.177230362275137
+      }
+    }
+  }
+}
