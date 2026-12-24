@@ -391,11 +391,20 @@ test_that("a confirmatory fit converges and reports every table in its layout", 
   expect_identical(tables$fit$n_factors, 2L)
   expect_identical(tables$coefficients$factor[tables$coefficients$block == "factor_covariance"],
                    "spatial")
-  # The response probabilities of a profile average over both factors.
+  # The response probabilities of a profile average over both factors. They
+  # are compared with the proportions among the rows weighted by their
+  # posterior probability of the profile, the sample's estimate of the same
+  # quantity; the rows assigned to a profile are a selected group, with
+  # proportions further from the middle than the profile's.
   responses <- tables$responses
-  observed <- colMeans(data[fit$profiles == 1, ])
-  fitted <- responses$probability[responses$profile == 1 & responses$category == "1"]
-  expect_lt(max(abs(fitted - observed)), 0.1)
+  fitted <- vapply(1:2, function(profile) {
+    responses$probability[responses$profile == profile & responses$category == "1"]
+  }, numeric(6))
+  weighted <- crossprod(as.matrix(data), fit$posteriors) /
+    rep(colSums(fit$posteriors), each = 6)
+  expect_lt(max(abs(fitted - weighted)), 0.03)
+  # And the mixture of the profiles with the proportions of the whole sample.
+  expect_lt(max(abs(drop(fitted %*% fit$profile_probabilities) - colMeans(data))), 0.02)
   expect_output(print(fit), "2 factors \\(confirmatory\\)")
   # The loadings plot has a panel for each factor.
   if (requireNamespace("ggplot2", quietly = TRUE)) {
@@ -607,7 +616,27 @@ test_that("a loading that runs off ends as an unsettled boundary fit, not a sile
 })
 
 test_that("a start is evaluated and nothing is moved with max_iter = 0", {
+  # Every start as it was drawn.
+  drawn <- list()
+  draw <- .fmc_start
+  testthat::local_mocked_bindings(.fmc_start = function(spec, design) {
+    theta <- draw(spec, design)
+    drawn[[length(drawn) + 1L]] <<- list(theta = theta, spec = spec)
+    theta
+  })
   fit <- fmq_fit(fmq_sample(200), max_iter = 0)
+  expect_identical(length(drawn), 4L)
+  # The reported parameters are one of the starts, on the reported scale and
+  # with the signs of its factors settled; no other start is as near.
+  distance <- vapply(drawn, function(start) {
+    reported <- .fmc_natural(.fmc_canonical_sign(start$theta, start$spec), start$spec)
+    max(abs(unname(reported) - unname(coef(fit))))
+  }, numeric(1))
+  expect_lt(min(distance), 1e-12)
+  expect_gt(sort(distance)[2L], 1e-3)
+  expect_identical(fit$newton_steps, 0L)
+  expect_true(all(fit$starts$iterations %in% c(0L, NA)))
+  expect_true(all(fit$starts$newton_steps %in% c(0L, NA)))
   expect_false(fit$converged)
   expect_error(vcov(fit), class = "latents_boundary_fit")
   expect_true(all(is.na(get_results(fit, "coefficients")$standard_error)))
