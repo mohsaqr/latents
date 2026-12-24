@@ -1011,12 +1011,19 @@
 
 #' The edge of the covariance matrices of several factors
 #'
-#' On the working scale (R/factor-mixture-categorical-multi.R) a singular
-#' matrix has a diagonal cell of its Cholesky factor at zero: at its lower
-#' bound for a free matrix, by a partial correlation of one for a
-#' correlation matrix. That coordinate is held. The factor is then a function
-#' of those before it, and the coordinates that would rotate the effect it
-#' lost are held as well: they do not move the likelihood on their own.
+#' On the working scale (R/factor-mixture-categorical-multi.R) a free matrix
+#' is the factors' standard deviations and the partial correlations of its
+#' correlation matrix. A factor without variance has its standard deviation
+#' at the lower bound: that coordinate is held, and the factor's partial
+#' correlations with it, which move nothing. A factor the others explain has
+#' a partial correlation of one, in a free matrix as in a correlation matrix:
+#' the share of its variance the factors before it leave (a squared diagonal
+#' cell of the correlation matrix's Cholesky factor) is `min_variance` or
+#' less. That partial correlation is held, and those after it in the row. The
+#' factor is then a function of those before it, and the coordinates that
+#' would rotate the effect it lost are held as well: they do not move the
+#' likelihood on their own. Both tests are on a factor's own variance or on a
+#' share of it, so a pair of factors is at the edge in either order.
 #' @param theta,spec,min_variance As in `.fmc_edge()`, on the working scale.
 #' @return A list with `held` (working positions), `named` (the reported
 #'   parameters without a standard error), `null` (profiles by factors: a
@@ -1030,25 +1037,25 @@
   found <- if (!isTRUE(spec$working)) list() else lapply(.fmq_holders(spec), function(holder) {
     free <- identical(holder$kind, "free")
     values <- theta[holder$positions]
-    factor <- .fmq_chart(values, holder$kind, q)
-    lost <- which(diag(factor)^2 <= 1.01 * min_variance)
-    if (length(lost) == 0L) return(NULL)
-    covariance <- tcrossprod(factor)
-    null <- lost[free & diag(covariance)[lost] <= 1.01 * min_variance]
-    twin <- setdiff(lost, null)
     below <- (if (free) q else 0L) + seq_len(nrow(cells))
+    factor <- .fmq_chart(values, holder$kind, q)
+    covariance <- tcrossprod(factor)
+    # The share of its variance each factor keeps beyond those before it.
+    share <- diag(.fmq_chart(values[below], "correlation", q))^2
+    null <- if (free) which(diag(covariance) <= 1.01 * min_variance) else integer()
+    twin <- setdiff(which(share <= 1.01 * min_variance), null)
+    lost <- c(null, twin)
+    if (length(lost) == 0L) return(NULL)
     held <- unlist(lapply(lost, function(a) {
       own <- which(cells[, 1L] == a)
       rotating <- below[cells[, 2L] == a]
       if (a %in% null) return(c(a, below[own], rotating))
-      if (free) return(c(a, rotating))
       # The partial correlation of one, and those that come after it.
-      largest <- which.max(abs(values[own]))
-      c(own[seq_along(own) >= largest], rotating)
+      largest <- which.max(abs(values[below[own]]))
+      c(below[own[seq_along(own) >= largest]], rotating)
     }))
     profile <- if (length(holder$profiles) > 1L) 0L else holder$profiles
-    rows <- .latents_singular_rows(covariance, null, twin, profile, spec$factor_names,
-                                   diag(factor)^2 / diag(covariance))
+    rows <- .latents_singular_rows(covariance, null, twin, profile, spec$factor_names, share)
     pair <- paste(spec$factor_names[cells[, 2L]], "and", spec$factor_names[cells[, 1L]])
     one <- rows$factor[rows$parameter == "correlation"]
     beyond <- match(rows$factor[rows$parameter == "variance beyond the other factors'"],
@@ -1082,14 +1089,17 @@
 
 #' Where the partial correlations near one would be at one
 #' @param theta,spec,min_variance As in `.fmq_edge()`.
-#' @return One value per parameter: for a partial correlation beyond 0.9 the
-#'   working value that leaves the factor `min_variance` of its own, `NA` for
-#'   the other parameters.
+#' @return One value per parameter: for a partial correlation beyond 0.9, of
+#'   a correlation matrix or of a free covariance matrix, the working value
+#'   that leaves the factor the share `min_variance` of its variance, `NA`
+#'   for the other parameters.
 #' @noRd
 .fmq_correlation_bound <- function(theta, spec, min_variance) {
   bound <- rep(NA_real_, length(theta))
+  q <- spec$n_factors
   positions <- as.integer(unlist(lapply(.fmq_holders(spec), function(holder) {
-    if (identical(holder$kind, "correlation")) holder$positions
+    # A free matrix has the logs of its standard deviations first.
+    if (identical(holder$kind, "free")) holder$positions[-seq_len(q)] else holder$positions
   })))
   near <- positions[abs(tanh(theta[positions])) > 0.9]
   bound[near] <- sign(theta[near]) * atanh(sqrt(1 - min_variance))

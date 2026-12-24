@@ -29,12 +29,17 @@
 # The two scales of a factor covariance matrix. The fit reports log
 # variances and covariances (`log_factor_variance.*`, `factor_covariance.*`);
 # with unit variances the covariances are the correlations. The search runs
-# on a chart that cannot leave the positive definite matrices: the Cholesky
-# factor with the logs of its diagonal for a free matrix, and the canonical
+# on a chart that cannot leave the positive definite matrices: the canonical
 # partial correlations (their inverse hyperbolic tangents; Lewandowski,
-# Kurowicka & Joe, 2009) for a correlation matrix. The derivatives between
-# the scales are taken by complex steps (Squire & Trapp, 1998), which are
-# exact to rounding.
+# Kurowicka & Joe, 2009) for a correlation matrix, and for a free matrix the
+# logs of the factors' standard deviations followed by the same chart of its
+# correlation matrix. The bound of `min_variance` is then on each factor's
+# own variance, whatever the order of the factors; a chart on the Cholesky
+# factor of the covariance matrix bounds the variance a factor has beyond
+# those before it, which admitted variances of 1 and 0.001 correlated at
+# 0.96 in one order and not in the other (review 2026-12-24). The
+# derivatives between the scales are taken by complex steps (Squire & Trapp,
+# 1998), which are exact to rounding.
 #
 # Lewandowski, D., Kurowicka, D., & Joe, H. (2009). Generating random
 # correlation matrices based on vines and extended onion method. Journal of
@@ -242,10 +247,10 @@
 #'
 #' Written so that complex values pass through it (for the complex-step
 #' derivatives).
-#' @param values The chart's values: for `"free"`, the logs of the diagonal
-#'   of the factor, then its cells below the diagonal by row; for
-#'   `"correlation"`, the inverse hyperbolic tangents of the canonical
-#'   partial correlations, by row.
+#' @param values The chart's values: for `"correlation"`, the inverse
+#'   hyperbolic tangents of the canonical partial correlations, by row; for
+#'   `"free"`, the logs of the standard deviations, then those values of the
+#'   correlation matrix.
 #' @param kind `"free"`, `"correlation"` or `"identity"`.
 #' @param q The dimension.
 #' @return The lower triangular factor `L`, `L L'` the covariance matrix.
@@ -254,21 +259,18 @@
   if (identical(kind, "identity")) return(diag(q))
   cells <- .fmq_lower_cells(q)
   zero <- values[1L] * 0
-  if (identical(kind, "free")) {
-    factor <- matrix(zero, q, q)
-    factor[cells] <- values[q + seq_len(nrow(cells))]
-    diag(factor) <- exp(values[seq_len(q)])
-    return(factor)
-  }
+  free <- identical(kind, "free")
   partial <- matrix(zero, q, q)
-  partial[cells] <- tanh(values)
+  partial[cells] <- tanh(values[(if (free) q else 0L) + seq_len(nrow(cells))])
   rows <- lapply(seq_len(q), function(a) {
     own <- partial[a, seq_len(a - 1L)]
     # What the earlier coordinates leave of the row's unit length.
     left <- c(zero + 1, cumprod(sqrt(1 - own^2)))
     c(own * left[seq_len(a - 1L)], left[a], rep(zero, q - a))
   })
-  matrix(unlist(rows), q, q, byrow = TRUE)
+  unit <- matrix(unlist(rows), q, q, byrow = TRUE)
+  # Each row of the correlation matrix's factor by its standard deviation.
+  if (free) exp(values[seq_len(q)]) * unit else unit
 }
 
 #' The chart's values of a covariance matrix
@@ -285,14 +287,18 @@
     t(chol(spectrum$vectors %*% (pmax(spectrum$values, floor) * t(spectrum$vectors))))
   })
   cells <- .fmq_lower_cells(q)
-  if (identical(kind, "free")) return(c(log(diag(factor)), factor[cells]))
-  factor <- factor / sqrt(rowSums(factor^2))
+  spread <- sqrt(rowSums(factor^2))
+  factor <- factor / spread
   partial <- vapply(seq_len(nrow(cells)), function(cell) {
     a <- cells[cell, 1L]
     b <- cells[cell, 2L]
     factor[a, b] / sqrt(1 - sum(factor[a, seq_len(b - 1L)]^2))
   }, numeric(1))
-  atanh(pmin(pmax(partial, -1 + 1e-12), 1 - 1e-12))
+  # After a partial correlation of one nothing is left of the row, and the
+  # later ones are any value.
+  partial[!is.finite(partial)] <- 0
+  angles <- atanh(pmin(pmax(partial, -1 + 1e-12), 1 - 1e-12))
+  if (identical(kind, "free")) c(log(spread), angles) else angles
 }
 
 #' The reported values of a covariance matrix from its Cholesky factor
@@ -398,7 +404,7 @@
   }, .fmq_holders(spec), jacobian)
 }
 
-#' Positions of the logs of the Cholesky diagonals on the working scale
+#' Positions of the logs of the standard deviations on the working scale
 #' @param spec Result of `.fmq_spec()`.
 #' @return An integer vector: the positions of the free log variances.
 #' @noRd

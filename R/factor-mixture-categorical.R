@@ -374,8 +374,7 @@
   if (isTRUE(spec$working)) lower[.fmc_gap_positions(spec)] <- .ordinal_min_log_gap
   if (isTRUE(spec$multi)) {
     # Several factors: on the working scale the bounded values are the logs
-    # of the diagonal of a covariance matrix's Cholesky factor, standard
-    # deviations.
+    # of the factors' standard deviations.
     lower[.fmq_scale_positions(spec)] <-
       log(min_factor_variance) / (if (isTRUE(spec$working)) 2 else 1)
   }
