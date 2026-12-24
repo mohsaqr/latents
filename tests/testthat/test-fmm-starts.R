@@ -102,7 +102,10 @@ test_that("with one profile the starts are no longer one start, and a nested mod
   # The data of the review (run/a3.R): two correlated factors, the rows
   # shifted by a binary variable the model does not have. Until latents
   # 1.8.13 every start ended at -4460.90 with varying factor variances
-  # (19 parameters) and the model with equal ones (18) at -4434.28.
+  # (19 parameters) and the model with uncorrelated factors of variance one
+  # (18) at -4434.28. That smaller model is factor_variances = "uncorrelated":
+  # since 1.8.15 "equal" gives the factors of a list a correlation, one
+  # parameter more, and is no longer nested in "varying".
   set.seed(1)
   n <- 500
   eta <- MASS::mvrnorm(n, c(0, 0), matrix(c(1, .6, .6, 1), 2))
@@ -118,7 +121,7 @@ test_that("with one profile the starts are no longer one start, and a nested mod
                 factor_variances = variances, n_starts = 6, seed = seed), expected)
   }
   invisible(lapply(1:2, \(seed) {
-    smaller <- fit("equal", seed)
+    smaller <- fit("uncorrelated", seed)
     larger <- fit("varying", seed)
     expect_identical(larger$n_parameters, smaller$n_parameters + 1L)
     expect_gte(larger$log_likelihood, smaller$log_likelihood - 1e-6)
