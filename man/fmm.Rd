@@ -397,8 +397,10 @@ confirmatory factors, which are estimated as a free covariance matrix whose
 scale is then moved into the loadings (parameter expansion; Liu et al.,
 1998). For the models of Clark et al.
 it is an expectation-conditional maximization (Meng and Rubin, 1993) that
-raises the likelihood in every cycle. Unique variances, and the
-eigenvalues of the factor covariances, are kept above \code{min_variance}; a
+raises the likelihood in every cycle. Unique variances, and the variance
+the factors give the indicators in each of its directions (the nonzero
+eigenvalues of \verb{Lambda Phi Lambda'}, the loadings times the factor
+covariance times the loadings), are kept above \code{min_variance}; a
 variance at that bound (a Heywood case) is held there, as \emph{Estimates at the
 edge of their range} describes. Mixtures
 whose loadings or unique variances differ across profiles have spurious
