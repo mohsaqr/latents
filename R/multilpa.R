@@ -175,6 +175,7 @@
     parameters$factor_covariances <- gaussian$factor_covariances
     parameters$factor_references <- gaussian$factor_references
     parameters$factor_variances_zero <- gaussian$factor_variances_zero
+    parameters$factor_variances_one <- gaussian$factor_variances_one
   }
   if (noisy) parameters$noise_log_density <- previous$noise_log_density
   if (!is.null(codes)) {

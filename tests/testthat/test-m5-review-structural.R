@@ -361,13 +361,27 @@ test_that("8: exogenous factors covary as they do without regressions", {
   plain <- fmm(three, vars, n_profiles = 1, n_factors = factors, intercepts = "equal",
                factor_variances = "varying", n_starts = 1, seed = 1)
   expect_gt(covariances(plain)[["a b"]], 0.5)
-  # A mixture of factor analysers (the default switches) has uncorrelated
-  # factors with or without the regression: the structural fit adds the
-  # regression and no restriction, so it nests the plain fit.
+  # The default switches fit the same model with the factors' scale set by
+  # their variances (residual variance one for the regressed factor).
+  scaled <- fmm(three, vars, n_profiles = 1, n_factors = factors,
+                factor_regressions = "c ~ a", n_starts = 1, seed = 1)
+  expect_equal(scaled$log_likelihood, clark$log_likelihood, tolerance = 1e-8)
+  expect_equal(scaled$n_parameters, clark$n_parameters)
+  expect_equal(covariances(scaled)[["a b"]],
+               covariances(clark)[["a b"]] /
+                 sqrt(covariances(clark)[["a a"]] * covariances(clark)[["b b"]]),
+               tolerance = 1e-5)
+  expect_identical(unname(covariances(scaled)[c("a a", "b b", "c c", "a c", "b c")]),
+                   c(1, 1, 1, 0, 0))
+  # Uncorrelated factors stay so with or without the regression: the
+  # structural fit adds the regression and no restriction, so it nests the
+  # plain fit.
   default <- fmm(three, vars, n_profiles = 1, n_factors = factors,
+                 factor_variances = "uncorrelated",
                  factor_regressions = "c ~ a", n_starts = 1, seed = 1)
   expect_identical(unname(covariances(default)[c("a b", "a c", "b c")]), c(0, 0, 0))
-  same <- fmm(three, vars, n_profiles = 1, n_factors = factors, n_starts = 1, seed = 1)
+  same <- fmm(three, vars, n_profiles = 1, n_factors = factors,
+              factor_variances = "uncorrelated", n_starts = 1, seed = 1)
   implied <- stats::cov2cor(as.matrix(.multilpa_fitted_blocks(same)[[1L]]))
   expect_lt(max(abs(implied[1:3, 4:6])), 1e-8)
   expect_gt(default$log_likelihood, same$log_likelihood)

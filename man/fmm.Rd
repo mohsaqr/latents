@@ -14,7 +14,7 @@ fmm(
   variance_model = c("equal", "varying", "isotropic", "isotropic_varying",
     "proportional", "equal_volume"),
   intercepts = c("varying", "equal"),
-  factor_variances = c("equal", "varying", "zero"),
+  factor_variances = c("equal", "varying", "zero", "uncorrelated"),
   ...,
   categorical = character(),
   ordinal = character(),
@@ -49,13 +49,14 @@ factor analysis model, as \code{\link[stats:factanal]{stats::factanal()}} fits i
 \item{n_factors}{Number of factors within each profile (default 1). A
 number gives an exploratory model, in which every indicator loads on
 every factor; \code{d} indicators identify \code{q} such factors when
-\code{(d - q)^2 >= d + q}. Latent class factor analysis (FMM-1) is identified
-by the differences between the profiles instead, and needs at least
-\code{q + 1} profiles. A named list gives a confirmatory model: each element
-names the indicators of one factor, as in
-\code{list(cognition = c("a", "b", "c"), motivation = c("d", "e", "f"))}, and
-the other loadings are zero. An indicator may belong to more than one
-factor. In an exploratory model of Clark et al. with two or more factors,
+\code{(d - q)^2 >= d + q}. Latent class
+factor analysis (FMM-1) is identified by the differences between the
+profiles instead, and needs at least \code{q + 1} profiles. A named list gives
+a confirmatory model: each element names the indicators of one factor, as
+in \code{list(cognition = c("a", "b", "c"), motivation = c("d", "e", "f"))},
+and the other loadings are zero. The factors of a list are correlated
+(\code{factor_variances}). An indicator may belong to more than one factor. In
+an exploratory model of Clark et al. with two or more factors,
 the first indicators in \code{vars} set the scale of the factors, so put an
 indicator of each factor first; when they measure the same factor, the
 factors are nearly identical and the fit may not converge.}
@@ -72,8 +73,9 @@ one, which gives a Rasch model in each profile.
 \item{variance_model}{Whether the unique variances differ across profiles:
 \code{"equal"} (default), the same in every profile, or \code{"varying"}, each
 profile its own. A mixture of factor analysers (the default
-\code{intercepts} and \code{factor_variances}, continuous indicators, no
-covariates and no rotation) also takes four more restricted structures
+\code{intercepts}, \code{factor_variances} \code{"equal"} or \code{"uncorrelated"},
+continuous indicators, no covariates and no rotation) also takes four
+more restricted structures
 (McNicholas and Murphy, 2010), useful with many indicators:
 \itemize{
 \item \code{"isotropic"}: one unique variance for every indicator and profile;
@@ -101,16 +103,26 @@ means, the first profile's being zero. This needs \code{loadings = "equal"}, bec
 \item{factor_variances}{Whether the variances and covariances of the
 factors differ across profiles:
 \itemize{
-\item \code{"equal"} (default): the same in every profile;
-\item \code{"varying"}: each profile its own;
+\item \code{"equal"} (default): the same in every profile. The factors of a list
+in \code{n_factors} are correlated, with the same correlations in every
+profile;
+\item \code{"varying"}: each profile has its own variances and covariances;
 \item \code{"zero"}: the factors have no variance within a profile, so the
 profiles are points on the factors (latent class factor analysis).
-This needs \code{intercepts = "equal"}.
+This needs \code{intercepts = "equal"};
+\item \code{"uncorrelated"}: factors with variance one and correlations of zero in
+every profile. This needs a list of two or more factors in \code{n_factors}
+and \code{intercepts = "varying"}.
 }
 
-With \code{loadings = "varying"}, \code{"equal"} and \code{"varying"} give the same
-model in two parameterizations, because each profile's loadings already
-carry the scale of its factors.}
+With \code{intercepts = "varying"}, \code{"equal"} fixes the factor variances at
+one and estimates every loading; \code{"varying"} fixes the first loading of
+each factor at one and estimates the variances. When \code{loadings = "varying"}
+as well, each profile's loadings carry the scale of its factors, so for
+one factor, or for exploratory factors, the two give the same model in two
+parameterizations. For a list of two or more factors they do not:
+\code{"equal"} keeps one set of correlations for all profiles, and
+\code{"varying"} gives each profile its own.}
 
 \item{...}{Controls of the search, shared with \code{\link[=lpa]{lpa()}} and described in
 \code{\link[=multilpa]{multilpa()}}: \code{n_starts} (default 30), \code{seed}, \code{max_iter}, \code{tol},
@@ -205,10 +217,12 @@ sizes and profile means. \code{\link[=get_results]{get_results()}} returns the t
 \item \code{"unique_variances"}: one row per profile and indicator, with the
 \code{unique_variance} and its \code{standard_error};
 \item for the models of Clark et al., \code{"intercepts"} (one row per profile and
-indicator), \code{"factor_means"} (one row per profile and factor) and
-\code{"factor_covariances"} (one row per profile and pair of factors, a
-variance where \code{factor} and \code{with} are the same), each with its
-standard error;
+  indicator) and \code{"factor_means"} (one row per profile and factor), each
+  with its standard error;
+\item for those models and for correlated factors, \code{"factor_covariances"}
+  (one row per profile and pair of factors, a variance where \code{factor} and
+  \code{with} are the same), with its standard error. Where the factor
+  variances are fixed at one, the covariances are correlations;
 \item \code{"profiles"} and \code{"covariances"}: the profile means and the
 covariances the model implies;
 \item \code{"factor_scores"} and \code{"class_factor_scores"}: the factor scores of
@@ -247,7 +261,10 @@ refit \code{\link[=lpa]{lpa()}} fits do not take them.
 The fit records its structure as a code followed by the number of
 factors. A mixture of factor analysers has the pgmm code of its loadings
 and unique variances, so \code{"CUU-2"} has equal loadings, unique variances
-that differ across profiles, and two factors. A model of Clark et al. has
+that differ across profiles, and two factors. \code{cor} follows the letters
+when the factors of a list are correlated, and the indicators of each
+factor follow in parentheses, by their position in \code{vars}:
+\code{"CCUcor-2(1,2,3|4,5,6)"}. A model of Clark et al. has
 its number, with \code{R} when the unique variances differ across profiles,
 as in \code{"FMM2-1"}, \code{"FMM2E-1"} and \code{"FMM4R-2"}. A mixture of factor
 analysers counts its parameters as McNicholas and Murphy (2008) do: each
@@ -291,7 +308,14 @@ Within profile \code{k}, the indicators are normal with mean \code{mu_k} and
 covariance \verb{Lambda_k Phi_k Lambda_k' + Psi_k}, where \code{Lambda_k} holds the
 loadings, \code{Phi_k} the factor covariances and \code{Psi_k} the unique variances
 on its diagonal. In a mixture of factor analysers the factors have mean
-zero and variance one, and every profile has its own means \code{mu_k}. With no
+zero and variance one, and every profile has its own means \code{mu_k}. The
+factors of a confirmatory model (a list in \code{n_factors}) are correlated:
+\code{Phi_k} is one correlation matrix, the same in every profile. With equal
+loadings this is the usual confirmatory model, one factor covariance matrix
+for all profiles, with the scale of each factor set by its variance and not
+by a reference loading. \code{factor_variances = "uncorrelated"} sets the
+correlations to zero. Exploratory factors need no correlations, because a
+rotation of the loadings gives the same covariances. With no
 factors this is the latent profile model of \code{\link[=lpa]{lpa()}} with a diagonal
 covariance.
 
@@ -315,7 +339,9 @@ FMM-1 asks whether the profiles are points on a continuum; FMM-2 and
 FMM-2E whether people also vary around those points; FMM-3 and FMM-4
 whether the indicators themselves work differently in each profile. With
 the default intercepts and factor variances the model is a mixture of
-factor analysers, and FMM-4 is the mixture of factor analysers UCU.
+factor analysers. FMM-4 with one factor or exploratory factors is the
+mixture of factor analysers UCU; with a list of two or more factors it also
+lets the factor correlations differ across profiles.
 }
 
 \section{Rotation}{
@@ -338,7 +364,10 @@ the criteria and their settings.
 The model is estimated by the EM algorithm of the profile models,
 accelerated by SQUAREM. For a mixture of factor analysers each M-step
 alternates between the loadings and the unique variances (Ghahramani and
-Hinton, 1997; McNicholas and Murphy, 2008). For the models of Clark et al.
+Hinton, 1997; McNicholas and Murphy, 2008), and with the correlations of
+confirmatory factors, which are estimated as a free covariance matrix whose
+scale is then moved into the loadings (parameter expansion; Liu et al.,
+1998). For the models of Clark et al.
 it is an expectation-conditional maximization (Meng and Rubin, 1993) that
 raises the likelihood in every cycle. Unique variances, and the
 eigenvalues of the factor covariances, are kept above \code{min_variance}; a
@@ -370,10 +399,11 @@ part is the model \code{loadings}, \code{intercepts}, \code{variance_model} and
 covariates. Once a factor is regressed, its factor means become
 intercepts.
 
-A factor regressed on another factor has a residual variance,
-uncorrelated with the other factors. The other factors covary as they do
-without regressions: freely in a model of Clark et al., as in Mplus, and
-not at all in a mixture of factor analysers. Mplus uses equal intercepts by
+A factor regressed on another factor has a residual, uncorrelated with the
+other factors. Its variance is estimated in a model of Clark et al. and
+fixed at one with the default \code{intercepts} and \code{factor_variances}, where the
+loadings carry the scale. The other factors covary freely, as in Mplus,
+unless \code{factor_variances = "uncorrelated"}. Mplus uses equal intercepts by
 default with covariates; User's Guide example 7.20 is
 \code{n_factors = list(f1 = ..., f2 = ...)} with
 \code{factor_regressions = list("f2 ~ f1" = "varying")}.
@@ -486,6 +516,10 @@ heterogeneity. \emph{Marketing Science, 16}, 39-59.
 Jöreskog, K. G., & Goldberger, A. S. (1975). Estimation of a model with
 multiple indicators and multiple causes of a single latent variable.
 \emph{Journal of the American Statistical Association, 70}, 631-639.
+
+Liu, C., Rubin, D. B., & Wu, Y. N. (1998). Parameter expansion to
+accelerate EM: The PX-EM algorithm. \emph{Biometrika, 85}(4), 755-770.
+\doi{10.1093/biomet/85.4.755}
 
 Lubke, G. H., & Muthén, B. (2005). Investigating population heterogeneity
 with factor mixture models. \emph{Psychological Methods, 10}(1), 21-39.

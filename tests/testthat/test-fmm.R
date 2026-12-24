@@ -506,8 +506,9 @@ test_that("a pattern is refused by class when it names no model", {
 test_that("a pattern counts its free loadings and names its factors", {
   frame <- two_factor_data()
   mfa <- fmm(frame, fmm_vars, n_factors = two_factor_pattern, n_starts = 2, seed = 1)
-  # Six loadings, six unique variances, twelve means, one proportion.
-  expect_identical(as.integer(mfa$n_parameters), 25L)
+  # Six loadings, a factor correlation, six unique variances, twelve means,
+  # one proportion.
+  expect_identical(as.integer(mfa$n_parameters), 26L)
   loadings <- get_results(mfa, "loadings")
   expect_setequal(unique(loadings$factor), c("first", "second"))
   off_pattern <- (loadings$factor == "first" & loadings$indicator %in% c("y4", "y5", "y6")) |
@@ -556,7 +557,9 @@ test_that("the refit arguments refit the same model", {
     fmm(frame, fmm_vars, n_factors = two_factor_pattern, intercepts = "equal",
         factor_variances = "varying", n_starts = 2, seed = 1),
     fmm(frame, fmm_vars, n_factors = two_factor_pattern, variance_model = "varying",
-        n_starts = 2, seed = 1))
+        n_starts = 2, seed = 1),
+    fmm(frame, fmm_vars, n_factors = two_factor_pattern,
+        factor_variances = "uncorrelated", n_starts = 2, seed = 1))
   invisible(lapply(fits, function(fit) {
     refit <- do.call(fmm, c(list(frame), .latents_fmm_refit_arguments(fit),
                             list(n_starts = 2, seed = 1)))
@@ -622,7 +625,7 @@ test_that("enumerate_fmm() crosses profiles and structures as fmm() fits them", 
                         model = c("CCU", "FMM-2"), n_starts = 2, seed = 1)
   candidates <- get_candidates(grid)
   expect_identical(nrow(candidates), 4L)
-  expect_setequal(unique(candidates$model), c("CCU-2(1,2,3|4,5,6)", "FMM2-2(1,2,3|4,5,6)"))
+  expect_setequal(unique(candidates$model), c("CCUcor-2(1,2,3|4,5,6)", "FMM2-2(1,2,3|4,5,6)"))
   # Each candidate is the fit fmm() returns.
   direct <- fmm(frame, fmm_vars, n_profiles = 2, n_factors = two_factor_pattern,
                 intercepts = "equal", factor_variances = "varying", n_starts = 2, seed = 1)

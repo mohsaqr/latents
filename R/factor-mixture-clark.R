@@ -106,19 +106,25 @@
 #' The model a set of `fmm()` switches names
 #'
 #' Intercepts varying and factor variances equal are the mixtures of factor
-#' analysers (pgmm's codes); every other identified combination is one of
-#' Clark et al.'s models, coded `FMM<model>[R]-<q>` with `<model>` one of
-#' `1`, `2E`, `2`, `3` and `4` (`.latents_clark_models()`).
+#' analysers (pgmm's codes, with `cor` when two or more factors named by
+#' their indicators are correlated; R/factor-mixture-correlated.R); every
+#' other identified combination is one of Clark et al.'s models, coded
+#' `FMM<model>[R]-<q>` with `<model>` one of `1`, `2E`, `2`, `3` and `4`
+#' (`.latents_clark_models()`).
 #' @param loadings,variance_model,intercepts,factor_variances The switches.
 #' @param n_factors,n_profiles The numbers of factors and profiles.
+#' @param confirmatory Whether the factors are named by their indicators.
 #' @return A single code; raises `latents_bad_argument` for a combination that
 #'   defines no model and `latents_unidentified` for a latent class factor
 #'   analysis with too few profiles.
 #' @noRd
 .latents_fmm_code <- function(loadings, variance_model, intercepts,
-                              factor_variances, n_factors, n_profiles) {
-  if (identical(intercepts, "varying") && identical(factor_variances, "equal")) {
-    return(.latents_factor_code(loadings, variance_model, n_factors))
+                              factor_variances, n_factors, n_profiles,
+                              confirmatory = FALSE) {
+  if (identical(intercepts, "varying") &&
+      factor_variances %in% c("equal", "uncorrelated")) {
+    correlated <- confirmatory && n_factors > 1L && identical(factor_variances, "equal")
+    return(.latents_factor_code(loadings, variance_model, n_factors, correlated))
   }
   bad <- function(message) {
     stop(errorCondition(message, class = "latents_bad_argument", call = NULL))
@@ -1030,19 +1036,20 @@
 #'   and `with` are the same).
 #' @noRd
 .latents_factor_covariance_frame <- function(x, data = NULL, vcov_type = NULL) {
-  .latents_require_clark_fit(x)
-  if (!is.null(x$rotation)) return(.rotation_model_covariance_frame(x, data, vcov_type))
-  parts <- .latents_clark_parts(x)
   factor <- .latents_factor_structure(x$covariance_structure)
+  correlated <- isTRUE(factor$correlated)
+  if (!correlated) .latents_require_clark_fit(x)
+  if (!is.null(x$rotation)) return(.rotation_model_covariance_frame(x, data, vcov_type))
   q <- factor$n_factors
+  phis <- if (!correlated) .latents_clark_parts(x)$factor_covariances else
+    rep(list(unname(matrix(x$factor_covariances[, , 1L], q, q))), x$n_profiles)
   names <- .latents_factor_names(q)
   pairs <- which(lower.tri(diag(q), diag = TRUE), arr.ind = TRUE)
   frame <- data.frame(
     profile = rep(seq_len(x$n_profiles), each = nrow(pairs)),
     factor = rep(names[pairs[, 2L]], times = x$n_profiles),
     with = rep(names[pairs[, 1L]], times = x$n_profiles),
-    covariance = unlist(lapply(parts$factor_covariances, function(phi) phi[pairs]),
-                        use.names = FALSE),
+    covariance = unlist(lapply(phis, function(phi) phi[pairs]), use.names = FALSE),
     stringsAsFactors = FALSE)
   if (identical(factor$factor_variances, "zero")) {
     frame$standard_error <- NA_real_
@@ -1051,7 +1058,9 @@
     return(frame)
   }
   errors <- .latents_factor_errors(x, data, vcov_type)
-  outcome <- if (identical(factor$factor_variances, "equal")) "shared" else
+  # The unit variances of correlated factors are fixed: no coordinate, no
+  # standard error.
+  outcome <- if (correlated || identical(factor$factor_variances, "equal")) "shared" else
     paste0("profile_", frame$profile)
   variance <- frame$factor == frame$with
   log_error <- .latents_clark_error(errors, "log_factor_variance", outcome, frame$factor)

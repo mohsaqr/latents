@@ -175,11 +175,12 @@
                                 c(n_indicators, n_indicators, length(weights)))
   }
   if (!is.null(factor)) result$loadings <- factor$loadings
-  if (!is.null(factor$means)) {
-    result$means <- factor$means
+  if (!is.null(factor$means)) result$means <- factor$means
+  if (!is.null(factor$factor_covariances)) {
     result$factor_covariances <- factor$factor_covariances
     result$factor_references <- factor$factor_references
     result$factor_variances_zero <- factor$factor_variances_zero
+    result$factor_variances_one <- factor$factor_variances_one
   }
   result
 }

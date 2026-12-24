@@ -23,9 +23,9 @@ the baseline the mixtures are compared with.}
 \item{n_factors}{Numbers of factors to fit (default \code{1}). A number gives an
 exploratory model, in which every indicator loads on every factor. A
 named list gives one confirmatory model instead: each element names the
-indicators of one factor, and the other loadings are zero. More factors
-than the indicators identify are refused: \code{d} indicators identify \code{q}
-factors when \code{(d - q)^2 >= d + q}. In an exploratory Clark model with
+indicators of one factor, the other loadings are zero, and the factors
+are correlated. More factors than the indicators identify are refused:
+\code{d} indicators identify \code{q} exploratory factors when \code{(d - q)^2 >= d + q}. In an exploratory Clark model with
 two or more factors, the first indicators in \code{vars} set the scale of the
 factors, so put an indicator of each factor first; when they measure the
 same factor, the factors are nearly identical and the fit may not

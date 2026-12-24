@@ -33,7 +33,10 @@
 # with the differenced gradient as curvature. Unique variances and factor
 # (residual) variances are searched as logarithms, a free factor covariance
 # through its Cholesky factor with a logarithmic diagonal, each bounded below
-# by `min_variance`. The observed information is the differenced gradient at
+# by `min_variance`; the correlation matrix of unit-variance factors
+# (R/factor-mixture-correlated.R) is searched as a lower triangular matrix of
+# unit diagonal whose rows are scaled to length one, which reaches every
+# correlation matrix without a bound. The observed information is the differenced gradient at
 # the maximum; the sandwich uses the row scores.
 #
 # Arminger, G., Stein, P., & Wittenberg, J. (1999). Mixtures of conditional
@@ -119,7 +122,8 @@
 #' @return A list: the sizes, the index matrices (`nu`, `alpha`, `theta`,
 #'   `logit` as matrices with one row per profile; `lambda`, `gamma`, `beta`,
 #'   `kappa`, `chol` as lists of matrices), `lambda_fixed`, `psi` (`"one"`,
-#'   `"zero"` or `"free"`), `exogenous`, `endogenous`, `residual` (an index
+#'   `"zero"`, `"free"` or `"correlation"`: unit variances, the exogenous
+#'   factors correlated), `exogenous`, `endogenous`, `residual` (an index
 #'   matrix, profiles by endogenous factors), `names`, `lower` and `n`.
 #' @noRd
 .fms_spec <- function(factor, vars, factor_names, n_profiles, covariates, membership,
@@ -177,11 +181,16 @@
   endogenous <- which(factor_names %in% regressions$outcome[
     regressions$predictor %in% factor_names])
   exogenous <- setdiff(seq_len(q), endogenous)
-  psi <- switch(factor$factor_variances, one = "one", zero = "zero", "free")
-  pairs <- which(lower.tri(diag(length(exogenous)), diag = TRUE), arr.ind = TRUE)
+  psi <- if (isTRUE(factor$correlated) && length(exogenous) > 1L) "correlation" else
+    switch(factor$factor_variances, one = "one", zero = "zero", "free")
+  pairs <- which(lower.tri(diag(length(exogenous)), diag = !identical(psi, "correlation")),
+                 arr.ind = TRUE)
   on_diagonal <- pairs[, 1L] == pairs[, 2L]
   psi_shared <- identical(factor$factor_variances, "equal")
-  chol_rows <- if (identical(psi, "free")) per_profile(psi_shared, nrow(pairs), function(tag) {
+  chol_rows <- if (identical(psi, "correlation")) per_profile(TRUE, nrow(pairs), function(tag) {
+    sprintf("factor_correlation_root[%s,%s,%s]", tag, factor_names[exogenous[pairs[, 1L]]],
+            factor_names[exogenous[pairs[, 2L]]])
+  }) else if (identical(psi, "free")) per_profile(psi_shared, nrow(pairs), function(tag) {
     first <- factor_names[exogenous[pairs[, 1L]]]
     second <- factor_names[exogenous[pairs[, 2L]]]
     ifelse(on_diagonal, sprintf("log_factor_scale[%s,%s]", tag, first),
@@ -189,7 +198,7 @@
   }, ifelse(on_diagonal, log_bound / 2, -Inf)) else matrix(0L, k, 0L)
   chol <- lapply(seq_len(k), function(profile) {
     block <- matrix(0L, length(exogenous), length(exogenous))
-    if (identical(psi, "free")) block[pairs] <- chol_rows[profile, ]
+    if (psi %in% c("free", "correlation")) block[pairs] <- chol_rows[profile, ]
     block
   })
   residual <- if (identical(psi, "free")) per_profile(psi_shared, length(endogenous), function(tag) {
@@ -268,7 +277,15 @@
     unique <- exp(unname(theta[spec$theta[profile, ]]))
     psi <- matrix(0, q, q)
     factor_chol <- NULL
-    if (identical(spec$psi, "one")) psi <- diag(q)
+    if (spec$psi %in% c("one", "correlation")) psi <- diag(q)
+    spread <- NULL
+    if (identical(spec$psi, "correlation")) {
+      root <- .fms_fill(spec$chol[[profile]], theta, diag(length(spec$exogenous)))
+      spread <- sqrt(rowSums(root^2))
+      factor_chol <- root / spread
+      psi[spec$exogenous, spec$exogenous] <- tcrossprod(factor_chol)
+      diag(psi) <- 1
+    }
     if (identical(spec$psi, "free")) {
       factor_chol <- .fms_fill(spec$chol[[profile]], theta)
       diag(factor_chol) <- exp(diag(factor_chol))
@@ -279,7 +296,8 @@
     a <- if (any(spec$beta[[profile]] > 0L)) solve(diag(q) - beta) else diag(q)
     g <- lambda %*% a
     list(nu = nu, alpha = alpha, lambda = lambda, gamma = gamma, beta = beta,
-         kappa = kappa, psi = psi, chol = factor_chol, theta = unique, a = a, g = g,
+         kappa = kappa, psi = psi, chol = factor_chol, spread = spread, theta = unique,
+         a = a, g = g,
          mu = nu + drop(g %*% alpha), slopes = kappa + g %*% gamma,
          sigma = g %*% psi %*% t(g) + diag(unique, spec$d))
   })
@@ -325,6 +343,14 @@
     }
     out <- add(out, spec$residual[profile, ],
                diag(gpsi)[endogenous] * diag(part$psi)[endogenous])
+  }
+  if (identical(spec$psi, "correlation")) {
+    exogenous <- spec$exogenous
+    gpsi <- crossprod(g, gs %*% g)[exogenous, exogenous, drop = FALSE]
+    gl <- 2 * gpsi %*% part$chol
+    # A row l = r / |r| of the root moves by (I - l l') dr / |r|.
+    out <- add(out, spec$chol[[profile]],
+               (gl - part$chol * rowSums(gl * part$chol)) / part$spread)
   }
   out
 }
@@ -409,6 +435,23 @@
       at <- endogenous[cells[, 2L]]
       sweep(wg[, at, drop = FALSE] * vg[, at, drop = FALSE] -
               constant(diag(factor_precision)[at]), 2L, diag(part$psi)[at] / 2, "*")
+    })
+  }
+  if (identical(spec$psi, "correlation")) {
+    exogenous <- spec$exogenous
+    root <- part$chol
+    vg_root <- vg[, exogenous, drop = FALSE] %*% root
+    precision_root <- crossprod(g, precision %*% g)[exogenous, exogenous, drop = FALSE] %*% root
+    # `.fms_chain()`'s projection of each row of the root, for every row of
+    # the data: the part along the root's own row is taken out.
+    along <- vg_root %*% t(root)
+    precision_along <- rowSums(precision_root * root)
+    out <- add(out, spec$chol[[profile]], function(cells) {
+      scores <- wg[, exogenous[cells[, 1L]], drop = FALSE]
+      columns <- scores * vg_root[, cells[, 2L], drop = FALSE] - constant(precision_root[cells])
+      own <- scores * along[, cells[, 1L], drop = FALSE] -
+        constant(precision_along[cells[, 1L]])
+      sweep(columns - sweep(own, 2L, root[cells], "*"), 2L, part$spread[cells[, 1L]], "/")
     })
   }
   out
@@ -577,6 +620,10 @@
       theta <- put(theta, spec$residual[profile, ],
                    log(diag(part$psi)[spec$endogenous]))
     }
+    if (identical(spec$psi, "correlation")) {
+      root <- t(chol(part$psi[spec$exogenous, spec$exogenous, drop = FALSE]))
+      theta <- put(theta, spec$chol[[profile]], root / diag(root))
+    }
     theta
   }, rev(seq_len(spec$k)), theta)
   theta <- put(theta, spec$logit, logit)
@@ -606,11 +653,13 @@
   loadings <- .latents_factor_loadings(fit)
   uniquenesses <- .latents_factor_uniquenesses(
     array(unlist(.multilpa_fitted_blocks(fit), use.names = FALSE), c(d, d, k)),
-    array(unlist(loadings, use.names = FALSE), c(d, q, k)))
+    array(unlist(loadings, use.names = FALSE), c(d, q, k)), fit$factor_covariances)
+  psi <- if (factor$correlated) unname(matrix(fit$factor_covariances[, , 1L], q, q)) else
+    diag(q)
   means <- unname(as.matrix(fit$means))
   lapply(seq_len(k), function(profile) {
     list(nu = means[profile, ], alpha = numeric(q), lambda = loadings[[profile]],
-         psi = diag(q), theta = uniquenesses[profile, ])
+         psi = psi, theta = uniquenesses[profile, ])
   })
 }
 
@@ -619,7 +668,8 @@
 #' The measurement part is the factor mixture's; the regressions on
 #' covariates and the direct effects start at zero, and a regression among
 #' factors at the regression its factor covariance implies, with the residual
-#' variance that leaves.
+#' variance that leaves. Factors of unit variance have a residual variance of
+#' one instead, so their scale moves into their loadings.
 #' @param base_parts From `.fms_base_parts()`.
 #' @param spec From `.fms_spec()`.
 #' @return The profile matrices `.fms_pack()` takes.
@@ -630,7 +680,8 @@
     part <- base_parts[[profile]]
     beta <- matrix(0, q, q)
     psi <- part$psi
-    if (identical(spec$psi, "free") && length(spec$endogenous) > 0L) {
+    unit <- isTRUE(spec$factor$correlated)
+    if ((identical(spec$psi, "free") || unit) && length(spec$endogenous) > 0L) {
       total <- part$psi
       solved <- lapply(spec$endogenous, function(outcome) {
         predictors <- which(spec$beta[[profile]][outcome, ] > 0L)
@@ -649,6 +700,13 @@
       for (item in solved) {
         beta[item$outcome, item$predictors] <- item$slopes
         psi[item$outcome, item$outcome] <- max(item$residual, 0.05 * total[item$outcome, item$outcome])
+      }
+      if (unit) {
+        spread <- sqrt(diag(psi))
+        part$lambda <- sweep(part$lambda, 2L, spread, "*")
+        part$alpha <- part$alpha / spread
+        beta <- beta * outer(1 / spread, spread)
+        psi <- psi / tcrossprod(spread)
       }
     }
     list(nu = part$nu, alpha = part$alpha, lambda = part$lambda,
@@ -1182,13 +1240,21 @@
 }
 
 #' Whether a search point has a variance on its lower bound
+#'
+#' Or, with correlated factors of unit variance, a factor of which the others
+#' leave less than a millionth of its variance.
 #' @param phi The search coordinates.
 #' @param problem From `.fms_problem()`.
 #' @return A single logical.
 #' @noRd
 .fms_at_bound <- function(phi, problem) {
   bounded <- problem$variance
-  any(phi[bounded] <= problem$lower[bounded] + 1e-8)
+  if (any(phi[bounded] <= problem$lower[bounded] + 1e-8)) return(TRUE)
+  if (!identical(problem$spec$psi, "correlation")) return(FALSE)
+  # Two factors of unit variance that have become one: the correlation
+  # matrix's search has no bound to stop at.
+  spread <- .fms_unpack(phi, problem$spec)$profiles[[1L]]$spread
+  max(spread) >= 1e3
 }
 
 #' Whether a membership coefficient is heading to infinity
@@ -1802,7 +1868,7 @@
 #' @return The packed vector, signs fixed.
 #' @noRd
 .fms_orient <- function(theta, spec) {
-  if (!identical(spec$psi, "one")) return(theta)
+  if (!spec$psi %in% c("one", "correlation")) return(theta)
   parts <- .fms_unpack(theta, spec)
   signs <- ifelse(colSums(Reduce(`+`, lapply(parts$profiles, `[[`, "lambda"))) < 0, -1, 1)
   if (all(signs > 0)) return(theta)
@@ -1811,6 +1877,7 @@
     part$alpha <- part$alpha * signs
     part$gamma <- part$gamma * signs
     part$beta <- part$beta * tcrossprod(signs)
+    part$psi <- part$psi * tcrossprod(signs)
     part
   })
   .fms_pack(flipped, parts$logit, spec)

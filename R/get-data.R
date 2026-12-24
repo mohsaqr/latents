@@ -860,6 +860,13 @@ get_results.summary_multilpa_bootstrap_lrt <-function(x, what = NULL, ...) {
           .latents_factor_correlation_frame(x, data = data, vcov_type = vcov_type),
         c("data", "vcov_type")),
       rotation = .multilpa_table(.latents_rotation_frame)),
+    # The correlations of the factors of a confirmatory list
+    # (R/factor-mixture-correlated.R).
+    if (.latents_is_correlated_structure(x$covariance_structure)) list(
+      factor_covariances = .multilpa_table(
+        function(x, data = NULL, vcov_type = NULL)
+          .latents_factor_covariance_frame(x, data = data, vcov_type = vcov_type),
+        c("data", "vcov_type"))),
     # Clark et al.'s factor mixture models also have factor means and
     # (co)variances, and intercepts apart from the profile means.
     if (.latents_is_clark_structure(x$covariance_structure)) list(

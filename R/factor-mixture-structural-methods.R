@@ -49,9 +49,9 @@
     gamma <- cells("gamma", factors, spec$covariates)
     beta <- cells("beta", factors, factors)
     kappa <- cells("kappa", vars, spec$covariates)
-    psi_free <- identical(spec$psi, "free") &
-      ((pairs[, 1L] %in% spec$exogenous & pairs[, 2L] %in% spec$exogenous) |
-         (pairs[, 1L] == pairs[, 2L]))
+    among <- pairs[, 1L] %in% spec$exogenous & pairs[, 2L] %in% spec$exogenous
+    psi_free <- switch(spec$psi, free = among | pairs[, 1L] == pairs[, 2L],
+                       correlation = among & pairs[, 1L] != pairs[, 2L], FALSE)
     rbind(
       block("intercepts", profile, vars, NA_character_, TRUE, factor$intercepts_shared),
       block("loadings", profile, rep(vars, times = q), rep(factors, each = d),
@@ -61,7 +61,8 @@
       block("factor_means", profile, factors, NA_character_, spec$alpha[profile, ] > 0L,
             FALSE),
       block("factor_covariances", profile, factors[pairs[, 2L]], factors[pairs[, 1L]],
-            psi_free, identical(factor$factor_variances, "equal")),
+            psi_free, identical(factor$factor_variances, "equal") ||
+              isTRUE(factor$correlated)),
       block("factor_regressions", profile, c(gamma$first, beta$first),
             c(gamma$second, beta$second), TRUE, c(gamma$shared, beta$shared)),
       block("direct_effects", profile, kappa$first, kappa$second, TRUE, kappa$shared))

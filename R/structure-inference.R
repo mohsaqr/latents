@@ -283,6 +283,9 @@
   if (identical(chart$form, "clark")) {
     return(.latents_clark_chart_map(phi, chart, derivatives))
   }
+  if (identical(chart$form, "correlated")) {
+    return(.latents_correlated_chart_map(phi, chart, derivatives))
+  }
   stopifnot("`phi` must carry one value per chart coordinate" =
               is.numeric(phi) && length(phi) == chart$width)
   phi <- unname(phi)

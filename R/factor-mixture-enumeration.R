@@ -34,9 +34,10 @@
 #' @param n_factors Numbers of factors to fit (default `1`). A number gives an
 #'   exploratory model, in which every indicator loads on every factor. A
 #'   named list gives one confirmatory model instead: each element names the
-#'   indicators of one factor, and the other loadings are zero. More factors
-#'   than the indicators identify are refused: `d` indicators identify `q`
-#'   factors when `(d - q)^2 >= d + q`. In an exploratory Clark model with
+#'   indicators of one factor, the other loadings are zero, and the factors
+#'   are correlated. More factors than the indicators identify are refused:
+#'   `d` indicators identify `q` exploratory factors when
+#'   `(d - q)^2 >= d + q`. In an exploratory Clark model with
 #'   two or more factors, the first indicators in `vars` set the scale of the
 #'   factors, so put an indicator of each factor first; when they measure the
 #'   same factor, the factors are nearly identical and the fit may not
@@ -59,7 +60,8 @@
 #'     their factor means. In FMM-1 (latent class factor analysis) the factors
 #'     have no variance within a profile, so the profiles are points on the
 #'     factors; `q` factors then need at least `q + 1` profiles, and the
-#'     candidates with fewer keep their row with the reason in `error`. FMM-2 adds variance within each profile, and FMM-2E holds
+#'     candidates with fewer keep their row with the reason in `error`.
+#'     FMM-2 adds variance within each profile, and FMM-2E holds
 #'     that variance equal across profiles. Both keep the loadings and
 #'     intercepts equal across profiles, so the profiles are compared on one
 #'     factor scale. FMM-3 lets the intercepts differ across profiles, and
@@ -199,6 +201,9 @@ enumerate_fmm <- function(data, vars, n_profiles = 1:4, n_factors = 1, model = N
         list(switches = switches, n_factors = list(factors)))
     })
   }), recursive = FALSE)
+  lapply(structures, function(structure) .latents_check_uncorrelated(
+    structure$switches$factor_variances, structure$n_factors[[1L]],
+    structure$switches$intercepts))
   codes <- vapply(structures, `[[`, character(1), "structure")
   controls <- extra[setdiff(names(extra), switch_names)]
   grid <- .multilpa_quiet_single_level(do.call(enumerate_classes, c(
@@ -228,7 +233,7 @@ enumerate_fmm <- function(data, vars, n_profiles = 1:4, n_factors = 1, model = N
 .latents_fmm_switch_choices <- function() {
   list(loadings = c("equal", "varying"), variance_model = c("equal", "varying"),
        intercepts = c("varying", "equal"),
-       factor_variances = c("equal", "varying", "zero"))
+       factor_variances = c("equal", "varying", "zero", "uncorrelated"))
 }
 
 #' The switches of each named factor mixture model

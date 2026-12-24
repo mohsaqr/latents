@@ -42,8 +42,10 @@ print.multilpa <- function(x, rows = 20L, ...) {
             x$covariance_structure)
   } else if (!is.null(factor)) {
     sharing <- function(shared) if (shared) "equal" else "varying"
-    sprintf("loadings %s and unique variances %s across profiles (%s)",
-            sharing(factor$loadings_shared),
+    correlations <- if (is.null(factor$sets) || factor$n_factors < 2L) "" else
+      if (factor$correlated) "factors correlated, " else "factors uncorrelated, "
+    sprintf("%sloadings %s and unique variances %s across profiles (%s)",
+            correlations, sharing(factor$loadings_shared),
             if (.latents_factor_diagonal_model(factor$variance_model))
               sharing(factor$uniqueness_shared) else
                 gsub("_", " and ", sub("equal_volume", "of equal volume",

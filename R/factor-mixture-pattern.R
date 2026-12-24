@@ -6,8 +6,10 @@
 # is its reference: in Clark et al.'s (2013) models its loading is one and the
 # factors have a free covariance matrix (correlated factors), as in Mplus's
 # `F BY y1@1 y2 y3`; in a mixture of factor analysers the factors have
-# variance one and are uncorrelated (McNicholas & Murphy, 2008), and every
-# loading in the pattern is free.
+# variance one and every loading in the pattern is free. Two or more such
+# factors share one correlation matrix (R/factor-mixture-correlated.R), unless
+# `factor_variances = "uncorrelated"` fixes the correlations at zero
+# (McNicholas & Murphy, 2008).
 #
 # The pattern travels inside the structure code, so that every function keyed
 # on the code (the parameter count, the M-step, the chart of the Wald

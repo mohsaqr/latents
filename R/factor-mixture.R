@@ -27,7 +27,6 @@
 
 #' Read a factor-analyser structure code
 #'
-#' @param structure A structure code, such as `"CUU-2"`, or anything else.
 #' A mixture of factor analysers is coded by pgmm's three letters and the
 #' number of factors (`"CUU-2"`); one of Clark et al.'s (2013) factor mixture
 #' models by its number (`1`, `2E`, `2`, `3`, `4`), `R` when the unique
@@ -41,11 +40,14 @@
 #'   `n_factors`, `factor_variances` (`"one"` for the mixtures of factor
 #'   analysers, else `"zero"`, `"equal"` or `"varying"`),
 #'   `intercepts_shared` and `sets` (`NULL`, or the confirmatory pattern of
-#'   `.latents_factor_sets()`).
+#'   `.latents_factor_sets()`). A mixture of factor analysers also has
+#'   `variance_model` and `correlated`: whether the factors of its pattern
+#'   share a free correlation matrix, coded `cor` (`"CUUcor-2(1,2,3|4,5,6)"`;
+#'   R/factor-mixture-correlated.R).
 #' @noRd
 .latents_factor_structure <- function(structure) {
   if (!is.character(structure) || length(structure) != 1L || is.na(structure) ||
-      !grepl("^([CU][CU][CU]|[CU]CUU|[CU]UCU|FMM(1|2E|2|3|4)R?)-[0-9]+(\\([0-9]+(,[0-9]+)*(\\|[0-9]+(,[0-9]+)*)*\\))?$",
+      !grepl("^(([CU][CU][CU]|[CU]CUU|[CU]UCU)(cor)?|FMM(1|2E|2|3|4)R?)-[0-9]+(\\([0-9]+(,[0-9]+)*(\\|[0-9]+(,[0-9]+)*)*\\))?$",
              structure)) {
     return(NULL)
   }
@@ -57,6 +59,10 @@
   if (!.latents_factor_sets_valid(sets, n_factors)) return(NULL)
   if (!startsWith(structure, "FMM")) {
     code <- sub("-[0-9]+$", "", structure)
+    correlated <- endsWith(code, "cor")
+    # Correlations belong to a pattern of two or more factors.
+    if (correlated && (is.null(sets) || n_factors < 2L)) return(NULL)
+    code <- sub("cor$", "", code)
     # The letters after the loadings' name the unique variances
     # (R/factor-mixture-pgmm.R); the four diagonal structures keep the fields
     # they had.
@@ -66,7 +72,7 @@
                 uniqueness_shared = variance_model %in% c("equal", "isotropic"),
                 n_factors = n_factors, factor_variances = "one",
                 intercepts_shared = FALSE, sets = sets,
-                variance_model = variance_model))
+                variance_model = variance_model, correlated = correlated))
   }
   models <- .latents_clark_models()
   row <- models[models$model == sub("^FMM(1|2E|2|3|4)R?-.*$", "\\1", structure), ]
@@ -99,12 +105,14 @@
 #' The structure code for a set of `fmm()` arguments
 #' @param loadings,variance_model `"equal"` or `"varying"`.
 #' @param n_factors The number of factors.
+#' @param correlated Whether the factors share a free correlation matrix.
 #' @return A single code, such as `"CUU-2"`.
 #' @noRd
-.latents_factor_code <- function(loadings, variance_model, n_factors) {
+.latents_factor_code <- function(loadings, variance_model, n_factors, correlated = FALSE) {
   letter <- function(value) if (identical(value, "equal")) "C" else "U"
-  sprintf("%s%s-%d", letter(loadings),
-          .latents_factor_variance_letters()[[variance_model]], as.integer(n_factors))
+  sprintf("%s%s%s-%d", letter(loadings),
+          .latents_factor_variance_letters()[[variance_model]],
+          if (correlated) "cor" else "", as.integer(n_factors))
 }
 
 #' The free loadings of one loading matrix
@@ -122,7 +130,8 @@
 #'
 #' McNicholas and Murphy's (2008) count: one or `k` loading matrices of
 #' `dq - q(q - 1)/2` free values (the loadings a pattern names, with one),
-#' and one or `k` sets of `d` unique variances.
+#' one or `k` sets of `d` unique variances and, when the factors of a pattern
+#' are correlated, `q(q - 1)/2` correlations.
 #' @param structure A factor-analyser code.
 #' @param k,d Profiles and indicators.
 #' @return A single integer.
@@ -136,7 +145,8 @@
     sum(.latents_factor_layout(factor, d)$free)
   loadings <- per_matrix * if (factor$loadings_shared) 1L else k
   uniquenesses <- .latents_factor_unique_count(factor$variance_model, k, d)
-  as.integer(loadings + uniquenesses)
+  correlations <- if (factor$correlated) factor$n_factors * (factor$n_factors - 1L) / 2L else 0L
+  as.integer(loadings + uniquenesses + correlations)
 }
 
 #' The unique variances of a set of covariance matrices and loadings
@@ -238,6 +248,10 @@
     "`scatter` must be one matrix per profile" =
       is.list(scatter) && length(scatter) == length(weights),
     "`steps` must be a positive whole number" = length(steps) == 1L && steps >= 1)
+  if (factor$correlated) {
+    return(.latents_correlated_maximize(scatter, weights, structure, min_variance,
+                                        previous, steps))
+  }
   d <- nrow(scatter[[1L]])
   k <- length(weights)
   q <- factor$n_factors
@@ -383,6 +397,9 @@
                                      previous = previous, steps = 50L)
   parameters$covariances <- solved$covariances
   parameters$loadings <- solved$loadings
+  # `NULL`, so absent, unless the factors are correlated.
+  parameters$factor_covariances <- solved$factor_covariances
+  parameters$factor_variances_one <- solved$factor_variances_one
   parameters$variances <- t(vapply(seq_along(weights), function(profile) {
     diag(matrix(solved$covariances[, , profile], d, d))
   }, numeric(d)))
@@ -432,10 +449,12 @@
   # pattern leaves only each factor's sign, which makes its loadings sum to a
   # positive number.
   factor <- .latents_factor_structure(object$covariance_structure)
-  clark <- identical(factor$family, "clark")
+  # Correlated factors have one sign for every profile, which the fit already
+  # has (`.latents_correlated_orient()`).
+  kept <- identical(factor$family, "clark") || factor$correlated
   lapply(seq_len(dim(loadings)[3L]), function(profile) {
     block <- unname(matrix(loadings[, , profile], d, q))
-    if (clark) block else if (!is.null(factor$sets)) {
+    if (kept) block else if (!is.null(factor$sets)) {
       sweep(block, 2L, ifelse(colSums(block) < 0, -1, 1), "*")
     } else .latents_factor_canonical(block)
   })
@@ -461,6 +480,7 @@
 .latents_factor_chart <- function(structure, k, d) {
   if (.latents_is_clark_structure(structure)) return(.latents_clark_chart(structure, k, d))
   factor <- .latents_factor_structure(structure)
+  if (factor$correlated) return(.latents_correlated_chart(structure, k, d))
   q <- factor$n_factors
   map <- function(shared) if (shared) rep(1L, k) else seq_len(k)
   # Without a pattern, the canonical form's loadings on and below the
@@ -508,7 +528,8 @@
   covariances <- array(unlist(.multilpa_fitted_blocks(object), use.names = FALSE),
                        c(d, d, k))
   uniquenesses <- .latents_factor_uniquenesses(
-    covariances, array(unlist(loadings, use.names = FALSE), c(d, chart$q, k)))
+    covariances, array(unlist(loadings, use.names = FALSE), c(d, chart$q, k)),
+    object$factor_covariances)
   label <- function(shared, row) if (shared) "shared" else as.character(row)
   positions <- chart$positions
   loading_part <- lapply(seq_len(chart$loading_rows), function(row) {
@@ -525,7 +546,9 @@
                          continuous),
          scale = rep(1, d))
   })
-  parts <- c(loading_part, uniqueness_part)
+  correlation_part <- if (identical(chart$form, "correlated"))
+    list(.latents_correlated_encode(object, chart, factors))
+  parts <- c(loading_part, correlation_part, uniqueness_part)
   values <- unlist(lapply(parts, `[[`, "values"), use.names = FALSE)
   names(values) <- unlist(lapply(parts, `[[`, "names"), use.names = FALSE)
   stopifnot("the chart must have one coordinate per structure parameter" =
@@ -645,13 +668,14 @@
 #' @param n_factors Number of factors within each profile (default 1). A
 #'   number gives an exploratory model, in which every indicator loads on
 #'   every factor; `d` indicators identify `q` such factors when
-#'   `(d - q)^2 >= d + q`. Latent class factor analysis (FMM-1) is identified
-#'   by the differences between the profiles instead, and needs at least
-#'   `q + 1` profiles. A named list gives a confirmatory model: each element
-#'   names the indicators of one factor, as in
-#'   `list(cognition = c("a", "b", "c"), motivation = c("d", "e", "f"))`, and
-#'   the other loadings are zero. An indicator may belong to more than one
-#'   factor. In an exploratory model of Clark et al. with two or more factors,
+#'   `(d - q)^2 >= d + q`. Latent class
+#'   factor analysis (FMM-1) is identified by the differences between the
+#'   profiles instead, and needs at least `q + 1` profiles. A named list gives
+#'   a confirmatory model: each element names the indicators of one factor, as
+#'   in `list(cognition = c("a", "b", "c"), motivation = c("d", "e", "f"))`,
+#'   and the other loadings are zero. The factors of a list are correlated
+#'   (`factor_variances`). An indicator may belong to more than one factor. In
+#'   an exploratory model of Clark et al. with two or more factors,
 #'   the first indicators in `vars` set the scale of the factors, so put an
 #'   indicator of each factor first; when they measure the same factor, the
 #'   factors are nearly identical and the fit may not converge.
@@ -664,8 +688,9 @@
 #' @param variance_model Whether the unique variances differ across profiles:
 #'   `"equal"` (default), the same in every profile, or `"varying"`, each
 #'   profile its own. A mixture of factor analysers (the default
-#'   `intercepts` and `factor_variances`, continuous indicators, no
-#'   covariates and no rotation) also takes four more restricted structures
+#'   `intercepts`, `factor_variances` `"equal"` or `"uncorrelated"`,
+#'   continuous indicators, no covariates and no rotation) also takes four
+#'   more restricted structures
 #'   (McNicholas and Murphy, 2010), useful with many indicators:
 #'   * `"isotropic"`: one unique variance for every indicator and profile;
 #'   * `"isotropic_varying"`: one unique variance per profile, shared by its
@@ -687,15 +712,25 @@
 #'     "equal"`, because factor means can be compared only on one scale.
 #' @param factor_variances Whether the variances and covariances of the
 #'   factors differ across profiles:
-#'   * `"equal"` (default): the same in every profile;
-#'   * `"varying"`: each profile its own;
+#'   * `"equal"` (default): the same in every profile. The factors of a list
+#'     in `n_factors` are correlated, with the same correlations in every
+#'     profile;
+#'   * `"varying"`: each profile has its own variances and covariances;
 #'   * `"zero"`: the factors have no variance within a profile, so the
 #'     profiles are points on the factors (latent class factor analysis).
-#'     This needs `intercepts = "equal"`.
+#'     This needs `intercepts = "equal"`;
+#'   * `"uncorrelated"`: factors with variance one and correlations of zero in
+#'     every profile. This needs a list of two or more factors in `n_factors`
+#'     and `intercepts = "varying"`.
 #'
-#'   With `loadings = "varying"`, `"equal"` and `"varying"` give the same
-#'   model in two parameterizations, because each profile's loadings already
-#'   carry the scale of its factors.
+#'   With `intercepts = "varying"`, `"equal"` fixes the factor variances at
+#'   one and estimates every loading; `"varying"` fixes the first loading of
+#'   each factor at one and estimates the variances. When `loadings =
+#'   "varying"` as well, each profile's loadings carry the scale of its
+#'   factors, so for one factor, or for exploratory factors, the two give the
+#'   same model in two parameterizations. For a list of two or more factors
+#'   they do not: `"equal"` keeps one set of correlations for all profiles,
+#'   and `"varying"` gives each profile its own.
 #' @param ... Controls of the search, shared with [lpa()] and described in
 #'   [multilpa()]: `n_starts` (default 30), `seed`, `max_iter`, `tol`,
 #'   `min_variance` (the lower bound of every unique and factor variance),
@@ -778,10 +813,12 @@
 #'   * `"unique_variances"`: one row per profile and indicator, with the
 #'     `unique_variance` and its `standard_error`;
 #'   * for the models of Clark et al., `"intercepts"` (one row per profile and
-#'     indicator), `"factor_means"` (one row per profile and factor) and
-#'     `"factor_covariances"` (one row per profile and pair of factors, a
-#'     variance where `factor` and `with` are the same), each with its
-#'     standard error;
+#'     indicator) and `"factor_means"` (one row per profile and factor), each
+#'     with its standard error;
+#'   * for those models and for correlated factors, `"factor_covariances"`
+#'     (one row per profile and pair of factors, a variance where `factor` and
+#'     `with` are the same), with its standard error. Where the factor
+#'     variances are fixed at one, the covariances are correlations;
 #'   * `"profiles"` and `"covariances"`: the profile means and the
 #'     covariances the model implies;
 #'   * `"factor_scores"` and `"class_factor_scores"`: the factor scores of
@@ -819,7 +856,10 @@
 #'   The fit records its structure as a code followed by the number of
 #'   factors. A mixture of factor analysers has the pgmm code of its loadings
 #'   and unique variances, so `"CUU-2"` has equal loadings, unique variances
-#'   that differ across profiles, and two factors. A model of Clark et al. has
+#'   that differ across profiles, and two factors. `cor` follows the letters
+#'   when the factors of a list are correlated, and the indicators of each
+#'   factor follow in parentheses, by their position in `vars`:
+#'   `"CCUcor-2(1,2,3|4,5,6)"`. A model of Clark et al. has
 #'   its number, with `R` when the unique variances differ across profiles,
 #'   as in `"FMM2-1"`, `"FMM2E-1"` and `"FMM4R-2"`. A mixture of factor
 #'   analysers counts its parameters as McNicholas and Murphy (2008) do: each
@@ -832,7 +872,14 @@
 #' covariance `Lambda_k Phi_k Lambda_k' + Psi_k`, where `Lambda_k` holds the
 #' loadings, `Phi_k` the factor covariances and `Psi_k` the unique variances
 #' on its diagonal. In a mixture of factor analysers the factors have mean
-#' zero and variance one, and every profile has its own means `mu_k`. With no
+#' zero and variance one, and every profile has its own means `mu_k`. The
+#' factors of a confirmatory model (a list in `n_factors`) are correlated:
+#' `Phi_k` is one correlation matrix, the same in every profile. With equal
+#' loadings this is the usual confirmatory model, one factor covariance matrix
+#' for all profiles, with the scale of each factor set by its variance and not
+#' by a reference loading. `factor_variances = "uncorrelated"` sets the
+#' correlations to zero. Exploratory factors need no correlations, because a
+#' rotation of the loadings gives the same covariances. With no
 #' factors this is the latent profile model of [lpa()] with a diagonal
 #' covariance.
 #'
@@ -856,7 +903,9 @@
 #' FMM-2E whether people also vary around those points; FMM-3 and FMM-4
 #' whether the indicators themselves work differently in each profile. With
 #' the default intercepts and factor variances the model is a mixture of
-#' factor analysers, and FMM-4 is the mixture of factor analysers UCU.
+#' factor analysers. FMM-4 with one factor or exploratory factors is the
+#' mixture of factor analysers UCU; with a list of two or more factors it also
+#' lets the factor correlations differ across profiles.
 #'
 #' @section Rotation:
 #' Loadings are identified only up to a rotation of the factors. An
@@ -875,7 +924,10 @@
 #' The model is estimated by the EM algorithm of the profile models,
 #' accelerated by SQUAREM. For a mixture of factor analysers each M-step
 #' alternates between the loadings and the unique variances (Ghahramani and
-#' Hinton, 1997; McNicholas and Murphy, 2008). For the models of Clark et al.
+#' Hinton, 1997; McNicholas and Murphy, 2008), and with the correlations of
+#' confirmatory factors, which are estimated as a free covariance matrix whose
+#' scale is then moved into the loadings (parameter expansion; Liu et al.,
+#' 1998). For the models of Clark et al.
 #' it is an expectation-conditional maximization (Meng and Rubin, 1993) that
 #' raises the likelihood in every cycle. Unique variances, and the
 #' eigenvalues of the factor covariances, are kept above `min_variance`; a
@@ -905,10 +957,11 @@
 #' covariates. Once a factor is regressed, its factor means become
 #' intercepts.
 #'
-#' A factor regressed on another factor has a residual variance,
-#' uncorrelated with the other factors. The other factors covary as they do
-#' without regressions: freely in a model of Clark et al., as in Mplus, and
-#' not at all in a mixture of factor analysers. Mplus uses equal intercepts by
+#' A factor regressed on another factor has a residual, uncorrelated with the
+#' other factors. Its variance is estimated in a model of Clark et al. and
+#' fixed at one with the default `intercepts` and `factor_variances`, where the
+#' loadings carry the scale. The other factors covary freely, as in Mplus,
+#' unless `factor_variances = "uncorrelated"`. Mplus uses equal intercepts by
 #' default with covariates; User's Guide example 7.20 is
 #' `n_factors = list(f1 = ..., f2 = ...)` with
 #' `factor_regressions = list("f2 ~ f1" = "varying")`.
@@ -979,6 +1032,10 @@
 #' multiple indicators and multiple causes of a single latent variable.
 #' *Journal of the American Statistical Association, 70*, 631-639.
 #'
+#' Liu, C., Rubin, D. B., & Wu, Y. N. (1998). Parameter expansion to
+#' accelerate EM: The PX-EM algorithm. *Biometrika, 85*(4), 755-770.
+#' \doi{10.1093/biomet/85.4.755}
+#'
 #' Lubke, G. H., & Muthén, B. (2005). Investigating population heterogeneity
 #' with factor mixture models. *Psychological Methods, 10*(1), 21-39.
 #' \doi{10.1037/1082-989X.10.1.21}
@@ -1046,7 +1103,7 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
                                    "isotropic_varying", "proportional",
                                    "equal_volume"),
                 intercepts = c("varying", "equal"),
-                factor_variances = c("equal", "varying", "zero"), ...,
+                factor_variances = c("equal", "varying", "zero", "uncorrelated"), ...,
                 categorical = character(), ordinal = character(),
                 count = character(), profile_covariates = character(),
                 factor_regressions = character(), direct_effects = character(),
@@ -1089,7 +1146,7 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
                                        "variance_model")
   intercepts <- .latents_match_arg(intercepts, c("varying", "equal"), "intercepts")
   factor_variances <- .latents_match_arg(factor_variances,
-                                         c("equal", "varying", "zero"),
+                                         c("equal", "varying", "zero", "uncorrelated"),
                                          "factor_variances")
   .latents_require(
     "`vars` must be a character vector of column names" =
@@ -1102,6 +1159,10 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
     "`n_profiles` must be a positive integer" =
       is.numeric(n_profiles) && length(n_profiles) == 1L && is.finite(n_profiles) &&
       n_profiles >= 1 && n_profiles == floor(n_profiles))
+  # Without unique variances the thresholds, not the intercepts, are shared.
+  .latents_check_uncorrelated(
+    factor_variances, n_factors,
+    if (length(c(categorical, ordinal, count)) > 0L) "varying" else intercepts)
   controls <- list(...)
   structural <- length(profile_covariates) > 0L || length(factor_regressions) > 0L ||
     length(direct_effects) > 0L
@@ -1135,7 +1196,8 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
         length(c(categorical, ordinal, count)) > 0L,
       "`profile_covariates`, `factor_regressions` or `direct_effects`" = structural,
       "`intercepts = \"equal\"`" = identical(intercepts, "equal"),
-      "`factor_variances` other than \"equal\"" = !identical(factor_variances, "equal"),
+      "`factor_variances` other than \"equal\" or \"uncorrelated\"" =
+        !factor_variances %in% c("equal", "uncorrelated"),
       "`rotation`" = .latents_rotation_requested(rotation)))
   if (.latents_rotation_requested(rotation) &&
       length(c(categorical, ordinal, count)) > 0L) {
@@ -1252,10 +1314,50 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
       class = "latents_unidentified", call = NULL))
   }
   structure <- .latents_factor_pattern_code(
-    do.call(.latents_fmm_code, c(switches, list(n_factors = q, n_profiles = n_profiles))),
+    do.call(.latents_fmm_code, c(switches, list(
+      n_factors = q, n_profiles = n_profiles, confirmatory = !is.null(factors$sets)))),
     factors$sets)
   if (is.null(factors$sets)) .latents_warn_collinear_references(data, vars, structure)
   list(structure = structure, names = factors$names)
+}
+
+#' The largest number of factors d indicators identify
+#' @param d The number of indicators.
+#' @return A single integer, possibly zero.
+#' @noRd
+.latents_factor_ledermann <- function(d) {
+  q <- seq_len(d) - 1L
+  as.integer(max(q[(d - q)^2 >= d + q]))
+}
+
+#' Refuse uncorrelated factors where they define no model of their own
+#'
+#' `factor_variances = "uncorrelated"` fixes the correlations of the factors
+#' of a list at zero, their variances at one. An exploratory model has no
+#' correlations to fix (a rotation of its loadings takes them up), a single
+#' factor has none, and with equal intercepts the reference indicators set
+#' the scale of the factors.
+#' @param factor_variances,n_factors,intercepts As in [fmm()], matched.
+#' @return `NULL`, invisibly; raises `latents_bad_argument`.
+#' @noRd
+.latents_check_uncorrelated <- function(factor_variances, n_factors, intercepts) {
+  if (!identical(factor_variances, "uncorrelated")) return(invisible(NULL))
+  refuse <- function(message) {
+    stop(errorCondition(message, class = "latents_bad_argument", call = NULL))
+  }
+  if (!is.list(n_factors) || length(n_factors) < 2L) {
+    refuse(paste(
+      "`factor_variances = \"uncorrelated\"` belongs to a confirmatory model with two",
+      "or more factors: name the indicators of each in `n_factors`, a list. A",
+      "single factor has no correlations, and those of an exploratory model",
+      "depend on its rotation."))
+  }
+  if (!identical(intercepts, "varying")) {
+    refuse(paste(
+      "`factor_variances = \"uncorrelated\"` is fitted with `intercepts = \"varying\"`.",
+      "With equal intercepts use \"equal\" or \"varying\"."))
+  }
+  invisible(NULL)
 }
 
 #' Name the factors and profiles of a factor-analyser fit's arrays
@@ -1264,6 +1366,7 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
 #' @return The fit, its `loadings` and `factor_covariances` labelled.
 #' @noRd
 .latents_fmm_label <- function(fit, factor_names) {
+  fit <- .latents_correlated_orient(fit)
   profile_names <- paste0("profile_", seq_len(fit$n_profiles))
   dimnames(fit$loadings) <- list(fit$continuous, factor_names, profile_names)
   if (!is.null(fit$factor_covariances)) {
@@ -1394,15 +1497,6 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
   c("n_starts", "seed", "max_iter", "tol", "min_variance", "missing", "weights",
     "search", "n_screen", "screen_iter", "select_start", "boundary",
     "acceleration", "cores")
-}
-
-#' The largest number of factors d indicators identify
-#' @param d The number of indicators.
-#' @return A single integer, possibly zero.
-#' @noRd
-.latents_factor_ledermann <- function(d) {
-  q <- seq_len(d) - 1L
-  as.integer(max(q[(d - q)^2 >= d + q]))
 }
 
 #' The loadings table of a mixture of factor analysers
@@ -1554,8 +1648,9 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
        loadings = sharing(factor$loadings_shared),
        variance_model = factor$variance_model %||% sharing(factor$uniqueness_shared),
        intercepts = sharing(factor$intercepts_shared),
-       factor_variances = if (identical(factor$family, "mfa")) "equal" else
-         factor$factor_variances,
+       factor_variances = if (!identical(factor$family, "mfa")) factor$factor_variances else
+         if (!is.null(factor$sets) && factor$n_factors > 1L && !factor$correlated)
+           "uncorrelated" else "equal",
        min_variance = x$min_variance, missing = x$missing %||% "error",
        weights = x$weights, search = x$search %||% "kmeans",
        select_start = x$select_start %||% "likelihood",
