@@ -376,6 +376,16 @@ test_that(".fmc_coincident() names the pairs of profiles that are the same", {
               means = 0, variances = 1)
   expect_identical(dim(latents:::.fmc_coincident(one)), c(0L, 2L))
   expect_error(latents:::.fmc_coincident(parameters, tolerance = 0), "tolerance")
+  # Several factors: loadings by factor, and a covariance matrix per profile.
+  correlation <- function(r) matrix(c(1, r, r, 1), 2L)
+  several <- list(thresholds = list(matrix(0.5, 2L, 1L)), loadings = array(1, c(2L, 2L, 2L)),
+                  means = matrix(0, 2L, 2L), covariances = list(correlation(0.3), correlation(0.3)))
+  expect_identical(latents:::.fmc_coincident(several), matrix(1:2, 1L, 2L))
+  several$covariances <- list(correlation(0.3), correlation(0.5))
+  expect_identical(nrow(latents:::.fmc_coincident(several)), 0L)
+  several$covariances <- list(correlation(0.3), correlation(0.3))
+  several$loadings[2L, 2L, 2L] <- 1.4
+  expect_identical(nrow(latents:::.fmc_coincident(several)), 0L)
 })
 
 test_that("a climb that ends where two profiles are the same is reported, not passed as a fit", {
