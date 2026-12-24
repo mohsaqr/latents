@@ -52,7 +52,9 @@ number gives an exploratory model, in which every indicator loads on
 every factor; \code{d} indicators identify \code{q} such factors when
 \code{(d - q)^2 >= d + q}. Latent class
 factor analysis (FMM-1) is identified by the differences between the
-profiles instead, and needs at least \code{q + 1} profiles. A named list gives
+profiles instead, and needs at least \code{q + 1} profiles in an exploratory
+model; factors named by their indicators need two profiles when each
+indicator has one factor. A named list gives
 a confirmatory model: each element names the indicators of one factor, as
 in \code{list(cognition = c("a", "b", "c"), motivation = c("d", "e", "f"))},
 and the other loadings are zero. The factors of a list are correlated

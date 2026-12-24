@@ -675,7 +675,9 @@
 #'   every factor; `d` indicators identify `q` such factors when
 #'   `(d - q)^2 >= d + q`. Latent class
 #'   factor analysis (FMM-1) is identified by the differences between the
-#'   profiles instead, and needs at least `q + 1` profiles. A named list gives
+#'   profiles instead, and needs at least `q + 1` profiles in an exploratory
+#'   model; factors named by their indicators need two profiles when each
+#'   indicator has one factor. A named list gives
 #'   a confirmatory model: each element names the indicators of one factor, as
 #'   in `list(cognition = c("a", "b", "c"), motivation = c("d", "e", "f"))`,
 #'   and the other loadings are zero. The factors of a list are correlated
@@ -1370,7 +1372,8 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
 #' bound). Latent class factor analysis (FMM-1, factor variances zero) is not
 #' a factor model of the covariance: `Lambda` is identified by the profile
 #' mean differences `Lambda alpha_k`, which needs more profiles than factors
-#' (`.latents_fmm_code()`), not by the Ledermann bound. The reference
+#' (`.latents_fmm_code()`) unless a pattern identifies it from fewer
+#' (`.latents_lcfa_pattern_identified()`), not by the Ledermann bound. The reference
 #' indicators of an exploratory model are checked for collinearity.
 #' @param data,vars The data and indicators.
 #' @param n_profiles The number of profiles.
@@ -1395,6 +1398,9 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
     do.call(.latents_fmm_code, c(switches, list(
       n_factors = q, n_profiles = n_profiles, confirmatory = !is.null(factors$sets)))),
     factors$sets)
+  # A latent class factor analysis of factors named by their indicators is
+  # checked with its pattern, here as where the model is fitted.
+  .latents_require_lcfa_profiles(structure, n_profiles)
   if (is.null(factors$sets)) .latents_warn_collinear_references(data, vars, structure)
   list(structure = structure, names = factors$names)
 }
@@ -1473,6 +1479,28 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
   shares <- colSums(matrix(fit$profile_probabilities, ncol = fit$n_profiles))
   shares <- shares / sum(shares)
   d <- length(.multilpa_continuous_names(fit))
+  # Factors named by their indicators: a pattern can identify the loadings
+  # where the factor means span fewer dimensions than there are factors
+  # (`.latents_lcfa_pattern_identified()`), so the fitted mean differences
+  # are asked directly whether they determine every loading and factor mean.
+  if (!is.null(factor$sets)) {
+    layout <- .latents_factor_layout(factor, d)
+    loadings <- matrix(fit$loadings[, , 1L], d)
+    centred <- sweep(parts$factor_means, 2L, parts$factor_means[1L, ])
+    jacobian <- .latents_lcfa_jacobian(layout, loadings, t(centred[-1L, , drop = FALSE]))
+    size <- sqrt(colSums(jacobian^2))
+    spanned <- all(size > 0) && min(svd(sweep(jacobian, 2L, size, "/"), nu = 0L,
+                                        nv = 0L)$d) > 1e-6
+    if (spanned) return(invisible(NULL))
+    warning(warningCondition(paste(
+      "The profiles' factor means do not determine every loading of this latent",
+      "class factor analysis (a factor with the same mean in every profile, or",
+      "too few profiles for an indicator of several factors): the likelihood",
+      "does not depend on those loadings, and they are the values EM started",
+      "from. Fit fewer factors or more profiles."),
+      class = "latents_unidentified", call = NULL))
+    return(invisible(NULL))
+  }
   references <- .latents_factor_layout(factor, d)$references
   means <- unname(as.matrix(fit$means))
   blocks <- .multilpa_fitted_blocks(fit)

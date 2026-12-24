@@ -142,7 +142,9 @@
       "needs equal loadings (Clark et al.'s FMM-1 and FMM-2). With loadings",
       "varying, the intercepts vary too: `intercepts = \"varying\"` (FMM-4)."))
   }
-  if (identical(factor_variances, "zero")) {
+  # Factors named by their indicators are checked with their pattern
+  # (`.latents_require_lcfa_profiles()`), which this function does not see.
+  if (identical(factor_variances, "zero") && !confirmatory) {
     .latents_lcfa_refuse(n_factors, n_profiles)
   }
   models <- .latents_clark_models()
@@ -172,17 +174,91 @@
     class = "latents_unidentified", call = NULL))
 }
 
+#' The mean differences of a latent class factor analysis by its parameters
+#' @param layout From `.latents_factor_layout()`.
+#' @param loadings The d by q loadings.
+#' @param means The q by K - 1 factor means of the profiles after the first.
+#' @return The Jacobian of `loadings %*% means` (as a vector) in the free
+#'   loadings and then the factor means.
+#' @noRd
+.latents_lcfa_jacobian <- function(layout, loadings, means) {
+  d <- nrow(loadings)
+  q <- ncol(loadings)
+  columns <- ncol(means)
+  free <- which(layout$free, arr.ind = TRUE)
+  by_loading <- vapply(seq_len(nrow(free)), function(index) {
+    change <- matrix(0, d, columns)
+    change[free[index, 1L], ] <- means[free[index, 2L], ]
+    as.vector(change)
+  }, numeric(d * columns))
+  by_mean <- vapply(seq_len(q * columns), function(index) {
+    change <- matrix(0, d, columns)
+    change[, (index - 1L) %/% q + 1L] <- loadings[, (index - 1L) %% q + 1L]
+    as.vector(change)
+  }, numeric(d * columns))
+  cbind(matrix(by_loading, d * columns), by_mean)
+}
+
+#' Whether the profiles identify a latent class factor analysis with a pattern
+#'
+#' FMM-1 has `mu_k = nu + Lambda alpha_k` with `alpha_1 = 0` and one diagonal
+#' covariance, so the profile means of an unrestricted profile model with
+#' equal variances are identified, and the factor part is identified when
+#' `Lambda` and `A = (alpha_2, ..., alpha_K)` are functions of the d by K - 1
+#' matrix of mean differences `M = Lambda A`. Without a pattern that needs
+#' `K - 1 >= q`: fewer columns leave `M` of rank below `q`, and any `Lambda`
+#' whose columns span it will do. A pattern holds loadings at zero and can
+#' identify `Lambda` from fewer profiles: with each indicator on one factor,
+#' the rows of factor `j` are `lambda_j alpha_j'`, a matrix of rank one whose
+#' first row (the reference loading of one) is `alpha_j'`, whatever `K >= 2`.
+#' The rule used is the general one: the Jacobian of `M` in the free loadings
+#' and the factor means has full column rank at a generic point, which is
+#' local identification wherever no factor has the same mean in every
+#' profile.
+#' @param factor A parsed Clark structure with `sets`.
+#' @param n_profiles The number of profiles.
+#' @return `TRUE` or `FALSE`.
+#' @noRd
+.latents_lcfa_pattern_identified <- function(factor, n_profiles) {
+  if (n_profiles < 2L) return(FALSE)
+  q <- factor$n_factors
+  if (n_profiles - 1L >= q) return(TRUE)
+  factor$sets <- lapply(factor$sets, as.integer)
+  d <- max(unlist(factor$sets, use.names = FALSE))
+  layout <- .latents_factor_layout(factor, d)
+  columns <- n_profiles - 1L
+  # A generic point without the random stream: fractional parts of multiples
+  # of the golden ratio, away from zero.
+  generic <- function(n, from) 0.5 + ((from + seq_len(n)) * 0.6180339887498949) %% 1
+  free <- which(layout$free, arr.ind = TRUE)
+  loadings <- layout$fixed
+  loadings[layout$free] <- generic(nrow(free), 0L)
+  means <- matrix(generic(q * columns, nrow(free)), q, columns)
+  jacobian <- .latents_lcfa_jacobian(layout, loadings, means)
+  qr(jacobian, tol = 1e-8)$rank == ncol(jacobian)
+}
+
 #' Refuse a latent class factor analysis structure with too few profiles
 #' @param structure A covariance structure code, factor or not.
 #' @param n_profiles The number of profiles.
-#' @return `NULL`, invisibly; see `.latents_lcfa_refuse()`.
+#' @return `NULL`, invisibly; see `.latents_lcfa_refuse()`. Factors named by
+#'   their indicators are refused where their pattern does not identify them
+#'   from the profiles (`.latents_lcfa_pattern_identified()`).
 #' @noRd
 .latents_require_lcfa_profiles <- function(structure, n_profiles) {
   factor <- .latents_factor_structure(structure)
-  if (identical(factor$factor_variances, "zero")) {
-    .latents_lcfa_refuse(factor$n_factors, n_profiles)
-  }
-  invisible(NULL)
+  if (!identical(factor$factor_variances, "zero")) return(invisible(NULL))
+  if (is.null(factor$sets)) return(.latents_lcfa_refuse(factor$n_factors, n_profiles))
+  if (.latents_lcfa_pattern_identified(factor, n_profiles)) return(invisible(NULL))
+  if (n_profiles < 2L) return(.latents_lcfa_refuse(1L, n_profiles))
+  stop(errorCondition(sprintf(paste(
+    "Latent class factor analysis (`factor_variances = \"zero\"`, FMM-1) does not",
+    "identify these %d factors from the differences between %d profiles: an",
+    "indicator that loads on several factors needs more profiles. Fit at least",
+    "%d profiles, or give each indicator one factor."),
+    as.integer(factor$n_factors), as.integer(n_profiles),
+    as.integer(factor$n_factors) + 1L),
+    class = "latents_unidentified", call = NULL))
 }
 
 #' The name of a Clark model, with its source

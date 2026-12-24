@@ -59,7 +59,8 @@
 #'     mixture models of Clark et al. (2013), in which the profiles differ in
 #'     their factor means. In FMM-1 (latent class factor analysis) the factors
 #'     have no variance within a profile, so the profiles are points on the
-#'     factors; `q` factors then need at least `q + 1` profiles, and the
+#'     factors; `q` factors then need at least `q + 1` profiles (two, when
+#'     `n_factors` is a list that gives each indicator one factor), and the
 #'     candidates with fewer keep their row with the reason in `error`.
 #'     FMM-2 adds variance within each profile, and FMM-2E holds
 #'     that variance equal across profiles. Both keep the loadings and
