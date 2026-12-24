@@ -263,3 +263,20 @@ test_that("a profile that is another with its factors turned round coincides wit
   other$loadings[2, 1, 1] <- 0.2
   expect_identical(nrow(.fmc_coincident(other)), 0L)
 })
+
+test_that("factors correlated at exactly one are reported as a fit at the edge, not an error (S5)", {
+  data <- fmr_sample()
+  # The start's correlation where its hyperbolic tangent is one in doubles.
+  draw <- .fmc_start
+  testthat::local_mocked_bindings(.fmc_start = function(spec, design) {
+    theta <- draw(spec, design)
+    theta[spec$covariance[[1L]]$covariance] <- 20
+    theta
+  })
+  fit <- suppressWarnings(fmm(data, names(data), n_profiles = 2, n_factors = fmr_sets,
+                              categorical = names(data), n_starts = 1, n_screen = 1, seed = 5,
+                              max_iter = 0))
+  expect_s3_class(fit, "latents_fmm_categorical")
+  expect_equal(unname(fit$parameters$covariances[[1L]][1, 2]), 1, tolerance = 1e-8)
+  expect_true(fit$boundary)
+})

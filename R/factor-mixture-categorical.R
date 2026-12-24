@@ -2030,7 +2030,16 @@
     if (length(working$ordered_groups) == 0L && !isTRUE(working$multi)) {
       return(list(scores = scores, information = information))
     }
-    inverse <- solve(.fmc_jacobian(settled$theta, working))
+    # Factors correlated at one (a partial correlation whose hyperbolic
+    # tangent is one in doubles) leave a column of zeros: the reported value
+    # no longer moves with the working one, and the inverse is that of the
+    # other coordinates.
+    jacobian <- .fmc_jacobian(settled$theta, working)
+    inverse <- tryCatch(solve(jacobian), error = function(condition) {
+      parts <- svd(jacobian)
+      kept <- parts$d > 1e-12 * parts$d[1L]
+      parts$v[, kept, drop = FALSE] %*% (t(parts$u[, kept, drop = FALSE]) / parts$d[kept])
+    })
     list(scores = if (!is.null(scores)) {
       structure(scores %*% inverse, dimnames = dimnames(scores))
     }, information = if (!is.null(information)) {
