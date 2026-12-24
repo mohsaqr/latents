@@ -1009,9 +1009,9 @@
 #' factor and loadings between -1 and 1.5 on the others, so the factors do
 #' not start as one. Free covariance matrices start with variances between
 #' 0.5 and 2 and correlations between -0.2 and 0.5; free factor means are
-#' standard normal. With two or more profiles, half of the starts read the
-#' thresholds off a latent class solution in place of the random partition
-#' (`.fmq_class_shares()`).
+#' standard normal. With two or more profiles whose thresholds differ, half
+#' of the starts read the thresholds off a latent class solution in place of
+#' the random partition (`.fmq_class_shares()`).
 #' @param spec,design As for `.fmc_start()`.
 #' @return A named packed vector.
 #' @noRd
@@ -1024,8 +1024,12 @@
   # Half of the starts take their profiles from a latent class solution
   # (`.fmq_class_shares()`), the other half from the random shares: with
   # every start from the classes the search no longer reaches the maxima of
-  # the other kind, which are now and then the higher ones.
-  if (n_profiles > 1L && stats::runif(1L) < 0.5) {
+  # the other kind, which are now and then the higher ones. Not with
+  # thresholds shared by the profiles (`intercepts = "equal"`): the shares
+  # then set the profile sizes only, the classes tell the start nothing
+  # about the factor means, and no number is drawn for the choice, so those
+  # starts are the random ones.
+  if (n_profiles > 1L && !identical(spec$intercepts, "equal") && stats::runif(1L) < 0.5) {
     shares <- .fmq_class_shares(spec, design, shares)
   }
   weighted <- design$weights * shares
