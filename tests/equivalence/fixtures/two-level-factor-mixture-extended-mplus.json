@@ -1,0 +1,2365 @@
+{
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-two-level-factor-mixture-extended.R",
+    "generated_at": "2026-12-24T07:26:51+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/two-level-factor-mixture/extended-unique_factor.dat",
+        "sha256": "5d876437166c9dd5ac9e6d285d91bfbf324aa057db03aebd1fa5992ea6ce8bbd"
+      },
+      {
+        "path": "tests/equivalence/data/two-level-factor-mixture/extended-unique_classes.dat",
+        "sha256": "125a4aeed0cb4d67d67b51407913122b7c01d937389b394a7cd3f22f0e2a33f4"
+      },
+      {
+        "path": "tests/equivalence/data/two-level-factor-mixture/extended-covariates_factor.dat",
+        "sha256": "3aee11aab6eb23fb95a3af9d8d3cecf60e7dc31b74a897f637bca2981e89de75"
+      },
+      {
+        "path": "tests/equivalence/data/two-level-factor-mixture/extended-covariates_classes.dat",
+        "sha256": "7054a599625c0a29b0292a78de7a84ee71567faf4bd2a0dd82133706960247a3"
+      },
+      {
+        "path": "tests/equivalence/data/two-level-factor-mixture/extended-binary_factor.dat",
+        "sha256": "6bec9f2fe37a157143b4fc3bb4c9267e53aa707a08155efcda09fc6400ed7458"
+      },
+      {
+        "path": "tests/equivalence/data/two-level-factor-mixture/extended-ordinal_factor.dat",
+        "sha256": "ce2aa5b1374862dcab2174ff93b108bdfb9830385ab21f7d0608738f70e123b7"
+      },
+      {
+        "path": "tests/equivalence/data/two-level-factor-mixture/extended-ordinal_classes.dat",
+        "sha256": "75f216c12d74ec8efc16cda138bfb5cf3923beae04d8c177694bf84997b8ab96"
+      },
+      {
+        "path": "tests/equivalence/data/two-level-factor-mixture/extended-adjacent_classes.dat",
+        "sha256": "f4356f40817753e4bd8f31690e4d96318e8830d564d786eacbeed10764371e55"
+      },
+      {
+        "path": "tests/equivalence/data/two-level-factor-mixture/extended-count_factor.dat",
+        "sha256": "cb3837cce07d1b1c59f05dd49e8d51512ced28f854d1470e662a189d5f5e5f98"
+      },
+      {
+        "path": "tests/equivalence/data/two-level-factor-mixture/extended-count_classes.dat",
+        "sha256": "1b0415f26565d62b8b535a64f6a65f0bb841cca69208703736da68ee63a8fbb2"
+      },
+      {
+        "path": "tests/equivalence/data/two-level-factor-mixture/extended-membership_classes.dat",
+        "sha256": "b1a33211a46fd874c0f26e14074aaaf0cab04360d3de80638c569a944917f271"
+      }
+    ],
+    "source": "full Mplus 9.1.1 (Mac) on data drawn by the generating script; started at the estimates of fmm() rounded to two decimals (STARTS = 0); each case stores its input"
+  },
+  "cases": {
+    "unique_factor": {
+      "log_likelihood": -2299.203,
+      "log_likelihood_mlr": -2299.203,
+      "n_parameters": 26,
+      "n_clusters": 40,
+      "elapsed": ["00:00:15", "00:00:13"],
+      "parameters": [
+        {
+          "parameter": "logit.profile_2",
+          "scale": "plain",
+          "estimate": -0.373,
+          "se": 0.251,
+          "se_mlr": 0.24
+        },
+        {
+          "parameter": "logit_effect.profile_2",
+          "scale": "square",
+          "estimate": 1.517,
+          "se": 0.64,
+          "se_mlr": 0.61
+        },
+        {
+          "parameter": "intercept.profile_1.y1",
+          "scale": "plain",
+          "estimate": -0.134,
+          "se": 0.095,
+          "se_mlr": 0.079
+        },
+        {
+          "parameter": "intercept.profile_1.y2",
+          "scale": "plain",
+          "estimate": -0.083,
+          "se": 0.098,
+          "se_mlr": 0.101
+        },
+        {
+          "parameter": "intercept.profile_1.y3",
+          "scale": "plain",
+          "estimate": -0.072,
+          "se": 0.083,
+          "se_mlr": 0.078
+        },
+        {
+          "parameter": "intercept.profile_1.y4",
+          "scale": "plain",
+          "estimate": 0.009,
+          "se": 0.106,
+          "se_mlr": 0.115
+        },
+        {
+          "parameter": "intercept.profile_2.y1",
+          "scale": "plain",
+          "estimate": 2.353,
+          "se": 0.129,
+          "se_mlr": 0.157
+        },
+        {
+          "parameter": "intercept.profile_2.y2",
+          "scale": "plain",
+          "estimate": 1.965,
+          "se": 0.113,
+          "se_mlr": 0.112
+        },
+        {
+          "parameter": "intercept.profile_2.y3",
+          "scale": "plain",
+          "estimate": 2.162,
+          "se": 0.112,
+          "se_mlr": 0.115
+        },
+        {
+          "parameter": "intercept.profile_2.y4",
+          "scale": "plain",
+          "estimate": 1.776,
+          "se": 0.122,
+          "se_mlr": 0.133
+        },
+        {
+          "parameter": "loading.within.y2",
+          "scale": "plain",
+          "estimate": 0.716,
+          "se": 0.12,
+          "se_mlr": 0.184
+        },
+        {
+          "parameter": "loading.within.y3",
+          "scale": "plain",
+          "estimate": 0.773,
+          "se": 0.12,
+          "se_mlr": 0.142
+        },
+        {
+          "parameter": "loading.within.y4",
+          "scale": "plain",
+          "estimate": 0.565,
+          "se": 0.112,
+          "se_mlr": 0.172
+        },
+        {
+          "parameter": "loading.between.y2",
+          "scale": "plain",
+          "estimate": 1.108,
+          "se": 0.21,
+          "se_mlr": 0.233
+        },
+        {
+          "parameter": "loading.between.y3",
+          "scale": "plain",
+          "estimate": 0.679,
+          "se": 0.155,
+          "se_mlr": 0.111
+        },
+        {
+          "parameter": "loading.between.y4",
+          "scale": "plain",
+          "estimate": 1.404,
+          "se": 0.283,
+          "se_mlr": 0.277
+        },
+        {
+          "parameter": "log_factor_variance.within",
+          "scale": "exp",
+          "estimate": 0.577,
+          "se": 0.125,
+          "se_mlr": 0.188
+        },
+        {
+          "parameter": "log_unique_variance.profile_1.y1",
+          "scale": "exp",
+          "estimate": 0.376,
+          "se": 0.078,
+          "se_mlr": 0.105
+        },
+        {
+          "parameter": "log_unique_variance.profile_1.y2",
+          "scale": "exp",
+          "estimate": 0.514,
+          "se": 0.062,
+          "se_mlr": 0.059
+        },
+        {
+          "parameter": "log_unique_variance.profile_1.y3",
+          "scale": "exp",
+          "estimate": 0.452,
+          "se": 0.062,
+          "se_mlr": 0.062
+        },
+        {
+          "parameter": "log_unique_variance.profile_1.y4",
+          "scale": "exp",
+          "estimate": 0.42,
+          "se": 0.052,
+          "se_mlr": 0.054
+        },
+        {
+          "parameter": "log_unique_variance.profile_2.y1",
+          "scale": "exp",
+          "estimate": 0.735,
+          "se": 0.128,
+          "se_mlr": 0.136
+        },
+        {
+          "parameter": "log_unique_variance.profile_2.y2",
+          "scale": "exp",
+          "estimate": 0.802,
+          "se": 0.108,
+          "se_mlr": 0.101
+        },
+        {
+          "parameter": "log_unique_variance.profile_2.y3",
+          "scale": "exp",
+          "estimate": 0.875,
+          "se": 0.124,
+          "se_mlr": 0.15
+        },
+        {
+          "parameter": "log_unique_variance.profile_2.y4",
+          "scale": "exp",
+          "estimate": 0.85,
+          "se": 0.111,
+          "se_mlr": 0.107
+        },
+        {
+          "parameter": "factor_sd.between",
+          "scale": "square",
+          "estimate": 0.115,
+          "se": 0.062,
+          "se_mlr": 0.068
+        }
+      ],
+      "input": ["TITLE: unique_factor;", "DATA: FILE IS unique_factor.dat;", "VARIABLE: NAMES ARE cluster x w y1 y2 y3 y4;", "  USEVARIABLES = y1 y2 y3 y4;", "  CLASSES = c(2); CLUSTER = cluster;", "ANALYSIS: TYPE = TWOLEVEL MIXTURE; STARTS = 0;", "  ALGORITHM = INTEGRATION; INTEGRATION = GAUSSHERMITE(40); ADAPTIVE = OFF;", "  ESTIMATOR = ML; INFORMATION = OBSERVED; PROCESSORS = 1;", "  MCONVERGENCE = 0.000001; CONVERGENCE = 0.0000001;", "  LOGCRITERION = 0.000000001; RLOGCRITERION = 0.00000000001;", "  MITERATIONS = 5000;", "MODEL:", "  %WITHIN%", "  %OVERALL%", "  fw BY y1@1;", "  [c#1*-0.37];", "  fw BY y2*0.72;", "  fw BY y3*0.77;", "  fw BY y4*0.57;", "  fw*0.58;", "  %c#1%", "  y1*0.74;", "  y2*0.80;", "  y3*0.88;", "  y4*0.85;", "  %c#2%", "  y1*0.38;", "  y2*0.51;", "  y3*0.45;", "  y4*0.42;", "  %BETWEEN%", "  %OVERALL%", "  fb BY y1@1;", "  c#1*1.52;", "  fb BY y2*1.11;", "  fb BY y3*0.68;", "  fb BY y4*1.40;", "  fb*0.12;", "  y1@0;", "  y2@0;", "  y3@0;", "  y4@0;", "  [fb@0];", "  %c#1%", "  [y1*2.35];", "  [y2*1.96];", "  [y3*2.16];", "  [y4*1.78];", "  %c#2%", "  [y1*-0.13];", "  [y2*-0.08];", "  [y3*-0.07];", "  [y4*0.01];", "OUTPUT: TECH1 TECH8;"]
+    },
+    "unique_classes": {
+      "log_likelihood": -2309.226,
+      "log_likelihood_mlr": -2309.226,
+      "n_parameters": 30,
+      "n_clusters": 40,
+      "elapsed": ["00:00:00", "00:00:00"],
+      "parameters": [
+        {
+          "parameter": "logit.profile_2",
+          "scale": "plain",
+          "estimate": -0.524,
+          "se": 0.125,
+          "se_mlr": 0.138
+        },
+        {
+          "parameter": "logit.group_class_2",
+          "scale": "plain",
+          "estimate": -0.511,
+          "se": 0.327,
+          "se_mlr": 0.327
+        },
+        {
+          "parameter": "intercept.profile_1.group_class_1.y1",
+          "scale": "plain",
+          "estimate": 0.076,
+          "se": 0.085,
+          "se_mlr": 0.074
+        },
+        {
+          "parameter": "intercept.profile_1.group_class_1.y2",
+          "scale": "plain",
+          "estimate": 0.04,
+          "se": 0.085,
+          "se_mlr": 0.092
+        },
+        {
+          "parameter": "intercept.profile_1.group_class_1.y3",
+          "scale": "plain",
+          "estimate": -0.016,
+          "se": 0.088,
+          "se_mlr": 0.087
+        },
+        {
+          "parameter": "intercept.profile_1.group_class_1.y4",
+          "scale": "plain",
+          "estimate": 0.047,
+          "se": 0.077,
+          "se_mlr": 0.074
+        },
+        {
+          "parameter": "intercept.profile_2.group_class_1.y1",
+          "scale": "plain",
+          "estimate": 2.353,
+          "se": 0.15,
+          "se_mlr": 0.128
+        },
+        {
+          "parameter": "intercept.profile_2.group_class_1.y2",
+          "scale": "plain",
+          "estimate": 2.02,
+          "se": 0.131,
+          "se_mlr": 0.162
+        },
+        {
+          "parameter": "intercept.profile_2.group_class_1.y3",
+          "scale": "plain",
+          "estimate": 2.51,
+          "se": 0.122,
+          "se_mlr": 0.123
+        },
+        {
+          "parameter": "intercept.profile_2.group_class_1.y4",
+          "scale": "plain",
+          "estimate": 1.976,
+          "se": 0.126,
+          "se_mlr": 0.124
+        },
+        {
+          "parameter": "intercept.profile_1.group_class_2.y1",
+          "scale": "plain",
+          "estimate": 1.389,
+          "se": 0.099,
+          "se_mlr": 0.066
+        },
+        {
+          "parameter": "intercept.profile_1.group_class_2.y2",
+          "scale": "plain",
+          "estimate": -0.015,
+          "se": 0.105,
+          "se_mlr": 0.093
+        },
+        {
+          "parameter": "intercept.profile_1.group_class_2.y3",
+          "scale": "plain",
+          "estimate": 1.107,
+          "se": 0.099,
+          "se_mlr": 0.072
+        },
+        {
+          "parameter": "intercept.profile_1.group_class_2.y4",
+          "scale": "plain",
+          "estimate": -0.075,
+          "se": 0.09,
+          "se_mlr": 0.096
+        },
+        {
+          "parameter": "intercept.profile_2.group_class_2.y1",
+          "scale": "plain",
+          "estimate": 2.504,
+          "se": 0.18,
+          "se_mlr": 0.172
+        },
+        {
+          "parameter": "intercept.profile_2.group_class_2.y2",
+          "scale": "plain",
+          "estimate": -1.624,
+          "se": 0.163,
+          "se_mlr": 0.134
+        },
+        {
+          "parameter": "intercept.profile_2.group_class_2.y3",
+          "scale": "plain",
+          "estimate": 2.409,
+          "se": 0.147,
+          "se_mlr": 0.137
+        },
+        {
+          "parameter": "intercept.profile_2.group_class_2.y4",
+          "scale": "plain",
+          "estimate": -1.428,
+          "se": 0.162,
+          "se_mlr": 0.128
+        },
+        {
+          "parameter": "loading.within.y2",
+          "scale": "plain",
+          "estimate": 0.933,
+          "se": 0.126,
+          "se_mlr": 0.127
+        },
+        {
+          "parameter": "loading.within.y3",
+          "scale": "plain",
+          "estimate": 0.834,
+          "se": 0.102,
+          "se_mlr": 0.1
+        },
+        {
+          "parameter": "loading.within.y4",
+          "scale": "plain",
+          "estimate": 0.77,
+          "se": 0.108,
+          "se_mlr": 0.106
+        },
+        {
+          "parameter": "log_factor_variance.within",
+          "scale": "exp",
+          "estimate": 0.494,
+          "se": 0.094,
+          "se_mlr": 0.087
+        },
+        {
+          "parameter": "log_unique_variance.profile_1.y1",
+          "scale": "exp",
+          "estimate": 0.394,
+          "se": 0.063,
+          "se_mlr": 0.08
+        },
+        {
+          "parameter": "log_unique_variance.profile_1.y2",
+          "scale": "exp",
+          "estimate": 0.477,
+          "se": 0.064,
+          "se_mlr": 0.066
+        },
+        {
+          "parameter": "log_unique_variance.profile_1.y3",
+          "scale": "exp",
+          "estimate": 0.505,
+          "se": 0.064,
+          "se_mlr": 0.059
+        },
+        {
+          "parameter": "log_unique_variance.profile_1.y4",
+          "scale": "exp",
+          "estimate": 0.425,
+          "se": 0.051,
+          "se_mlr": 0.05
+        },
+        {
+          "parameter": "log_unique_variance.profile_2.y1",
+          "scale": "exp",
+          "estimate": 0.898,
+          "se": 0.144,
+          "se_mlr": 0.145
+        },
+        {
+          "parameter": "log_unique_variance.profile_2.y2",
+          "scale": "exp",
+          "estimate": 0.773,
+          "se": 0.123,
+          "se_mlr": 0.109
+        },
+        {
+          "parameter": "log_unique_variance.profile_2.y3",
+          "scale": "exp",
+          "estimate": 0.631,
+          "se": 0.102,
+          "se_mlr": 0.11
+        },
+        {
+          "parameter": "log_unique_variance.profile_2.y4",
+          "scale": "exp",
+          "estimate": 0.91,
+          "se": 0.124,
+          "se_mlr": 0.119
+        }
+      ],
+      "input": ["TITLE: unique_classes;", "DATA: FILE IS unique_classes.dat;", "VARIABLE: NAMES ARE cluster x w y1 y2 y3 y4;", "  USEVARIABLES = y1 y2 y3 y4;", "  CLASSES = cb(2) c(2); CLUSTER = cluster;", "  BETWEEN = cb;", "ANALYSIS: TYPE = TWOLEVEL MIXTURE; STARTS = 0;", "  ESTIMATOR = ML; INFORMATION = OBSERVED; PROCESSORS = 1;", "  MCONVERGENCE = 0.000001; CONVERGENCE = 0.0000001;", "  LOGCRITERION = 0.000000001; RLOGCRITERION = 0.00000000001;", "  MITERATIONS = 5000;", "MODEL:", "  %WITHIN%", "  %OVERALL%", "  fw BY y1@1;", "  [c#1*-0.52];", "  fw BY y2*0.93;", "  fw BY y3*0.83;", "  fw BY y4*0.77;", "  fw*0.49;", "  %BETWEEN%", "  %OVERALL%", "  [cb#1*-0.51];", "  y1@0;", "  y2@0;", "  y3@0;", "  y4@0;", "  %cb#1.c#1%", "  [y1*2.50];", "  [y2*-1.62];", "  [y3*2.41];", "  [y4*-1.43];", "  %cb#1.c#2%", "  [y1*1.39];", "  [y2*-0.02];", "  [y3*1.11];", "  [y4*-0.08];", "  %cb#2.c#1%", "  [y1*2.35];", "  [y2*2.02];", "  [y3*2.51];", "  [y4*1.98];", "  %cb#2.c#2%", "  [y1*0.08];", "  [y2*0.04];", "  [y3*-0.02];", "  [y4*0.05];", "MODEL c:", "  %WITHIN%", "  %c#1%", "  y1*0.90;", "  y2*0.77;", "  y3*0.63;", "  y4*0.91;", "  %c#2%", "  y1*0.39;", "  y2*0.48;", "  y3*0.50;", "  y4*0.43;", "OUTPUT: TECH1 TECH8;"]
+    },
+    "covariates_factor": {
+      "log_likelihood": -2117.732,
+      "log_likelihood_mlr": -2117.732,
+      "n_parameters": 23,
+      "n_clusters": 40,
+      "elapsed": ["00:00:11", "00:00:12"],
+      "parameters": [
+        {
+          "parameter": "logit.profile_2",
+          "scale": "plain",
+          "estimate": -0.493,
+          "se": 0.297,
+          "se_mlr": 0.267
+        },
+        {
+          "parameter": "logit_effect.profile_2",
+          "scale": "square",
+          "estimate": 1.009,
+          "se": 0.454,
+          "se_mlr": 0.326
+        },
+        {
+          "parameter": "logit.profile_2.x",
+          "scale": "plain",
+          "estimate": 0.98,
+          "se": 0.169,
+          "se_mlr": 0.154
+        },
+        {
+          "parameter": "logit.profile_2.w",
+          "scale": "plain",
+          "estimate": -0.781,
+          "se": 0.211,
+          "se_mlr": 0.19
+        },
+        {
+          "parameter": "intercept.y1",
+          "scale": "plain",
+          "estimate": -0.03,
+          "se": 0.141,
+          "se_mlr": 0.131
+        },
+        {
+          "parameter": "intercept.y2",
+          "scale": "plain",
+          "estimate": -0.158,
+          "se": 0.124,
+          "se_mlr": 0.136
+        },
+        {
+          "parameter": "intercept.y3",
+          "scale": "plain",
+          "estimate": -0.19,
+          "se": 0.115,
+          "se_mlr": 0.105
+        },
+        {
+          "parameter": "intercept.y4",
+          "scale": "plain",
+          "estimate": 0.082,
+          "se": 0.135,
+          "se_mlr": 0.15
+        },
+        {
+          "parameter": "factor_mean.profile_2",
+          "scale": "plain",
+          "estimate": 2.918,
+          "se": 0.112,
+          "se_mlr": 0.095
+        },
+        {
+          "parameter": "loading.within.y2",
+          "scale": "plain",
+          "estimate": 0.81,
+          "se": 0.067,
+          "se_mlr": 0.067
+        },
+        {
+          "parameter": "loading.within.y3",
+          "scale": "plain",
+          "estimate": 0.88,
+          "se": 0.068,
+          "se_mlr": 0.076
+        },
+        {
+          "parameter": "loading.within.y4",
+          "scale": "plain",
+          "estimate": 0.663,
+          "se": 0.061,
+          "se_mlr": 0.068
+        },
+        {
+          "parameter": "loading.between.y2",
+          "scale": "plain",
+          "estimate": 0.869,
+          "se": 0.032,
+          "se_mlr": 0.028
+        },
+        {
+          "parameter": "loading.between.y3",
+          "scale": "plain",
+          "estimate": 0.748,
+          "se": 0.03,
+          "se_mlr": 0.022
+        },
+        {
+          "parameter": "loading.between.y4",
+          "scale": "plain",
+          "estimate": 0.972,
+          "se": 0.034,
+          "se_mlr": 0.039
+        },
+        {
+          "parameter": "log_factor_variance.within",
+          "scale": "exp",
+          "estimate": 0.461,
+          "se": 0.066,
+          "se_mlr": 0.07
+        },
+        {
+          "parameter": "log_unique_variance.y1",
+          "scale": "exp",
+          "estimate": 0.372,
+          "se": 0.042,
+          "se_mlr": 0.037
+        },
+        {
+          "parameter": "log_unique_variance.y2",
+          "scale": "exp",
+          "estimate": 0.457,
+          "se": 0.041,
+          "se_mlr": 0.038
+        },
+        {
+          "parameter": "log_unique_variance.y3",
+          "scale": "exp",
+          "estimate": 0.467,
+          "se": 0.043,
+          "se_mlr": 0.043
+        },
+        {
+          "parameter": "log_unique_variance.y4",
+          "scale": "exp",
+          "estimate": 0.453,
+          "se": 0.04,
+          "se_mlr": 0.037
+        },
+        {
+          "parameter": "factor_sd.between",
+          "scale": "square",
+          "estimate": 0.243,
+          "se": 0.071,
+          "se_mlr": 0.099
+        },
+        {
+          "parameter": "factor_regression.within.x",
+          "scale": "plain",
+          "estimate": 0.525,
+          "se": 0.055,
+          "se_mlr": 0.05
+        },
+        {
+          "parameter": "factor_regression.between.w",
+          "scale": "plain",
+          "estimate": 0.514,
+          "se": 0.089,
+          "se_mlr": 0.131
+        }
+      ],
+      "input": ["TITLE: covariates_factor;", "DATA: FILE IS covariates_factor.dat;", "VARIABLE: NAMES ARE cluster x w y1 y2 y3 y4;", "  USEVARIABLES = x w y1 y2 y3 y4;", "  CLASSES = c(2); CLUSTER = cluster;", "  WITHIN = x;", "  BETWEEN = w;", "ANALYSIS: TYPE = TWOLEVEL MIXTURE; STARTS = 0;", "  ALGORITHM = INTEGRATION; INTEGRATION = GAUSSHERMITE(40); ADAPTIVE = OFF;", "  ESTIMATOR = ML; INFORMATION = OBSERVED; PROCESSORS = 1;", "  MCONVERGENCE = 0.000001; CONVERGENCE = 0.0000001;", "  LOGCRITERION = 0.000000001; RLOGCRITERION = 0.00000000001;", "  MITERATIONS = 5000;", "MODEL:", "  %WITHIN%", "  %OVERALL%", "  fw BY y1@1;", "  [c#1*-0.49];", "  c#1 ON x*0.98;", "  fw BY y2*0.81;", "  fw BY y3*0.88;", "  fw BY y4*0.66;", "  fw*0.46;", "  y1*0.37;", "  y2*0.46;", "  y3*0.47;", "  y4*0.45;", "  fw ON x*0.52;", "  %BETWEEN%", "  %OVERALL%", "  fb BY y1@1;", "  c#1*1.01;", "  c#1 ON w*-0.78;", "  fb BY y2*0.87;", "  fb BY y3*0.75;", "  fb BY y4*0.97;", "  fb*0.24;", "  fb ON w*0.51;", "  y1@0;", "  y2@0;", "  y3@0;", "  y4@0;", "  [fb@0];", "  %c#1%", "  [y1*-0.03] (i1);", "  [y2*-0.16] (i2);", "  [y3*-0.19] (i3);", "  [y4*0.08] (i4);", "  [fb*2.92];", "  %c#2%", "  [y1*-0.03] (i1);", "  [y2*-0.16] (i2);", "  [y3*-0.19] (i3);", "  [y4*0.08] (i4);", "OUTPUT: TECH1 TECH8;"]
+    },
+    "covariates_classes": {
+      "log_likelihood": -3178.201,
+      "log_likelihood_mlr": -3178.201,
+      "n_parameters": 29,
+      "n_clusters": 60,
+      "elapsed": ["00:00:00", "00:00:00"],
+      "parameters": [
+        {
+          "parameter": "logit.profile_2",
+          "scale": "plain",
+          "estimate": -0.55,
+          "se": 0.111,
+          "se_mlr": 0.106
+        },
+        {
+          "parameter": "logit.group_class_2",
+          "scale": "plain",
+          "estimate": -1.341,
+          "se": 0.49,
+          "se_mlr": 0.493
+        },
+        {
+          "parameter": "logit.profile_2.x",
+          "scale": "plain",
+          "estimate": 0.67,
+          "se": 0.102,
+          "se_mlr": 0.099
+        },
+        {
+          "parameter": "logit.group_class_2.w",
+          "scale": "plain",
+          "estimate": 0.407,
+          "se": 0.309,
+          "se_mlr": 0.307
+        },
+        {
+          "parameter": "intercept.profile_1.group_class_1.y1",
+          "scale": "plain",
+          "estimate": -0.034,
+          "se": 0.071,
+          "se_mlr": 0.065
+        },
+        {
+          "parameter": "intercept.profile_1.group_class_1.y2",
+          "scale": "plain",
+          "estimate": 0.045,
+          "se": 0.068,
+          "se_mlr": 0.065
+        },
+        {
+          "parameter": "intercept.profile_1.group_class_1.y3",
+          "scale": "plain",
+          "estimate": -0.016,
+          "se": 0.07,
+          "se_mlr": 0.076
+        },
+        {
+          "parameter": "intercept.profile_1.group_class_1.y4",
+          "scale": "plain",
+          "estimate": -0.027,
+          "se": 0.061,
+          "se_mlr": 0.052
+        },
+        {
+          "parameter": "intercept.profile_2.group_class_1.y1",
+          "scale": "plain",
+          "estimate": 2.577,
+          "se": 0.084,
+          "se_mlr": 0.084
+        },
+        {
+          "parameter": "intercept.profile_2.group_class_1.y2",
+          "scale": "plain",
+          "estimate": 2.181,
+          "se": 0.079,
+          "se_mlr": 0.08
+        },
+        {
+          "parameter": "intercept.profile_2.group_class_1.y3",
+          "scale": "plain",
+          "estimate": 2.453,
+          "se": 0.078,
+          "se_mlr": 0.067
+        },
+        {
+          "parameter": "intercept.profile_2.group_class_1.y4",
+          "scale": "plain",
+          "estimate": 1.987,
+          "se": 0.074,
+          "se_mlr": 0.073
+        },
+        {
+          "parameter": "intercept.profile_1.group_class_2.y1",
+          "scale": "plain",
+          "estimate": 1.444,
+          "se": 0.091,
+          "se_mlr": 0.101
+        },
+        {
+          "parameter": "intercept.profile_1.group_class_2.y2",
+          "scale": "plain",
+          "estimate": 0.039,
+          "se": 0.088,
+          "se_mlr": 0.07
+        },
+        {
+          "parameter": "intercept.profile_1.group_class_2.y3",
+          "scale": "plain",
+          "estimate": 1.447,
+          "se": 0.087,
+          "se_mlr": 0.077
+        },
+        {
+          "parameter": "intercept.profile_1.group_class_2.y4",
+          "scale": "plain",
+          "estimate": -0.051,
+          "se": 0.081,
+          "se_mlr": 0.076
+        },
+        {
+          "parameter": "intercept.profile_2.group_class_2.y1",
+          "scale": "plain",
+          "estimate": 2.471,
+          "se": 0.12,
+          "se_mlr": 0.09
+        },
+        {
+          "parameter": "intercept.profile_2.group_class_2.y2",
+          "scale": "plain",
+          "estimate": -1.633,
+          "se": 0.115,
+          "se_mlr": 0.114
+        },
+        {
+          "parameter": "intercept.profile_2.group_class_2.y3",
+          "scale": "plain",
+          "estimate": 2.255,
+          "se": 0.114,
+          "se_mlr": 0.083
+        },
+        {
+          "parameter": "intercept.profile_2.group_class_2.y4",
+          "scale": "plain",
+          "estimate": -1.466,
+          "se": 0.108,
+          "se_mlr": 0.101
+        },
+        {
+          "parameter": "loading.within.y2",
+          "scale": "plain",
+          "estimate": 0.776,
+          "se": 0.056,
+          "se_mlr": 0.048
+        },
+        {
+          "parameter": "loading.within.y3",
+          "scale": "plain",
+          "estimate": 0.894,
+          "se": 0.055,
+          "se_mlr": 0.049
+        },
+        {
+          "parameter": "loading.within.y4",
+          "scale": "plain",
+          "estimate": 0.661,
+          "se": 0.05,
+          "se_mlr": 0.049
+        },
+        {
+          "parameter": "log_factor_variance.within",
+          "scale": "exp",
+          "estimate": 0.515,
+          "se": 0.055,
+          "se_mlr": 0.059
+        },
+        {
+          "parameter": "log_unique_variance.y1",
+          "scale": "exp",
+          "estimate": 0.349,
+          "se": 0.035,
+          "se_mlr": 0.033
+        },
+        {
+          "parameter": "log_unique_variance.y2",
+          "scale": "exp",
+          "estimate": 0.483,
+          "se": 0.035,
+          "se_mlr": 0.027
+        },
+        {
+          "parameter": "log_unique_variance.y3",
+          "scale": "exp",
+          "estimate": 0.395,
+          "se": 0.033,
+          "se_mlr": 0.035
+        },
+        {
+          "parameter": "log_unique_variance.y4",
+          "scale": "exp",
+          "estimate": 0.454,
+          "se": 0.032,
+          "se_mlr": 0.029
+        },
+        {
+          "parameter": "factor_regression.within.x",
+          "scale": "plain",
+          "estimate": 0.48,
+          "se": 0.042,
+          "se_mlr": 0.039
+        }
+      ],
+      "input": ["TITLE: covariates_classes;", "DATA: FILE IS covariates_classes.dat;", "VARIABLE: NAMES ARE cluster x w y1 y2 y3 y4;", "  USEVARIABLES = x w y1 y2 y3 y4;", "  CLASSES = cb(2) c(2); CLUSTER = cluster;", "  WITHIN = x;", "  BETWEEN = w cb;", "ANALYSIS: TYPE = TWOLEVEL MIXTURE; STARTS = 0;", "  ESTIMATOR = ML; INFORMATION = OBSERVED; PROCESSORS = 1;", "  MCONVERGENCE = 0.000001; CONVERGENCE = 0.0000001;", "  LOGCRITERION = 0.000000001; RLOGCRITERION = 0.00000000001;", "  MITERATIONS = 5000;", "MODEL:", "  %WITHIN%", "  %OVERALL%", "  fw BY y1@1;", "  [c#1*-0.55];", "  c#1 ON x*0.67;", "  fw BY y2*0.78;", "  fw BY y3*0.89;", "  fw BY y4*0.66;", "  fw*0.51;", "  y1*0.35;", "  y2*0.48;", "  y3*0.39;", "  y4*0.45;", "  fw ON x*0.48;", "  %BETWEEN%", "  %OVERALL%", "  [cb#1*-1.34];", "  cb#1 ON w*0.41;", "  y1@0;", "  y2@0;", "  y3@0;", "  y4@0;", "  %cb#1.c#1%", "  [y1*2.47];", "  [y2*-1.63];", "  [y3*2.25];", "  [y4*-1.47];", "  %cb#1.c#2%", "  [y1*1.44];", "  [y2*0.04];", "  [y3*1.45];", "  [y4*-0.05];", "  %cb#2.c#1%", "  [y1*2.58];", "  [y2*2.18];", "  [y3*2.45];", "  [y4*1.99];", "  %cb#2.c#2%", "  [y1*-0.03];", "  [y2*0.04];", "  [y3*-0.02];", "  [y4*-0.03];", "OUTPUT: TECH1 TECH8;"]
+    },
+    "binary_factor": {
+      "log_likelihood": -2022.54,
+      "log_likelihood_mlr": -2022.54,
+      "n_parameters": 30,
+      "n_clusters": 40,
+      "elapsed": ["00:01:10", "00:01:10"],
+      "parameters": [
+        {
+          "parameter": "logit.profile_2",
+          "scale": "plain",
+          "estimate": -0.505,
+          "se": 0.192,
+          "se_mlr": 0.193
+        },
+        {
+          "parameter": "logit_effect.profile_2",
+          "scale": "square",
+          "estimate": 0.951,
+          "se": 0.36,
+          "se_mlr": 0.395
+        },
+        {
+          "parameter": "threshold.profile_1.u1",
+          "scale": "plain",
+          "estimate": 1.943,
+          "se": 0.273,
+          "se_mlr": 0.356
+        },
+        {
+          "parameter": "threshold.profile_1.u2",
+          "scale": "plain",
+          "estimate": 1.742,
+          "se": 0.221,
+          "se_mlr": 0.259
+        },
+        {
+          "parameter": "threshold.profile_1.u3",
+          "scale": "plain",
+          "estimate": 2.184,
+          "se": 0.28,
+          "se_mlr": 0.37
+        },
+        {
+          "parameter": "threshold.profile_1.u4",
+          "scale": "plain",
+          "estimate": 2.049,
+          "se": 0.258,
+          "se_mlr": 0.251
+        },
+        {
+          "parameter": "threshold.profile_1.u5",
+          "scale": "plain",
+          "estimate": 1.884,
+          "se": 0.283,
+          "se_mlr": 0.501
+        },
+        {
+          "parameter": "threshold.profile_1.u6",
+          "scale": "plain",
+          "estimate": 2.275,
+          "se": 0.245,
+          "se_mlr": 0.252
+        },
+        {
+          "parameter": "threshold.profile_1.u7",
+          "scale": "plain",
+          "estimate": 2.207,
+          "se": 0.517,
+          "se_mlr": 1.085
+        },
+        {
+          "parameter": "threshold.profile_2.u1",
+          "scale": "plain",
+          "estimate": -2.226,
+          "se": 0.315,
+          "se_mlr": 0.336
+        },
+        {
+          "parameter": "threshold.profile_2.u2",
+          "scale": "plain",
+          "estimate": -1.998,
+          "se": 0.288,
+          "se_mlr": 0.239
+        },
+        {
+          "parameter": "threshold.profile_2.u3",
+          "scale": "plain",
+          "estimate": -1.967,
+          "se": 0.299,
+          "se_mlr": 0.315
+        },
+        {
+          "parameter": "threshold.profile_2.u4",
+          "scale": "plain",
+          "estimate": -1.671,
+          "se": 0.266,
+          "se_mlr": 0.236
+        },
+        {
+          "parameter": "threshold.profile_2.u5",
+          "scale": "plain",
+          "estimate": -2.004,
+          "se": 0.324,
+          "se_mlr": 0.449
+        },
+        {
+          "parameter": "threshold.profile_2.u6",
+          "scale": "plain",
+          "estimate": -1.892,
+          "se": 0.266,
+          "se_mlr": 0.318
+        },
+        {
+          "parameter": "threshold.profile_2.u7",
+          "scale": "plain",
+          "estimate": -2.398,
+          "se": 0.531,
+          "se_mlr": 0.991
+        },
+        {
+          "parameter": "loading.within.u2",
+          "scale": "plain",
+          "estimate": 0.075,
+          "se": 0.296,
+          "se_mlr": 0.308
+        },
+        {
+          "parameter": "loading.within.u3",
+          "scale": "plain",
+          "estimate": 1,
+          "se": 0.634,
+          "se_mlr": 1.343
+        },
+        {
+          "parameter": "loading.within.u4",
+          "scale": "plain",
+          "estimate": 0.591,
+          "se": 0.343,
+          "se_mlr": 0.637
+        },
+        {
+          "parameter": "loading.within.u5",
+          "scale": "plain",
+          "estimate": 1.115,
+          "se": 0.758,
+          "se_mlr": 1.758
+        },
+        {
+          "parameter": "loading.within.u6",
+          "scale": "plain",
+          "estimate": 0.361,
+          "se": 0.354,
+          "se_mlr": 0.432
+        },
+        {
+          "parameter": "loading.within.u7",
+          "scale": "plain",
+          "estimate": 1.587,
+          "se": 0.76,
+          "se_mlr": 1.06
+        },
+        {
+          "parameter": "loading.between.u2",
+          "scale": "plain",
+          "estimate": 0.834,
+          "se": 0.261,
+          "se_mlr": 0.321
+        },
+        {
+          "parameter": "loading.between.u3",
+          "scale": "plain",
+          "estimate": 0.731,
+          "se": 0.258,
+          "se_mlr": 0.332
+        },
+        {
+          "parameter": "loading.between.u4",
+          "scale": "plain",
+          "estimate": 1.089,
+          "se": 0.322,
+          "se_mlr": 0.389
+        },
+        {
+          "parameter": "loading.between.u5",
+          "scale": "plain",
+          "estimate": 0.695,
+          "se": 0.247,
+          "se_mlr": 0.382
+        },
+        {
+          "parameter": "loading.between.u6",
+          "scale": "plain",
+          "estimate": 0.762,
+          "se": 0.261,
+          "se_mlr": 0.323
+        },
+        {
+          "parameter": "loading.between.u7",
+          "scale": "plain",
+          "estimate": 0.68,
+          "se": 0.296,
+          "se_mlr": 0.524
+        },
+        {
+          "parameter": "log_factor_variance.within",
+          "scale": "exp",
+          "estimate": 0.977,
+          "se": 0.687,
+          "se_mlr": 1.119
+        },
+        {
+          "parameter": "factor_sd.between",
+          "scale": "square",
+          "estimate": 0.804,
+          "se": 0.426,
+          "se_mlr": 0.524
+        }
+      ],
+      "input": ["TITLE: binary_factor;", "DATA: FILE IS binary_factor.dat;", "VARIABLE: NAMES ARE cluster x w u1 u2 u3 u4 u5 u6 u7;", "  USEVARIABLES = u1 u2 u3 u4 u5 u6 u7;", "  CATEGORICAL = u1 u2 u3 u4 u5 u6 u7;", "  CLASSES = c(2); CLUSTER = cluster;", "ANALYSIS: TYPE = TWOLEVEL MIXTURE; STARTS = 0;", "  ALGORITHM = INTEGRATION; INTEGRATION = GAUSSHERMITE(10); ADAPTIVE = OFF;", "  ESTIMATOR = ML; INFORMATION = OBSERVED; PROCESSORS = 1;", "  MCONVERGENCE = 0.000001; CONVERGENCE = 0.0000001;", "  LOGCRITERION = 0.000000001; RLOGCRITERION = 0.00000000001;", "  MITERATIONS = 5000;", "MODEL:", "  %WITHIN%", "  %OVERALL%", "  fw BY u1@1;", "  [c#1*-0.51];", "  fw BY u2*0.08;", "  fw BY u3*1.00;", "  fw BY u4*0.59;", "  fw BY u5*1.12;", "  fw BY u6*0.36;", "  fw BY u7*1.59;", "  fw*0.98;", "  %BETWEEN%", "  %OVERALL%", "  fb BY u1@1;", "  c#1*0.95;", "  fb BY u2*0.83;", "  fb BY u3*0.73;", "  fb BY u4*1.09;", "  fb BY u5*0.69;", "  fb BY u6*0.76;", "  fb BY u7*0.68;", "  fb*0.80;", "  u1@0;", "  u2@0;", "  u3@0;", "  u4@0;", "  u5@0;", "  u6@0;", "  u7@0;", "  [fb@0];", "  %c#1%", "  [u1$1*-2.23];", "  [u2$1*-2.00];", "  [u3$1*-1.97];", "  [u4$1*-1.67];", "  [u5$1*-2.00];", "  [u6$1*-1.89];", "  [u7$1*-2.40];", "  %c#2%", "  [u1$1*1.94];", "  [u2$1*1.74];", "  [u3$1*2.18];", "  [u4$1*2.05];", "  [u5$1*1.88];", "  [u6$1*2.28];", "  [u7$1*2.21];", "OUTPUT: TECH1 TECH8;"]
+    },
+    "ordinal_factor": {
+      "log_likelihood": -2424.808,
+      "log_likelihood_mlr": -2424.808,
+      "n_parameters": 28,
+      "n_clusters": 40,
+      "elapsed": ["00:00:37", "00:00:36"],
+      "parameters": [
+        {
+          "parameter": "logit.profile_2",
+          "scale": "plain",
+          "estimate": -0.458,
+          "se": 0.19,
+          "se_mlr": 0.171
+        },
+        {
+          "parameter": "logit_effect.profile_2",
+          "scale": "square",
+          "estimate": 0.958,
+          "se": 0.366,
+          "se_mlr": 0.358
+        },
+        {
+          "parameter": "threshold.profile_1.q1.1",
+          "scale": "plain",
+          "estimate": 0.924,
+          "se": 0.213,
+          "se_mlr": 0.184
+        },
+        {
+          "parameter": "threshold.profile_1.q1.2",
+          "scale": "plain",
+          "estimate": 2.767,
+          "se": 0.351,
+          "se_mlr": 0.327
+        },
+        {
+          "parameter": "threshold.profile_1.q2.1",
+          "scale": "plain",
+          "estimate": -1.673,
+          "se": 0.195,
+          "se_mlr": 0.177
+        },
+        {
+          "parameter": "threshold.profile_1.q2.2",
+          "scale": "plain",
+          "estimate": -0.429,
+          "se": 0.157,
+          "se_mlr": 0.134
+        },
+        {
+          "parameter": "threshold.profile_1.q3.1",
+          "scale": "plain",
+          "estimate": 0.763,
+          "se": 0.183,
+          "se_mlr": 0.19
+        },
+        {
+          "parameter": "threshold.profile_1.q3.2",
+          "scale": "plain",
+          "estimate": 2.434,
+          "se": 0.259,
+          "se_mlr": 0.23
+        },
+        {
+          "parameter": "threshold.profile_1.u4",
+          "scale": "plain",
+          "estimate": 1.775,
+          "se": 0.228,
+          "se_mlr": 0.219
+        },
+        {
+          "parameter": "threshold.profile_1.u5",
+          "scale": "plain",
+          "estimate": -1.278,
+          "se": 0.452,
+          "se_mlr": 0.501
+        },
+        {
+          "parameter": "threshold.profile_2.q1.1",
+          "scale": "plain",
+          "estimate": -2.467,
+          "se": 0.385,
+          "se_mlr": 0.329
+        },
+        {
+          "parameter": "threshold.profile_2.q1.2",
+          "scale": "plain",
+          "estimate": -0.694,
+          "se": 0.227,
+          "se_mlr": 0.189
+        },
+        {
+          "parameter": "threshold.profile_2.q2.1",
+          "scale": "plain",
+          "estimate": 0.509,
+          "se": 0.177,
+          "se_mlr": 0.174
+        },
+        {
+          "parameter": "threshold.profile_2.q2.2",
+          "scale": "plain",
+          "estimate": 2.001,
+          "se": 0.26,
+          "se_mlr": 0.257
+        },
+        {
+          "parameter": "threshold.profile_2.q3.1",
+          "scale": "plain",
+          "estimate": -1.933,
+          "se": 0.264,
+          "se_mlr": 0.242
+        },
+        {
+          "parameter": "threshold.profile_2.q3.2",
+          "scale": "plain",
+          "estimate": -0.578,
+          "se": 0.198,
+          "se_mlr": 0.183
+        },
+        {
+          "parameter": "threshold.profile_2.u4",
+          "scale": "plain",
+          "estimate": -1.31,
+          "se": 0.225,
+          "se_mlr": 0.197
+        },
+        {
+          "parameter": "threshold.profile_2.u5",
+          "scale": "plain",
+          "estimate": 2.141,
+          "se": 0.686,
+          "se_mlr": 0.636
+        },
+        {
+          "parameter": "loading.between.q2",
+          "scale": "plain",
+          "estimate": 0.74,
+          "se": 0.216,
+          "se_mlr": 0.174
+        },
+        {
+          "parameter": "loading.between.q3",
+          "scale": "plain",
+          "estimate": 0.997,
+          "se": 0.223,
+          "se_mlr": 0.237
+        },
+        {
+          "parameter": "loading.between.u4",
+          "scale": "plain",
+          "estimate": 1.021,
+          "se": 0.247,
+          "se_mlr": 0.21
+        },
+        {
+          "parameter": "loading.between.u5",
+          "scale": "plain",
+          "estimate": 0.92,
+          "se": 0.413,
+          "se_mlr": 0.414
+        },
+        {
+          "parameter": "factor_sd.between",
+          "scale": "square",
+          "estimate": 0.585,
+          "se": 0.257,
+          "se_mlr": 0.234
+        },
+        {
+          "parameter": "loading.within.q2",
+          "scale": "plain",
+          "estimate": 0.283,
+          "se": 0.252,
+          "se_mlr": 0.241
+        },
+        {
+          "parameter": "loading.within.q3",
+          "scale": "plain",
+          "estimate": 0.502,
+          "se": 0.288,
+          "se_mlr": 0.288
+        },
+        {
+          "parameter": "loading.within.u4",
+          "scale": "plain",
+          "estimate": 0.471,
+          "se": 0.311,
+          "se_mlr": 0.255
+        },
+        {
+          "parameter": "loading.within.u5",
+          "scale": "plain",
+          "estimate": 1.589,
+          "se": 1.301,
+          "se_mlr": 1.198
+        },
+        {
+          "parameter": "log_factor_variance.within",
+          "scale": "exp",
+          "estimate": 0.852,
+          "se": 0.641,
+          "se_mlr": 0.591
+        }
+      ],
+      "input": ["TITLE: ordinal_factor;", "DATA: FILE IS ordinal_factor.dat;", "VARIABLE: NAMES ARE cluster x w q1 q2 q3 u4 u5;", "  USEVARIABLES = q1 q2 q3 u4 u5;", "  CATEGORICAL = q1 q2 q3 u4 u5;", "  CLASSES = c(2); CLUSTER = cluster;", "ANALYSIS: TYPE = TWOLEVEL MIXTURE; STARTS = 0;", "  ALGORITHM = INTEGRATION; INTEGRATION = GAUSSHERMITE(10); ADAPTIVE = OFF;", "  ESTIMATOR = ML; INFORMATION = OBSERVED; PROCESSORS = 1;", "  MCONVERGENCE = 0.000001; CONVERGENCE = 0.0000001;", "  LOGCRITERION = 0.000000001; RLOGCRITERION = 0.00000000001;", "  MITERATIONS = 5000;", "MODEL:", "  %WITHIN%", "  %OVERALL%", "  fw BY q1@1;", "  [c#1*-0.46];", "  fw BY q2*0.28;", "  fw BY q3*0.50;", "  fw BY u4*0.47;", "  fw BY u5*1.59;", "  fw*0.85;", "  %BETWEEN%", "  %OVERALL%", "  fb BY q1@1;", "  c#1*0.96;", "  fb BY q2*0.74;", "  fb BY q3*1.00;", "  fb BY u4*1.02;", "  fb BY u5*0.92;", "  fb*0.58;", "  q1@0;", "  q2@0;", "  q3@0;", "  u4@0;", "  u5@0;", "  [fb@0];", "  %c#1%", "  [q1$1*-2.47];", "  [q1$2*-0.69];", "  [q2$1*0.51];", "  [q2$2*2.00];", "  [q3$1*-1.93];", "  [q3$2*-0.58];", "  [u4$1*-1.31];", "  [u5$1*2.14];", "  %c#2%", "  [q1$1*0.92];", "  [q1$2*2.77];", "  [q2$1*-1.67];", "  [q2$2*-0.43];", "  [q3$1*0.76];", "  [q3$2*2.43];", "  [u4$1*1.77];", "  [u5$1*-1.28];", "OUTPUT: TECH1 TECH8;"]
+    },
+    "ordinal_classes": {
+      "log_likelihood": -3769.416,
+      "log_likelihood_mlr": -3769.416,
+      "n_parameters": 40,
+      "n_clusters": 60,
+      "elapsed": ["00:00:06", "00:00:05"],
+      "parameters": [
+        {
+          "parameter": "logit.profile_2",
+          "scale": "plain",
+          "estimate": -0.716,
+          "se": 0.112,
+          "se_mlr": 0.109
+        },
+        {
+          "parameter": "logit.group_class_2",
+          "scale": "plain",
+          "estimate": -0.468,
+          "se": 0.267,
+          "se_mlr": 0.267
+        },
+        {
+          "parameter": "logit.profile_2.x",
+          "scale": "plain",
+          "estimate": 0.89,
+          "se": 0.098,
+          "se_mlr": 0.109
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_1.q1.1",
+          "scale": "plain",
+          "estimate": 0.699,
+          "se": 0.184,
+          "se_mlr": 0.173
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_1.q1.2",
+          "scale": "plain",
+          "estimate": 2.449,
+          "se": 0.334,
+          "se_mlr": 0.353
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_1.q2.1",
+          "scale": "plain",
+          "estimate": -2.1,
+          "se": 0.244,
+          "se_mlr": 0.279
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_1.q2.2",
+          "scale": "plain",
+          "estimate": -0.588,
+          "se": 0.145,
+          "se_mlr": 0.154
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_1.q3.1",
+          "scale": "plain",
+          "estimate": 0.452,
+          "se": 0.143,
+          "se_mlr": 0.153
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_1.q3.2",
+          "scale": "plain",
+          "estimate": 1.912,
+          "se": 0.217,
+          "se_mlr": 0.228
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_1.u4",
+          "scale": "plain",
+          "estimate": 1.292,
+          "se": 0.158,
+          "se_mlr": 0.189
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_1.u5",
+          "scale": "plain",
+          "estimate": -1.594,
+          "se": 0.231,
+          "se_mlr": 0.249
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_1.q1.1",
+          "scale": "plain",
+          "estimate": -2.64,
+          "se": 0.403,
+          "se_mlr": 0.409
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_1.q1.2",
+          "scale": "plain",
+          "estimate": -0.658,
+          "se": 0.202,
+          "se_mlr": 0.184
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_1.q2.1",
+          "scale": "plain",
+          "estimate": 0.363,
+          "se": 0.154,
+          "se_mlr": 0.153
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_1.q2.2",
+          "scale": "plain",
+          "estimate": 2.019,
+          "se": 0.252,
+          "se_mlr": 0.264
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_1.q3.1",
+          "scale": "plain",
+          "estimate": -2.175,
+          "se": 0.271,
+          "se_mlr": 0.307
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_1.q3.2",
+          "scale": "plain",
+          "estimate": -0.568,
+          "se": 0.162,
+          "se_mlr": 0.174
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_1.u4",
+          "scale": "plain",
+          "estimate": -1.172,
+          "se": 0.182,
+          "se_mlr": 0.195
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_1.u5",
+          "scale": "plain",
+          "estimate": 1.629,
+          "se": 0.26,
+          "se_mlr": 0.315
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_2.q1.1",
+          "scale": "plain",
+          "estimate": 0.283,
+          "se": 0.204,
+          "se_mlr": 0.208
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_2.q1.2",
+          "scale": "plain",
+          "estimate": 2.365,
+          "se": 0.351,
+          "se_mlr": 0.342
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_2.q2.1",
+          "scale": "plain",
+          "estimate": 0.522,
+          "se": 0.179,
+          "se_mlr": 0.216
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_2.q2.2",
+          "scale": "plain",
+          "estimate": 2.172,
+          "se": 0.292,
+          "se_mlr": 0.336
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_2.q3.1",
+          "scale": "plain",
+          "estimate": -2.409,
+          "se": 0.364,
+          "se_mlr": 0.329
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_2.q3.2",
+          "scale": "plain",
+          "estimate": -0.525,
+          "se": 0.188,
+          "se_mlr": 0.207
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_2.u4",
+          "scale": "plain",
+          "estimate": 1.533,
+          "se": 0.204,
+          "se_mlr": 0.195
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_2.u5",
+          "scale": "plain",
+          "estimate": 1.291,
+          "se": 0.226,
+          "se_mlr": 0.225
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_2.q1.1",
+          "scale": "plain",
+          "estimate": -2.371,
+          "se": 0.407,
+          "se_mlr": 0.366
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_2.q1.2",
+          "scale": "plain",
+          "estimate": -0.509,
+          "se": 0.242,
+          "se_mlr": 0.209
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_2.q2.1",
+          "scale": "plain",
+          "estimate": -2.456,
+          "se": 0.392,
+          "se_mlr": 0.36
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_2.q2.2",
+          "scale": "plain",
+          "estimate": -0.62,
+          "se": 0.207,
+          "se_mlr": 0.142
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_2.q3.1",
+          "scale": "plain",
+          "estimate": 0.81,
+          "se": 0.226,
+          "se_mlr": 0.201
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_2.q3.2",
+          "scale": "plain",
+          "estimate": 2.793,
+          "se": 0.479,
+          "se_mlr": 0.4
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_2.u4",
+          "scale": "plain",
+          "estimate": 1.413,
+          "se": 0.228,
+          "se_mlr": 0.158
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_2.u5",
+          "scale": "plain",
+          "estimate": -1.273,
+          "se": 0.265,
+          "se_mlr": 0.236
+        },
+        {
+          "parameter": "loading.within.q2",
+          "scale": "plain",
+          "estimate": 0.5,
+          "se": 0.214,
+          "se_mlr": 0.218
+        },
+        {
+          "parameter": "loading.within.q3",
+          "scale": "plain",
+          "estimate": 0.587,
+          "se": 0.284,
+          "se_mlr": 0.298
+        },
+        {
+          "parameter": "loading.within.u4",
+          "scale": "plain",
+          "estimate": 0.338,
+          "se": 0.187,
+          "se_mlr": 0.187
+        },
+        {
+          "parameter": "loading.within.u5",
+          "scale": "plain",
+          "estimate": 0.749,
+          "se": 0.343,
+          "se_mlr": 0.367
+        },
+        {
+          "parameter": "log_factor_variance.within",
+          "scale": "exp",
+          "estimate": 1.271,
+          "se": 0.715,
+          "se_mlr": 0.724
+        }
+      ],
+      "input": ["TITLE: ordinal_classes;", "DATA: FILE IS ordinal_classes.dat;", "VARIABLE: NAMES ARE cluster x w q1 q2 q3 u4 u5;", "  USEVARIABLES = x q1 q2 q3 u4 u5;", "  CATEGORICAL = q1 q2 q3 u4 u5;", "  CLASSES = cb(2) c(2); CLUSTER = cluster;", "  WITHIN = x;", "  BETWEEN = cb;", "ANALYSIS: TYPE = TWOLEVEL MIXTURE; STARTS = 0;", "  ALGORITHM = INTEGRATION; INTEGRATION = GAUSSHERMITE(50); ADAPTIVE = OFF;", "  ESTIMATOR = ML; INFORMATION = OBSERVED; PROCESSORS = 1;", "  MCONVERGENCE = 0.000001; CONVERGENCE = 0.0000001;", "  LOGCRITERION = 0.000000001; RLOGCRITERION = 0.00000000001;", "  MITERATIONS = 5000;", "MODEL:", "  %WITHIN%", "  %OVERALL%", "  fw BY q1@1;", "  [c#1*-0.72];", "  c#1 ON x*0.89;", "  fw BY q2*0.50;", "  fw BY q3*0.59;", "  fw BY u4*0.34;", "  fw BY u5*0.75;", "  fw*1.27;", "  %BETWEEN%", "  %OVERALL%", "  [cb#1*-0.47];", "  %cb#1.c#1%", "  [q1$1*-2.37];", "  [q1$2*-0.51];", "  [q2$1*-2.46];", "  [q2$2*-0.62];", "  [q3$1*0.81];", "  [q3$2*2.79];", "  [u4$1*1.41];", "  [u5$1*-1.27];", "  %cb#1.c#2%", "  [q1$1*0.28];", "  [q1$2*2.36];", "  [q2$1*0.52];", "  [q2$2*2.17];", "  [q3$1*-2.41];", "  [q3$2*-0.53];", "  [u4$1*1.53];", "  [u5$1*1.29];", "  %cb#2.c#1%", "  [q1$1*-2.64];", "  [q1$2*-0.66];", "  [q2$1*0.36];", "  [q2$2*2.02];", "  [q3$1*-2.17];", "  [q3$2*-0.57];", "  [u4$1*-1.17];", "  [u5$1*1.63];", "  %cb#2.c#2%", "  [q1$1*0.70];", "  [q1$2*2.45];", "  [q2$1*-2.10];", "  [q2$2*-0.59];", "  [q3$1*0.45];", "  [q3$2*1.91];", "  [u4$1*1.29];", "  [u5$1*-1.59];", "OUTPUT: TECH1 TECH8;"]
+    },
+    "adjacent_classes": {
+      "log_likelihood": -3891.84,
+      "log_likelihood_mlr": -3891.84,
+      "n_parameters": 40,
+      "n_clusters": 60,
+      "elapsed": ["00:00:06", "00:00:06"],
+      "parameters": [
+        {
+          "parameter": "logit.profile_2",
+          "scale": "plain",
+          "estimate": -0.671,
+          "se": 0.128,
+          "se_mlr": 0.123
+        },
+        {
+          "parameter": "logit.group_class_2",
+          "scale": "plain",
+          "estimate": -0.423,
+          "se": 0.267,
+          "se_mlr": 0.268
+        },
+        {
+          "parameter": "logit.profile_2.x",
+          "scale": "plain",
+          "estimate": 0.818,
+          "se": 0.105,
+          "se_mlr": 0.12
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_1.q1.1",
+          "scale": "plain",
+          "estimate": 0.782,
+          "se": 0.18,
+          "se_mlr": 0.152
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_1.q1.2",
+          "scale": "plain",
+          "estimate": 1.279,
+          "se": 0.365,
+          "se_mlr": 0.326
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_1.q2.1",
+          "scale": "plain",
+          "estimate": -0.999,
+          "se": 0.252,
+          "se_mlr": 0.288
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_1.q2.2",
+          "scale": "plain",
+          "estimate": -0.554,
+          "se": 0.151,
+          "se_mlr": 0.175
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_1.q3.1",
+          "scale": "plain",
+          "estimate": 0.581,
+          "se": 0.154,
+          "se_mlr": 0.14
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_1.q3.2",
+          "scale": "plain",
+          "estimate": 0.753,
+          "se": 0.241,
+          "se_mlr": 0.238
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_1.u4",
+          "scale": "plain",
+          "estimate": 1.291,
+          "se": 0.164,
+          "se_mlr": 0.179
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_1.u5",
+          "scale": "plain",
+          "estimate": -1.656,
+          "se": 0.251,
+          "se_mlr": 0.27
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_1.q1.1",
+          "scale": "plain",
+          "estimate": -1.697,
+          "se": 0.456,
+          "se_mlr": 0.494
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_1.q1.2",
+          "scale": "plain",
+          "estimate": -0.604,
+          "se": 0.201,
+          "se_mlr": 0.173
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_1.q2.1",
+          "scale": "plain",
+          "estimate": 0.478,
+          "se": 0.172,
+          "se_mlr": 0.188
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_1.q2.2",
+          "scale": "plain",
+          "estimate": 0.866,
+          "se": 0.265,
+          "se_mlr": 0.261
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_1.q3.1",
+          "scale": "plain",
+          "estimate": -0.963,
+          "se": 0.292,
+          "se_mlr": 0.282
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_1.q3.2",
+          "scale": "plain",
+          "estimate": -0.62,
+          "se": 0.176,
+          "se_mlr": 0.174
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_1.u4",
+          "scale": "plain",
+          "estimate": -1.222,
+          "se": 0.201,
+          "se_mlr": 0.216
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_1.u5",
+          "scale": "plain",
+          "estimate": 1.751,
+          "se": 0.295,
+          "se_mlr": 0.346
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_2.q1.1",
+          "scale": "plain",
+          "estimate": 0.08,
+          "se": 0.229,
+          "se_mlr": 0.17
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_2.q1.2",
+          "scale": "plain",
+          "estimate": 1.52,
+          "se": 0.392,
+          "se_mlr": 0.36
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_2.q2.1",
+          "scale": "plain",
+          "estimate": 0.56,
+          "se": 0.204,
+          "se_mlr": 0.21
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_2.q2.2",
+          "scale": "plain",
+          "estimate": 0.877,
+          "se": 0.306,
+          "se_mlr": 0.325
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_2.q3.1",
+          "scale": "plain",
+          "estimate": -1.126,
+          "se": 0.406,
+          "se_mlr": 0.374
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_2.q3.2",
+          "scale": "plain",
+          "estimate": -0.671,
+          "se": 0.202,
+          "se_mlr": 0.191
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_2.u4",
+          "scale": "plain",
+          "estimate": 1.522,
+          "se": 0.221,
+          "se_mlr": 0.228
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_2.u5",
+          "scale": "plain",
+          "estimate": 1.306,
+          "se": 0.26,
+          "se_mlr": 0.257
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_2.q1.1",
+          "scale": "plain",
+          "estimate": -1.208,
+          "se": 0.412,
+          "se_mlr": 0.471
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_2.q1.2",
+          "scale": "plain",
+          "estimate": -0.193,
+          "se": 0.263,
+          "se_mlr": 0.275
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_2.q2.1",
+          "scale": "plain",
+          "estimate": -1.222,
+          "se": 0.365,
+          "se_mlr": 0.278
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_2.q2.2",
+          "scale": "plain",
+          "estimate": -0.402,
+          "se": 0.216,
+          "se_mlr": 0.189
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_2.q3.1",
+          "scale": "plain",
+          "estimate": 0.95,
+          "se": 0.242,
+          "se_mlr": 0.207
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_2.q3.2",
+          "scale": "plain",
+          "estimate": 0.964,
+          "se": 0.46,
+          "se_mlr": 0.419
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_2.u4",
+          "scale": "plain",
+          "estimate": 1.328,
+          "se": 0.232,
+          "se_mlr": 0.202
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_2.u5",
+          "scale": "plain",
+          "estimate": -1.194,
+          "se": 0.283,
+          "se_mlr": 0.251
+        },
+        {
+          "parameter": "loading.within.q2",
+          "scale": "plain",
+          "estimate": 0.529,
+          "se": 0.178,
+          "se_mlr": 0.185
+        },
+        {
+          "parameter": "loading.within.q3",
+          "scale": "plain",
+          "estimate": 0.588,
+          "se": 0.224,
+          "se_mlr": 0.218
+        },
+        {
+          "parameter": "loading.within.u4",
+          "scale": "plain",
+          "estimate": 0.322,
+          "se": 0.149,
+          "se_mlr": 0.152
+        },
+        {
+          "parameter": "loading.within.u5",
+          "scale": "plain",
+          "estimate": 0.871,
+          "se": 0.316,
+          "se_mlr": 0.367
+        },
+        {
+          "parameter": "log_factor_variance.within",
+          "scale": "exp",
+          "estimate": 1.285,
+          "se": 0.593,
+          "se_mlr": 0.599
+        }
+      ],
+      "input": ["TITLE: adjacent_classes;", "DATA: FILE IS adjacent_classes.dat;", "VARIABLE: NAMES ARE cluster x w q1 q2 q3 u4 u5;", "  USEVARIABLES = x q1 q2 q3 u4 u5;", "  CATEGORICAL = q1 (gpcm) q2 (gpcm) q3 (gpcm) u4 u5;", "  CLASSES = cb(2) c(2); CLUSTER = cluster;", "  WITHIN = x;", "  BETWEEN = cb;", "ANALYSIS: TYPE = TWOLEVEL MIXTURE; STARTS = 0;", "  ALGORITHM = INTEGRATION; INTEGRATION = GAUSSHERMITE(50); ADAPTIVE = OFF;", "  ESTIMATOR = ML; INFORMATION = OBSERVED; PROCESSORS = 1;", "  MCONVERGENCE = 0.000001; CONVERGENCE = 0.0000001;", "  LOGCRITERION = 0.000000001; RLOGCRITERION = 0.00000000001;", "  MITERATIONS = 5000;", "MODEL:", "  %WITHIN%", "  %OVERALL%", "  fw BY q1@1;", "  [c#1*-0.67];", "  c#1 ON x*0.82;", "  fw BY q2*0.53;", "  fw BY q3*0.59;", "  fw BY u4*0.32;", "  fw BY u5*0.87;", "  fw*1.28;", "  %BETWEEN%", "  %OVERALL%", "  [cb#1*-0.42];", "  %cb#1.c#1%", "  [q1$1*-1.21];", "  [q1$2*-0.19];", "  [q2$1*-1.22];", "  [q2$2*-0.40];", "  [q3$1*0.95];", "  [q3$2*0.96];", "  [u4$1*1.33];", "  [u5$1*-1.19];", "  %cb#1.c#2%", "  [q1$1*0.08];", "  [q1$2*1.52];", "  [q2$1*0.56];", "  [q2$2*0.88];", "  [q3$1*-1.13];", "  [q3$2*-0.67];", "  [u4$1*1.52];", "  [u5$1*1.31];", "  %cb#2.c#1%", "  [q1$1*-1.70];", "  [q1$2*-0.60];", "  [q2$1*0.48];", "  [q2$2*0.87];", "  [q3$1*-0.96];", "  [q3$2*-0.62];", "  [u4$1*-1.22];", "  [u5$1*1.75];", "  %cb#2.c#2%", "  [q1$1*0.78];", "  [q1$2*1.28];", "  [q2$1*-1.00];", "  [q2$2*-0.55];", "  [q3$1*0.58];", "  [q3$2*0.75];", "  [u4$1*1.29];", "  [u5$1*-1.66];", "OUTPUT: TECH1 TECH8;"]
+    },
+    "count_factor": {
+      "log_likelihood": -3054.51,
+      "log_likelihood_mlr": -3054.51,
+      "n_parameters": 18,
+      "n_clusters": 40,
+      "elapsed": ["00:01:09", "00:01:13"],
+      "parameters": [
+        {
+          "parameter": "logit.profile_2",
+          "scale": "plain",
+          "estimate": -0.339,
+          "se": 0.226,
+          "se_mlr": 0.224
+        },
+        {
+          "parameter": "logit_effect.profile_2",
+          "scale": "square",
+          "estimate": 1.1,
+          "se": 0.59,
+          "se_mlr": 0.836
+        },
+        {
+          "parameter": "intercept.profile_1.n1",
+          "scale": "plain",
+          "estimate": -0.077,
+          "se": 0.1,
+          "se_mlr": 0.089
+        },
+        {
+          "parameter": "intercept.profile_1.n2",
+          "scale": "plain",
+          "estimate": 0.079,
+          "se": 0.098,
+          "se_mlr": 0.092
+        },
+        {
+          "parameter": "intercept.profile_1.n3",
+          "scale": "plain",
+          "estimate": 0.028,
+          "se": 0.095,
+          "se_mlr": 0.082
+        },
+        {
+          "parameter": "intercept.profile_1.n4",
+          "scale": "plain",
+          "estimate": -0.239,
+          "se": 0.108,
+          "se_mlr": 0.109
+        },
+        {
+          "parameter": "intercept.profile_2.n1",
+          "scale": "plain",
+          "estimate": 1.636,
+          "se": 0.095,
+          "se_mlr": 0.132
+        },
+        {
+          "parameter": "intercept.profile_2.n2",
+          "scale": "plain",
+          "estimate": 1.476,
+          "se": 0.101,
+          "se_mlr": 0.135
+        },
+        {
+          "parameter": "intercept.profile_2.n3",
+          "scale": "plain",
+          "estimate": 1.708,
+          "se": 0.087,
+          "se_mlr": 0.105
+        },
+        {
+          "parameter": "intercept.profile_2.n4",
+          "scale": "plain",
+          "estimate": 1.473,
+          "se": 0.09,
+          "se_mlr": 0.117
+        },
+        {
+          "parameter": "loading.within.n2",
+          "scale": "plain",
+          "estimate": 1.064,
+          "se": 0.142,
+          "se_mlr": 0.137
+        },
+        {
+          "parameter": "loading.within.n3",
+          "scale": "plain",
+          "estimate": 1.273,
+          "se": 0.159,
+          "se_mlr": 0.131
+        },
+        {
+          "parameter": "loading.within.n4",
+          "scale": "plain",
+          "estimate": 1.02,
+          "se": 0.161,
+          "se_mlr": 0.195
+        },
+        {
+          "parameter": "loading.between.n2",
+          "scale": "plain",
+          "estimate": 1.143,
+          "se": 0.205,
+          "se_mlr": 0.22
+        },
+        {
+          "parameter": "loading.between.n3",
+          "scale": "plain",
+          "estimate": 0.799,
+          "se": 0.175,
+          "se_mlr": 0.161
+        },
+        {
+          "parameter": "loading.between.n4",
+          "scale": "plain",
+          "estimate": 0.881,
+          "se": 0.171,
+          "se_mlr": 0.115
+        },
+        {
+          "parameter": "log_factor_variance.within",
+          "scale": "exp",
+          "estimate": 0.147,
+          "se": 0.042,
+          "se_mlr": 0.061
+        },
+        {
+          "parameter": "factor_sd.between",
+          "scale": "square",
+          "estimate": 0.079,
+          "se": 0.062,
+          "se_mlr": 0.125
+        }
+      ],
+      "input": ["TITLE: count_factor;", "DATA: FILE IS count_factor.dat;", "VARIABLE: NAMES ARE cluster x w n1 n2 n3 n4;", "  USEVARIABLES = n1 n2 n3 n4;", "  COUNT = n1 n2 n3 n4;", "  CLASSES = c(2); CLUSTER = cluster;", "ANALYSIS: TYPE = TWOLEVEL MIXTURE; STARTS = 0;", "  ALGORITHM = INTEGRATION; INTEGRATION = GAUSSHERMITE(10); ADAPTIVE = OFF;", "  ESTIMATOR = ML; INFORMATION = OBSERVED; PROCESSORS = 1;", "  MCONVERGENCE = 0.000001; CONVERGENCE = 0.0000001;", "  LOGCRITERION = 0.000000001; RLOGCRITERION = 0.00000000001;", "  MITERATIONS = 5000;", "MODEL:", "  %WITHIN%", "  %OVERALL%", "  fw BY n1@1;", "  [c#1*-0.34];", "  fw BY n2*1.06;", "  fw BY n3*1.27;", "  fw BY n4*1.02;", "  fw*0.15;", "  %BETWEEN%", "  %OVERALL%", "  fb BY n1@1;", "  c#1*1.10;", "  fb BY n2*1.14;", "  fb BY n3*0.80;", "  fb BY n4*0.88;", "  fb*0.08;", "  n1@0;", "  n2@0;", "  n3@0;", "  n4@0;", "  [fb@0];", "  %c#1%", "  [n1*1.64];", "  [n2*1.48];", "  [n3*1.71];", "  [n4*1.47];", "  %c#2%", "  [n1*-0.08];", "  [n2*0.08];", "  [n3*0.03];", "  [n4*-0.24];", "OUTPUT: TECH1 TECH8;"]
+    },
+    "count_classes": {
+      "log_likelihood": -2955.888,
+      "log_likelihood_mlr": -2955.888,
+      "n_parameters": 22,
+      "n_clusters": 40,
+      "elapsed": ["00:00:02", "00:00:02"],
+      "parameters": [
+        {
+          "parameter": "logit.profile_2",
+          "scale": "plain",
+          "estimate": -0.674,
+          "se": 0.166,
+          "se_mlr": 0.182
+        },
+        {
+          "parameter": "logit.group_class_2",
+          "scale": "plain",
+          "estimate": -0.522,
+          "se": 0.329,
+          "se_mlr": 0.329
+        },
+        {
+          "parameter": "intercept.profile_1.group_class_1.n1",
+          "scale": "plain",
+          "estimate": 0.028,
+          "se": 0.093,
+          "se_mlr": 0.094
+        },
+        {
+          "parameter": "intercept.profile_1.group_class_1.n2",
+          "scale": "plain",
+          "estimate": 0.144,
+          "se": 0.087,
+          "se_mlr": 0.102
+        },
+        {
+          "parameter": "intercept.profile_1.group_class_1.n3",
+          "scale": "plain",
+          "estimate": 0.221,
+          "se": 0.092,
+          "se_mlr": 0.086
+        },
+        {
+          "parameter": "intercept.profile_1.group_class_1.n4",
+          "scale": "plain",
+          "estimate": -0.071,
+          "se": 0.095,
+          "se_mlr": 0.084
+        },
+        {
+          "parameter": "intercept.profile_2.group_class_1.n1",
+          "scale": "plain",
+          "estimate": 1.683,
+          "se": 0.083,
+          "se_mlr": 0.082
+        },
+        {
+          "parameter": "intercept.profile_2.group_class_1.n2",
+          "scale": "plain",
+          "estimate": 1.472,
+          "se": 0.076,
+          "se_mlr": 0.064
+        },
+        {
+          "parameter": "intercept.profile_2.group_class_1.n3",
+          "scale": "plain",
+          "estimate": 1.805,
+          "se": 0.081,
+          "se_mlr": 0.089
+        },
+        {
+          "parameter": "intercept.profile_2.group_class_1.n4",
+          "scale": "plain",
+          "estimate": 1.462,
+          "se": 0.083,
+          "se_mlr": 0.077
+        },
+        {
+          "parameter": "intercept.profile_1.group_class_2.n1",
+          "scale": "plain",
+          "estimate": 0.988,
+          "se": 0.094,
+          "se_mlr": 0.083
+        },
+        {
+          "parameter": "intercept.profile_1.group_class_2.n2",
+          "scale": "plain",
+          "estimate": 0.029,
+          "se": 0.118,
+          "se_mlr": 0.097
+        },
+        {
+          "parameter": "intercept.profile_1.group_class_2.n3",
+          "scale": "plain",
+          "estimate": 1.1,
+          "se": 0.089,
+          "se_mlr": 0.063
+        },
+        {
+          "parameter": "intercept.profile_1.group_class_2.n4",
+          "scale": "plain",
+          "estimate": -0.018,
+          "se": 0.122,
+          "se_mlr": 0.107
+        },
+        {
+          "parameter": "intercept.profile_2.group_class_2.n1",
+          "scale": "plain",
+          "estimate": 1.693,
+          "se": 0.137,
+          "se_mlr": 0.18
+        },
+        {
+          "parameter": "intercept.profile_2.group_class_2.n2",
+          "scale": "plain",
+          "estimate": 0.098,
+          "se": 0.194,
+          "se_mlr": 0.145
+        },
+        {
+          "parameter": "intercept.profile_2.group_class_2.n3",
+          "scale": "plain",
+          "estimate": 1.906,
+          "se": 0.144,
+          "se_mlr": 0.185
+        },
+        {
+          "parameter": "intercept.profile_2.group_class_2.n4",
+          "scale": "plain",
+          "estimate": 0.123,
+          "se": 0.196,
+          "se_mlr": 0.162
+        },
+        {
+          "parameter": "loading.within.n2",
+          "scale": "plain",
+          "estimate": 0.848,
+          "se": 0.167,
+          "se_mlr": 0.129
+        },
+        {
+          "parameter": "loading.within.n3",
+          "scale": "plain",
+          "estimate": 1.031,
+          "se": 0.148,
+          "se_mlr": 0.121
+        },
+        {
+          "parameter": "loading.within.n4",
+          "scale": "plain",
+          "estimate": 0.873,
+          "se": 0.175,
+          "se_mlr": 0.162
+        },
+        {
+          "parameter": "log_factor_variance.within",
+          "scale": "exp",
+          "estimate": 0.16,
+          "se": 0.042,
+          "se_mlr": 0.047
+        }
+      ],
+      "input": ["TITLE: count_classes;", "DATA: FILE IS count_classes.dat;", "VARIABLE: NAMES ARE cluster x w n1 n2 n3 n4;", "  USEVARIABLES = n1 n2 n3 n4;", "  COUNT = n1 n2 n3 n4;", "  CLASSES = cb(2) c(2); CLUSTER = cluster;", "  BETWEEN = cb;", "ANALYSIS: TYPE = TWOLEVEL MIXTURE; STARTS = 0;", "  ALGORITHM = INTEGRATION; INTEGRATION = GAUSSHERMITE(50); ADAPTIVE = OFF;", "  ESTIMATOR = ML; INFORMATION = OBSERVED; PROCESSORS = 1;", "  MCONVERGENCE = 0.000001; CONVERGENCE = 0.0000001;", "  LOGCRITERION = 0.000000001; RLOGCRITERION = 0.00000000001;", "  MITERATIONS = 5000;", "MODEL:", "  %WITHIN%", "  %OVERALL%", "  fw BY n1@1;", "  [c#1*-0.67];", "  fw BY n2*0.85;", "  fw BY n3*1.03;", "  fw BY n4*0.87;", "  fw*0.16;", "  %BETWEEN%", "  %OVERALL%", "  [cb#1*-0.52];", "  %cb#1.c#1%", "  [n1*1.69];", "  [n2*0.10];", "  [n3*1.91];", "  [n4*0.12];", "  %cb#1.c#2%", "  [n1*0.99];", "  [n2*0.03];", "  [n3*1.10];", "  [n4*-0.02];", "  %cb#2.c#1%", "  [n1*1.68];", "  [n2*1.47];", "  [n3*1.80];", "  [n4*1.46];", "  %cb#2.c#2%", "  [n1*0.03];", "  [n2*0.14];", "  [n3*0.22];", "  [n4*-0.07];", "OUTPUT: TECH1 TECH8;"]
+    },
+    "membership_classes": {
+      "log_likelihood": -2454.1,
+      "log_likelihood_mlr": -2454.1,
+      "n_parameters": 28,
+      "n_clusters": 40,
+      "elapsed": ["00:00:07", "00:00:07"],
+      "parameters": [
+        {
+          "parameter": "logit.profile_2",
+          "scale": "plain",
+          "estimate": -0.723,
+          "se": 0.312,
+          "se_mlr": 0.324
+        },
+        {
+          "parameter": "logit.group_class_2",
+          "scale": "plain",
+          "estimate": -0.864,
+          "se": 0.351,
+          "se_mlr": 0.352
+        },
+        {
+          "parameter": "logit.profile_2.x",
+          "scale": "plain",
+          "estimate": 1.005,
+          "se": 0.175,
+          "se_mlr": 0.203
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_1.u1",
+          "scale": "plain",
+          "estimate": 1.295,
+          "se": 0.291,
+          "se_mlr": 0.321
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_1.u2",
+          "scale": "plain",
+          "estimate": 1.496,
+          "se": 0.257,
+          "se_mlr": 0.216
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_1.u3",
+          "scale": "plain",
+          "estimate": 1.037,
+          "se": 0.233,
+          "se_mlr": 0.198
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_1.u4",
+          "scale": "plain",
+          "estimate": 1.371,
+          "se": 0.314,
+          "se_mlr": 0.29
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_1.u5",
+          "scale": "plain",
+          "estimate": 1.441,
+          "se": 0.313,
+          "se_mlr": 0.388
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_1.u1",
+          "scale": "plain",
+          "estimate": -1.089,
+          "se": 0.298,
+          "se_mlr": 0.293
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_1.u2",
+          "scale": "plain",
+          "estimate": -0.893,
+          "se": 0.286,
+          "se_mlr": 0.358
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_1.u3",
+          "scale": "plain",
+          "estimate": -1.111,
+          "se": 0.283,
+          "se_mlr": 0.358
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_1.u4",
+          "scale": "plain",
+          "estimate": -1.23,
+          "se": 0.32,
+          "se_mlr": 0.409
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_1.u5",
+          "scale": "plain",
+          "estimate": -1.041,
+          "se": 0.301,
+          "se_mlr": 0.304
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_2.u1",
+          "scale": "plain",
+          "estimate": 0.852,
+          "se": 0.382,
+          "se_mlr": 0.446
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_2.u2",
+          "scale": "plain",
+          "estimate": 1.159,
+          "se": 0.277,
+          "se_mlr": 0.26
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_2.u3",
+          "scale": "plain",
+          "estimate": -1.206,
+          "se": 0.297,
+          "se_mlr": 0.334
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_2.u4",
+          "scale": "plain",
+          "estimate": -1.801,
+          "se": 0.622,
+          "se_mlr": 0.685
+        },
+        {
+          "parameter": "threshold.profile_1.group_class_2.u5",
+          "scale": "plain",
+          "estimate": 1.156,
+          "se": 0.457,
+          "se_mlr": 0.496
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_2.u1",
+          "scale": "plain",
+          "estimate": -0.755,
+          "se": 0.489,
+          "se_mlr": 0.616
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_2.u2",
+          "scale": "plain",
+          "estimate": 1.137,
+          "se": 0.323,
+          "se_mlr": 0.32
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_2.u3",
+          "scale": "plain",
+          "estimate": -0.964,
+          "se": 0.332,
+          "se_mlr": 0.309
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_2.u4",
+          "scale": "plain",
+          "estimate": 1.752,
+          "se": 0.852,
+          "se_mlr": 1.251
+        },
+        {
+          "parameter": "threshold.profile_2.group_class_2.u5",
+          "scale": "plain",
+          "estimate": -0.812,
+          "se": 0.513,
+          "se_mlr": 0.66
+        },
+        {
+          "parameter": "loading.within.u2",
+          "scale": "plain",
+          "estimate": 0.552,
+          "se": 0.164,
+          "se_mlr": 0.233
+        },
+        {
+          "parameter": "loading.within.u3",
+          "scale": "plain",
+          "estimate": 0.63,
+          "se": 0.199,
+          "se_mlr": 0.274
+        },
+        {
+          "parameter": "loading.within.u4",
+          "scale": "plain",
+          "estimate": 0.274,
+          "se": 0.158,
+          "se_mlr": 0.158
+        },
+        {
+          "parameter": "loading.within.u5",
+          "scale": "plain",
+          "estimate": 1.013,
+          "se": 0.333,
+          "se_mlr": 0.382
+        },
+        {
+          "parameter": "log_factor_variance.within",
+          "scale": "exp",
+          "estimate": 2.863,
+          "se": 1.177,
+          "se_mlr": 1.643
+        }
+      ],
+      "input": ["TITLE: membership_classes;", "DATA: FILE IS membership_classes.dat;", "VARIABLE: NAMES ARE cluster x w u1 u2 u3 u4 u5;", "  USEVARIABLES = x u1 u2 u3 u4 u5;", "  CATEGORICAL = u1 u2 u3 u4 u5;", "  CLASSES = cb(2) c(2); CLUSTER = cluster;", "  WITHIN = x;", "  BETWEEN = cb;", "ANALYSIS: TYPE = TWOLEVEL MIXTURE; STARTS = 0;", "  ALGORITHM = INTEGRATION; INTEGRATION = GAUSSHERMITE(50); ADAPTIVE = OFF;", "  ESTIMATOR = ML; INFORMATION = OBSERVED; PROCESSORS = 1;", "  MCONVERGENCE = 0.000001; CONVERGENCE = 0.0000001;", "  LOGCRITERION = 0.000000001; RLOGCRITERION = 0.00000000001;", "  MITERATIONS = 5000;", "MODEL:", "  %WITHIN%", "  %OVERALL%", "  fw BY u1@1;", "  [c#1*-0.72];", "  c#1 ON x*1.01;", "  fw BY u2*0.55;", "  fw BY u3*0.63;", "  fw BY u4*0.27;", "  fw BY u5*1.01;", "  fw*2.86;", "  %BETWEEN%", "  %OVERALL%", "  [cb#1*-0.86];", "  %cb#1.c#1%", "  [u1$1*-0.75];", "  [u2$1*1.14];", "  [u3$1*-0.96];", "  [u4$1*1.75];", "  [u5$1*-0.81];", "  %cb#1.c#2%", "  [u1$1*0.85];", "  [u2$1*1.16];", "  [u3$1*-1.21];", "  [u4$1*-1.80];", "  [u5$1*1.16];", "  %cb#2.c#1%", "  [u1$1*-1.09];", "  [u2$1*-0.89];", "  [u3$1*-1.11];", "  [u4$1*-1.23];", "  [u5$1*-1.04];", "  %cb#2.c#2%", "  [u1$1*1.30];", "  [u2$1*1.50];", "  [u3$1*1.04];", "  [u4$1*1.37];", "  [u5$1*1.44];", "OUTPUT: TECH1 TECH8;"]
+    }
+  }
+}
