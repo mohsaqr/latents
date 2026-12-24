@@ -353,6 +353,11 @@ cross-level models check both Gaussian levels. The estimate is
 returned unchanged. See \code{get_results(fit, "gaussian_diagnostics")} for
 continuous covariance and support diagnostics; none supplies an
 automatic spike classification or an identification guarantee.}
+\item{\code{latents_few_observations}}{A factor mixture of continuous
+indicators from \code{\link[=fmm]{fmm()}} has more free parameters than rows that
+observe an indicator. The data cannot determine that many estimates,
+although the search can end at a maximum: fit fewer profiles or
+factors, or hold more parameters equal across the profiles.}
 \item{\code{latents_collinear_references}}{\code{\link[=fmm]{fmm()}} or \code{\link[=enumerate_fmm]{enumerate_fmm()}}
 with two or more factors, no pattern and a model of Clark et al.: the
 first \code{n_factors} indicators, the references, define factors that

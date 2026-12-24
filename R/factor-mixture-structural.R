@@ -1512,6 +1512,9 @@
 #' @noRd
 .fms_entry <- function(data, vars, n_profiles, n_factors, switches, profile_covariates,
                        factor_regressions, direct_effects, controls, call) {
+  # A data.table or a tibble selects columns by its own rules; the model reads
+  # the columns of a plain data frame.
+  data <- as.data.frame(data)
   allowed <- .fms_controls()
   refuse <- function(text) {
     stop(errorCondition(text, class = "latents_bad_argument", call = NULL))
@@ -1577,7 +1580,7 @@
   base_estimation <- c("latents_unidentified", "latents_boundary", "latents_unconverged",
                        "latents_failed_starts", "latents_all_starts_boundary",
                        "latents_small_classes", "latents_thin_profiles",
-                       "latents_collinear_references")
+                       "latents_collinear_references", "latents_few_observations")
   base <- withCallingHandlers(
     do.call(fmm, c(list(data = data, vars = vars, n_profiles = n_profiles,
                         n_factors = n_factors), switches,
@@ -1830,6 +1833,7 @@
 #'   warnings.
 #' @noRd
 .fms_warn <- function(fit) {
+  .fmm_warn_few_observations(fit$n_parameters, fit$n_informative)
   if (isTRUE(fit$extreme_logits)) {
     warning(warningCondition(paste(
       "A membership logit coefficient is heading to infinity (a profile separated",

@@ -352,3 +352,41 @@ parameter_inference.latents_fmm_two_level <- parameter_inference.latents_fmm_str
       converged = fit$converged, n_best_replicated = fit$n_best_replicated)
   })
 }
+
+#' Warn of a factor mixture with more parameters than observations
+#'
+#' The search of such a model can end at a maximum with no variance at its
+#' bound, so nothing else says that the data do not determine the estimates.
+#' @param n_parameters The free parameters of the fit.
+#' @param n_observations The rows that observe an indicator.
+#' @return `NULL`, invisibly; a `latents_few_observations` warning.
+#' @noRd
+.fmm_warn_few_observations <- function(n_parameters, n_observations) {
+  stopifnot(is.numeric(n_parameters), length(n_parameters) == 1L,
+            is.numeric(n_observations), length(n_observations) == 1L)
+  if (n_observations >= n_parameters) return(invisible(NULL))
+  warning(warningCondition(sprintf(paste(
+    "The model has %d free parameters and the data %d observations, fewer than the",
+    "parameters: the estimates are not determined by the data. Fit fewer profiles or",
+    "factors, or hold more parameters equal across the profiles."),
+    as.integer(n_parameters), as.integer(n_observations)),
+    class = "latents_few_observations", call = NULL))
+}
+
+#' Refuse more profiles than distinct rows
+#'
+#' The rule of the profile engine, for the engines that do not pass through
+#' it: profiles beyond the distinct rows have nothing to describe.
+#' @param values The indicators of the rows that observe one, as a matrix.
+#' @param n_profiles The number of profiles.
+#' @return `NULL`, invisibly; raises `latents_unidentified`.
+#' @noRd
+.fmm_check_profile_count <- function(values, n_profiles) {
+  if (!is.numeric(n_profiles) || length(n_profiles) != 1L || is.na(n_profiles) ||
+      n_profiles <= 1 || n_profiles <= nrow(unique(values))) {
+    return(invisible(NULL))
+  }
+  stop(errorCondition(
+    "n_profiles cannot exceed the number of distinct observed indicator rows.",
+    class = "latents_unidentified", call = NULL))
+}

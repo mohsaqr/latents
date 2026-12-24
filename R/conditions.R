@@ -334,6 +334,11 @@
 #'     returned unchanged. See `get_results(fit, "gaussian_diagnostics")` for
 #'     continuous covariance and support diagnostics; none supplies an
 #'     automatic spike classification or an identification guarantee.}
+#'   \item{`latents_few_observations`}{A factor mixture of continuous
+#'     indicators from [fmm()] has more free parameters than rows that
+#'     observe an indicator. The data cannot determine that many estimates,
+#'     although the search can end at a maximum: fit fewer profiles or
+#'     factors, or hold more parameters equal across the profiles.}
 #'   \item{`latents_collinear_references`}{[fmm()] or [enumerate_fmm()]
 #'     with two or more factors, no pattern and a model of Clark et al.: the
 #'     first `n_factors` indicators, the references, define factors that

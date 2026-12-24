@@ -814,7 +814,11 @@
   problem <- function(...) {
     stop(errorCondition(sprintf(...), class = "latents_bad_data", call = NULL))
   }
+  data <- as.data.frame(data)
   group <- data[[cluster]]
+  if (!is.atomic(group) || !is.null(dim(group))) {
+    problem("`%s` must be a vector that names the cluster of each person.", cluster)
+  }
   if (anyNA(group)) problem("`%s` has missing values: every person needs a cluster.", cluster)
   coded <- if (identical(family, "gaussian")) as.matrix(data[vars]) else {
     vapply(vars, function(name) {
@@ -833,6 +837,7 @@
   if (any(is.infinite(coded))) problem("The indicators must be finite.")
   used <- rowSums(!is.na(coded)) > 0L
   coded <- coded[used, , drop = FALSE]
+  .fmm_check_profile_count(coded, n_profiles)
   if (identical(family, "gaussian")) {
     flat <- vapply(vars, function(name) {
       !isTRUE(stats::sd(coded[, name], na.rm = TRUE) > 0)
@@ -852,7 +857,8 @@
   .ftl_assemble(spec, ready, found, list(
     cluster = cluster, cluster_values = values, used = which(used), call = call,
     response = if (identical(family, "binary")) vapply(vars, function(name) {
-      as.character(max(data[[name]], na.rm = TRUE))
+      # The larger of the two values, the second level of a factor.
+      as.character(sort(unique(stats::na.omit(data[[name]])))[[2L]])
     }, character(1))))
 }
 

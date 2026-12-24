@@ -1211,6 +1211,7 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
   plan <- .multilpa_quiet_single_level(do.call(.multilpa_setup, arguments, quote = TRUE))
   fit <- .latents_fmm_label(.multilpa_run_plan(plan, plan$cores), model$names)
   .latents_warn_unspanned_factors(fit)
+  .fmm_warn_few_observations(fit$n_parameters, fit$n_informative %||% fit$n_observations)
   fit <- .latents_rotate_fit(fit, rotation)
   fit$call <- call
   .latents_keep_data(fit, data)

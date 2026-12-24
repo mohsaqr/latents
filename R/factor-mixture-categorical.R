@@ -1758,6 +1758,7 @@
            ordinal = extra$ordinal_levels[[vars[item]]], count = NULL)
   }), vars)
   informative <- rowSums(!is.na(values)) > 0L
+  .fmm_check_profile_count(values[informative, , drop = FALSE], n_profiles)
   if (sum(informative) < 2L) {
     stop(errorCondition("Fewer than two rows observe an indicator.",
                         class = "latents_bad_data", call = NULL))
