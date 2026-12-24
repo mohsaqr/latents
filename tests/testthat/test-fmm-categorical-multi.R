@@ -510,13 +510,16 @@ test_that("ordinal and count indicators, missing responses and equal thresholds 
   }
   # A covariance matrix in each profile: in this sample the second profile's
   # factors end correlated at -1 (covariance -0.582, variances 0.302 and
-  # 1.122), a boundary that is reported and takes the Wald inference away.
+  # 1.122). The covariance is held there, and the others have their errors.
   expect_warning(singular <- mixed(factor_variances = "varying"), class = "latents_boundary")
   expect_true(singular$boundary)
   held <- singular$parameters$covariances[[2]]
   expect_lt(abs(abs(stats::cov2cor(held)[1, 2]) - 1), 1e-3)
-  expect_error(vcov(singular), class = "latents_boundary_fit")
-  expect_true(all(is.na(get_results(singular, "coefficients")$standard_error)))
+  coefficients <- get_results(singular, "coefficients")
+  expect_identical(coefficients$parameter[coefficients$boundary],
+                   "factor_covariance.profile_2.g.f")
+  expect_identical(is.na(coefficients$standard_error), coefficients$boundary)
+  expect_identical(unname(is.na(diag(vcov(singular)))), coefficients$boundary)
   # Unit variances and one correlation: an interior maximum.
   fit <- quietly(mixed())
   expect_true(fit$converged)

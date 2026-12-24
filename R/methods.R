@@ -123,7 +123,10 @@ print.multilpa <- function(x, rows = 20L, ...) {
                 x$n_parameters,
                 x$n_parameters_with_measurement %||% x$n_parameters))
   }
-  if (x$boundary) {
+  edge <- .latents_factor_bounds(x)
+  if (nrow(edge) > 0L) {
+    .latents_bound_print(edge, isTRUE(x$converged))
+  } else if (x$boundary) {
     cat(if (.latents_proportion_at_ceiling(x, x$extra_data)) paste(
       "A beta precision is at its ceiling: a profile sits on one repeated value.\n") else
       "A variance is at its specified lower bound.\n")

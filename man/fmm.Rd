@@ -143,7 +143,7 @@ that search's verdict, and \code{finish = FALSE} reports where EM stopped.
 A variance the search leaves all but on its bound, where the likelihood
 no longer changes, is put on the bound (a Heywood case: a unique or
 factor variance of zero); such a start stays a candidate, and a fit that
-reports it is marked as on a bound and has no standard errors.
+reports it names the variance (\emph{Estimates at the edge of their range}).
 With three or more profiles, and neither \code{n_starts} nor \code{n_screen}
 given, a second pool of 350 random starts is screened and its best 20
 are run to the end beside the first 30. A start is a division of the
@@ -399,7 +399,8 @@ scale is then moved into the loadings (parameter expansion; Liu et al.,
 it is an expectation-conditional maximization (Meng and Rubin, 1993) that
 raises the likelihood in every cycle. Unique variances, and the
 eigenvalues of the factor covariances, are kept above \code{min_variance}; a
-variance held at that bound (a Heywood case) raises a warning. Mixtures
+variance at that bound (a Heywood case) is held there, as \emph{Estimates at the
+edge of their range} describes. Mixtures
 whose loadings or unique variances differ across profiles have spurious
 maxima with a small profile of nearly collinear rows, so check the
 profile sizes (\code{get_results(fit, "profile_probabilities")}) and the
@@ -412,6 +413,36 @@ with \code{vcov_type = "robust"} (\code{\link[=parameter_inference]{parameter_in
 (\code{parameter_inference(fit, method = "bootstrap")}), \code{\link[=bootstrap_lrt]{bootstrap_lrt()}} and
 \code{\link[=sensitivity]{sensitivity()}} refit the model with its own arguments. \code{\link[=plot]{plot()}} plots the
 profile means and the loadings.
+}
+
+\section{Estimates at the edge of their range}{
+
+Some estimates have no maximum inside their range: a unique variance or a
+factor variance that goes to zero, a threshold or logit that goes to infinity
+because a profile never (or always) gives an answer, a count that is zero
+throughout a profile, a correlation of one between two factors, and a
+profile without members. Every kind of
+\code{fmm()} fit treats them alike.
+
+\itemize{
+\item The estimate stays where it is and has no standard error. The standard
+errors of the other parameters are computed with it fixed there, as Mplus
+computes them after it fixes such a parameter. They are too small if the
+estimate is at the edge only by chance.
+\item The fit names it, by indicator and profile, when printed and in a
+warning of class \code{latents_boundary}. The tables of estimates have one
+more column, \code{boundary}, \code{TRUE} in its row.
+\item Parameters that lose their meaning with it, such as the means of a
+profile without members, are held as well.
+\item \code{converged} says only whether the maximum was reached; a fit can be
+converged and have an estimate at the edge.
+}
+
+Such an estimate often means that the model asks for more than the data hold:
+fewer profiles or factors, or a constraint across profiles
+(\code{variance_model}, \code{loadings}), may remove it. A start that did not
+converge but ended at a higher log likelihood than the reported one is named
+by \code{latents_no_converge}; raise \code{max_iter}.
 }
 
 \section{Covariates and structural regressions}{
@@ -451,9 +482,11 @@ The model without covariates is searched first, with \code{n_starts} starts
 (default 30). The full model then has \code{ceiling(n_starts / 3)} starts,
 each improved by a quasi-Newton method (\code{max_iter}, default 2000) and the
 best finished by Newton steps (\code{tol}, default \code{1e-8}). A variance at
-\code{min_variance}, a membership logit heading to infinity, or an information
-matrix that does not identify the parameters raises a warning and
-withholds the standard errors. Standard errors come from the observed
+\code{min_variance} and a membership logit heading to infinity
+(\code{latents_extreme_coefficients}) are held where they are (\emph{Estimates at the
+edge of their range}). An information matrix that does not identify the
+parameters raises a warning and withholds the standard errors. Standard errors
+come from the observed
 information or, with \code{vcov_type = "robust"}, the sandwich with the rows as
 units. This sandwich is Mplus's MLR exactly; that of the other kinds of fit
 is multiplied by \code{n / (n - 1)}.

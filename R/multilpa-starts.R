@@ -345,7 +345,9 @@
         "The best start did not converge; increase max_iter and see get_results(fit, \"starts\").",
         class = "latents_unconverged", call = NULL))
     }
-    if (boundary) {
+    # A factor mixture names its parameters at the edge itself, once its
+    # factors have their names (fmm(), R/factor-mixture-bounds.R).
+    if (boundary && !.latents_is_factor_structure(structure)) {
       warning(warningCondition(if (censored_boundary) paste(
         "A profile's censored variance reached its floor, or it holds less than",
         "one censored value inside the censoring bounds, so its censored mean",

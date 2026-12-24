@@ -298,7 +298,10 @@
 #'     from `three_step(method = "ml")` when a class probability of a
 #'     categorical outcome is estimated at 0 or 1 (the estimates are reported
 #'     without standard errors, intervals or tests), or when a class variance
-#'     of a numeric outcome reached its lower bound.}
+#'     of a numeric outcome reached its lower bound. From
+#'     [fmm()] it names the estimates at the edge of their range (field
+#'     `parameters`, a data frame): these have no standard error, and those of
+#'     the others are conditional on them.}
 #'   \item{`latents_coincident_profiles`}{A factor mixture of categorical
 #'     indicators ([fmm()] with `categorical`, `ordinal` or `count`) ended
 #'     where two profiles have the same thresholds, loadings, factor mean and

@@ -1330,23 +1330,27 @@
 #' @param problem From `.fms_problem()`.
 #' @param tol The largest scaled score at a maximum.
 #' @param max_steps The Newton steps allowed.
+#' @param held Which coordinates are at the edge and stay where they are
+#'   (`.fms_edge()`): the steps, the score and the information are those of
+#'   the others.
 #' @return A list with `phi`, `log_likelihood`, `gradient`, `information`
 #'   (`NULL` when it does not identify the parameters), `identified`,
 #'   `smallest` (the smallest eigenvalue of the scaled information), `score`,
 #'   `converged` and `steps`.
 #' @noRd
-.fms_newton <- function(phi, problem, tol, max_steps = 30L) {
+.fms_newton <- function(phi, problem, tol, max_steps = 30L,
+                        held = logical(problem$spec$n)) {
   n_values <- problem$frame$n_values
   inside <- function(point) all(point >= problem$lower) && all(point <= problem$upper)
   look <- function(phi) {
     current <- .fms_at(phi, problem)
     information <- -.fms_hessian(phi, problem)
-    state <- .fms_information_state(information)
-    gradient <- current$gradient
+    state <- .fms_held_state(information, held)
+    gradient <- replace(current$gradient, held, 0)
     direction <- if (state$identified) drop(state$inverse %*% gradient)
     curvature <- if (is.null(state$scale)) rep(1, length(gradient)) else state$scale^2
     score <- if (state$identified) sqrt(max(sum(gradient * direction), 0) / n_values) else
-      sqrt(sum(gradient^2 / curvature) / n_values)
+      sqrt(sum((gradient^2 / curvature)[!held]) / n_values)
     list(phi = phi, log_likelihood = current$log_likelihood, gradient = gradient,
          information = if (state$identified) information, identified = state$identified,
          smallest = state$smallest, direction = direction, score = score)
@@ -1730,7 +1734,8 @@
 #' A candidate inside the parameter space is oriented (`.fms_orient()`) and
 #' finished by Newton steps, so that its information is the curvature at the
 #' reported estimate; one with a variance on its bound or a membership
-#' coefficient heading to infinity has no interior maximum to finish at.
+#' coefficient heading to infinity is finished in the other coordinates
+#' (`.fms_polish_edge()`).
 #' @param attempt One search (`.fms_search()`).
 #' @param problem From `.fms_problem()`.
 #' @param tol The largest scaled score at a maximum.
@@ -1738,16 +1743,39 @@
 #'   the edge of the parameter space).
 #' @noRd
 .fms_polish <- function(attempt, problem, tol) {
-  if (attempt$boundary || attempt$extreme) {
-    final <- .fms_at(attempt$phi, problem)
-    return(list(phi = attempt$phi, log_likelihood = final$log_likelihood,
-                gradient = final$gradient, information = NULL, identified = TRUE,
-                smallest = NA_real_, score = NA_real_, converged = FALSE, steps = 0L,
-                edge = TRUE))
-  }
+  if (attempt$boundary || attempt$extreme) return(.fms_polish_edge(attempt, problem, tol))
   oriented <- .fms_phi(.fms_orient(.fms_theta(attempt$phi, problem), problem$spec), problem)
   polished <- .fms_newton(oriented, problem, tol)
   polished$edge <- .fms_at_bound(polished$phi, problem) || .fms_extreme(polished$phi, problem)
+  # Newton's steps can end on a bound the search had not reached.
+  if (polished$edge) .fms_polish_edge(polished, problem, tol) else polished
+}
+
+#' Finish a candidate at the edge of the parameter space
+#'
+#' The parameters at the edge are held and the others taken to their maximum
+#' by Newton steps. A step that reaches a further bound adds it to those
+#' held. The candidate is a maximum of the bounded problem when the score of
+#' the free coordinates vanishes and no held variance would raise the log
+#' likelihood by moving off its bound.
+#' @inheritParams .fms_polish
+#' @param rounds The most times the held set grows.
+#' @return As `.fms_polish()`.
+#' @noRd
+.fms_polish_edge <- function(attempt, problem, tol, rounds = 5L) {
+  phi <- attempt$phi
+  # Each round starts from the last one's point; bounded by `rounds`.
+  for (round in seq_len(rounds)) {
+    held <- .fms_edge(phi, problem)$held
+    polished <- .fms_newton(phi, problem, tol, held = held)
+    phi <- polished$phi
+    if (!any(.fms_edge(phi, problem)$held & !held)) break
+  }
+  bounded <- intersect(which(held), problem$variance)
+  inward <- if (length(bounded) == 0L) FALSE else
+    any(.fms_at(phi, problem)$gradient[bounded] > 1e-3)
+  polished$converged <- polished$converged && !inward
+  polished$edge <- TRUE
   polished
 }
 
@@ -1759,8 +1787,8 @@
 #' finishing it (`.fms_polish()`), not by the quasi-Newton search's own stop,
 #' which ends at the limit of its line search as often as by its criterion.
 #' Under `select_start = "converged"` each distinct candidate is finished in
-#' turn until one is at a maximum or at the edge of the parameter space,
-#' which is reported; when none of the first `n_polish` is, or under
+#' turn until one is at a maximum (of the bounded problem, for one with a
+#' parameter at the edge), which is reported; when none of the first `n_polish` is, or under
 #' `select_start = "likelihood"`, the finished candidate with the highest
 #' log likelihood is reported, converged or not. `n_best_replicated` counts
 #' the admitted candidates whose search ended within the tie of the reported
@@ -1802,11 +1830,9 @@
     if (any(abs(scores[candidate] - scores[seen]) <= tie)) next
     polished <- .fms_polish(attempts[[candidate]], problem, settings$tol)
     finished <- c(finished, list(c(polished, list(start = candidate))))
-    if (first_only || polished$converged || polished$edge || length(finished) >= n_polish) {
-      break
-    }
+    if (first_only || polished$converged || length(finished) >= n_polish) break
   }
-  accepted <- vapply(finished, function(item) item$converged || item$edge, logical(1))
+  accepted <- vapply(finished, `[[`, logical(1), "converged")
   values <- vapply(finished, `[[`, numeric(1), "log_likelihood")
   among <- if (any(accepted)) which(accepted) else seq_along(finished)
   polished <- finished[[among[which.max(values[among])]]]
@@ -1830,24 +1856,26 @@
                    character(1)), stringsAsFactors = FALSE)
   extreme <- .fms_extreme(phi, problem)
   boundary <- .fms_at_bound(phi, problem) || extreme
-  identified <- boundary || isTRUE(polished$identified)
+  identified <- isTRUE(polished$identified)
+  # A candidate finished higher without converging is passed over.
+  settings$passed <- values[!accepted]
   fit <- structure(list(
     call = call, spec = spec, coefficients = theta, phi = phi,
     log_likelihood = log_likelihood,
     n_parameters = spec$n, n_observations = n, n_informative = n,
     aic = deviance + 2 * spec$n, bic = deviance + spec$n * log(n),
     sabic = deviance + spec$n * log((n + 2) / 24),
-    converged = isTRUE(polished$converged) && !boundary, boundary = boundary,
+    converged = isTRUE(polished$converged), boundary = boundary,
     identified = identified, extreme_logits = extreme,
     score = polished$score, smallest_eigenvalue = polished$smallest,
-    information = if (identified && !boundary) polished$information,
+    information = if (identified) polished$information,
     posteriors = posterior,
     profiles = max.col(posterior, ties.method = "first"),
     profile_probabilities = colMeans(posterior),
     entropy_sum = entropy_sum,
     relative_entropy = if (k > 1L) 1 - entropy_sum / (n * log(k)) else NA_real_,
     starts = start_table, best_start = best,
-    n_best_replicated = sum(pool & scores >= scores[best] - tie),
+    n_best_replicated = sum(pool & abs(scores - scores[best]) <= tie, na.rm = TRUE),
     n_profiles = k, vars = spec$vars, factor_names = spec$factor_names,
     profile_covariates = spec$membership, covariates = spec$covariates,
     covariance_structure = base$covariance_structure, frame = raw,
@@ -1858,6 +1886,9 @@
     missing = settings$missing, switches = settings$switches,
     n_factors = settings$n_factors), class = "latents_fmm_structural")
   .fms_warn(fit)
+  fit$passed_over <- .latents_passed_over(
+    settings$passed, rep(FALSE, length(settings$passed)),
+    rep(isTRUE(fit$converged), length(settings$passed)), log_likelihood, tie)
   .latents_keep_data(fit, data)
 }
 
@@ -1915,18 +1946,15 @@
 #' @noRd
 .fms_warn <- function(fit) {
   .fmm_warn_few_observations(fit$n_parameters, fit$n_informative)
-  if (isTRUE(fit$extreme_logits)) {
-    warning(warningCondition(paste(
-      "A membership logit coefficient is heading to infinity (a profile separated",
-      "by a covariate, or empty): the estimate is at the edge of the parameter",
-      "space and has no Wald standard errors. Inspect the covariate's scaling and",
-      "the profile sizes."), class = "latents_extreme_coefficients", call = NULL))
-  } else if (isTRUE(fit$boundary)) {
-    warning(warningCondition(paste(
-      "A unique variance or a factor variance is on its lower bound",
-      "(`min_variance`): the estimate is at the edge of the parameter space and",
-      "has no Wald standard errors."), class = "latents_boundary", call = NULL))
-  } else if (isFALSE(fit$identified)) {
+  if (isTRUE(fit$boundary)) {
+    .latents_bound_warning(
+      .fms_bounds(fit), isTRUE(fit$converged) && isTRUE(fit$identified),
+      class = if (isTRUE(fit$extreme_logits)) "latents_extreme_coefficients",
+      advice = if (isTRUE(fit$extreme_logits)) paste(
+        "A membership logit runs to infinity where a covariate separates a profile",
+        "or a profile is empty: inspect the covariate's scaling and the profile sizes."))
+  }
+  if (isFALSE(fit$identified)) {
     warning(warningCondition(sprintf(paste(
       "The observed information does not identify the parameters at the estimate",
       "(the smallest eigenvalue of the scaled information is %.3g): some values",
@@ -1934,7 +1962,7 @@
       "saddle. No standard errors are given."), fit$smallest_eigenvalue),
       class = "latents_unidentified", call = NULL))
   }
-  if (!isTRUE(fit$converged) && !isTRUE(fit$boundary)) {
+  if (!isTRUE(fit$converged)) {
     warning(warningCondition(sprintf(paste(
       "The fit did not converge: the scaled score is %.3g, above `tol` (%.3g).",
       "Raise `max_iter` or `n_starts`."), fit$score, fit$tol),
@@ -1978,7 +2006,8 @@
   fit$phi <- .fms_phi(fit$coefficients, problem)
   if (!is.null(fit$information)) {
     information <- -.fms_hessian(fit$phi, problem)
-    fit$information <- if (.fms_information_state(information)$identified) information
+    held <- .fms_fit_edge(fit)$held
+    fit$information <- if (.fms_held_state(information, held)$identified) information
   }
   if (!is.null(fit$posteriors)) {
     fit$posteriors <- fit$posteriors[, order, drop = FALSE]

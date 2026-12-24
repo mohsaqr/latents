@@ -209,7 +209,7 @@
 .fms_joint_sandwich <- function(fit) {
   spec <- fit$spec
   problem <- .fms_problem(spec, fit$frame)
-  bread <- .fms_information_state(fit$information)$inverse
+  bread <- .fms_held_state(fit$information, .fms_fit_edge(fit)$held)$inverse
   found <- .fms_at(fit$phi, problem, gradient = FALSE, scores = TRUE)
   x <- fit$frame$x
   lower <- which(lower.tri(diag(spec$px), diag = TRUE), arr.ind = TRUE)
@@ -422,30 +422,33 @@
 #' @param fit A `latents_fmm_structural` fit, or a view.
 #' @param type `"observed"` (the inverse observed information) or `"robust"`
 #'   (the sandwich with the rows as units).
+#' @param held What the rows and columns of the parameters at the edge hold:
+#'   `NA`, or 0 for the covariance conditional on them that the delta method
+#'   takes.
 #' @return A named covariance matrix; raises `latents_boundary_fit` or
 #'   `latents_no_converge`.
 #' @noRd
-.fms_vcov <- function(fit, type = c("observed", "robust")) {
+.fms_vcov <- function(fit, type = c("observed", "robust"), held = NA_real_) {
   type <- match.arg(type)
-  if (!isTRUE(fit$converged) && !isTRUE(fit$boundary) && !is.null(fit$information)) {
+  if (!isTRUE(fit$converged) && !is.null(fit$information)) {
     stop(errorCondition(paste(
       "This fit did not converge: its estimates are not at a maximum, so the",
       "information there is not the covariance of an estimator. Refit with more",
       "iterations or starts."), class = "latents_no_converge", call = NULL))
   }
-  state <- if (!isTRUE(fit$boundary) && !is.null(fit$information)) {
-    .fms_information_state(fit$information)
-  }
+  at_edge <- .fms_fit_edge(fit)$held
+  state <- if (!is.null(fit$information)) .fms_held_state(fit$information, at_edge)
   if (!isTRUE(state$identified)) {
     stop(errorCondition(paste(
-      "This fit is at a boundary, or its observed information does not identify",
-      "the parameters, so it has no Wald covariance."),
+      "The observed information of this fit does not identify its parameters, so",
+      "it has no Wald covariance."),
       class = "latents_boundary_fit", call = NULL))
   }
   problem <- .fms_problem(fit$spec, fit$frame)
   inner <- if (identical(type, "observed")) state$inverse else {
     scores <- .fms_at(fit$phi, problem, gradient = FALSE, scores = TRUE)$scores
-    .inference_require_rank(scores, paste(
+    scores[, at_edge] <- 0
+    .inference_require_rank(scores[, !at_edge, drop = FALSE], paste(
       "%d rows give scores of rank %d for %d parameters; the robust covariance",
       "needs at least as many rows as parameters. Use the observed information."),
       formatted = TRUE)
@@ -464,6 +467,8 @@
                                           scale = sqrt(diag(inner)))
   covariance <- jacobian %*% inner %*% t(jacobian)
   covariance <- (covariance + t(covariance)) / 2
+  covariance[at_edge, ] <- held
+  covariance[, at_edge] <- held
   dimnames(covariance) <- list(names(fit$coefficients), names(fit$coefficients))
   covariance
 }
@@ -479,9 +484,9 @@
                      class = "latents_no_standard_errors")
     return(NULL)
   }
-  available <- !isTRUE(fit$boundary) && !is.null(fit$information) &&
-    isTRUE(fit$converged) && !isFALSE(fit$identified)
-  if (available) .fms_vcov(fit, vcov_type)
+  available <- !is.null(fit$information) && isTRUE(fit$converged) &&
+    !isFALSE(fit$identified)
+  if (available) .fms_vcov(fit, vcov_type, held = 0)
 }
 
 #' Wald columns of estimates with delta-method errors
@@ -490,10 +495,12 @@
 #' @param covariance From `.fms_covariance()`, or `NULL`.
 #' @param level Confidence level.
 #' @param free Which values are estimated; the others have no error.
+#' @param at_edge Which values are held at the edge of their range; they have
+#'   no error either.
 #' @return A data frame: `estimate`, `standard_error`, `statistic`,
 #'   `p_value`, `conf_low`, `conf_high`.
 #' @noRd
-.fms_wald <- function(transform, fit, covariance, level, free = TRUE) {
+.fms_wald <- function(transform, fit, covariance, level, free = TRUE, at_edge = FALSE) {
   theta <- fit$coefficients
   estimate <- transform(theta)
   error <- if (is.null(covariance)) rep(NA_real_, length(estimate)) else {
@@ -501,7 +508,7 @@
       .inference_numeric_jacobian(transform, theta, scale = sqrt(diag(covariance))),
       covariance)
   }
-  error[!rep_len(free, length(estimate))] <- NA_real_
+  error[!rep_len(free, length(estimate)) | rep_len(at_edge, length(estimate))] <- NA_real_
   # A value the model fixes (a standardized variance of one) moves with no
   # coordinate: it is not an estimate and has no error.
   error[!is.na(error) & error < 1e-12] <- NA_real_
@@ -527,6 +534,7 @@
   moments <- match.arg(moments)
   spec <- fit$spec
   layout <- .fms_layout(spec)
+  at_edge <- .fms_held_rows(fit, layout)[layout$table != "membership"]
   layout <- layout[layout$table != "membership", , drop = FALSE]
   covariance <- .fms_covariance(fit, vcov_type)
   stacked <- identical(moments, "empirical") && identical(vcov_type, "robust") &&
@@ -534,15 +542,21 @@
   standardizer <- .fms_standardizer(fit, covariance,
                                     joint = if (stacked) .fms_joint_sandwich(fit))
   if (r_squared) {
+    # One less the unique variance's share: at the edge with that variance.
+    whole <- as.vector(vapply(seq_len(spec$k), function(profile) {
+      own <- layout$profile == profile
+      c(at_edge[own & layout$table == "unique_variances"],
+        at_edge[own & layout$table == "factor_covariances" & layout$first == layout$second])
+    }, logical(spec$d + spec$q)))
     wald <- .fms_wald(function(point) standardizer$standardize(point)$r_squared,
-                      standardizer$fit, standardizer$covariance, level)
+                      standardizer$fit, standardizer$covariance, level, at_edge = whole)
     kind <- rep(c("indicator", "factor"), times = c(spec$d, spec$q))
     frame <- data.frame(profile = rep(seq_len(spec$k), each = spec$d + spec$q),
                         variable = rep(c(spec$vars, spec$factor_names), times = spec$k),
                         kind = rep(kind, times = spec$k),
                         r_squared = wald$estimate, wald[c("standard_error", "conf_low",
                                                          "conf_high")],
-                        stringsAsFactors = FALSE)
+                        boundary = whole, stringsAsFactors = FALSE)
     # A factor without predictors explains nothing of itself: no row.
     predicted <- unique(spec$regressions$outcome)
     return(data.frame(frame[frame$kind == "indicator" | frame$variable %in% predicted, ,
@@ -557,11 +571,11 @@
   kinds <- c(stdyx = "stdyx", stdy = "stdy", std = "std")
   frames <- lapply(kinds, function(kind) {
     wald <- .fms_wald(function(point) standardizer$standardize(point)[[kind]],
-                      standardizer$fit, standardizer$covariance, level)
+                      standardizer$fit, standardizer$covariance, level, at_edge = at_edge)
     data.frame(profile = layout$profile, parameter = unname(parameter),
                outcome = layout$first, term = layout$second, standardization = kind,
                unstandardized = estimate,
-               wald, stringsAsFactors = FALSE)
+               wald, boundary = at_edge, stringsAsFactors = FALSE)
   })
   result <- do.call(rbind, frames)
   # A fixed zero (a loading outside the pattern) is no estimate.
@@ -587,10 +601,11 @@
                         "direct_effects")
   if (what %in% parameter_tables) {
     layout <- .fms_layout(spec)
+    at_edge <- .fms_held_rows(fit, layout)
     wald <- .fms_wald(function(theta) .fms_values(theta, spec), fit,
-                      .fms_covariance(fit, vcov_type), level, layout$free)
-    cells <- cbind(layout, wald)
-    measured <- c("standard_error", "conf_low", "conf_high")
+                      .fms_covariance(fit, vcov_type), level, layout$free, at_edge)
+    cells <- cbind(layout, wald, boundary = at_edge)
+    measured <- c("standard_error", "conf_low", "conf_high", "boundary")
     pick <- function(table, columns, value) {
       rows <- cells[cells$table == table, , drop = FALSE]
       frame <- data.frame(profile = rows$profile, rows[c("first", "second")[seq_along(columns)]],
@@ -619,7 +634,7 @@
                         factor_regressions = "factor_regression",
                         direct_effects = "direct_effect")[rows$table],
           rows[c("estimate", "standard_error", "statistic", "p_value", "conf_low",
-                 "conf_high")], row.names = NULL, stringsAsFactors = FALSE)
+                 "conf_high", "boundary")], row.names = NULL, stringsAsFactors = FALSE)
       },
       loadings = pick("loadings", c("indicator", "factor"), "loading"),
       intercepts = pick("intercepts", "indicator", "intercept"),
@@ -721,6 +736,7 @@ print.latents_fmm_structural <- function(x, ...) {
     x$n_observations, x$log_likelihood, x$n_parameters, x$bic,
     if (x$converged) "yes" else "no", if (x$boundary) "yes" else "no",
     if (isFALSE(x$identified)) "; not identified at the estimate" else ""))
+  .latents_bound_print(.fms_bounds(x), isTRUE(x$converged) && isTRUE(x$identified))
   .latents_print_design(x)
   .latents_print_rotation(x)
   cat("Profile proportions:",
@@ -752,7 +768,7 @@ summary.latents_fmm_structural <- function(object, ...) {
     log_likelihood = object$log_likelihood, aic = object$aic, bic = object$bic,
     sabic = object$sabic, converged = object$converged, boundary = object$boundary,
     identified = object$identified,
-    n_best_replicated = object$n_best_replicated,
+    n_best_replicated = object$n_best_replicated, bounds = .fms_bounds(object),
     tables = Filter(function(table) nrow(table) > 0L, tables)),
     class = "summary_latents_fmm_structural")
 }
@@ -768,7 +784,7 @@ print.summary_latents_fmm_structural <- function(x, digits = NULL, rows = 10L, .
               x$log_likelihood, x$aic, x$bic, x$sabic))
   cat(sprintf("Starts reaching the best log likelihood: %d\n", x$n_best_replicated))
   if (!isTRUE(x$converged)) cat("WARNING: the fit did not converge.\n")
-  if (isTRUE(x$boundary)) cat("WARNING: the fit is at a boundary.\n")
+  .latents_bound_print(x$bounds, isTRUE(x$converged) && isTRUE(x$identified))
   if (isFALSE(x$identified)) cat("WARNING: the fit is not identified at the estimate.\n")
   .multilpa_print_tables(x$tables, rows = rows, digits = digits)
   .multilpa_print_table_footer(x$tables)
@@ -931,6 +947,9 @@ plot.latents_fmm_structural <- function(x, main = NULL, subtitle = NULL, ...) {
                n_rows = nrow(y), log_likelihood = evaluated$log_likelihood,
                covariate_moments = list(profiles = rep(list(matrix(0, 0L, 0L)), spec$k)),
                converged = isTRUE(x$converged), boundary = isTRUE(x$boundary),
+               # The fitter's bound is on the common covariance, so a factor
+               # that lost its variance is near this engine's bound, not on it.
+               edge_relative = 1e-4,
                profiles = if (length(assigned) == nrow(y)) as.integer(assigned[kept]),
                score_transforms = if (!is.null(x$rotation))
                  lapply(.latents_rotated(x), `[[`, "transform"),
@@ -949,15 +968,14 @@ plot.latents_fmm_structural <- function(x, main = NULL, subtitle = NULL, ...) {
     "the fit has a sampling design, which this table's standard errors do not take."
   } else if (!isTRUE(x$converged)) {
     "the fit did not converge."
-  } else if (view$boundary) {
-    "the fit is at a boundary (a variance on `min_variance`)."
   } else if (abs(evaluated$log_likelihood - x$log_likelihood) >
              1e-6 * max(1, abs(x$log_likelihood))) {
     "the fit's likelihood is not that of its rows (a prior, a design or weights)."
   }
   if (is.null(view$no_inference)) {
     information <- -.fms_hessian(phi, problem)
-    view$identified <- .fms_information_state(information)$identified
+    held <- .fms_fit_edge(view)$held
+    view$identified <- .fms_held_state(information, held)$identified
     if (view$identified) view$information <- information else {
       view$no_inference <- "the observed information does not identify the parameters."
     }

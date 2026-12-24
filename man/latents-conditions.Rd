@@ -318,7 +318,10 @@ its standard errors are not valid at that parameter. Also a warning
 from \code{three_step(method = "ml")} when a class probability of a
 categorical outcome is estimated at 0 or 1 (the estimates are reported
 without standard errors, intervals or tests), or when a class variance
-of a numeric outcome reached its lower bound.}
+of a numeric outcome reached its lower bound. From \code{\link[=fmm]{fmm()}} it names
+the estimates at the edge of their range (field \code{parameters}, a data
+frame): these have no standard error, and those of the others are
+conditional on them.}
 \item{\code{latents_coincident_profiles}}{A factor mixture of categorical
 indicators (\code{\link[=fmm]{fmm()}} with \code{categorical}, \code{ordinal} or \code{count}) ended
 where two profiles have the same thresholds, loadings, factor mean and

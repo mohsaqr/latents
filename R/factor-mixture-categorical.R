@@ -49,7 +49,8 @@
 # thresholds as a first one and log gaps, so that they cannot cross, with
 # the log gaps and the log factor variances bounded below. A parameter on a
 # bound, a response probability of zero in a profile and an empty profile
-# are boundaries: the fit is flagged and has no Wald covariance.
+# are at the edge of their range: held, with the errors of the others
+# conditional on them (R/factor-mixture-bounds.R).
 #
 # The integral is settled by `.fmc_quadrature_error()`: two successive
 # doublings of the nodes and a bound from their spacing against the steepest
@@ -1289,15 +1290,20 @@
 #' @param lower Lower bounds of the parameters.
 #' @param scheme `"central"` or `"forward"` differences of the score.
 #' @param information Whether to return the information at the last point.
+#' @param edge `NULL`, or a function of a point giving the parameters at the
+#'   edge of their range there (`.fmc_edge()`): the information is that of
+#'   the others.
 #' @return A list with `theta`, `at` (from `.fmc_at()`), `steps`,
 #'   `max_score` (the largest absolute score of a parameter not held at a
 #'   bound), `held` (which parameters are) and `information` (at the last
-#'   point; `NULL` when not asked for, when a parameter is held, and when it
-#'   is not finite and positive definite).
+#'   point, zero in the rows and columns of the parameters at a bound or at
+#'   the edge; `NULL` when not asked for, and when that of the others is not
+#'   finite and positive definite).
 #' @noRd
 .fmc_newton <- function(theta, spec, design, rule, location, max_steps,
                         score_tolerance = 1e-7, lower = rep(-Inf, length(theta)),
-                        scheme = c("central", "forward"), information = TRUE) {
+                        scheme = c("central", "forward"), information = TRUE,
+                        edge = NULL) {
   scheme <- match.arg(scheme)
   total_score <- function(candidate, grid) {
     evaluation <- .fmc_evaluate(candidate, spec, design, grid)
@@ -1324,6 +1330,18 @@
     }, latents_vanished_density = function(condition) NULL)
     if (is.null(result) || any(!is.finite(result))) return(NULL)
     result
+  }
+  # The information of the parameters that are not held.
+  free_information <- function(point, at, out) {
+    found <- tryCatch(.inference_score_information(function(free) {
+      total_score(replace(point, !out, free), at$grid)[!out]
+    }, point[!out], step = 1e-4, scheme = "central", h_rule = "plus1"),
+    latents_vanished_density = function(condition) NULL)
+    if (is.null(found) || any(!is.finite(found))) return(NULL)
+    full <- matrix(0, length(point), length(point),
+                   dimnames = list(names(point), names(point)))
+    full[!out, !out] <- found
+    full
   }
   positive <- function(matrix) {
     if (is.null(matrix)) return(FALSE)
@@ -1364,9 +1382,12 @@
     }
   }
   held <- held_at(theta, at)
-  last <- if (information && !any(held)) current %||% information_at(theta, at)
+  out <- held | if (is.null(edge)) FALSE else edge(theta)
+  last <- if (information && !any(out)) current %||% information_at(theta, at) else
+    if (information && !all(out)) free_information(theta, at, out)
+  proper <- positive(if (is.null(last)) NULL else last[!out, !out, drop = FALSE])
   list(theta = theta, at = at, steps = steps, max_score = free_score(theta, at),
-       held = held, information = if (positive(last)) last)
+       held = held, information = if (proper) last)
 }
 
 #' The smallest ratio of the information's eigenvalues that counts as rank
@@ -1581,7 +1602,7 @@
     messages <- unique(unlist(lapply(c(screened, finished), `[[`, "error")))
     stop(errorCondition(sprintf(
       "Every start failed: %s", paste(messages %||% "no start finished.", collapse = " ")),
-      class = "latents_failed_starts", call = NULL))
+      class = c("latents_all_starts_failed", "latents_failed_starts"), call = NULL))
   }
   best <- which(eligible)[which.max(value[eligible])]
   table <- data.frame(
@@ -1624,7 +1645,7 @@
 #' @param attempt The selected attempt.
 #' @param context The fit's settings.
 #' @return A list with `theta`, `at`, `information`, `max_score`, `held`,
-#'   `newton_steps`, `n_nodes` and `quadrature_error`.
+#'   `edge` (`.fmc_edge()`), `newton_steps`, `n_nodes` and `quadrature_error`.
 #' @noRd
 .fmc_settle <- function(attempt, context) {
   spec <- context$spec
@@ -1644,18 +1665,33 @@
     error <- .fmc_quadrature_error(at, theta, spec, design, rule)
   }
   estimated <- context$max_iter > 0L
-  finish <- function(point, location) {
+  edge <- function(point) .fmc_edge(point, spec, context$min_factor_variance)
+  finish <- function(point, location, tolerance = context$score_tolerance) {
     .fmc_newton(point, spec, design, rule, location,
                 max_steps = if (estimated) 30L else 0L,
-                score_tolerance = context$score_tolerance, lower = context$lower)
+                score_tolerance = tolerance, lower = context$lower,
+                edge = if (estimated) function(point) edge(point)$held)
   }
   newton <- finish(theta, at$grid$location)
   steps <- newton$steps
+  # A probability on its way to zero is followed there, so that the edge is
+  # recognized whatever the sample size.
+  if (estimated && .fmc_running_off(newton$theta, spec, design,
+                                    newton$at$evaluation$profile_posterior,
+                                    newton$at$score)) {
+    newton <- finish(newton$theta, newton$at$grid$location, context$score_tolerance / 1e4)
+    steps <- steps + newton$steps
+  }
   if (estimated) {
-    bounded <- which(is.finite(context$lower) & !newton$held)
+    # The bounds, and a correlation near one on its way there.
+    bound <- if (isTRUE(spec$multi)) {
+      .fmq_correlation_bound(newton$theta, spec, context$min_factor_variance)
+    } else rep(NA_real_, length(newton$theta))
+    bound <- ifelse(is.finite(context$lower), context$lower, bound)
+    bounded <- which(is.finite(bound) & !newton$held)
     moved <- Reduce(function(state, position) {
       candidate <- state$theta
-      candidate[position] <- context$lower[position]
+      candidate[position] <- bound[position]
       value <- tryCatch(
         .fmc_at(candidate, spec, design, rule, start = newton$at$grid$location,
                 scores = FALSE)$log_likelihood,
@@ -1668,8 +1704,8 @@
     }
   }
   list(theta = newton$theta, at = newton$at, information = newton$information,
-       max_score = newton$max_score, held = newton$held, newton_steps = steps,
-       n_nodes = .fmc_rule_size(rule),
+       max_score = newton$max_score, held = newton$held, edge = edge(newton$theta),
+       newton_steps = steps, n_nodes = .fmc_rule_size(rule),
        quadrature_error = as.numeric(.fmc_quadrature_error(newton$at, newton$theta, spec,
                                                            design, rule)))
 }
@@ -1734,7 +1770,7 @@
     "of the response patterns in only %d directions, so different parameter",
     "values give the same likelihood. Restrict it (fewer profiles, equal",
     "factor variances) or add indicators."), spec$n, rank),
-    class = "latents_not_identified", call = NULL))
+    class = c("latents_not_identified", "latents_unidentified"), call = NULL))
 }
 
 #' Rank of the Jacobian of the response table's probabilities
@@ -2034,32 +2070,30 @@
   pi <- exp(parameters$log_pi)
   replication_tolerance <- .latents_replication_tolerance(inputs$n_observed)
   values <- search$table$log_likelihood
-  probability_boundary <- any(pi <= 1e-6)
-  variance_boundary <- if (multi) {
-    .fmq_variance_boundary(.fmc_unpack(settled$theta, working), working,
-                           context$min_factor_variance)
-  } else {
-    any(!is.na(spec$variance_index) &
-          parameters$variances <= 1.01 * context$min_factor_variance)
-  }
+  # The parameters at the edge of their range (R/factor-mixture-bounds.R):
+  # held, and the information that of the others.
+  edge <- settled$edge
+  at_edge <- edge$rows$parameter[edge$rows$edge]
+  probability_boundary <- "probability" %in% at_edge
+  variance_boundary <- any(c("factor variance", "correlation",
+                             "variance beyond the other factors'") %in% at_edge)
   gaps <- .fmc_gap_positions(working)
   threshold_boundary <- any(settled$theta[gaps] <= .ordinal_min_log_gap + 0.01)
-  # A category that no member of a profile gives: its probability there,
-  # averaged over the factor, is zero to the precision the proportions are
-  # judged at, and the threshold beside it has no finite maximum.
-  response <- .fmc_derived(list(spec = spec))
-  categories <- response$layout$scale == "probability"
-  response_boundary <- any(response$transform(theta)[categories] <= 1e-6)
+  # A category that no member of a profile gives, or a count that is zero
+  # there: the threshold or intercept beside it has no finite maximum.
+  response_boundary <- any(startsWith(at_edge, "threshold") |
+                             at_edge %in% c("count mean", "factor mean"))
   estimated <- context$max_iter > 0L
-  block_variance_boundary <- !is.null(spec$block_variance_index) &&
-    parameters$block_variances <= 1.01 * context$min_factor_variance
+  block_variance_boundary <- !is.null(spec$block_variance_index) && "variance" %in% at_edge
   # Two profiles with the same parameters: the model with one profile fewer,
-  # where the proportions of the two are not determined.
+  # where the proportions of the two are not determined. No parameter is at
+  # the edge of its range there, and none has a standard error.
   coincident <- .fmc_coincident(parameters)
   coincident_profiles <- nrow(coincident) > 0L
-  at_bound <- probability_boundary || variance_boundary || threshold_boundary ||
-    response_boundary || block_variance_boundary || coincident_profiles
-  singular <- estimated && !at_bound && is.null(settled$information)
+  if (coincident_profiles) settled["information"] <- list(NULL)
+  at_bound <- length(at_edge) > 0L || coincident_profiles
+  singular <- estimated && !coincident_profiles && is.null(settled$information) &&
+    !all(edge$held)
   settled_rule <- settled$quadrature_error <= context$accuracy
   stationary <- settled$max_score <= context$score_tolerance
   converged <- estimated && stationary && settled_rule
@@ -2078,6 +2112,8 @@
     profile_probabilities = stats::setNames(pi, profile_names),
     posteriors = posteriors, profiles = modal, factor_scores = factor_scores,
     information = natural$information, pattern_scores = natural$scores,
+    edge = if (at_bound) c(edge, if (!is.null(settled$information)) list(
+      covariance = .fmc_edge_covariance(settled, working))),
     pattern_weights = design$weights, pattern_squared_weights = design$squared_weights,
     design = design,
     log_likelihood = log_likelihood, n_parameters = n_parameters,
@@ -2090,7 +2126,10 @@
     newton_steps = settled$newton_steps, n_nodes = settled$n_nodes,
     quadrature_error = settled$quadrature_error, quadrature_accuracy = context$accuracy,
     starts = search$table, n_failed_starts = sum(!is.na(search$table$error)),
-    n_best_replicated = sum(!is.na(values) & abs(values - max(values, na.rm = TRUE)) <=
+    # Counted around the start that is reported, which need not be the
+    # highest: a higher one did not converge.
+    n_best_replicated = sum(!is.na(values) &
+                              abs(values - values[which(search$table$selected)[1L]]) <=
                               replication_tolerance),
     replication_tolerance = replication_tolerance,
     boundary = at_bound || singular,
@@ -2117,7 +2156,29 @@
       "gauss_hermite"
   }
   .fmc_warn(fit, context)
+  table <- search$table
+  # A start whose integral is not settled is above the reported one only where
+  # it is by more than the error of that integral.
+  above <- table$log_likelihood - table$quadrature_error > log_likelihood
+  fit$passed_over <- .latents_passed_over(table$log_likelihood, table$converged,
+                                          above %in% TRUE & converged, log_likelihood,
+                                          replication_tolerance)
   .latents_keep_data(fit, inputs$data)
+}
+
+#' The conditional covariance of the reported parameters of a fit at the edge
+#' @param settled From `.fmc_settle()`, with an information.
+#' @param working The specification on the working scale.
+#' @return The inverse information of the parameters that are not held,
+#'   zeros elsewhere, carried to the thresholds themselves.
+#' @noRd
+.fmc_edge_covariance <- function(settled, working) {
+  free <- !(settled$held | settled$edge$held)
+  covariance <- matrix(0, length(free), length(free))
+  covariance[free, free] <- .inference_invert(settled$information[free, free, drop = FALSE])
+  if (length(working$ordered_groups) == 0L && !isTRUE(working$multi)) return(covariance)
+  jacobian <- .fmc_jacobian(settled$theta, working)
+  unname(jacobian %*% covariance %*% t(jacobian))
 }
 
 #' Raise the warnings a categorical factor mixture fit calls for
@@ -2156,7 +2217,7 @@
         "doubled; the integral over the factor is not settled."),
         fit$quadrature_error, fit$n_nodes)
     }
-    warning(warningCondition(unsettled, class = "latents_unconverged", call = NULL))
+    warning(warningCondition(unsettled, class = c("latents_quadrature", "latents_unconverged"), call = NULL))
   }
   if (fit$coincident_profiles) {
     pairs <- fit$coincident_pairs
@@ -2168,40 +2229,17 @@
       paste(sprintf("%d and %d", pairs[, 1L], pairs[, 2L]), collapse = ", "),
       fit$n_profiles - 1L, if (fit$n_profiles == 2L) "profile" else "profiles"),
       class = c("latents_coincident_profiles", "latents_boundary"), call = NULL))
-  } else if (fit$probability_boundary) {
-    warning(warningCondition(paste(
-      "A profile proportion is at its numerical boundary (a profile is empty);",
-      "Wald inference is withheld. Fit fewer profiles."),
-      class = "latents_boundary", call = NULL))
-  } else if (fit$variance_boundary) {
-    warning(warningCondition(if (is.null(fit$n_factors)) paste(
-      "A factor variance is at its lower bound `min_variance`: the factor has",
-      "no spread in a profile. Wald inference is withheld.") else paste(
-      "A factor covariance matrix is singular in a profile: a factor's variance",
-      "is at its lower bound `min_variance`, or the factors are correlated at",
-      "one. Wald inference is withheld."),
-      class = "latents_boundary", call = NULL))
-  } else if (isTRUE(fit$block_variance_boundary)) {
-    warning(warningCondition(paste(
-      "The block factor's variance is at its lower bound `min_variance`: the",
-      "items of a block share nothing beyond the subject's factor. Wald",
-      "inference is withheld."), class = "latents_boundary", call = NULL))
-  } else if (fit$threshold_boundary) {
-    warning(warningCondition(paste(
-      "Two thresholds of an ordinal indicator have met in a profile: the",
-      "category between them has no probability there. Wald inference is",
-      "withheld."), class = "latents_boundary", call = NULL))
-  } else if (fit$response_boundary) {
-    warning(warningCondition(paste(
-      "A response probability is at its numerical boundary in a profile (a",
-      "category no member of the profile gives): the threshold beside it has",
-      "no finite maximum, and Wald inference is withheld."),
-      class = "latents_boundary", call = NULL))
-  } else if (fit$singular_information) {
+  }
+  .latents_bound_warning(
+    .fmc_bounds(fit),
+    isTRUE(fit$converged) && !fit$singular_information && !fit$coincident_profiles,
+    advice = if (fit$probability_boundary) "A profile is empty: fit fewer profiles.")
+  if (fit$singular_information) {
+    # The class of the other engines, beside the one it had here.
     warning(warningCondition(paste(
       "The observed information is not positive definite: a parameter is not",
       "determined by these data, and standard errors are withheld."),
-      class = "latents_boundary", call = NULL))
+      class = c("latents_unidentified", "latents_boundary"), call = NULL))
   }
   invisible(NULL)
 }

@@ -113,12 +113,15 @@
 #' @param floor A positive lower bound for the residuals, whose logarithms
 #'   are taken.
 #' @param sweeps How many alternations the proportional structure takes.
-#' @return A k by d matrix of unique variances.
+#' @return A k by d matrix of unique variances, each at least `floor`. Where
+#'   the values above would leave one below it, the maximum under that bound
+#'   and the structure together (`.latents_factor_unique_bounded()`).
 #' @noRd
 .latents_factor_unique_update <- function(residual, shares, variance_model,
                                           current, floor, sweeps = 20L) {
   d <- nrow(residual)
   k <- ncol(residual)
+  given <- residual
   residual <- pmax(residual, floor)
   if (identical(variance_model, "isotropic")) {
     return(matrix(sum(colMeans(residual) * shares), k, d))
@@ -129,7 +132,9 @@
   if (identical(variance_model, "equal_volume")) {
     geometric <- exp(colMeans(log(residual)))
     omega <- sum(shares * geometric)
-    return(t(sweep(residual, 2L, omega / geometric, "*")))
+    found <- t(sweep(residual, 2L, omega / geometric, "*"))
+    return(if (all(given >= floor) && all(found >= floor)) found else
+      .latents_factor_unique_bounded(given, shares, variance_model, found, floor))
   }
   stopifnot("`variance_model` must be a constrained unique-variance structure" =
               identical(variance_model, "proportional"))
@@ -143,7 +148,86 @@
     delta <- unit(as.vector(residual %*% (shares / omega)))
     omega <- colMeans(residual / delta)
   }
-  outer(omega, delta)
+  found <- outer(omega, delta)
+  if (all(given >= floor) && all(found >= floor)) found else
+    .latents_factor_unique_bounded(given, shares, variance_model, found, floor)
+}
+
+#' Constrained unique variances under their lower bound
+#'
+#' Raising each unique variance to the bound by itself would leave the
+#' structure: profiles of equal volume would have unequal ones. In the
+#' coordinates `eta` of `log Psi_k = A_k eta` (`.latents_factor_unique_design()`)
+#' the negative of the expected complete-data log likelihood,
+#' `sum_k pi_k sum_i (l_ik + r_ik exp(-l_ik))`, is convex and the bound is a
+#' set of linear inequalities, so the maximum under both is found by an
+#' active-set Newton search: Newton steps with the active inequalities held
+#' as equations, cut at the first inequality they would break, which joins
+#' the set; one whose multiplier is negative leaves it.
+#' @param residual A d by k matrix of residuals.
+#' @param shares The profiles' shares.
+#' @param variance_model `"equal_volume"` or `"proportional"`.
+#' @param start A k by d matrix in the structure, whatever its size.
+#' @param floor The lower bound.
+#' @param max_steps The most Newton steps.
+#' @return A k by d matrix in the structure, every entry at least `floor`.
+#' @noRd
+.latents_factor_unique_bounded <- function(residual, shares, variance_model, start, floor,
+                                           max_steps = 500L) {
+  d <- nrow(residual)
+  k <- ncol(residual)
+  design <- .latents_factor_unique_design(variance_model, k, d)$design
+  stacked <- do.call(rbind, design)
+  # Logarithms in units of the bound: every entry is to be at least zero.
+  size <- pmax(as.vector(residual) / floor, 0)
+  weight <- rep(shares, each = d)
+  # Every column of a volume moves its profile's entries together, so adding
+  # to the volumes brings any point of the structure inside the bound.
+  volume <- qr.solve(stacked, rep(1, d * k))
+  eta <- qr.solve(stacked, as.vector(t(log(start / floor))))
+  lowest <- min(stacked %*% eta)
+  if (lowest < 0) eta <- eta - lowest * volume
+  objective <- function(l) sum(weight * (l + size * exp(-l)))
+  active <- logical(d * k)
+  # Each step starts from the last one's point and set. Bounded by `max_steps`.
+  for (step in seq_len(max_steps)) {
+    l <- drop(stacked %*% eta)
+    gradient <- drop(crossprod(stacked, weight * (1 - size * exp(-l))))
+    curvature <- crossprod(stacked, weight * (size * exp(-l) + 1e-10) * stacked)
+    held <- stacked[active, , drop = FALSE]
+    basis <- if (!any(active)) diag(length(eta)) else {
+      across <- qr(t(held))
+      qr.Q(across, complete = TRUE)[, -seq_len(across$rank), drop = FALSE]
+    }
+    move <- if (ncol(basis) == 0L) numeric(length(eta)) else
+      -drop(basis %*% solve(crossprod(basis, curvature %*% basis), crossprod(basis, gradient)))
+    if (-sum(gradient * move) <= 1e-22 * (1 + abs(objective(l)))) {
+      if (!any(active)) break
+      # Stationary with the set held: the multipliers say whether it is right.
+      multiplier <- qr.coef(qr(t(held)), gradient)
+      multiplier[is.na(multiplier)] <- 0
+      if (min(multiplier) >= -1e-10) break
+      active[which(active)[which.min(multiplier)]] <- FALSE
+      next
+    }
+    change <- drop(stacked %*% move)
+    limits <- ifelse(!active & change < 0, -pmax(l, 0) / change, Inf)
+    # Halved until the convex objective falls by a share of its slope.
+    longest <- min(1, limits)
+    lengths <- longest * 2^-(0:30)
+    slope <- sum(gradient * move)
+    falls <- vapply(lengths, function(length) {
+      objective(l + length * change) <= objective(l) + 1e-4 * length * slope + 1e-14
+    }, logical(1))
+    taken <- lengths[which(falls)[1L]]
+    if (is.na(taken)) break
+    eta <- eta + taken * move
+    if (identical(taken, longest) && longest < 1) active[which.min(limits)] <- TRUE
+  }
+  # Rounding is taken off along the volumes, which keeps the structure.
+  l <- drop(stacked %*% eta)
+  eta <- eta + max(0, -min(l)) * volume
+  matrix(floor * exp(drop(stacked %*% eta)), k, d, byrow = TRUE)
 }
 
 # ---------------------------------------------------------------------------
@@ -275,7 +359,7 @@
               all(key %in% rownames(covariance)))
   block <- covariance[key, key, drop = FALSE]
   relative <- unlist(lapply(design$design, function(map) {
-    sqrt(pmax(rowSums((map %*% block) * map), 0))
+    .latents_errors_of(rowSums((map %*% block) * map))
   }), use.names = FALSE)
   frame$unique_variance * relative
 }

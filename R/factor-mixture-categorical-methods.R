@@ -28,11 +28,14 @@ utils::globalVariables(c("indicator", "loading", "profile"))
 #' @param fit A `latents_fmm_categorical` fit.
 #' @param type `"observed"` (inverse observed information) or `"robust"` (the
 #'   sandwich, the rows as units; Mplus's MLR without its `n / (n - 1)`).
+#' @param held What the rows and columns of the parameters at the edge hold:
+#'   `NA`, or 0 for the covariance conditional on them that the delta method
+#'   takes.
 #' @return A named covariance matrix. Raises `latents_boundary_fit` when the
-#'   fit is at a boundary, has no positive definite information or was not
-#'   estimated, and `latents_no_converge` when it did not converge.
+#'   fit has no positive definite information or was not estimated, and
+#'   `latents_no_converge` when it did not converge.
 #' @noRd
-.fmc_vcov <- function(fit, type = c("observed", "robust")) {
+.fmc_vcov <- function(fit, type = c("observed", "robust"), held = NA_real_) {
   type <- match.arg(type)
   if (identical(fit$max_iter, 0L)) {
     stop(errorCondition(paste(
@@ -45,15 +48,24 @@ utils::globalVariables(c("indicator", "loading", "profile"))
       "information there is not the covariance of an estimator. Refit with more",
       "iterations or starts."), class = "latents_no_converge", call = NULL))
   }
-  if (isTRUE(fit$boundary) || is.null(fit$information)) {
-    stop(errorCondition(paste(
-      "This fit is at a boundary, or its observed information is not positive",
-      "definite, so it has no Wald covariance."),
+  if (is.null(fit$information) ||
+      (isTRUE(fit$boundary) && is.null(fit$edge$covariance))) {
+    stop(errorCondition(if (isTRUE(fit$coincident_profiles)) paste(
+      "Two profiles of this fit have the same parameters, so their proportions",
+      "are not determined and it has no Wald covariance.") else paste(
+      "The observed information of this fit is not positive definite, so it has",
+      "no Wald covariance."),
       class = "latents_boundary_fit", call = NULL))
   }
-  bread <- .inference_invert(fit$information)
+  bread <- fit$edge$covariance %||% .inference_invert(fit$information)
   covariance <- if (identical(type, "observed")) bread else {
-    .inference_require_rank(fit$pattern_scores, paste(
+    scores <- if (is.null(fit$edge)) fit$pattern_scores else {
+      # The directions the free parameters move in.
+      parts <- eigen(bread, symmetric = TRUE)
+      fit$pattern_scores %*% parts$vectors[, parts$values > 1e-12 * max(parts$values),
+                                           drop = FALSE]
+    }
+    .inference_require_rank(scores, paste(
       "%d distinct response patterns give scores of rank %d for %d parameters;",
       "the robust covariance needs at least as many patterns as parameters.",
       "Use the observed information."), formatted = TRUE)
@@ -69,6 +81,10 @@ utils::globalVariables(c("indicator", "loading", "profile"))
       meat <- crossprod(sqrt(fit$pattern_squared_weights) * fit$pattern_scores)
       .inference_sandwich(bread, meat, fit$n_informative)
     }
+  }
+  if (!is.null(fit$edge) && is.na(held)) {
+    covariance[fit$edge$named, ] <- NA_real_
+    covariance[, fit$edge$named] <- NA_real_
   }
   dimnames(covariance) <- list(names(fit$coefficients), names(fit$coefficients))
   covariance
@@ -162,10 +178,12 @@ utils::globalVariables(c("indicator", "loading", "profile"))
 #' @noRd
 .fmc_inference <- function(fit, level, vcov_type) {
   theta <- fit$coefficients
-  available <- !isTRUE(fit$boundary) && !is.null(fit$information) && fit$max_iter > 0L &&
-    isTRUE(fit$converged)
-  covariance <- if (available) .fmc_vcov(fit, vcov_type)
-  standard_error <- if (available) sqrt(diag(covariance)) else rep(NA_real_, length(theta))
+  at_edge <- fit$edge$named %||% rep(FALSE, length(theta))
+  available <- !is.null(fit$information) && fit$max_iter > 0L && isTRUE(fit$converged) &&
+    (!isTRUE(fit$boundary) || !is.null(fit$edge$covariance))
+  covariance <- if (available) .fmc_vcov(fit, vcov_type, held = 0)
+  standard_error <- if (available) .latents_errors_of(diag(covariance)) else
+    rep(NA_real_, length(theta))
   derived <- .fmc_derived(fit)
   spec <- fit$spec
   # The profile proportions are derived from the logits.
@@ -179,6 +197,14 @@ utils::globalVariables(c("indicator", "loading", "profile"))
     .inference_delta_se(
       .inference_numeric_jacobian(transform, theta, scale = standard_error), covariance)
   } else rep(NA_real_, length(values))
+  standard_error[at_edge] <- NA_real_
+  # A probability of zero or one, a mean of zero, and an empty profile's own.
+  derived_edge <- if (is.null(fit$edge)) rep(FALSE, length(values)) else {
+    binary <- layout$kind == "response" & values >= 1 - .fmc_edge_probability
+    values <= .fmc_edge_probability | binary |
+      layout$profile %in% which(proportion(theta) <= .fmc_edge_probability)
+  }
+  derived_error[derived_edge] <- NA_real_
   wald <- function(estimate, error, kind) {
     table <- .inference_wald(unname(estimate), unname(error), level)
     bounds <- .multilpa_wald_bounds(table$estimate, table$std_error, kind,
@@ -187,8 +213,10 @@ utils::globalVariables(c("indicator", "loading", "profile"))
                statistic = table$statistic, p_value = table$p_value,
                conf_low = bounds$low, conf_high = bounds$high)
   }
-  list(coefficients = wald(theta, standard_error, rep("real", length(theta))),
-       derived = cbind(layout, wald(values, derived_error, layout$scale)))
+  list(coefficients = cbind(wald(theta, standard_error, rep("real", length(theta))),
+                            boundary = at_edge),
+       derived = cbind(layout, wald(values, derived_error, layout$scale),
+                       boundary = derived_edge))
 }
 
 #' Where each packed parameter sits: its block, profile, indicator and cut
@@ -246,7 +274,7 @@ utils::globalVariables(c("indicator", "loading", "profile"))
                        "factor_means", "factor_covariances", "profile_probabilities",
                        "responses", "ordinal", "count_means")
   inference <- if (what %in% needs_inference) .fmc_inference(fit, level, vcov_type)
-  measured <- c("standard_error", "conf_low", "conf_high")
+  measured <- c("standard_error", "conf_low", "conf_high", "boundary")
   parameters <- fit$parameters
   layout <- .fmc_parameter_layout(spec)
   coefficients <- if (!is.null(inference)) cbind(layout, inference$coefficients)
@@ -256,6 +284,8 @@ utils::globalVariables(c("indicator", "loading", "profile"))
     rows <- coefficients[match(index, seq_len(spec$n)), measured, drop = FALSE]
     frame <- data.frame(extra, value, rows, row.names = NULL)
     names(frame)[ncol(extra) + 1L] <- name
+    # A fixed value is not at a bound.
+    frame$boundary <- frame$boundary %in% TRUE
     frame
   }
   derived <- function(kind, name) {
@@ -481,6 +511,17 @@ as.data.frame.latents_fmm_categorical <- function(x, row.names = NULL, optional 
   "quadrature nodes"
 }
 
+#' Say in a print which profiles have the same parameters
+#' @param pairs Result of `.fmc_coincident()`, or `NULL`.
+#' @return `NULL`, invisibly.
+#' @noRd
+.fmc_print_coincident <- function(pairs) {
+  if (NROW(pairs) == 0L) return(invisible(NULL))
+  cat(sprintf("Profiles %s have the same parameters; there are no standard errors.\n",
+              paste(sprintf("%d and %d", pairs[, 1L], pairs[, 2L]), collapse = ", ")))
+  invisible(NULL)
+}
+
 #' @noRd
 #' @export
 print.latents_fmm_categorical <- function(x, ...) {
@@ -491,6 +532,9 @@ print.latents_fmm_categorical <- function(x, ...) {
     x$n_observations, x$log_likelihood, x$n_parameters, x$bic, x$loadings_model,
     x$intercepts, x$factor_variances, if (x$converged) "yes" else "no", x$n_nodes,
     .fmc_rule_words(x)))
+  .latents_bound_print(.fmc_bounds(x),
+                       isTRUE(x$converged) && !isTRUE(x$singular_information))
+  .fmc_print_coincident(x$coincident_pairs)
   .latents_print_design(x)
   .latents_print_rotation(x)
   cat("Profile proportions:",
@@ -516,9 +560,12 @@ summary.latents_fmm_categorical <- function(object, ...) {
     n_observations = object$n_observations, n_parameters = object$n_parameters,
     log_likelihood = object$log_likelihood, aic = object$aic, bic = object$bic,
     sabic = object$sabic, converged = object$converged, boundary = object$boundary,
+    coincident_pairs = object$coincident_pairs,
     n_nodes = object$n_nodes, n_best_replicated = object$n_best_replicated,
     n_factors = object$n_factors, factor_indicators = object$factor_indicators,
     integration = object$integration, rotation = object[["rotation"]],
+    bounds = .fmc_bounds(object), singular_information = object$singular_information,
+    conditional = isTRUE(object$converged) && !isTRUE(object$singular_information),
     tables = do.call(get_results.latents_fmm_categorical, c(list(object, "all"), extra))),
     class = "summary_latents_fmm_categorical")
   if (!is.null(object$blocks)) result$blocks <- object$blocks
@@ -536,7 +583,11 @@ print.summary_latents_fmm_categorical <- function(x, digits = NULL, rows = 10L, 
               x$log_likelihood, x$aic, x$bic, x$sabic))
   cat(sprintf("Starts reaching the best log likelihood: %d\n", x$n_best_replicated))
   if (!isTRUE(x$converged)) cat("WARNING: the fit did not converge.\n")
-  if (isTRUE(x$boundary)) cat("WARNING: the fit is at a boundary.\n")
+  .latents_bound_print(x$bounds, x$conditional)
+  .fmc_print_coincident(x$coincident_pairs)
+  if (isTRUE(x$singular_information)) {
+    cat("WARNING: the observed information is not positive definite.\n")
+  }
   .latents_print_rotation(x)
   .multilpa_print_tables(x$tables, rows = rows, digits = digits)
   .multilpa_print_table_footer(x$tables)

@@ -754,7 +754,7 @@
 #'   A variance the search leaves all but on its bound, where the likelihood
 #'   no longer changes, is put on the bound (a Heywood case: a unique or
 #'   factor variance of zero); such a start stays a candidate, and a fit that
-#'   reports it is marked as on a bound and has no standard errors.
+#'   reports it names the variance (*Estimates at the edge of their range*).
 #'   With three or more profiles, and neither `n_starts` nor `n_screen`
 #'   given, a second pool of 350 random starts is screened and its best 20
 #'   are run to the end beside the first 30. A start is a division of the
@@ -963,7 +963,8 @@
 #' it is an expectation-conditional maximization (Meng and Rubin, 1993) that
 #' raises the likelihood in every cycle. Unique variances, and the
 #' eigenvalues of the factor covariances, are kept above `min_variance`; a
-#' variance held at that bound (a Heywood case) raises a warning. Mixtures
+#' variance at that bound (a Heywood case) is held there, as *Estimates at the
+#' edge of their range* describes. Mixtures
 #' whose loadings or unique variances differ across profiles have spurious
 #' maxima with a small profile of nearly collinear rows, so check the
 #' profile sizes (`get_results(fit, "profile_probabilities")`) and the
@@ -976,6 +977,32 @@
 #' (`parameter_inference(fit, method = "bootstrap")`), [bootstrap_lrt()] and
 #' [sensitivity()] refit the model with its own arguments. [plot()] plots the
 #' profile means and the loadings.
+#'
+#' @section Estimates at the edge of their range:
+#' Some estimates have no maximum inside their range: a unique variance or
+#' a factor variance that goes to zero, a threshold or logit that goes to
+#' infinity because a profile never (or always) gives an answer, a count
+#' that is zero throughout a profile, a correlation of one between two
+#' factors, and a profile without members. Every
+#' kind of `fmm()` fit treats them alike.
+#'
+#' * The estimate stays where it is and has no standard error. The standard
+#'   errors of the other parameters are computed with it fixed there, as
+#'   Mplus computes them after it fixes such a parameter. They are too
+#'   small if the estimate is at the edge only by chance.
+#' * The fit names it, by indicator and profile, when printed and in a
+#'   warning of class `latents_boundary`. The tables of estimates have one
+#'   more column, `boundary`, `TRUE` in its row.
+#' * Parameters that lose their meaning with it, such as the means of a
+#'   profile without members, are held as well.
+#' * `converged` says only whether the maximum was reached; a fit can be
+#'   converged and have an estimate at the edge.
+#'
+#' Such an estimate often means that the model asks for more than the data
+#' hold: fewer profiles or factors, or a constraint across profiles
+#' (`variance_model`, `loadings`), may remove it. A start that did not
+#' converge but ended at a higher log likelihood than the reported one is
+#' named by `latents_no_converge`; raise `max_iter`.
 #'
 #' @section Covariates and structural regressions:
 #' Covariates enter in three places. `profile_covariates` predict which
@@ -1013,9 +1040,10 @@
 #' (default 30). The full model then has `ceiling(n_starts / 3)` starts,
 #' each improved by a quasi-Newton method (`max_iter`, default 2000) and the
 #' best finished by Newton steps (`tol`, default `1e-8`). A variance at
-#' `min_variance`, a membership logit heading to infinity, or an information
-#' matrix that does not identify the parameters raises a warning and
-#' withholds the standard errors. Standard errors come from the observed
+#' `min_variance` and a membership logit heading to infinity
+#' (`latents_extreme_coefficients`) are held where they are (*Estimates at the
+#' edge of their range*). An information matrix that does not identify the
+#' parameters raises a warning and withholds the standard errors. Standard errors come from the observed
 #' information or, with `vcov_type = "robust"`, the sandwich with the rows as
 #' units. This sandwich is Mplus's MLR exactly; that of the other kinds of fit
 #' is multiplied by `n / (n - 1)`.
@@ -1325,6 +1353,8 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
   if (isFALSE(finish)) fit$factor_finish <- FALSE
   .latents_warn_unspanned_factors(fit)
   .fmm_warn_few_observations(fit$n_parameters, fit$n_informative %||% fit$n_observations)
+  .latents_bound_warning(.latents_factor_bounds(fit), isTRUE(fit$converged))
+  fit$passed_over <- .latents_plain_passed_over(fit)
   fit <- .latents_rotate_fit(fit, rotation)
   fit$call <- call
   .latents_keep_data(fit, data)
@@ -1572,6 +1602,7 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
     outcome = if (shared) "shared" else paste0("profile_", frame$profile),
     term = .latents_term(frame$indicator, frame$factor)))
   frame$standard_error <- if (is.null(errors)) NA_real_ else unname(errors[key])
+  frame$boundary <- key %in% .latents_edge_names(x, .latents_factor_edge(x))
   frame$factor <- .latents_display_factor(frame$factor, x)
   frame
 }
@@ -1595,11 +1626,16 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
                       unique_variance = as.vector(t(uniquenesses)),
                       stringsAsFactors = FALSE)
   factor <- .latents_factor_structure(x$covariance_structure)
+  edge <- .latents_factor_edge(x)
+  at_edge <- .latents_at_edge(edge$rows %||% .latents_bound_rows(), "unique variance",
+                              frame$profile, frame$indicator)
   if (!.latents_factor_diagonal_model(factor$variance_model)) {
     # The unique variances are functions of fewer coordinates
     # (R/factor-mixture-pgmm.R).
     frame$standard_error <- .latents_factor_unique_errors(
       x, frame, .latents_factor_covariance(x, data, vcov_type))
+    frame$standard_error[at_edge] <- NA_real_
+    frame$boundary <- at_edge
     return(frame)
   }
   errors <- .latents_factor_errors(x, data, vcov_type)
@@ -1611,6 +1647,7 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
   # The chart is in log unique variances; the delta method gives psi * SE.
   frame$standard_error <- if (is.null(errors)) NA_real_ else
     frame$unique_variance * unname(errors[key])
+  frame$boundary <- at_edge | key %in% .latents_edge_names(x, edge)
   frame
 }
 
@@ -1629,7 +1666,10 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
 .latents_factor_errors <- function(x, data, vcov_type = NULL) {
   covariance <- .latents_factor_covariance(x, data, vcov_type)
   if (is.null(covariance)) return(NULL)
-  sqrt(pmax(diag(covariance), 0))
+  errors <- .latents_errors_of(diag(covariance))
+  # A parameter held at the edge of its range has no standard error.
+  errors[.latents_edge_names(x, .latents_factor_edge(x))] <- NA_real_
+  errors
 }
 
 #' Covariance of the chart coordinates of a factor-analyser fit
@@ -1656,7 +1696,9 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
     })
   }
   if (is.null(inference)) return(NULL)
-  attr(inference, "covariance_unconstrained")
+  # With parameters at the edge, every coordinate: zero for the held ones
+  # (R/factor-mixture-bounds.R).
+  attr(inference, "covariance_full") %||% attr(inference, "covariance_unconstrained")
 }
 
 #' Refuse a factor table for a fit without factors
@@ -1851,9 +1893,12 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
 #'   sandwich). Cumulative thresholds are searched as the first one and the
 #'   logs of the gaps between them, so they stay in order. A gap that closes
 #'   or a response probability below `1e-6` (a category with no probability
-#'   in a profile) and a factor variance on `min_variance` are boundaries:
-#'   the fit says so (`latents_boundary`) and gives no Wald inference there,
-#'   and none when it has not converged. A
+#'   in a profile) and a factor variance on `min_variance`
+#' are at the edge of their range: they are held there without a standard
+#' error, and the other parameters have theirs conditional on that ([fmm()],
+#' section Estimates at the edge of their range). A count mean of zero in a
+#' profile is treated in the same way.
+#' A
 #'   model of categorical and ordinal indicators whose parameters the
 #'   response table cannot tell apart is refused (`latents_not_identified`;
 #'   tables of up to 4096 cells are judged, by the rank of the Jacobian of

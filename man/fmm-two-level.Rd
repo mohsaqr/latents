@@ -154,9 +154,13 @@ with robust standard errors. Those of the thresholds and logits held it in
 95\%. A likelihood ratio test of two fits (\code{\link[=compare_models]{compare_models()}}) does not depend
 on the standard errors.
 
-An estimate on a boundary has no standard error, and the
-standard errors of the others take it as fixed. It can be a variance of zero,
-or a threshold of 15 or -15 for an answer that nobody in a profile gives.
+An estimate at the edge of its range has no standard error, and the standard
+errors of the others take it as fixed. It can be a variance of zero, or a
+threshold of 15 or -15 for an answer that nobody in a profile gives. The
+warning \code{latents_boundary} and the print name it, and the column \code{boundary}
+of the tables marks it. \code{converged} is \code{TRUE} where the derivatives of the
+log likelihood are zero (\code{max_score} in the \code{"fit"} table). A fit that did not
+reach that point (\code{latents_unconverged}) has no standard errors.
 
 \code{missing = "fiml"} uses the people with some indicators missing, under the
 assumption that they are missing at random; covariates must be complete.

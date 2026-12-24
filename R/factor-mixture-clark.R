@@ -990,6 +990,17 @@
   unname(errors[key])
 }
 
+#' Which chart coordinates of a Clark fit are held, by tidy key
+#' @param x The fit.
+#' @param parameter,outcome,term The tidy label columns.
+#' @return One logical per key.
+#' @noRd
+.latents_clark_held <- function(x, parameter, outcome, term) {
+  .multilpa_parameter_names(data.frame(level = "measurement", parameter = parameter,
+                                       outcome = outcome, term = term)) %in%
+    .latents_edge_names(x, .latents_factor_edge(x))
+}
+
 #' The intercept table of a Clark fit
 #' @param x A fitted model with a Clark structure.
 #' @param data `NULL`, or the data for the standard errors.
@@ -1011,6 +1022,9 @@
     .latents_clark_error(errors, "intercept", "shared", frame$indicator)
   } else .latents_clark_error(errors, "mean", paste0("profile_", frame$profile),
                               frame$indicator)
+  frame$boundary <- if (.latents_structured_means(x)) {
+    .latents_clark_held(x, "intercept", "shared", frame$indicator)
+  } else .latents_clark_held(x, "mean", paste0("profile_", frame$profile), frame$indicator)
   frame
 }
 
@@ -1033,6 +1047,8 @@
   frame$standard_error <- .latents_clark_error(errors, "factor_mean",
                                                paste0("profile_", frame$profile),
                                                frame$factor)
+  frame$boundary <- .latents_clark_held(x, "factor_mean", paste0("profile_", frame$profile),
+                                        frame$factor)
   frame$factor <- .latents_display_factor(frame$factor, x)
   frame
 }
@@ -1060,6 +1076,8 @@
     stringsAsFactors = FALSE)
   if (identical(factor$factor_variances, "zero")) {
     frame$standard_error <- NA_real_
+    # Fixed at zero by the model, which is no bound.
+    frame$boundary <- FALSE
     frame$factor <- .latents_display_factor(frame$factor, x)
     frame$with <- .latents_display_factor(frame$with, x)
     return(frame)
@@ -1075,6 +1093,18 @@
                                      .latents_term(frame$factor, frame$with))
   # The variances are charted as logarithms; the delta method gives phi * SE.
   frame$standard_error <- ifelse(variance, frame$covariance * log_error, pair_error)
+  rows <- .latents_factor_edge(x)$rows %||% .latents_bound_rows()
+  shown <- .latents_display_factor(frame$factor, x)
+  other <- .latents_display_factor(frame$with, x)
+  beyond <- c("factor variance", "variance beyond the other factors'")
+  frame$boundary <-
+    .latents_clark_held(x, ifelse(variance, "log_factor_variance", "factor_covariance"),
+                        outcome, ifelse(variance, frame$factor,
+                                        .latents_term(frame$factor, frame$with))) |
+    (variance & .latents_at_edge(rows, beyond, frame$profile, factor = shown)) |
+    .latents_at_edge(rows, "correlation", frame$profile,
+                     factor = paste(shown, "and", other))
+  frame$standard_error[frame$boundary] <- NA_real_
   frame$factor <- .latents_display_factor(frame$factor, x)
   frame$with <- .latents_display_factor(frame$with, x)
   frame

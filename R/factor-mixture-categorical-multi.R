@@ -422,7 +422,15 @@
        loadings = take(spec$loading_index, fixed_loadings),
        means = matrix(take(spec$mean_index, matrix(0, spec$n_profiles, q)),
                       spec$n_profiles, q),
-       chol = factors, covariances = lapply(factors, tcrossprod))
+       chol = factors, covariances = lapply(seq_along(factors), function(profile) {
+         factor <- factors[[profile]]
+         entry <- spec$covariance[[profile]]
+         positions <- c(entry$variance, entry$covariance)
+         # A matrix just outside the positive definite ones, where a derivative
+         # at a singular one is taken, is what its values say.
+         if (isTRUE(spec$working) || all(factor[upper.tri(factor)] == 0)) return(tcrossprod(factor))
+         .fmq_covariance(natural[positions], entry$kind, q)
+       }))
 }
 
 #' Pack parameter blocks into one named vector
@@ -1259,9 +1267,12 @@
   q <- spec$n_factors
   n_profiles <- spec$n_profiles
   parameters <- fit$parameters
-  measured <- c("standard_error", "conf_low", "conf_high")
+  measured <- c("standard_error", "conf_low", "conf_high", "boundary")
   inference <- function(index) {
-    coefficients[match(index, seq_len(spec$n)), measured, drop = FALSE]
+    found <- coefficients[match(index, seq_len(spec$n)), measured, drop = FALSE]
+    # A fixed value is not at a bound.
+    found$boundary <- found$boundary %in% TRUE
+    found
   }
   if (identical(what, "loadings")) {
     index <- spec$loading_index

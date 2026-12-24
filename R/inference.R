@@ -1253,7 +1253,11 @@ parameter_inference.multilpa <-function(x, data = NULL, level = 0.95, step = 1e-
                                          as.integer(max_iter), tol, adjust))
   }
   vcov_type <- .multilpa_transformed_vcov(x, vcov_type, vcov_defaulted)
-  .multilpa_check_regularity(x, vcov_type, boundary)
+  # A factor mixture's parameters at the edge of their range are held there,
+  # and the others inferred conditionally on them (R/factor-mixture-bounds.R).
+  edge <- if (.latents_is_factor_structure(x$covariance_structure) &&
+              !.latents_has_constraints(x)) .latents_factor_edge(x)
+  .multilpa_check_regularity(x, vcov_type, boundary, edge = !is.null(edge))
   .multilpa_check_structure_inference(x)
   if (.latents_posterior_mode(x$prior)) {
     stop(errorCondition(paste(
@@ -1300,6 +1304,7 @@ parameter_inference.multilpa <-function(x, data = NULL, level = 0.95, step = 1e-
   free_natural <- setdiff(free_natural, match(
     at_bound$natural, names(.multilpa_coefficients(x, "natural"))))
   full_theta <- .multilpa_coefficients(x, "unconstrained")
+  free <- setdiff(free, c(edge$held, edge$dependent))
   theta <- full_theta[free]
   width <- if (is.null(chart)) 0L else chart$width
   if (width > 0L) theta <- c(theta, stats::setNames(numeric(width), chart$names))
@@ -1351,7 +1356,9 @@ parameter_inference.multilpa <-function(x, data = NULL, level = 0.95, step = 1e-
   ## A held block is a constant of this likelihood, not a parameter: it is put
   ## back at its held value on every evaluation, so the model is conditional on
   ## the measurement rather than fitted without it.
-  restore_held <- .multilpa_restore_held(centered_full, free)
+  edge_map <- if (!is.null(edge)) .latents_edge_map(edge, free, centered_full)
+  restore_held <- if (is.null(edge)) .multilpa_restore_held(centered_full, free) else
+    edge_map$restore
   in_chart <- length(free) + seq_len(width)
   restore <- if (is.null(chart)) restore_held else function(parameters) {
     full <- restore_held(parameters[seq_along(free)])
@@ -1368,6 +1375,7 @@ parameter_inference.multilpa <-function(x, data = NULL, level = 0.95, step = 1e-
   }
   # The chart's score is the logits' score carried through their derivative.
   chart_score <- function(full_score, parameters) {
+    if (!is.null(edge)) return(edge_map$pull(full_score, restore(parameters)))
     if (is.null(chart)) return(full_score[free])
     c(full_score[free],
       as.vector(crossprod(chart$jacobian(parameters[in_chart]), full_score[chart$logit])))
@@ -1408,7 +1416,8 @@ parameter_inference.multilpa <-function(x, data = NULL, level = 0.95, step = 1e-
   if (vcov_type %in% c("robust", "opg")) {
     every_score <- .multilpa_group_scores(restore(centered_theta), observed,
                                           centered_object, codes)
-    group_scores <- if (is.null(chart)) every_score[, free, drop = FALSE] else
+    group_scores <- if (!is.null(edge)) edge_map$pull(every_score, restore(centered_theta)) else
+      if (is.null(chart)) every_score[, free, drop = FALSE] else
       cbind(every_score[, free, drop = FALSE],
             every_score[, chart$logit, drop = FALSE] %*% chart$jacobian(numeric(width)))
     group_scores_conditioned <- sweep(group_scores, 2L, parameter_scale, "*")
@@ -1465,19 +1474,33 @@ parameter_inference.multilpa <-function(x, data = NULL, level = 0.95, step = 1e-
   covariance_unconstrained <- .multilpa_transform_covariance(
     x, covariance_unconstrained,
     back_transform %*% (bread * tcrossprod(parameter_scale)) %*% t(back_transform),
-    free, codes, robust = identical(vcov_type, "robust"))
+    free, codes, robust = identical(vcov_type, "robust"),
+    score_of = if (!is.null(edge)) function(transformed) {
+      -edge_map$pull(.multilpa_score(unname(full_theta), transformed, x, codes),
+                     unname(full_theta))
+    }, group_scores_of = if (!is.null(edge)) function(transformed) {
+      edge_map$pull(.multilpa_group_scores(unname(full_theta), transformed, x, codes),
+                    unname(full_theta))
+    })
   hessian <- t(forward_transform) %*% hessian %*% forward_transform
   dimnames(hessian) <- dimnames(covariance_unconstrained) <- list(names(theta), names(theta))
   ## The natural coordinates of a held block depend only on the held
   ## unconstrained ones, so restricting the Jacobian to the free rows and
   ## columns is the delta method for the free parameters, not an approximation
   ## of it.
-  jacobian <- .multilpa_inference_jacobian(x)[free_natural, free, drop = FALSE]
+  jacobian <- if (is.null(edge)) {
+    .multilpa_inference_jacobian(x)[free_natural, free, drop = FALSE]
+  } else {
+    .multilpa_inference_jacobian(x)[free_natural, , drop = FALSE] %*%
+      edge_map$spread(unname(full_theta))
+  }
   # A constrained cell is `p_hat + N phi`, so its row of the Jacobian is its
   # row of `N`; it depends on no other coordinate.
   if (!is.null(chart)) jacobian <- cbind(jacobian, chart$natural_jacobian(free_natural))
   covariance <- .inference_delta_covariance(jacobian, covariance_unconstrained)
-  standard_errors <- sqrt(pmax(diag(covariance), 0))
+  # A quantity the held parameters alone determine is held with them.
+  covariance <- .latents_edge_natural(covariance, x, edge, jacobian, free_natural)
+  standard_errors <- .latents_errors_of(diag(covariance))
   estimates <- .multilpa_coefficients(x, "natural")[free_natural]
   critical <- .inference_critical(level, "upper")
   intervals <- cbind(estimates - critical * standard_errors, estimates + critical * standard_errors)
@@ -1541,7 +1564,9 @@ parameter_inference.multilpa <-function(x, data = NULL, level = 0.95, step = 1e-
     group_scores_conditioned = group_scores_conditioned,
     scaling_correction = scaling_correction,
     fixed = x$fixed %||% character(),
-    fixed_at_bound = at_bound$natural))
+    fixed_at_bound = at_bound$natural,
+    covariance_full = if (!is.null(edge))
+      .latents_edge_covariance(covariance_unconstrained, edge_map, full_theta)))
   # The probabilities `constraints` fixes or determines, and those of a
   # constrained class held on their bound: in the model, without an error.
   if (!is.null(chart)) {
@@ -1785,9 +1810,15 @@ confint.multilpa <- function(object, parm, level = 0.95, data = NULL, ...) {
 #' the estimate where the asymptotic normal approximation does not hold, so
 #' they are refused rather than reported with a number.
 #'
+#' @param object A fit.
+#' @param vcov_type The covariance asked for.
+#' @param boundary `"error"` or `"fix"`, as in [parameter_inference()].
+#' @param edge Whether the caller holds the variances at their bound itself
+#'   (a factor mixture, `.latents_factor_edge()`).
 #' @return `NULL`, invisibly; raises on the first broken contract.
 #' @noRd
-.multilpa_check_regularity <- function(object, vcov_type, boundary = "error") {
+.multilpa_check_regularity <- function(object, vcov_type, boundary = "error",
+                                       edge = FALSE) {
   n_groups <- sum(.multilpa_inference_groups(object, observed_only = TRUE))
   if (vcov_type %in% c("robust", "opg") && n_groups <= object$n_parameters) {
     stop(errorCondition(sprintf(
@@ -1803,7 +1834,7 @@ confint.multilpa <- function(object, parm, level = 0.95, data = NULL, ...) {
   ## conditional likelihood, not an estimate sitting on its boundary, so it does
   ## not disqualify the parameters that were actually estimated.
   held <- object$fixed %||% character()
-  if (isTRUE(object$boundary) && !("variances" %in% held)) {
+  if (isTRUE(object$boundary) && !("variances" %in% held) && !edge) {
     stop(errorCondition("Wald inference is unavailable for a bound-active fit.",
                         class = "latents_boundary_fit", call = NULL))
   }

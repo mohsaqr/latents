@@ -774,11 +774,8 @@
 #' @return A logical vector.
 #' @noRd
 .ftl_held <- function(spec, theta, bounds) {
-  held <- theta <= bounds$lower + 1e-3 | theta >= bounds$upper - 1e-3
-  # A standard deviation at zero: the likelihood is flat in its sign there.
-  spread <- stats::na.omit(c(spec$index$sd, spec$index$slope))
-  held[spread] <- abs(theta[spread]) < 1e-3
-  unname(held)
+  found <- .ftl_edge(spec, theta, bounds)
+  found$edge | found$idle
 }
 
 #' Maximize from one point
@@ -824,6 +821,33 @@
     theta, value = function(at) .ftl_evaluate(spec, at, data, rules)$value,
     scores = function(at) .ftl_evaluate(spec, at, data, rules, scores = TRUE)$scores,
     held = function(at) .ftl_held(spec, at, bounds))
+}
+
+#' The reported start taken to its maximum
+#'
+#' Estimates without a finite maximum go to their bound, and Newton steps end
+#' the climb. Where the score is not zero then, or the information is not
+#' positive definite, the search had stopped on a small change of the
+#' likelihood, short of a maximum: it goes on from there with a tighter
+#' tolerance, twice at most.
+#' @param spec,data,rules,bounds,theta As for `.ftl_climb()`.
+#' @param controls The controls of the search.
+#' @param remaining How many more times the search may go on.
+#' @return The result of `.latents_newton_finish()`.
+#' @noRd
+.ftl_finish <- function(spec, data, rules, bounds, theta, controls, remaining = 2L) {
+  theta <- .ftl_follow(spec, theta, bounds, function(at) .ftl_evaluate(spec, at, data, rules)$value)
+  finished <- .ftl_newton(spec, data, rules, bounds, theta)
+  free <- !finished$held
+  definite <- !is.null(tryCatch(
+    .inference_invert(finished$information[free, free, drop = FALSE]),
+    latents_singular_information = function(condition) NULL))
+  if (remaining == 0L || (definite && finished$max_score < 1e-3)) return(finished)
+  further <- .ftl_climb(spec, data, rules, bounds, finished$theta, controls$max_iter,
+                        min(controls$tol, 1e-12))
+  if (further$value <= finished$value) return(finished)
+  again <- .ftl_finish(spec, data, rules, bounds, further$theta, controls, remaining - 1L)
+  if (again$value >= finished$value) again else finished
 }
 
 #' Profiles and classes of clusters by decreasing size, effects positive
@@ -969,14 +993,23 @@
   theta <- .ftl_relabel(spec, settled$theta, .ftl_evaluate(spec, settled$theta, data,
                                                            settled$rules, posterior = TRUE),
                         keep_order = !is.null(warm))
-  finished <- .ftl_newton(spec, data, settled$rules, bounds, theta)
+  finished <- .ftl_finish(spec, data, settled$rules, bounds, theta, controls)
+  finished$edge <- .ftl_edge(spec, finished$theta, bounds)
+  # The maximum is reached where the score is zero, whatever the search's own
+  # rule said of its last step.
+  reached <- finished$max_score < 1e-3
   # Counted before the winner moves to the fine grid.
   replicated <- sum(completed & abs(values - values[[best]]) <=
                       .latents_replication_tolerance(data$n_observed))
+  # Compared on the grid every start was climbed on.
+  passed_over <- .latents_passed_over(values - data$jacobian, converged, completed,
+                                      values[[best]] - data$jacobian,
+                                      .latents_replication_tolerance(data$n_observed))
   values[[best]] <- finished$value
+  converged[[best]] <- reached
   c(finished, list(
     rules = settled$rules, quadrature_error = settled$error,
-    converged = settled$converged || finished$max_score < 1e-3,
+    converged = reached, passed_over = passed_over,
     n_best_replicated = replicated,
     starts = data.frame(start = seq_along(results), log_likelihood = values - data$jacobian,
                         converged = converged,
@@ -1239,29 +1272,34 @@
   }
   if (!found$converged) {
     warn("latents_unconverged", paste(
-      "The reported start did not converge within `max_iter`; raise `max_iter` or",
-      "check the starts table."))
+      "The largest derivative of the log likelihood at the reported estimates is",
+      "%.2g, not zero: they are not at a maximum. Raise `max_iter` or `n_starts`,",
+      "or check the starts table."), found$max_score)
   }
   if (found$quadrature_error > 1e-3) {
     warn("latents_quadrature", paste(
       "The numerical integration is off by about %.2g log-likelihood units at its most",
       "nodes; a cluster may be very large."), found$quadrature_error)
   }
-  if (any(found$held)) {
-    warn("latents_boundary", paste(
-      "A boundary estimate (%s): a variance at its floor or zero, or a probability of zero",
-      "or one. It has no standard error, and those of the others are conditional on it."),
-      paste(spec$names[found$held], collapse = ", "))
+  free <- !found$held
+  singular <- found$converged && any(free) && is.null(tryCatch(
+    .inference_invert(found$information[free, free, drop = FALSE]),
+    latents_singular_information = function(condition) NULL))
+  if (singular) {
+    warn("latents_unidentified", paste(
+      "The observed information is not positive definite: a parameter is not",
+      "determined by these data, and standard errors are withheld."))
   }
   k <- length(found$theta)
   if (!is.null(evaluation$effects)) {
     evaluation$effects[, 1:2] <- evaluation$effects[, 1:2] * (data$scale[[1L]] %||% 1)
   }
-  structure(c(fields, list(
+  fit <- structure(c(fields, list(
     spec = spec, data = data, vars = spec$vars, family = spec$family,
     n_profiles = spec$n_profiles, n_group_classes = spec$n_group_classes,
     theta = found$theta, coefficients = report$coefficients, jacobian = report$jacobian,
-    information = found$information, held = found$held, scores = evaluation$scores,
+    information = found$information, held = found$held, edge = found$edge,
+    singular_information = singular, passed_over = found$passed_over, scores = evaluation$scores,
     rules = found$rules, posteriors = evaluation$profiles,
     group_posteriors = evaluation$group_classes, effects = evaluation$effects,
     log_likelihood = log_likelihood, n_parameters = k,
@@ -1270,14 +1308,22 @@
     converged = found$converged, boundary = any(found$held), max_score = found$max_score,
     quadrature_error = found$quadrature_error, starts = found$starts,
     n_best_replicated = found$n_best_replicated)), class = "latents_fmm_two_level")
+  .latents_bound_warning(.ftl_bound_rows(fit), fit$converged && !singular)
+  fit
 }
 
 #' Covariance of the packed estimates, in the indicators' units
 #' @param fit A `latents_fmm_two_level` fit.
 #' @param type `"observed"` or `"robust"` (clusters as the units).
-#' @return A named matrix, `NA` for an estimate on a boundary.
+#' @return A named matrix, `NA` for an estimate on a boundary. Raises
+#'   `latents_no_converge` for a fit that did not converge.
 #' @noRd
 .ftl_vcov <- function(fit, type = "observed") {
+  if (!isTRUE(fit$converged)) {
+    stop(errorCondition(paste(
+      "This fit did not converge, so it has no Wald covariance; fit it with more",
+      "iterations or starts."), class = "latents_no_converge", call = NULL))
+  }
   free <- !fit$held
   covariance <- matrix(NA_real_, fit$spec$n, fit$spec$n,
                        dimnames = list(fit$spec$names, fit$spec$names))
@@ -1449,21 +1495,27 @@
 #' @noRd
 .ftl_inference <- function(fit, level, vcov_type) {
   table <- .ftl_natural(fit)
-  covariance <- .ftl_vcov(fit, vcov_type)
+  # Without a maximum, or a covariance there, the tables have no errors.
+  covariance <- if (isTRUE(fit$converged) && !isTRUE(fit$singular_information)) {
+    .ftl_vcov(fit, vcov_type)
+  }
   jacobian <- .inference_numeric_jacobian(function(theta) .ftl_natural(fit, theta)$estimate,
                                           unname(fit$coefficients))
   # A quantity that moves with an estimate on a boundary has no error of its
   # own only where it is that estimate; the others are conditional on it.
-  usable <- covariance
-  usable[is.na(usable)] <- 0
-  error <- .inference_delta_se(jacobian, usable, "rowsums")
-  error[!table$free | error <= 0] <- NA_real_
+  error <- if (is.null(covariance)) rep(NA_real_, nrow(table)) else {
+    usable <- covariance
+    usable[is.na(usable)] <- 0
+    .inference_delta_se(jacobian, usable, "rowsums")
+  }
+  table$boundary <- .ftl_edge_rows(fit, table, jacobian)
+  error[!table$free | table$boundary | error <= 0] <- NA_real_
   bounds <- .multilpa_wald_bounds(table$estimate, error, table$kind,
                                   .inference_critical(level))
   table$std_error <- error
   table$conf_low <- bounds$low
   table$conf_high <- bounds$high
-  table
+  table[c(setdiff(names(table), "boundary"), "boundary")]
 }
 
 #' Tables of a two-level factor mixture
@@ -1499,7 +1551,7 @@
 #' @return A data frame.
 #' @noRd
 .ftl_table <- function(fit, what, level = 0.95, vcov_type = "observed") {
-  measured <- c("std_error", "conf_low", "conf_high")
+  measured <- c("std_error", "conf_low", "conf_high", "boundary")
   pick <- function(name, columns, value = "estimate") {
     table <- .ftl_inference(fit, level, vcov_type)
     table <- table[table$block == name, c(columns, "estimate", measured), drop = FALSE]
@@ -1663,6 +1715,8 @@ print.latents_fmm_two_level <- function(x, ...) {
     "%d persons in %d clusters (`%s`); log-likelihood %.3f, %d parameters, BIC %.3f\n",
     "converged: %s\n"), x$n_observations, x$n_clusters, x$cluster, x$log_likelihood,
     x$n_parameters, x$bic, if (x$converged) "yes" else "no"))
+  .latents_bound_print(.ftl_bound_rows(x),
+                       isTRUE(x$converged) && !isTRUE(x$singular_information))
   shares <- .ftl_natural(x)
   cat("Profile proportions:", paste(sprintf("%.3f", shares$estimate[
     shares$block == "profile_probability"]), collapse = " "), "\n")
@@ -1902,9 +1956,13 @@ plot.latents_fmm_two_level <- function(x, main = NULL, subtitle = NULL, ...) {
 #' 95%. A likelihood ratio test of two fits ([compare_models()]) does not depend
 #' on the standard errors.
 #'
-#' An estimate on a boundary has no standard error, and the
-#' standard errors of the others take it as fixed. It can be a variance of zero,
-#' or a threshold of 15 or -15 for an answer that nobody in a profile gives.
+#' An estimate at the edge of its range has no standard error, and the standard
+#' errors of the others take it as fixed. It can be a variance of zero, or a
+#' threshold of 15 or -15 for an answer that nobody in a profile gives. The
+#' warning `latents_boundary` and the print name it, and the column `boundary`
+#' of the tables marks it. `converged` is `TRUE` where the derivatives of the
+#' log likelihood are zero (`max_score` in the `"fit"` table). A fit that did not
+#' reach that point (`latents_unconverged`) has no standard errors.
 #'
 #' `missing = "fiml"` uses the people with some indicators missing, under the
 #' assumption that they are missing at random; covariates must be complete.
