@@ -399,19 +399,41 @@ test_that("a start is settled on the bound only where the bound loses no likelih
   expect_identical(on_bound(settle(by_bound(-99.999, -99.998, -99.997))), c(TRUE, TRUE))
   # Both lose likelihood: each small variance is a maximum of its own.
   expect_identical(settle(by_bound(-100.1, -100.3, -100.4)), attempt)
-  # EM leaves the bound again: the start is the point on the bound, a
-  # boundary solution not converged.
-  local_mocked_bindings(.latents_fmm_continue = function(attempt, context) {
-    attempt$parameters <- bound_parameters(pmax(unique, 0.02))
-    attempt$expectation$log_likelihood <- -99
-    attempt$converged <- TRUE
-    attempt
-  })
+  # EM leaves the bound again and converges inside, higher: the start is that
+  # maximum, and it is not on a bound.
+  inside <- bound_parameters(pmax(unique, 0.02))
+  left <- function(converged, value = -99) {
+    function(attempt, context) {
+      attempt$parameters <- inside
+      attempt$expectation$log_likelihood <- value
+      attempt$converged <- converged
+      attempt$finish <- list(status = "bound", gain = 0, em_converged = TRUE)
+      attempt
+    }
+  }
+  local_mocked_bindings(.latents_fmm_continue = left(TRUE))
+  maximum <- settle(by_bound(first = -99.999, second = -100.3, both = -100.2))
+  expect_identical(maximum$finish$status, "maximum")
+  expect_true(maximum$converged)
+  expect_identical(maximum$expectation$log_likelihood, -99)
+  expect_identical(maximum$parameters, inside)
+  expect_false(.multilpa_covariance_boundary(maximum$parameters, bound))
+  expect_equal(maximum$finish$gain, 1.5, tolerance = 1e-12)
+  expect_identical(maximum$history, c(-101, -100, -99))
+  # EM leaves the bound again and has not converged: where it stopped is no
+  # estimate, and the start is the point on the bound, not converged.
+  local_mocked_bindings(.latents_fmm_continue = left(FALSE))
   on_point <- settle(by_bound(first = -99.999, second = -100.3, both = -100.2))
   expect_identical(on_point$finish$status, "bound")
   expect_false(on_point$converged)
   expect_identical(on_point$expectation$log_likelihood, -99.999)
   expect_true(.multilpa_covariance_boundary(on_point$parameters, bound))
+  # EM leaves the bound again and converges inside below the search's point:
+  # the point on the bound stands.
+  local_mocked_bindings(.latents_fmm_continue = left(TRUE, value = -100.01))
+  lower <- settle(by_bound(first = -99.999, second = -100.3, both = -100.2))
+  expect_identical(lower$finish$status, "bound")
+  expect_identical(lower$expectation$log_likelihood, -99.999)
   # No small variance: nothing is evaluated.
   local_mocked_bindings(.latents_fmm_continue = function(attempt, context) stop("not called"))
   far <- attempt
