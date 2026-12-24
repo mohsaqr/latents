@@ -216,11 +216,13 @@ test_that("two classes of a score with a ceiling are lcmm's (simulated)", {
     # splines, -3087.63 and -3104.40 for the beta link). latents ends at the
     # higher. lcmm ends at the lower from its one-class estimates, and its
     # grid search (lcmm::gridsearch, 20 random starts of 30 iterations) at the
-    # higher on macOS and at the lower on GitHub's Ubuntu: a search is not a
+    # higher on macOS and, on GitHub's Ubuntu, at the lower with seed 2 (for
+    # the beta link at the higher with seeds 1 and 3): a search is not a
     # reference. The two are compared at one maximum: lcmm's likelihood at
-    # latents' estimates, without an iteration, and lcmm's own maximization
-    # started there, which must stay (its estimates, their errors and the
-    # posterior probabilities are then compared).
+    # latents' estimates, without an iteration (1.6e-5 and 4.0e-5 below
+    # latents'), and lcmm's own maximization started there, which stays (one
+    # iteration, its estimates within 4e-7 of the start; its estimates, their
+    # errors and the posterior probabilities are then compared).
     start <- lcmm_start(fit)
     arguments <- list(y ~ time, mixture = ~ time, random = ~ time, subject = "id", ng = 2,
                       data = data, link = link, B = start)
