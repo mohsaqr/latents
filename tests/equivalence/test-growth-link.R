@@ -69,6 +69,28 @@ to_lcmm <- function(theta, fit, classes, cholesky = FALSE) {
     t(random)[upper.tri(random, diag = TRUE)])
 }
 
+# latents' estimates as lcmm's whole vector (`B`, `best`), its classes in
+# latents' order: to_lcmm(), then the transformation. lcmm's is
+# (h(y) - c) / d with h latents' (from 0 to 1), c class 1's intercept and
+# d = sigma: for the splines a location -c / d and the square roots of the
+# weights over d (lcmm squares them); for the beta link the logit of the mean
+# a / (a + b) of the beta distribution, minus the log of a + b (the logit of
+# its variance over mean * (1 - mean)), c and d.
+lcmm_start <- function(fit) {
+  theta <- coef(fit)
+  params <- latents:::.growth_unpack(fit$spec, theta, fit$params)
+  location <- params$beta[1L, 1L]
+  scale <- sqrt(params$sigma2[[1L]])
+  eta <- unname(fit$link$eta)
+  link <- if (identical(fit$link$type, "beta")) {
+    shapes <- exp(eta)
+    c(stats::qlogis(shapes[[1L]] / sum(shapes)), -log(sum(shapes)), location, scale)
+  } else {
+    c(-location / scale, sqrt(latents:::.glink_weights(eta) / scale))
+  }
+  unname(c(to_lcmm(theta, fit, seq_len(fit$spec$n_classes)), link))
+}
+
 # lcmm's classes in latents' numbering, by the posterior probabilities.
 match_classes <- function(fit, model) {
   k <- fit$spec$n_classes
@@ -189,13 +211,32 @@ test_that("two classes of a score with a ceiling are lcmm's (simulated)", {
   data <- ceiling_data()
   invisible(lapply(c("5-equi-splines", "beta"), function(link) {
     fit <- link_fit(y ~ time, data, 2, ~ time, link)
+    label <- sprintf("simulated score with a ceiling, two classes, %s", link)
+    # The likelihood has two maxima here (-3089.44 and -3104.30 for the
+    # splines, -3087.63 and -3104.40 for the beta link). latents ends at the
+    # higher. lcmm ends at the lower from its one-class estimates, and its
+    # grid search (lcmm::gridsearch, 20 random starts of 30 iterations) at the
+    # higher on macOS and at the lower on GitHub's Ubuntu: a search is not a
+    # reference. The two are compared at one maximum: lcmm's likelihood at
+    # latents' estimates, without an iteration, and lcmm's own maximization
+    # started there, which must stay (its estimates, their errors and the
+    # posterior probabilities are then compared).
+    start <- lcmm_start(fit)
+    arguments <- list(y ~ time, mixture = ~ time, random = ~ time, subject = "id", ng = 2,
+                      data = data, link = link, B = start)
+    lcmm <- lcmm::lcmm
+    at_ours <- do.call(lcmm, c(arguments, list(maxiter = 0, verbose = FALSE)))
+    expect_reference(as.numeric(logLik(fit)), at_ours$loglik, reference = "lcmm",
+                     covers = fit_covers, tolerance = 1e-4,
+                     quantity = sprintf("log likelihood at latents' estimates, %s", label))
+    model <- do.call(lcmm_fit, arguments)
+    expect_equal(model$conv, 1)
+    compare_lcmm(fit, model, label)
+    # No start of lcmm's own search ends above it.
     one <- lcmm_fit(y ~ time, random = ~ time, subject = "id", data = data, link = link)
-    # From the one-class estimates alone lcmm stops at a lower maximum
-    # (-3104.30 for the splines, 14.9 below); its grid search is used.
-    model <- lcmm_search(one, y ~ time, mixture = ~ time, random = ~ time, subject = "id",
-                         ng = 2, data = data, link = link)
-    compare_lcmm(fit, model, sprintf("simulated score with a ceiling, two classes, %s",
-                                     link))
+    searched <- lcmm_search(one, y ~ time, mixture = ~ time, random = ~ time,
+                            subject = "id", ng = 2, data = data, link = link)
+    expect_lte(searched$loglik, as.numeric(logLik(fit)) + 1e-4)
   }))
 })
 
