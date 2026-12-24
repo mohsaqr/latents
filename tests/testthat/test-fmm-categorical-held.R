@@ -1,7 +1,7 @@
-# Faults of the review of 2026-12-24 in lines that a change under way
-# rewrites (the bounds of a factor covariance matrix, a correlation of one,
-# the count of replications). Each test fails on features fc64739f; the
-# fixes wait for that change.
+# A fault of the review of 2026-12-24 that is not fixed: the test fails. The
+# bound of `min_variance` on a covariance matrix of several factors depends
+# on the order of the factors; mending it changes the scale the search runs
+# on, which the rule for estimates at the edge reads.
 
 held_sample <- function(n = 200, seed = 21) {
   old <- if (exists(".Random.seed", globalenv())) get(".Random.seed", globalenv())
@@ -32,40 +32,4 @@ test_that("min_variance admits the same covariance matrices in either order of t
   # Variances of 1 and 0.001, both above the bound, correlated at 0.96.
   covariance <- matrix(c(1, 0.96 * sqrt(0.001), 0.96 * sqrt(0.001), 0.001), 2, 2)
   expect_identical(admitted(covariance), admitted(covariance[2:1, 2:1]))
-})
-
-test_that("factors correlated at exactly one are reported as a fit at the edge, not an error (S5)", {
-  data <- held_sample()
-  # The start's correlation where its hyperbolic tangent is one in doubles.
-  draw <- .fmc_start
-  testthat::local_mocked_bindings(.fmc_start = function(spec, design) {
-    theta <- draw(spec, design)
-    theta[spec$covariance[[1L]]$covariance] <- 20
-    theta
-  })
-  fit <- suppressWarnings(fmm(data, names(data), n_profiles = 2, n_factors = held_sets,
-                              categorical = names(data), n_starts = 1, n_screen = 1, seed = 5,
-                              max_iter = 0))
-  expect_s3_class(fit, "latents_fmm_categorical")
-  expect_equal(unname(fit$parameters$covariances[[1L]][1, 2]), 1, tolerance = 1e-8)
-  expect_true(fit$boundary)
-})
-
-test_that("the replications counted are those of the reported start (finding 13a)", {
-  data <- held_sample()
-  # Two starts that did not converge, ten above the one that is reported.
-  search <- .fmc_search
-  testthat::local_mocked_bindings(.fmc_search = function(context) {
-    found <- search(context)
-    others <- which(!found$table$selected & !is.na(found$table$log_likelihood))
-    stopifnot(length(others) == 2L)
-    found$table$log_likelihood[others] <-
-      found$table$log_likelihood[found$table$selected] + 10
-    found$table$converged[others] <- FALSE
-    found
-  })
-  fit <- suppressWarnings(fmm(data, names(data), n_profiles = 2, categorical = names(data),
-                              n_starts = 3, n_screen = 3, seed = 3))
-  expect_identical(sum(fit$starts$selected), 1L)
-  expect_identical(fit$n_best_replicated, 1L)
 })
