@@ -135,6 +135,9 @@
     "OpenMx": {
       "authority": "open-source"
     },
+    "lavaan": {
+      "authority": "open-source"
+    },
     "GPArotation": {
       "authority": "open-source"
     },

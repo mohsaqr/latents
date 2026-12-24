@@ -1,0 +1,505 @@
+{
+  "fit": [
+    {
+      "run": "correlated-unit-ml",
+      "log_likelihood": -7844.2081,
+      "printed": -7844.208,
+      "n_parameters": 26,
+      "scaling_correction": null
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "log_likelihood": -7844.2081,
+      "printed": -7844.208,
+      "n_parameters": 26,
+      "scaling_correction": 1.0003
+    }
+  ],
+  "parameters": [
+    {
+      "run": "correlated-unit-ml",
+      "key": "1 intercept y1",
+      "estimate": 0.06375732,
+      "se": 0.05330898
+    },
+    {
+      "run": "correlated-unit-ml",
+      "key": "1 intercept y2",
+      "estimate": 0.013024561,
+      "se": 0.045038283
+    },
+    {
+      "run": "correlated-unit-ml",
+      "key": "1 intercept y3",
+      "estimate": 0.011301117,
+      "se": 0.041580847
+    },
+    {
+      "run": "correlated-unit-ml",
+      "key": "1 intercept y4",
+      "estimate": 0.024234236,
+      "se": 0.052371873
+    },
+    {
+      "run": "correlated-unit-ml",
+      "key": "1 intercept y5",
+      "estimate": 0.08600587,
+      "se": 0.047349348
+    },
+    {
+      "run": "correlated-unit-ml",
+      "key": "1 intercept y6",
+      "estimate": 0.014546763,
+      "se": 0.037939887
+    },
+    {
+      "run": "correlated-unit-ml",
+      "key": "1 loading f1 y1",
+      "estimate": 0.98734787,
+      "se": 0.034260488
+    },
+    {
+      "run": "correlated-unit-ml",
+      "key": "1 loading f1 y2",
+      "estimate": 0.83509137,
+      "se": 0.028753731
+    },
+    {
+      "run": "correlated-unit-ml",
+      "key": "1 loading f1 y3",
+      "estimate": 0.69489088,
+      "se": 0.027822207
+    },
+    {
+      "run": "correlated-unit-ml",
+      "key": "1 loading f2 y4",
+      "estimate": 1.0294904,
+      "se": 0.032432443
+    },
+    {
+      "run": "correlated-unit-ml",
+      "key": "1 loading f2 y5",
+      "estimate": 0.87230626,
+      "se": 0.029895059
+    },
+    {
+      "run": "correlated-unit-ml",
+      "key": "1 loading f2 y6",
+      "estimate": 0.60865751,
+      "se": 0.024894482
+    },
+    {
+      "run": "correlated-unit-ml",
+      "key": "1 unique y1",
+      "estimate": 0.39286279,
+      "se": 0.031575512
+    },
+    {
+      "run": "correlated-unit-ml",
+      "key": "1 unique y2",
+      "estimate": 0.3214526,
+      "se": 0.023989548
+    },
+    {
+      "run": "correlated-unit-ml",
+      "key": "1 unique y3",
+      "estimate": 0.3600315,
+      "se": 0.021238442
+    },
+    {
+      "run": "correlated-unit-ml",
+      "key": "1 unique y4",
+      "estimate": 0.311174,
+      "se": 0.0326458
+    },
+    {
+      "run": "correlated-unit-ml",
+      "key": "1 unique y5",
+      "estimate": 0.33234688,
+      "se": 0.026255332
+    },
+    {
+      "run": "correlated-unit-ml",
+      "key": "1 unique y6",
+      "estimate": 0.35254164,
+      "se": 0.018998329
+    },
+    {
+      "run": "correlated-unit-ml",
+      "key": "1 covariance f1 f2",
+      "estimate": 0.50622494,
+      "se": 0.030042637
+    },
+    {
+      "run": "correlated-unit-ml",
+      "key": "2 intercept y1",
+      "estimate": 2.4475654,
+      "se": 0.055245325
+    },
+    {
+      "run": "correlated-unit-ml",
+      "key": "2 intercept y2",
+      "estimate": 0.95205026,
+      "se": 0.046956855
+    },
+    {
+      "run": "correlated-unit-ml",
+      "key": "2 intercept y3",
+      "estimate": 1.9604603,
+      "se": 0.043696817
+    },
+    {
+      "run": "correlated-unit-ml",
+      "key": "2 intercept y4",
+      "estimate": -0.96629646,
+      "se": 0.055248726
+    },
+    {
+      "run": "correlated-unit-ml",
+      "key": "2 intercept y5",
+      "estimate": 1.5476065,
+      "se": 0.049161252
+    },
+    {
+      "run": "correlated-unit-ml",
+      "key": "2 intercept y6",
+      "estimate": 0.56969957,
+      "se": 0.039684009
+    },
+    {
+      "run": "correlated-unit-ml",
+      "key": "2 loading f1 y1",
+      "estimate": 0.98734787,
+      "se": 0.034260488
+    },
+    {
+      "run": "correlated-unit-ml",
+      "key": "2 loading f1 y2",
+      "estimate": 0.83509137,
+      "se": 0.028753731
+    },
+    {
+      "run": "correlated-unit-ml",
+      "key": "2 loading f1 y3",
+      "estimate": 0.69489088,
+      "se": 0.027822207
+    },
+    {
+      "run": "correlated-unit-ml",
+      "key": "2 loading f2 y4",
+      "estimate": 1.0294904,
+      "se": 0.032432443
+    },
+    {
+      "run": "correlated-unit-ml",
+      "key": "2 loading f2 y5",
+      "estimate": 0.87230626,
+      "se": 0.029895059
+    },
+    {
+      "run": "correlated-unit-ml",
+      "key": "2 loading f2 y6",
+      "estimate": 0.60865751,
+      "se": 0.024894482
+    },
+    {
+      "run": "correlated-unit-ml",
+      "key": "2 unique y1",
+      "estimate": 0.39286279,
+      "se": 0.031575512
+    },
+    {
+      "run": "correlated-unit-ml",
+      "key": "2 unique y2",
+      "estimate": 0.3214526,
+      "se": 0.023989548
+    },
+    {
+      "run": "correlated-unit-ml",
+      "key": "2 unique y3",
+      "estimate": 0.3600315,
+      "se": 0.021238442
+    },
+    {
+      "run": "correlated-unit-ml",
+      "key": "2 unique y4",
+      "estimate": 0.311174,
+      "se": 0.0326458
+    },
+    {
+      "run": "correlated-unit-ml",
+      "key": "2 unique y5",
+      "estimate": 0.33234688,
+      "se": 0.026255332
+    },
+    {
+      "run": "correlated-unit-ml",
+      "key": "2 unique y6",
+      "estimate": 0.35254164,
+      "se": 0.018998329
+    },
+    {
+      "run": "correlated-unit-ml",
+      "key": "2 covariance f1 f2",
+      "estimate": 0.50622494,
+      "se": 0.030042637
+    },
+    {
+      "run": "correlated-unit-ml",
+      "key": "logit",
+      "estimate": 0.089966499,
+      "se": 0.065891227
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "1 intercept y1",
+      "estimate": 0.06375732,
+      "se": 0.054200744
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "1 intercept y2",
+      "estimate": 0.013024561,
+      "se": 0.045222562
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "1 intercept y3",
+      "estimate": 0.011301117,
+      "se": 0.041217382
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "1 intercept y4",
+      "estimate": 0.024234236,
+      "se": 0.05258052
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "1 intercept y5",
+      "estimate": 0.08600587,
+      "se": 0.047295205
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "1 intercept y6",
+      "estimate": 0.014546763,
+      "se": 0.038047057
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "1 loading f1 y1",
+      "estimate": 0.98734787,
+      "se": 0.033988813
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "1 loading f1 y2",
+      "estimate": 0.83509137,
+      "se": 0.02927537
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "1 loading f1 y3",
+      "estimate": 0.69489088,
+      "se": 0.026980799
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "1 loading f2 y4",
+      "estimate": 1.0294904,
+      "se": 0.031950663
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "1 loading f2 y5",
+      "estimate": 0.87230626,
+      "se": 0.031091731
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "1 loading f2 y6",
+      "estimate": 0.60865751,
+      "se": 0.023990622
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "1 unique y1",
+      "estimate": 0.39286279,
+      "se": 0.03170229
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "1 unique y2",
+      "estimate": 0.3214526,
+      "se": 0.024566831
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "1 unique y3",
+      "estimate": 0.3600315,
+      "se": 0.021327695
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "1 unique y4",
+      "estimate": 0.311174,
+      "se": 0.031114682
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "1 unique y5",
+      "estimate": 0.33234688,
+      "se": 0.027309729
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "1 unique y6",
+      "estimate": 0.35254164,
+      "se": 0.018425208
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "1 covariance f1 f2",
+      "estimate": 0.50622494,
+      "se": 0.031256561
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "2 intercept y1",
+      "estimate": 2.4475654,
+      "se": 0.054084169
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "2 intercept y2",
+      "estimate": 0.95205026,
+      "se": 0.046686832
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "2 intercept y3",
+      "estimate": 1.9604603,
+      "se": 0.043932432
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "2 intercept y4",
+      "estimate": -0.96629646,
+      "se": 0.055314303
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "2 intercept y5",
+      "estimate": 1.5476065,
+      "se": 0.049737665
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "2 intercept y6",
+      "estimate": 0.56969957,
+      "se": 0.039817043
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "2 loading f1 y1",
+      "estimate": 0.98734787,
+      "se": 0.033988813
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "2 loading f1 y2",
+      "estimate": 0.83509137,
+      "se": 0.02927537
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "2 loading f1 y3",
+      "estimate": 0.69489088,
+      "se": 0.026980799
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "2 loading f2 y4",
+      "estimate": 1.0294904,
+      "se": 0.031950663
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "2 loading f2 y5",
+      "estimate": 0.87230626,
+      "se": 0.031091731
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "2 loading f2 y6",
+      "estimate": 0.60865751,
+      "se": 0.023990622
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "2 unique y1",
+      "estimate": 0.39286279,
+      "se": 0.03170229
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "2 unique y2",
+      "estimate": 0.3214526,
+      "se": 0.024566831
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "2 unique y3",
+      "estimate": 0.3600315,
+      "se": 0.021327695
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "2 unique y4",
+      "estimate": 0.311174,
+      "se": 0.031114682
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "2 unique y5",
+      "estimate": 0.33234688,
+      "se": 0.027309729
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "2 unique y6",
+      "estimate": 0.35254164,
+      "se": 0.018425208
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "2 covariance f1 f2",
+      "estimate": 0.50622494,
+      "se": 0.031256561
+    },
+    {
+      "run": "correlated-unit-mlr",
+      "key": "logit",
+      "estimate": 0.089966499,
+      "se": 0.065974257
+    }
+  ],
+  "inputs": {
+    "correlated-unit-ml": ["TITLE: Confirmatory two-factor mixture, one factor correlation, factor variances one;", "DATA: FILE = two-factor.dat;", "VARIABLE: NAMES = y1-y6;", "CLASSES = c(2);", "ANALYSIS: TYPE = MIXTURE; ESTIMATOR = ML; STARTS = 100 20; PROCESSORS = 1;", "LOGCRITERION = 0.0000000001; RLOGCRITERION = 0.000000000001;", "MCONVERGENCE = 0.000000001; MITERATIONS = 5000;", "MODEL:", "%OVERALL%", "f1 BY y1* y2 y3; f2 BY y4* y5 y6;", "f1@1 f2@1; f1 WITH f2; y1-y6;", "%c#1%", "[f1@0 f2@0]; [y1-y6];", "%c#2%", "[f1@0 f2@0]; [y1-y6];", "OUTPUT: TECH1 TECH3 TECH8 RESIDUAL;", "SAVEDATA: RESULTS = correlated-unit-ml-results.dat;", "TECH3 = correlated-unit-ml-tech3.dat;"],
+    "correlated-unit-mlr": ["TITLE: Confirmatory two-factor mixture, one factor correlation, factor variances one;", "DATA: FILE = two-factor.dat;", "VARIABLE: NAMES = y1-y6;", "CLASSES = c(2);", "ANALYSIS: TYPE = MIXTURE; ESTIMATOR = MLR; STARTS = 100 20; PROCESSORS = 1;", "LOGCRITERION = 0.0000000001; RLOGCRITERION = 0.000000000001;", "MCONVERGENCE = 0.000000001; MITERATIONS = 5000;", "MODEL:", "%OVERALL%", "f1 BY y1* y2 y3; f2 BY y4* y5 y6;", "f1@1 f2@1; f1 WITH f2; y1-y6;", "%c#1%", "[f1@0 f2@0]; [y1-y6];", "%c#2%", "[f1@0 f2@0]; [y1-y6];", "OUTPUT: TECH1 TECH3 TECH8 RESIDUAL;", "SAVEDATA: RESULTS = correlated-unit-mlr-results.dat;", "TECH3 = correlated-unit-mlr-tech3.dat;"]
+  },
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-fmm-mplus-correlated.R",
+    "generated_at": "2026-12-24T04:20:35+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/fmm-correlated.csv",
+        "sha256": "7574607b991a907411184d98c041e60cc7daab4a1c975772cf6d5bd5bc99ccc4"
+      }
+    ],
+    "source": "equivalence/fmm-confirm/mplus (*.inp, *.out)"
+  }
+}
