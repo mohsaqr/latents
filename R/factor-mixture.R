@@ -1784,11 +1784,17 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
 #'   "montecarlo"` integrates by simulation instead. If a loading grows
 #'   without bound, which happens in small samples with few indicators per
 #'   factor, the integral cannot be settled: the fit warns and is reported as
-#'   not converged. Blocks of repeated items take one factor only. With few
-#'   indicators per factor the search often ends at a local maximum with a
-#'   wrong factor correlation: use more starts than the default and check
-#'   that the best log likelihood is reached by more than one of them
-#'   (`n_best_replicated` in the `"fit"` table).
+#'   not converged. Blocks of repeated items take one factor only.
+#'
+#'   With few indicators per factor the likelihood has two kinds of maxima.
+#'   In one the profiles are the groups of respondents. In the other the
+#'   factors take up the differences between the groups, and the factor
+#'   correlation comes out with the wrong sign. Half of the starts therefore
+#'   begin from a latent class solution, which leads the search to the first
+#'   kind. In samples of a thousand or two the second kind is now and then
+#'   the slightly higher maximum, and the default search does not report it:
+#'   a fit with more starts (`n_starts`, `n_screen`) shows whether there is
+#'   one.
 #'
 #'   Repeated blocks of binary items (the same items on several occasions,
 #'   or by several raters) are given as `vars`, a list of character vectors
