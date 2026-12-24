@@ -799,7 +799,9 @@
 #'   for latent class factor analysis (`factor_variances = "zero"`).
 #' @param cluster `NULL` (default), or the column of `data` that names the
 #'   cluster of every observation, such as the school of each student, for a
-#'   two-level factor mixture ([fmm-two-level]).
+#'   two-level factor mixture ([fmm-two-level]). This is a model of the
+#'   differences between clusters, with parameters of its own; it does not add
+#'   cluster-robust standard errors to the one-level model.
 #' @param n_group_classes With `cluster`, the number of classes of clusters.
 #'   The default, 1, gives the clusters a continuous factor instead.
 #' @param strata,fpc,subpopulation A complex sampling design, as in
@@ -826,6 +828,10 @@
 #'   whose profiles overlap the fit's by less than 0.85 on average, because
 #'   they reached another maximum or switched the profiles, are counted in a
 #'   warning and kept.
+#' @param group_covariates With `cluster` and `n_group_classes` of 2 or more,
+#'   the names of numeric columns that predict the class of each cluster
+#'   through a multinomial logit, such as the size of a school. Each must have
+#'   one value per cluster, because it describes the cluster.
 #'
 #' @return A fitted model. For continuous indicators without covariates it
 #'   has class `multilpa`, which every verb for an [lpa()] fit takes. Printing it shows the log likelihood, convergence, profile
@@ -1133,7 +1139,8 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
                 factor_regressions = character(), direct_effects = character(),
                 rotation = "none", cluster = NULL, n_group_classes = 1,
                 strata = NULL, fpc = NULL, subpopulation = NULL,
-                replicate_weights = NULL, replicate_scale = NULL) {
+                replicate_weights = NULL, replicate_scale = NULL,
+                group_covariates = character()) {
   # R's own "argument is missing, with no default" names no verb and has no
   # class a caller can catch.
   .latents_require(
@@ -1195,6 +1202,12 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
       "`n_group_classes` are classes of the clusters of `cluster`; name their column."),
       class = "latents_bad_argument", call = NULL))
   }
+  if (is.null(cluster) && length(group_covariates) > 0L) {
+    stop(errorCondition(paste(
+      "`group_covariates` predict the classes of the clusters of `cluster`; name their",
+      "column, and give `n_group_classes` of 2 or more."),
+      class = "latents_bad_argument", call = NULL))
+  }
   if (!is.null(blocks) && (!is.null(cluster) || structural ||
                            length(c(categorical, ordinal, count)) == 0L)) {
     stop(errorCondition(paste(
@@ -1206,12 +1219,12 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
   if (!is.null(cluster)) {
     return(.ftl_entry(
       data, vars, n_profiles, n_factors,
-      list(loadings = loadings, intercepts = intercepts, factor_variances = factor_variances),
-      categorical, cluster, n_group_classes,
-      c("`ordinal` or `count` indicators" = length(c(ordinal, count)) > 0L,
-        "`variance_model` other than \"equal\"" =
-          variance_given && !identical(variance_model, "equal"),
-        "`profile_covariates`, `factor_regressions` or `direct_effects`" = structural,
+      list(loadings = loadings, intercepts = intercepts, factor_variances = factor_variances,
+           variance_model = variance_model),
+      list(categorical = categorical, ordinal = ordinal, count = count),
+      list(profile_covariates = profile_covariates, group_covariates = group_covariates,
+           factor_regressions = factor_regressions), cluster, n_group_classes,
+      c("`direct_effects`" = length(direct_effects) > 0L,
         "`rotation`" = .latents_rotation_requested(rotation)), controls, call))
   }
   .latents_factor_check_variance_model(

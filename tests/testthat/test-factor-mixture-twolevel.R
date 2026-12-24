@@ -11,7 +11,7 @@ two_level_data <- function(n_clusters = 60, size = 12, seed = 3) withr::with_see
   noise <- \() stats::rnorm(length(cluster), sd = 0.5)
   answer <- \(x) stats::rbinom(length(cluster), 1, stats::plogis(x))
   data.frame(
-    school = paste0("s", cluster), kind, profile,
+    school = paste0("s", cluster), kind, profile, x = profile + noise(),
     y1 = 3 * profile + level + 0.6 * factor + noise(),
     y2 = 2.4 * profile + 0.8 * level + 0.5 * factor + noise(),
     y3 = 2.7 * profile + 0.9 * level + 0.7 * factor + noise(),
@@ -32,7 +32,7 @@ test_that("the scores are the derivative of the likelihood in every design", {
     spec <- .ftl_spec(vars, family, ...)
     values <- as.matrix(frame[vars])
     values[cbind(1:10, rep(1:2, 5))] <- NA
-    data <- .ftl_data(values, match(frame$school, unique(frame$school)), family)
+    data <- .ftl_data(values, match(frame$school, unique(frame$school)), spec)
     rules <- lapply(c(person = 21, factor = 21, logit = 11), .ftl_rule)
     theta <- withr::with_seed(5, .ftl_start(spec, data) + stats::rnorm(spec$n, sd = 0.1))
     exact <- colSums(.ftl_evaluate(spec, theta, data, rules, scores = TRUE)$scores)
@@ -54,10 +54,10 @@ test_that("the likelihood of a cluster factor is the double integral it stands f
   parts <- .ftl_unpack(by_factor$spec, coef(by_factor))
   school <- as.matrix(frame[frame$school == "s1", y])
   given <- function(b, v) {
-    prior <- exp(.ftl_log_prior(parts, v))
+    prior <- exp(.ftl_log_prior(parts$logit, parts$member, NULL, 1, v, parts$slope))[1, ]
     by_profile <- vapply(1:2, \(k) {
       centre <- parts$nu[k, 1, ] + parts$between * (parts$alpha[k] + b)
-      covariance <- parts$psi[k] * tcrossprod(parts$within) + diag(parts$theta)
+      covariance <- parts$psi[k] * tcrossprod(parts$within) + diag(parts$theta[k, ])
       apart <- sweep(school, 2, centre)
       exp(-0.5 * (rowSums((apart %*% solve(covariance)) * apart) +
                     log(det(2 * pi * covariance))))
@@ -141,18 +141,163 @@ test_that("what the model does not take is refused", {
     expect_error(fmm(frame, y, cluster = "school", ...), class = "latents_bad_argument")
   }
   bad(loadings = "varying")
-  bad(variance_model = "varying")
+  bad(variance_model = "isotropic")
   bad(factor_variances = "zero")
   bad(n_factors = 2)
-  bad(profile_covariates = "kind")
+  bad(direct_effects = "y1 ~ kind")
+  bad(group_covariates = "kind")
+  bad(factor_regressions = "ability ~ kind")
+  bad(factor_regressions = list("factor_1 ~ kind" = "varying"))
+  bad(profile_covariates = "kind", n_profiles = 1)
+  bad(group_covariates = "x", n_group_classes = 2)
   bad(rotation = "varimax")
   bad(intercepts = "equal", n_group_classes = 2)
   bad(n_group_classes = 1.5)
   bad(search = "emEM")
   expect_error(fmm(frame, y, n_group_classes = 2), class = "latents_bad_argument")
-  expect_error(fmm(frame, u, categorical = u, cluster = "school"),
+  expect_error(fmm(frame, u, categorical = u[-1], cluster = "school"),
                class = "latents_bad_argument")
+  expect_error(fmm(frame, u, categorical = u, cluster = "school", variance_model = "varying"),
+               class = "latents_bad_argument")
+  expect_error(fmm(frame, u, categorical = u, cluster = "school",
+                   factor_regressions = "factor_1 ~ x"), class = "latents_bad_argument")
+  expect_error(fmm(frame, y, group_covariates = "kind"), class = "latents_bad_argument")
+  gaps <- transform(frame, x = replace(x, 3, NA))
+  expect_error(fmm(gaps, y, cluster = "school", profile_covariates = "x"),
+               class = "latents_bad_data")
   expect_error(fmm(frame, y, cluster = "y1"), class = "latents_bad_argument")
   alone <- transform(frame, person = seq_len(nrow(frame)))
   expect_error(fmm(alone, y, cluster = "person"), class = "latents_bad_data")
+})
+
+# ---- unique variances by profile, covariates, ordinal and count indicators ----
+
+small <- withr::with_seed(8, {
+  cluster <- rep(1:12, each = 8)
+  answers <- cbind(a = stats::rbinom(96, 1, 0.5), b = sample(0:3, 96, TRUE),
+                   c = sample(0:2, 96, TRUE), d = stats::rpois(96, 2))
+  answers[sample(length(answers), 12)] <- NA
+  scores <- matrix(stats::rnorm(96 * 4), 96, dimnames = list(NULL, letters[1:4]))
+  scores[sample(length(scores), 12)] <- NA
+  above <- cbind(w = stats::rnorm(12, 5, 2))
+  list(cluster = cluster, answers = answers, scores = scores, above = above,
+       x = cbind(x1 = stats::rnorm(96, 3, 2), x2 = stats::rnorm(96)),
+       w = above[cluster, , drop = FALSE])
+})
+small_model <- function(gaussian, n_profiles, n_group_classes, intercepts, cumulative) {
+  covariates <- Filter(Negate(is.null), list(
+    member = if (n_profiles > 1) cbind(small$x, small$w),
+    group = if (n_group_classes > 1) small$above,
+    within = if (gaussian) small$x, between = if (gaussian && n_group_classes == 1) small$w))
+  spec <- .ftl_spec(letters[1:4], if (gaussian) "gaussian" else "items", n_profiles,
+                    n_group_classes, intercepts, "varying", if (gaussian) "varying" else "equal",
+                    if (gaussian) rep("gaussian", 4) else c("binary", "ordinal", "ordinal", "count"),
+                    if (gaussian) rep(NA_integer_, 4) else c(2L, 4L, 3L, NA), cumulative,
+                    lapply(covariates, colnames))
+  data <- .ftl_data(if (gaussian) small$scores else small$answers, small$cluster, spec, covariates)
+  list(spec = spec, data = data, theta = withr::with_seed(
+    4, .ftl_start(spec, data) + stats::rnorm(spec$n, sd = 0.15)))
+}
+each_model <- function(check) {
+  cases <- expand.grid(gaussian = c(TRUE, FALSE), n_profiles = 1:3, n_group_classes = 1:2,
+                       intercepts = c("varying", "equal"), cumulative = c(FALSE, TRUE),
+                       stringsAsFactors = FALSE)
+  cases <- cases[!(cases$gaussian & cases$cumulative) &
+                   !(cases$n_group_classes == 2 & cases$intercepts == "equal"), ]
+  invisible(lapply(seq_len(nrow(cases)), \(row) check(do.call(small_model, as.list(cases[row, ])))))
+}
+slopes_of <- function(f, theta, step = 1e-5) {
+  matrix(vapply(seq_along(theta), \(j) {
+    moved <- replace(numeric(length(theta)), j, step)
+    (f(theta + moved) - f(theta - moved)) / (2 * step)
+  }, numeric(length(f(theta)))), ncol = length(theta))
+}
+few <- lapply(c(person = 15, factor = 13, logit = 9), .ftl_rule)
+
+test_that("the scores of every kind of indicator and covariate are derivatives", {
+  each_model(\(m) {
+    exact <- colSums(.ftl_evaluate(m$spec, m$theta, m$data, few, scores = TRUE)$scores)
+    value <- \(theta) .ftl_evaluate(m$spec, theta, m$data, few)$value
+    expect_equal(unname(exact), drop(slopes_of(value, m$theta)), tolerance = 1e-6)
+  })
+})
+
+test_that("the reported estimates have their Jacobian and lead back to the search's", {
+  each_model(\(m) {
+    reported <- .ftl_report(m$spec, m$data, m$theta)
+    expect_equal(.ftl_unreport(m$spec, m$data, reported$coefficients), m$theta, tolerance = 1e-10)
+    expect_equal(reported$jacobian, slopes_of(
+      \(theta) unname(.ftl_report(m$spec, m$data, theta)$coefficients), m$theta),
+      tolerance = 1e-6, ignore_attr = TRUE)
+  })
+})
+
+test_that("relabelling the classes does not move the likelihood", {
+  each_model(\(m) {
+    evaluation <- .ftl_evaluate(m$spec, m$theta, m$data, few, posterior = TRUE)
+    moved <- .ftl_relabel(m$spec, m$theta, evaluation)
+    expect_equal(.ftl_evaluate(m$spec, moved, m$data, few)$value, evaluation$value,
+                 tolerance = 1e-10)
+  })
+})
+
+test_that("covariates enter at the level they vary at, in any units", {
+  arguments <- list(y, n_profiles = 2, intercepts = "equal", cluster = "school",
+                    profile_covariates = "x", factor_regressions = "factor_1 ~ x + kind",
+                    n_starts = 4, seed = 1)
+  fit <- do.call(fmm, c(list(frame), arguments))
+  expect_true(all(c("logit.profile_2.x", "factor_regression.within.x",
+                    "factor_regression.between.kind") %in% names(coef(fit))))
+  effects <- get_results(fit, "covariate_effects")
+  expect_identical(effects$outcome, c("factor", "factor", "profile"))
+  expect_identical(effects$level[1:2], c("within", "between"))
+  expect_true(all(is.finite(effects$standard_error)))
+  moved <- do.call(fmm, c(list(transform(frame, x = 10 * x + 300)), arguments))
+  expect_equal(as.numeric(logLik(moved)), as.numeric(logLik(fit)), tolerance = 1e-8)
+  expect_equal(10 * get_results(moved, "covariate_effects")$estimate[c(1, 3)],
+               effects$estimate[c(1, 3)], tolerance = 1e-4)
+  expect_equal(get_results(moved, "responses")$mean, get_results(fit, "responses")$mean,
+               tolerance = 1e-4)
+  expect_equal(get_results(fit, "profile_probabilities")$probability |> sum(), 1)
+  drawn <- simulate(fit, seed = 1)
+  expect_named(drawn, c("sim", "school", "x", "kind", y, "true_class"))
+  expect_equal(drawn$x, frame$x)
+})
+
+test_that("mixed binary, ordinal and count indicators have their tables, plot and draws", {
+  mixed <- withr::with_seed(5, transform(
+    frame, o1 = pmin(u1 + u2, 2) + 1, o2 = factor(c("low", "mid", "high")[u3 + u4 + 1],
+                                                  c("low", "mid", "high"), ordered = TRUE),
+    n1 = stats::rpois(nrow(frame), exp(0.8 * profile + 0.3 * kind))))
+  vars <- c("u5", "u6", "o1", "o2", "n1")
+  expect_error(fmm(mixed, vars, categorical = c("u5", "u6"), ordinal = c("o1", "o2"),
+                   count = "n1", cluster = "school", n_group_classes = 2,
+                   group_covariates = "absent"), class = "latents_bad_data")
+  fit <- withCallingHandlers(
+    fmm(mixed, vars, n_profiles = 2, categorical = c("u5", "u6"), ordinal = c("o1", "o2"),
+        count = "n1", cluster = "school", n_group_classes = 2, n_starts = 4, seed = 1),
+    latents_boundary = \(condition) invokeRestart("muffleWarning"))
+  expect_identical(names(get_results(fit, "all")), .ftl_tables(fit))
+  shares <- get_results(fit, "ordinal")
+  expect_equal(unname(tapply(shares$probability, paste(shares$group_class, shares$profile,
+                                                       shares$indicator), sum)), rep(1, 8),
+               ignore_attr = TRUE)
+  expect_setequal(shares$category, c("1", "2", "3", "low", "mid", "high"))
+  expect_identical(nrow(get_results(fit, "thresholds")), 24L)
+  expect_true(all(get_results(fit, "count_means")$mean > 0))
+  expect_s3_class(plot(fit), "ggplot")
+  expect_output(print(fit), "binary, ordinal and count")
+  drawn <- simulate(fit, seed = 1)
+  expect_identical(levels(drawn$o2), c("low", "mid", "high"))
+  expect_true(all(drawn$o1 %in% 1:3))
+})
+
+test_that("profiles with unique variances of their own fit no worse", {
+  equal <- fmm(frame, y, n_profiles = 2, cluster = "school", n_group_classes = 2, n_starts = 4,
+               seed = 1)
+  own <- fmm(frame, y, n_profiles = 2, cluster = "school", n_group_classes = 2, n_starts = 4,
+             seed = 1, variance_model = "varying")
+  expect_gte(as.numeric(logLik(own)), as.numeric(logLik(equal)) - 1e-6)
+  expect_identical(attr(logLik(own), "df") - attr(logLik(equal), "df"), 3L)
+  expect_identical(get_results(own, "unique_variances")$profile, rep(1:2, each = 3))
 })

@@ -3,27 +3,33 @@
 # Person i of cluster j belongs to profile c and has one factor eta. The
 # clusters differ in one of two ways.
 #
-# A cluster factor (Mplus User's Guide example 10.4; continuous indicators):
+# A cluster factor (Mplus User's Guide example 10.4):
 #
-#   y_ij = nu_c + lambda_b (alpha_c + b_j) + lambda_w eta_ij + e_ij,
-#   b_j ~ N(0, tau2),  eta_ij ~ N(0, psi_c),  e_ij ~ N(0, Theta diagonal),
-#   logit P(c) = gamma_c + delta_c u_j,  u_j ~ N(0, 1), independent of b_j.
+#   y_ij = nu_c + lambda_b (alpha_c + kappa'w_j + b_j) + lambda_w eta_ij + e_ij,
+#   eta_ij = beta'x_ij + zeta_ij,
+#   b_j ~ N(0, tau2),  zeta_ij ~ N(0, psi_c),  e_ij ~ N(0, Theta_c diagonal),
+#   logit P(c) = gamma_c + Gamma_c'z_ij + delta_c u_j,  u_j ~ N(0, 1),
+#   independent of b_j.
 #
-# Classes of clusters (example 10.5; continuous or binary indicators):
+# Classes of clusters (example 10.5):
 #
-#   cluster j is in class g with probability omega_g; the means nu_cg, or the
-#   thresholds tau_cg in logit P(u_ijd = 1) = lambda_d eta_ij - tau_cgd, are
-#   those of the pair (c, g); P(c) is the same in every class of clusters.
+#   cluster j is in class g with a probability whose logit is
+#   omega_g + Omega_g'v_j; the means nu_cg, or the thresholds, are those of
+#   the pair (c, g); P(c) is the same in every class of clusters.
+#
+# Theta_c, x, w, z and v are optional. Binary, ordinal and count indicators
+# (R/factor-mixture-twolevel-items.R) have the same linear part under their
+# own distributions, without x and w.
 #
 # The first loading of a factor is one. For continuous indicators the person's
 # factor is integrated in closed form, and the log density of a person is a
 # quadratic in b, so the two cluster effects need a product of two
-# one-dimensional rules; for binary indicators the person's factor needs one
-# rule. All rules are equally spaced nodes of the standard normal from -7 to 7,
-# the same for every unit. The sum converges geometrically in the spacing
-# (Trefethen & Weideman, 2014), the fit doubles the nodes until the log
-# likelihood stays, and with the nodes held still the scores below are the
-# exact derivative of what is maximized.
+# one-dimensional rules; for the other indicators the person's factor needs a
+# rule of its own, inside the cluster factor's. All rules are equally spaced
+# nodes of the standard normal from -7 to 7, the same for every unit. The sum
+# converges geometrically in the spacing (Trefethen & Weideman, 2014), the fit
+# doubles the nodes until the log likelihood stays, and with the nodes held
+# still the scores below are the exact derivative of what is maximized.
 
 #' Equally spaced nodes of a standard normal effect
 #' @param n_nodes Number of nodes.
@@ -37,16 +43,28 @@
 
 #' The parameters of a two-level factor mixture and where they sit
 #' @param vars Indicator names.
-#' @param family `"gaussian"` or `"binary"`.
+#' @param family `"gaussian"`, `"binary"` (every indicator) or `"items"`
+#'   (binary, ordinal and count ones, some of them not binary).
 #' @param n_profiles,n_group_classes Numbers of profiles and of classes of
 #'   clusters; one class of clusters means a cluster factor.
 #' @param intercepts,factor_variances `"equal"` or `"varying"` over profiles.
+#' @param unique_variances `"equal"` or `"varying"` over profiles.
+#' @param kind,n_categories Each indicator's kind (`"gaussian"`, `"binary"`,
+#'   `"ordinal"` or `"count"`) and number of categories.
+#' @param cumulative Whether ordinal indicators have cumulative thresholds.
+#' @param covariates A list of column names: `member` (of the profiles'
+#'   logits), `group` (of the logits of the classes of clusters), `within`
+#'   and `between` (of the two factors).
 #' @return A list with the arguments, `design` (`"factor"` or `"classes"`),
-#'   `n`, `names` and `index`: the position of every parameter, `NA` where it
-#'   is fixed.
+#'   `n`, `names`, `cut_item` (the indicator of every threshold after the
+#'   first) and `index`: the position of every parameter, `NA` where it is
+#'   fixed.
 #' @noRd
 .ftl_spec <- function(vars, family, n_profiles, n_group_classes, intercepts,
-                      factor_variances) {
+                      factor_variances, unique_variances = "equal",
+                      kind = rep(if (family == "binary") "binary" else "gaussian", length(vars)),
+                      n_categories = ifelse(kind == "binary", 2L, NA_integer_),
+                      cumulative = FALSE, covariates = list()) {
   d <- length(vars)
   k <- n_profiles
   g <- n_group_classes
@@ -63,22 +81,39 @@
   profile <- sprintf("profile_%d", seq_len(k))
   group <- sprintf("group_class_%d", seq_len(g))
   random <- identical(design, "factor")
+  # A row of coefficients per class after the first, whose logit is zero.
+  slopes <- function(classes, names) {
+    if (length(names) == 0L) return(matrix(NA_integer_, length(classes), 0L))
+    rbind(NA_integer_, matrix(take(sprintf("logit.%s.%s", rep(classes[-1L], each = length(names)),
+                                           names)), length(classes) - 1L, byrow = TRUE))
+  }
   index <- list()
   index$logit <- c(NA, take(sprintf("logit.%s", profile[-1L])))
+  index$member <- slopes(profile, covariates$member)
   index$slope <- c(NA, if (random) take(sprintf("logit_effect.%s", profile[-1L])) else
     rep(NA, k - 1L))
   index$omega <- c(NA, take(sprintf("logit.%s", group[-1L])))
-  place <- if (identical(family, "binary")) "threshold" else "intercept"
-  index$nu <- array(NA_integer_, c(k, g, d))
-  if (equal) {
-    shared <- take(sprintf("%s.%s", place, vars))
-    index$nu[] <- rep(shared, each = k * g)
-  } else {
-    cells <- expand.grid(profile = seq_len(k), group = seq_len(g), item = seq_len(d))
-    index$nu[] <- take(paste0(place, ".", profile[cells$profile],
-                              if (g > 1L) paste0(".", group[cells$group]), ".",
-                              vars[cells$item]))
+  index$group <- slopes(group, covariates$group)
+  # Values that differ over profiles and classes of clusters, or are shared.
+  by_cell <- function(names) {
+    where <- array(NA_integer_, c(k, g, length(names)))
+    if (equal) {
+      where[] <- rep(take(sprintf(names, "")), each = k * g)
+      return(where)
+    }
+    cells <- expand.grid(profile = seq_len(k), group = seq_len(g), item = seq_along(names))
+    where[] <- take(sprintf(names[cells$item], paste0(
+      ".", profile[cells$profile], if (g > 1L) paste0(".", group[cells$group]))))
+    where
   }
+  steps <- ifelse(is.na(n_categories), 0L, n_categories - 2L)
+  cut_item <- rep(seq_len(d), steps)
+  escaped <- gsub("%", "%%", vars, fixed = TRUE)
+  index$nu <- by_cell(paste0(
+    ifelse(kind %in% c("binary", "ordinal"), "threshold", "intercept"), "%s.", escaped,
+    ifelse(kind == "ordinal", ".1", "")))
+  index$cut <- by_cell(if (length(cut_item) == 0L) character() else
+    sprintf("threshold%%s.%s.%d", escaped[cut_item], sequence(steps) + 1L))
   index$alpha <- c(NA, if (equal) take(sprintf("factor_mean.%s", profile[-1L])) else
     rep(NA, k - 1L))
   index$within <- c(NA, take(sprintf("loading.within.%s", vars[-1L])))
@@ -87,13 +122,24 @@
   index$psi <- if (identical(factor_variances, "varying") && k > 1L) {
     take(sprintf("log_factor_variance.within.%s", profile))
   } else rep(take("log_factor_variance.within"), k)
-  index$theta <- if (identical(family, "gaussian")) {
-    take(sprintf("log_unique_variance.%s", vars))
-  } else rep(NA_integer_, d)
+  index$theta <- if (!identical(family, "gaussian")) matrix(NA_integer_, k, d) else {
+    if (identical(unique_variances, "varying") && k > 1L) {
+      matrix(take(sprintf("log_unique_variance.%s.%s", rep(profile, each = d), vars)), k,
+             byrow = TRUE)
+    } else matrix(take(sprintf("log_unique_variance.%s", vars)), k, d, byrow = TRUE)
+  }
   index$sd <- if (random) take("factor_sd.between") else NA_integer_
+  regression <- function(level) {
+    take(sprintf("factor_regression.%s.%s", level, covariates[[level]] %||% character()))
+  }
+  index$beta <- regression("within")
+  index$kappa <- regression("between")
   list(vars = vars, family = family, n_profiles = k, n_group_classes = g, d = d,
        design = design, intercepts = if (equal) "equal" else "varying",
-       factor_variances = factor_variances, index = index, n = position, names = labels)
+       factor_variances = factor_variances,
+       unique_variances = if (k > 1L) unique_variances else "equal", kind = kind,
+       n_categories = n_categories, cumulative = cumulative, covariates = covariates,
+       cut_item = cut_item, index = index, n = position, names = labels)
 }
 
 #' Values of one block of parameters, the fixed ones filled in
@@ -114,17 +160,22 @@
 #' Unpack a parameter vector
 #' @param spec Result of `.ftl_spec()`.
 #' @param theta The packed vector.
-#' @return A list of the blocks, variances on their own scale.
+#' @param natural Whether `theta` is on the reported scale (`coef()`), which
+#'   holds cumulative thresholds themselves, not the logs of their gaps.
+#' @return A list of the blocks, variances on their own scale, and `natural`.
 #' @noRd
-.ftl_unpack <- function(spec, theta) {
+.ftl_unpack <- function(spec, theta, natural = FALSE) {
   theta <- unname(theta)
   at <- spec$index
-  list(logit = .ftl_fill(theta, at$logit), slope = .ftl_fill(theta, at$slope),
-       omega = .ftl_fill(theta, at$omega), nu = .ftl_fill(theta, at$nu),
+  list(logit = .ftl_fill(theta, at$logit), member = .ftl_fill(theta, at$member),
+       slope = .ftl_fill(theta, at$slope), omega = .ftl_fill(theta, at$omega),
+       group = .ftl_fill(theta, at$group), nu = .ftl_fill(theta, at$nu),
+       cut = .ftl_fill(theta, at$cut),
        alpha = .ftl_fill(theta, at$alpha), within = .ftl_fill(theta, at$within, 1),
        between = .ftl_fill(theta, at$between, if (is.na(at$sd)) 0 else 1),
        psi = exp(.ftl_fill(theta, at$psi)), theta = exp(.ftl_fill(theta, at$theta)),
-       sd = .ftl_fill(theta, at$sd))
+       sd = .ftl_fill(theta, at$sd), beta = .ftl_fill(theta, at$beta),
+       kappa = .ftl_fill(theta, at$kappa), natural = natural)
 }
 
 #' Pack a list of blocks
@@ -155,19 +206,25 @@
 #' @noRd
 .ftl_gaussian <- function(parts, data, profile, group) {
   row <- data$pattern
-  inverse <- sweep(data$masks, 2L, parts$theta, "/")
+  unique <- parts$theta[profile, ]
+  inverse <- sweep(data$masks, 2L, unique, "/")
   scaled <- sweep(inverse, 2L, parts$within, "*")
   quadratic <- drop(scaled %*% parts$within)
   psi <- parts$psi[[profile]]
   shrink <- psi / (1 + psi * quadratic)
   centre <- parts$nu[profile, group, ] + parts$between * parts$alpha[[profile]]
   residual <- sweep(data$y, 2L, centre)
+  # The regressions of the two factors move the means.
+  person <- if (length(parts$beta) > 0L) drop(data$covariates$within$values %*% parts$beta)
+  cluster <- if (length(parts$kappa) > 0L) drop(data$covariates$between$values %*% parts$kappa)
+  if (!is.null(person)) residual <- residual - outer(person, parts$within)
+  if (!is.null(cluster)) residual <- residual - outer(cluster, parts$between)
   z <- residual * inverse[row, , drop = FALSE]
   scaled_row <- scaled[row, , drop = FALSE]
   z <- z - shrink[row] * rowSums(residual * scaled_row) * scaled_row
   h <- sweep(inverse, 2L, parts$between, "*") -
     shrink * drop(scaled %*% parts$between) * scaled
-  log_determinant <- drop(data$masks %*% log(parts$theta)) + log1p(psi * quadratic)
+  log_determinant <- drop(data$masks %*% log(unique)) + log1p(psi * quadratic)
   list(
     a = -0.5 * ((rowSums(data$masks) * log(2 * pi) + log_determinant)[row] +
                   rowSums(residual * z)),
@@ -176,11 +233,13 @@
     t = drop(h %*% parts$within)[row],
     loading = (scaled * (1 - shrink * quadratic))[row, , drop = FALSE],
     total = (quadratic * (1 - shrink * quadratic))[row],
-    diagonal = (inverse - shrink * scaled^2)[row, , drop = FALSE])
+    diagonal = (inverse - shrink * scaled^2)[row, , drop = FALSE],
+    person = person, cluster = cluster)
 }
 
 #' Scores of one cell, continuous indicators
 #' @param spec,parts The model and its parameters.
+#' @param data Result of `.ftl_data()`.
 #' @param cell Result of `.ftl_gaussian()`.
 #' @param profile,group The cell.
 #' @param moments A list of one value per person: `zero`, `one` and `two`,
@@ -188,7 +247,7 @@
 #'   cluster effect.
 #' @return A list of `list(index, values)`, `values` persons by parameters.
 #' @noRd
-.ftl_gaussian_scores <- function(spec, parts, cell, profile, group, moments) {
+.ftl_gaussian_scores <- function(spec, parts, data, cell, profile, group, moments) {
   at <- spec$index
   p0 <- moments$zero
   p1 <- moments$one * parts$sd
@@ -196,54 +255,24 @@
   psi <- parts$psi[[profile]]
   shift <- p0 * cell$z - p1 * cell$h
   along <- p1 * cell$z - p2 * cell$h
+  # The scores of the factors' means, at which their covariates enter.
+  person <- drop(shift %*% parts$within)
+  cluster <- drop(shift %*% parts$between)
   list(
     list(at$nu[profile, group, ], shift),
-    list(at$alpha[[profile]], shift %*% parts$between),
-    list(at$between, parts$alpha[[profile]] * shift + along),
+    list(at$alpha[[profile]], as.matrix(cluster)),
+    list(at$between, (parts$alpha[[profile]] + (cell$cluster %||% 0)) * shift + along),
     list(at$within, psi * (cell$z * (p0 * cell$s - p1 * cell$t) -
-                             cell$h * (p1 * cell$s - p2 * cell$t) - p0 * cell$loading)),
+                             cell$h * (p1 * cell$s - p2 * cell$t) - p0 * cell$loading) +
+           (cell$person %||% 0) * shift),
     list(at$psi[[profile]], as.matrix(psi * 0.5 * (
       p0 * cell$s^2 - 2 * p1 * cell$s * cell$t + p2 * cell$t^2 - p0 * cell$total))),
-    list(at$theta, sweep(0.5 * (p0 * cell$z^2 - 2 * p1 * cell$z * cell$h + p2 * cell$h^2 -
-                                  p0 * cell$diagonal), 2L, parts$theta, "*")),
-    list(at$sd, as.matrix(moments$one * cell$b - parts$sd * moments$two * cell$c)))
-}
-
-#' The log density of every response pattern in one cell, binary indicators
-#' @param parts,data,profile,group As for `.ftl_gaussian()`.
-#' @param rule Result of `.ftl_rule()` for the person's factor.
-#' @return A list with `a` (one value per person), the patterns' posterior of
-#'   the nodes and the probabilities at them.
-#' @noRd
-.ftl_binary <- function(parts, data, profile, group, rule) {
-  eta <- sqrt(parts$psi[[profile]]) * rule$nodes
-  linear <- sweep(outer(eta, parts$within), 2L, parts$nu[profile, group, ])
-  joint <- data$ones %*% t(stats::plogis(linear, log.p = TRUE)) +
-    data$zeros %*% t(stats::plogis(linear, lower.tail = FALSE, log.p = TRUE))
-  joint <- sweep(joint, 2L, rule$log_weight, "+")
-  total <- .latents_log_sum_exp(joint)
-  list(a = total[data$pattern], posterior = exp(joint - total), eta = eta,
-       probability = stats::plogis(linear))
-}
-
-#' Scores of one cell, binary indicators
-#' @param spec,parts,cell,profile,group As for `.ftl_gaussian_scores()`.
-#' @param data Result of `.ftl_data()`.
-#' @param weight The posterior weight of the cell, one value per person.
-#' @return As `.ftl_gaussian_scores()`.
-#' @noRd
-.ftl_binary_scores <- function(spec, parts, cell, profile, group, data, weight) {
-  at <- spec$index
-  observed <- data$ones + data$zeros
-  mean_eta <- drop(cell$posterior %*% cell$eta)
-  level <- data$ones - observed * (cell$posterior %*% cell$probability)
-  along <- data$ones * mean_eta - observed * (cell$posterior %*% (cell$eta * cell$probability))
-  row <- data$pattern
-  list(list(at$nu[profile, group, ], -weight * level[row, , drop = FALSE]),
-       list(at$within, weight * along[row, , drop = FALSE]),
-       # The factor is sqrt(psi) times the node, so the score of log psi is
-       # half the sum of the loadings' own.
-       list(at$psi[[profile]], 0.5 * weight * (along %*% parts$within)[row, , drop = FALSE]))
+    list(at$theta[profile, ], sweep(0.5 * (p0 * cell$z^2 - 2 * p1 * cell$z * cell$h + p2 * cell$h^2 -
+                                  p0 * cell$diagonal), 2L, parts$theta[profile, ],
+                         "*")),
+    list(at$sd, as.matrix(moments$one * cell$b - parts$sd * moments$two * cell$c)),
+    if (!is.null(cell$person)) list(at$beta, person * data$covariates$within$values),
+    if (!is.null(cell$cluster)) list(at$kappa, cluster * data$covariates$between$values))
 }
 
 #' The marginal likelihood of a two-level factor mixture
@@ -266,14 +295,32 @@
   } else .ftl_evaluate_classes(spec, parts, data, rules, weighted, scores)
 }
 
-#' Log class probabilities at a value of the logit effect
-#' @param parts Result of `.ftl_unpack()`.
-#' @param effect One value.
-#' @return One value per profile.
+#' Log probabilities of classes with linear logits
+#' @param intercept One value per class.
+#' @param slopes Classes by covariates.
+#' @param values Units by covariates, or `NULL` without any.
+#' @param n The number of units.
+#' @param effect,loading A random effect's value, and one loading per class.
+#' @return A units-by-classes matrix.
 #' @noRd
-.ftl_log_prior <- function(parts, effect = 0) {
-  linear <- parts$logit + parts$slope * effect
-  linear - .latents_log_sum_exp(t(linear))[[1L]]
+.ftl_log_prior <- function(intercept, slopes, values, n, effect = 0, loading = 0) {
+  base <- intercept + loading * effect
+  if (is.null(values)) {
+    one <- base - .latents_log_sum_exp(t(base))[[1L]]
+    return(matrix(one, n, length(base), byrow = TRUE))
+  }
+  linear <- tcrossprod(values, slopes) + rep(base, each = n)
+  linear - .latents_log_sum_exp(linear)
+}
+
+#' The profiles' log probabilities of every person
+#' @param parts,data The parameters and the data.
+#' @param effect The value of the logit effect.
+#' @return A persons-by-profiles matrix.
+#' @noRd
+.ftl_membership <- function(parts, data, effect = 0) {
+  .ftl_log_prior(parts$logit, parts$member, data$covariates$member$values, data$n, effect,
+                 parts$slope)
 }
 
 #' Sum contributions into a clusters-by-parameters matrix
@@ -284,7 +331,7 @@
 #' @noRd
 .ftl_collect <- function(spec, data, contributions) {
   total <- matrix(0, data$n_clusters, spec$n, dimnames = list(NULL, spec$names))
-  invisible(lapply(contributions, function(one) {
+  invisible(lapply(Filter(Negate(is.null), contributions), function(one) {
     free <- !is.na(one[[1L]])
     if (!any(free)) return(NULL)
     index <- one[[1L]][free]
@@ -301,13 +348,24 @@
   nodes <- rules$factor$nodes
   effects <- if (spec$n_profiles > 1L) rules$logit else list(nodes = 0, log_weight = 0)
   x <- parts$sd * nodes
-  cells <- lapply(profiles, function(k) .ftl_gaussian(parts, data, k, 1L))
-  density <- lapply(cells, function(cell) cell$a + outer(cell$b, x) - outer(cell$c, x^2 / 2))
+  gaussian <- identical(spec$family, "gaussian")
+  cells <- lapply(profiles, function(k) {
+    if (gaussian) return(.ftl_gaussian(parts, data, k, 1L))
+    lapply(x, function(one) {
+      .ftl_items(spec, parts, data, k, 1L, rules$person, parts$alpha[[k]] + one, scores)
+    })
+  })
+  density <- lapply(cells, function(cell) {
+    if (gaussian) return(cell$a + outer(cell$b, x) - outer(cell$c, x^2 / 2))
+    vapply(cell, `[[`, numeric(data$n_patterns), "a")[data$pattern, , drop = FALSE]
+  })
   top <- do.call(pmax, density)
   density <- lapply(density, function(one) exp(one - top))
   top <- sweep(rowsum(top, data$cluster), 2L, rules$factor$log_weight, "+")
-  prior <- lapply(effects$nodes, function(u) exp(.ftl_log_prior(parts, u)))
-  mixed <- function(m) Reduce(`+`, Map(`*`, density, prior[[m]]))
+  prior <- lapply(effects$nodes, function(u) exp(.ftl_membership(parts, data, u)))
+  mixed <- function(m) {
+    Reduce(`+`, lapply(profiles, function(k) density[[k]] * prior[[m]][, k]))
+  }
   by_effect <- lapply(seq_along(effects$nodes), function(m) {
     rowsum(log(mixed(m)), data$cluster) + top + effects$log_weight[[m]]
   })
@@ -323,9 +381,9 @@
     all_profiles <- rowSums(weight)
     weight <- weight / mixed(m)
     invisible(lapply(profiles, function(k) {
-      own <- weight * density[[k]] * prior[[m]][[k]]
+      own <- weight * density[[k]] * prior[[m]][, k]
       shares[[k]] <<- shares[[k]] + own
-      excess <- rowSums(own) - prior[[m]][[k]] * all_profiles
+      excess <- rowSums(own) - prior[[m]][, k] * all_profiles
       logit[, k] <<- logit[, k] + excess
       slope[, k] <<- slope[, k] + effects$nodes[[m]] * excess
     }))
@@ -344,10 +402,27 @@
   if (!scores) return(result)
   result$scores <- .ftl_collect(spec, data, c(
     list(list(spec$index$logit, logit), list(spec$index$slope, slope)),
+    .ftl_slope_scores(spec$index$member, logit, data$covariates$member$values),
     unlist(Map(function(cell, k, moment) {
-      .ftl_gaussian_scores(spec, parts, cell, k, 1L, moment)
+      if (gaussian) return(.ftl_gaussian_scores(spec, parts, data, cell, k, 1L, moment))
+      # The persons' sums over the nodes of the cluster factor.
+      total <- function(weight) Reduce(`+`, lapply(seq_along(nodes), function(node) {
+        weight[[node]] * shares[[k]][, node] * cell[[node]]$slopes[data$pattern, , drop = FALSE]
+      }))
+      .ftl_items_scores(spec, parts, k, 1L, total(rep(1, length(nodes))), total(nodes))
     }, cells, profiles, moments), recursive = FALSE)))
   result
+}
+
+#' Scores of the slopes of the classes' logits
+#' @param index Classes by covariates, the parameters' positions.
+#' @param excess Units by classes, the scores of the logits.
+#' @param values Units by covariates, or `NULL`.
+#' @return A list of `list(index, values)`, one per class.
+#' @noRd
+.ftl_slope_scores <- function(index, excess, values) {
+  if (is.null(values)) return(NULL)
+  lapply(seq_len(nrow(index)), function(k) list(index[k, ], excess[, k] * values))
 }
 
 #' @rdname dot-ftl_evaluate
@@ -355,19 +430,22 @@
 .ftl_evaluate_classes <- function(spec, parts, data, rules, weighted, scores) {
   profiles <- seq_len(spec$n_profiles)
   groups <- seq_len(spec$n_group_classes)
-  binary <- identical(spec$family, "binary")
-  log_prior <- .ftl_log_prior(parts)
-  log_omega <- parts$omega - .latents_log_sum_exp(t(parts$omega))[[1L]]
+  gaussian <- identical(spec$family, "gaussian")
+  log_prior <- .ftl_membership(parts, data)
+  log_omega <- .ftl_log_prior(parts$omega, parts$group, data$covariates$group$values,
+                              data$n_clusters)
   cells <- lapply(groups, function(g) lapply(profiles, function(k) {
-    if (binary) .ftl_binary(parts, data, k, g, rules$person) else
-      .ftl_gaussian(parts, data, k, g)
+    if (gaussian) return(.ftl_gaussian(parts, data, k, g))
+    cell <- .ftl_items(spec, parts, data, k, g, rules$person, 0, scores)
+    cell$a <- cell$a[data$pattern]
+    cell
   }))
   joint <- lapply(cells, function(of_group) {
-    vapply(profiles, function(k) of_group[[k]]$a + log_prior[[k]], numeric(data$n))
+    vapply(profiles, function(k) of_group[[k]]$a + log_prior[, k], numeric(data$n))
   })
   person <- lapply(joint, .latents_log_sum_exp)
   by_group <- vapply(groups, function(g) {
-    drop(rowsum(person[[g]], data$cluster)) + log_omega[[g]]
+    drop(rowsum(person[[g]], data$cluster)) + log_omega[, g]
   }, numeric(data$n_clusters))
   cluster <- .latents_log_sum_exp(by_group)
   result <- list(cluster = unname(cluster), value = sum(cluster))
@@ -380,73 +458,83 @@
   if (!scores) return(result)
   pieces <- unlist(lapply(groups, function(g) unlist(lapply(profiles, function(k) {
     weight <- shares[[g]][, k]
-    if (binary) {
-      .ftl_binary_scores(spec, parts, cells[[g]][[k]], k, g, data, weight)
+    cell <- cells[[g]][[k]]
+    if (gaussian) {
+      .ftl_gaussian_scores(spec, parts, data, cell, k, g, list(zero = weight, one = 0, two = 0))
     } else {
-      .ftl_gaussian_scores(spec, parts, cells[[g]][[k]], k, g,
-                           list(zero = weight, one = 0, two = 0))
+      .ftl_items_scores(spec, parts, k, g, weight * cell$slopes[data$pattern, , drop = FALSE])
     }
   }), recursive = FALSE)), recursive = FALSE)
+  excess <- result$profiles - exp(log_prior)
   result$scores <- .ftl_collect(spec, data, c(
-    list(list(spec$index$logit, sweep(result$profiles, 2L, exp(log_prior)))), pieces))
-  free <- groups[-1L]
-  result$scores[, spec$index$omega[free]] <-
-    sweep(result$group_classes[, free, drop = FALSE], 2L, exp(log_omega[free]))
+    list(list(spec$index$logit, excess)),
+    .ftl_slope_scores(spec$index$member, excess, data$covariates$member$values), pieces))
+  excess <- result$group_classes - exp(log_omega)
+  invisible(lapply(c(list(list(spec$index$omega, excess)), .ftl_slope_scores(
+    spec$index$group, excess, data$covariates$group$values)), function(one) {
+      free <- !is.na(one[[1L]])
+      result$scores[, one[[1L]][free]] <<- one[[2L]][, free]
+    }))
   result
 }
 
-#' The indicators and clusters as the likelihood reads them
+#' The indicators, clusters and covariates as the likelihood reads them
 #' @param values A numeric matrix of persons by indicators, missing as `NA`;
-#'   binary ones coded 0 and 1.
+#'   categories coded from 0.
 #' @param cluster Each person's cluster, `1..J`.
-#' @param family `"gaussian"` or `"binary"`.
-#' @return A list; continuous indicators are standardized (`centre`,
-#'   `scale`).
+#' @param spec The model.
+#' @param covariates A list of matrices as `spec$covariates`: `group` with a
+#'   row per cluster, the others with a row per person.
+#' @return A list; continuous indicators and all covariates are standardized
+#'   (`centre`, `scale`).
 #' @noRd
-.ftl_data <- function(values, cluster, family) {
+.ftl_data <- function(values, cluster, spec, covariates = list()) {
   observed <- !is.na(values)
   base <- list(n = nrow(values), cluster = cluster, n_clusters = max(cluster),
-               n_observed = sum(observed))
-  if (identical(family, "gaussian")) {
-    centre <- colMeans(values, na.rm = TRUE)
-    scale <- apply(values, 2L, stats::sd, na.rm = TRUE)
-    y <- sweep(sweep(values, 2L, centre), 2L, scale, "/")
-    y[!observed] <- 0
-    key <- apply(observed + 0L, 1L, paste, collapse = "")
-    first <- !duplicated(key)
-    return(c(base, list(y = unname(y), masks = unname(observed[first, , drop = FALSE] + 0),
-                        pattern = match(key, key[first]), centre = unname(centre),
-                        scale = unname(scale),
-                        jacobian = sum(colSums(observed) * log(scale)))))
+               n_observed = sum(observed),
+               covariates = lapply(covariates, function(one) {
+                 centre <- unname(colMeans(one))
+                 scale <- unname(apply(one, 2L, stats::sd))
+                 list(values = unname(sweep(sweep(one, 2L, centre), 2L, scale, "/")),
+                      centre = centre, scale = scale)
+               }))
+  if (!identical(spec$family, "gaussian")) {
+    return(c(base, .ftl_item_data(values, spec), jacobian = 0))
   }
-  key <- do.call(paste, as.data.frame(values))
+  centre <- colMeans(values, na.rm = TRUE)
+  scale <- apply(values, 2L, stats::sd, na.rm = TRUE)
+  y <- sweep(sweep(values, 2L, centre), 2L, scale, "/")
+  y[!observed] <- 0
+  key <- apply(observed + 0L, 1L, paste, collapse = "")
   first <- !duplicated(key)
-  ones <- unname(values[first, , drop = FALSE])
-  zeros <- 1 - ones
-  ones[is.na(ones)] <- 0
-  zeros[is.na(zeros)] <- 0
-  filled <- values
-  filled[!observed] <- 0.5
-  c(base, list(y = unname(filled), ones = ones, zeros = zeros, pattern = match(key, key[first]),
-               jacobian = 0))
+  c(base, list(y = unname(y), masks = unname(observed[first, , drop = FALSE] + 0),
+               pattern = match(key, key[first]), centre = unname(centre),
+               scale = unname(scale),
+               jacobian = sum(colSums(observed) * log(scale))))
 }
 
-#' From the standardized indicators to their own units
+#' From the standardized variables to their own units: scale and shift
 #' @param spec The model.
 #' @param data Result of `.ftl_data()`.
-#' @return A list with `shift` and `factor`: a parameter in the indicators'
-#'   units is `shift + factor * theta`.
+#' @return A list with `shift` and `factor`. A parameter in the variables'
+#'   units is `shift + factor * theta`, up to the origin of the covariates
+#'   and the form of the thresholds (`.ftl_report()`).
 #' @noRd
 .ftl_units <- function(spec, data) {
   shift <- numeric(spec$n)
   factor <- rep(1, spec$n)
-  if (identical(spec$family, "binary")) return(list(shift = shift, factor = factor))
   at <- spec$index
   put <- function(index, shift_by, factor_by) {
     free <- !is.na(index)
     shift[index[free]] <<- rep_len(shift_by, length(index))[free]
     factor[index[free]] <<- rep_len(factor_by, length(index))[free]
   }
+  by_column <- function(index, block) {
+    if (length(index) > 0L) put(as.vector(index), 0, 1 / rep(block$scale, each = nrow(index)))
+  }
+  by_column(at$member, data$covariates$member)
+  by_column(at$group, data$covariates$group)
+  if (!identical(spec$family, "gaussian")) return(list(shift = shift, factor = factor))
   first <- data$scale[[1L]]
   item <- as.vector(slice.index(at$nu, 3L))
   put(as.vector(at$nu), data$centre[item], data$scale[item])
@@ -454,9 +542,110 @@
   put(at$within, 0, data$scale / first)
   put(at$between, 0, data$scale / first)
   put(at$psi, 2 * log(first), 1)
-  put(at$theta, 2 * log(data$scale), 1)
+  put(as.vector(at$theta), rep(2 * log(data$scale), each = spec$n_profiles), 1)
   put(at$sd, 0, first)
+  if (length(at$beta) > 0L) put(at$beta, 0, first / data$covariates$within$scale)
+  if (length(at$kappa) > 0L) put(at$kappa, 0, first / data$covariates$between$scale)
   list(shift = shift, factor = factor)
+}
+
+#' What the covariates' means take from the intercepts
+#'
+#' The search centres the covariates; the reported intercepts are the values
+#' at covariates of zero.
+#' @param spec,data The model and its data.
+#' @param parts The parameters in the variables' units.
+#' @return A list with the shifts of `logit`, `omega` and `nu` (one value per
+#'   indicator).
+#' @noRd
+.ftl_origin <- function(spec, data, parts) {
+  at_mean <- function(slopes, block) {
+    if (length(slopes) == 0L) 0 else drop(slopes %*% block$centre)
+  }
+  covariates <- data$covariates
+  list(logit = at_mean(parts$member, covariates$member) + numeric(spec$n_profiles),
+       omega = at_mean(parts$group, covariates$group) + numeric(spec$n_group_classes),
+       nu = parts$within * at_mean(t(parts$beta), covariates$within) +
+         parts$between * at_mean(t(parts$kappa), covariates$between))
+}
+
+#' The estimates as `coef()` reports them, from the search's
+#' @param spec,data The model and its data.
+#' @param theta The packed vector of the search.
+#' @return A list with `coefficients` (named) and `jacobian`, their
+#'   derivatives in `theta`.
+#' @noRd
+.ftl_report <- function(spec, data, theta) {
+  units <- .ftl_units(spec, data)
+  at <- spec$index
+  estimates <- units$shift + units$factor * unname(theta)
+  parts <- .ftl_unpack(spec, estimates)
+  origin <- .ftl_origin(spec, data, parts)
+  jacobian <- diag(spec$n)
+  set <- function(rows, columns, values) {
+    where <- cbind(as.vector(rows), as.vector(columns))
+    free <- stats::complete.cases(where)
+    jacobian[where[free, , drop = FALSE]] <<- rep_len(values, nrow(where))[free]
+  }
+  logits <- function(intercept, slopes, block) {
+    if (length(slopes) == 0L) return(NULL)
+    set(intercept[row(slopes)], slopes, -rep(block$centre, each = nrow(slopes)))
+  }
+  logits(at$logit, at$member, data$covariates$member)
+  logits(at$omega, at$group, data$covariates$group)
+  item <- as.vector(slice.index(at$nu, 3L))
+  regressed <- function(loadings, values, index, effects, block) {
+    if (length(index) == 0L) return(NULL)
+    set(at$nu, loadings[item], -sum(effects * block$centre))
+    invisible(lapply(seq_along(index), function(one) {
+      set(at$nu, rep(index[[one]], length(at$nu)), -values[item] * block$centre[[one]])
+    }))
+  }
+  regressed(at$within, parts$within, at$beta, parts$beta, data$covariates$within)
+  regressed(at$between, parts$between, at$kappa, parts$kappa, data$covariates$between)
+  parts$logit <- parts$logit - origin$logit
+  parts$omega <- parts$omega - origin$omega
+  parts$nu <- sweep(parts$nu, 3L, origin$nu)
+  if (spec$cumulative) {
+    # A further threshold is the first one plus the gaps up to it.
+    gaps <- exp(parts$cut)
+    invisible(lapply(seq_along(spec$cut_item), function(cut) {
+      before <- which(spec$cut_item == spec$cut_item[[cut]] & seq_along(spec$cut_item) <= cut)
+      first <- at$nu[, , spec$cut_item[[cut]]]
+      set(at$cut[, , cut], first, 1)
+      invisible(lapply(before, function(gap) {
+        set(at$cut[, , cut], at$cut[, , gap], as.vector(gaps[, , gap]))
+      }))
+      parts$cut[, , cut] <<- parts$nu[, , spec$cut_item[[cut]]] +
+        rowSums(matrix(gaps[, , before], ncol = length(before)))
+    }))
+  }
+  list(coefficients = .ftl_pack(spec, parts),
+       jacobian = jacobian * rep(units$factor, each = spec$n))
+}
+
+#' The search's vector from reported estimates
+#' @param spec,data The model and its data, of a replicate for one.
+#' @param coefficients As `.ftl_report()` returns them.
+#' @return A named vector.
+#' @noRd
+.ftl_unreport <- function(spec, data, coefficients) {
+  units <- .ftl_units(spec, data)
+  parts <- .ftl_unpack(spec, coefficients, natural = TRUE)
+  origin <- .ftl_origin(spec, data, parts)
+  if (spec$cumulative) {
+    further <- parts$cut
+    invisible(lapply(seq_along(spec$cut_item), function(cut) {
+      first <- cut == 1L || spec$cut_item[[cut - 1L]] != spec$cut_item[[cut]]
+      below <- if (first) parts$nu[, , spec$cut_item[[cut]]] else further[, , cut - 1L]
+      parts$cut[, , cut] <<- log(further[, , cut] - below)
+    }))
+  }
+  parts$logit <- parts$logit + origin$logit
+  parts$omega <- parts$omega + origin$omega
+  parts$nu <- sweep(parts$nu, 3L, origin$nu, "+")
+  packed <- .ftl_pack(spec, parts)
+  (packed - units$shift) / units$factor
 }
 
 #' Labels from random centres
@@ -510,12 +699,28 @@
   share <- pmax(tabulate(label, k), 1) / data$n
   parts <- list(logit = log(share / share[[1L]]), slope = c(0, rep(0.5, k - 1L)),
                 omega = log(pmax(tabulate(group, g), 1) / max(sum(group == 1L), 1)),
-                alpha = numeric(k), between = numeric(spec$d), sd = 0)
-  if (identical(spec$family, "binary")) {
-    parts$nu <- array(-1.3 * stats::qlogis(pmin(pmax(means, 0.05), 0.95)), c(k, g, spec$d))
+                alpha = numeric(k), between = numeric(spec$d), sd = 0,
+                member = 0 * spec$index$member, group = 0 * spec$index$group,
+                beta = 0 * spec$index$beta, kappa = 0 * spec$index$kappa,
+                cut = 0 * spec$index$cut)
+  if (!identical(spec$family, "gaussian")) {
+    parts <- utils::modifyList(parts, .ftl_item_starts(spec, data, cell))
     parts$within <- rep(1, spec$d)
-    parts$psi <- rep(1, k)
-    parts$theta <- rep(1, spec$d)
+    parts$psi <- rep(if (all(spec$kind == "count")) 0.25 else 1, k)
+    parts$theta <- matrix(1, k, spec$d)
+    if (identical(spec$design, "factor")) {
+      parts$between <- rep(1, spec$d)
+      parts$sd <- if (all(spec$kind == "count")) 0.3 else 0.6
+    }
+    if (identical(spec$intercepts, "equal")) {
+      sign <- ifelse(spec$kind == "count", 1, -1)
+      apart <- vapply(seq_len(k), function(one) {
+        mean(sign * (parts$nu[one, 1L, ] - parts$nu[1L, 1L, ]))
+      }, numeric(1))
+      parts$alpha <- apart
+      parts$nu <- parts$nu[rep(1L, k), , , drop = FALSE]
+      parts$cut <- parts$cut[rep(1L, k), , , drop = FALSE]
+    }
     return(.ftl_pack(spec, parts))
   }
   if (identical(spec$design, "factor")) {
@@ -534,8 +739,8 @@
   within <- component(covariance)
   parts$within <- within$loading
   parts$psi <- rep(0.8 * within$sd^2, k)
-  parts$theta <- pmax(diag(covariance) - parts$within^2 * parts$psi[[1L]],
-                      0.1 * diag(covariance), 0.01)
+  parts$theta <- matrix(pmax(diag(covariance) - parts$within^2 * parts$psi[[1L]],
+                             0.1 * diag(covariance), 0.01), k, spec$d, byrow = TRUE)
   parts$nu <- array(means, c(k, g, spec$d))
   .ftl_pack(spec, parts)
 }
@@ -551,9 +756,15 @@
   at <- spec$index
   variances <- stats::na.omit(c(at$psi, at$theta))
   lower[variances] <- log(min_variance)
-  logits <- stats::na.omit(c(at$logit, at$omega, if (identical(spec$family, "binary")) at$nu))
+  logits <- stats::na.omit(c(at$logit, at$omega, if (!identical(spec$family, "gaussian")) {
+    c(at$nu, at$cut)
+  }))
+  # So far out, a cluster or a covariate (standardized) decides the profile or the class alone.
+  logits <- c(logits, stats::na.omit(c(at$slope, at$member, at$group)))
   lower[logits] <- -15
   upper[logits] <- 15
+  # The log of the gap between two cumulative thresholds.
+  if (spec$cumulative) lower[at$cut] <- log(1e-4)
   list(lower = lower, upper = upper)
 }
 
@@ -631,14 +842,24 @@
   rebase <- function(values, order) values[order] - values[[order[[1L]]]]
   base <- parts$alpha[[profile[[1L]]]]
   parts$nu <- parts$nu[profile, group, , drop = FALSE]
+  parts$cut <- parts$cut[profile, group, , drop = FALSE]
   if (identical(spec$intercepts, "equal")) {
-    parts$nu <- sweep(parts$nu, 3L, parts$between * base, "+")
+    # A threshold is taken from the linear value, an intercept added to it.
+    moved <- ifelse(spec$kind %in% c("binary", "ordinal"), -1, 1) * parts$between * base
+    parts$nu <- sweep(parts$nu, 3L, moved, "+")
+    if (!spec$cumulative) parts$cut <- sweep(parts$cut, 3L, moved[spec$cut_item], "+")
   }
   parts$alpha <- rebase(parts$alpha, profile)
   parts$logit <- rebase(parts$logit, profile)
   parts$slope <- rebase(parts$slope, profile)
   parts$omega <- rebase(parts$omega, group)
+  rebase_rows <- function(rows, order) {
+    sweep(rows[order, , drop = FALSE], 2L, rows[order[[1L]], ])
+  }
+  parts$member <- rebase_rows(parts$member, profile)
+  parts$group <- rebase_rows(parts$group, group)
   parts$psi <- parts$psi[profile]
+  parts$theta <- parts$theta[profile, , drop = FALSE]
   # The sign of a standard deviation and of the logit effect is free.
   parts$sd <- abs(parts$sd)
   parts$slope <- parts$slope * (if (parts$slope[[which.max(abs(parts$slope))]] < 0) -1 else 1)
@@ -663,8 +884,7 @@
   found <- tryCatch({
     stopifnot(identical(spec$names, fit$spec$names), identical(spec$family, fit$spec$family),
               identical(spec$design, fit$spec$design))
-    units <- .ftl_units(spec, data)
-    theta <- (unname(fit$coefficients) - units$shift) / units$factor
+    theta <- .ftl_unreport(spec, data, fit$coefficients)
     stopifnot(all(is.finite(theta)))
     climb(stats::setNames(pmin(pmax(theta, bounds$lower), bounds$upper), spec$names))
   }, error = \(condition) NULL)
@@ -685,6 +905,10 @@
   rules_of <- function(counts) lapply(counts, .ftl_rule)
   # A coarse grid finds the maximum, the fine one below settles it.
   coarse <- rules_of(c(person = 29L, factor = 29L, logit = 15L))
+  items <- !identical(spec$family, "gaussian")
+  # One integral inside another: the search takes fewer nodes of each.
+  nested <- items && identical(spec$design, "factor")
+  if (nested) coarse <- rules_of(c(person = 21L, factor = 21L, logit = 15L))
   # A replicate of a fit (replicate weights, a bootstrap sample, a Monte
   # Carlo draw) has one start, the fit's estimates (R/replicate-weights.R).
   warm <- .ftl_replicate_start(spec, data, bounds, function(theta) {
@@ -695,7 +919,15 @@
                min(controls$max_iter, 30L), controls$tol)
   })
   values <- vapply(screened, `[[`, numeric(1), "value")
-  finalists <- utils::head(order(-values), max(2L, ceiling(controls$n_starts / 4)))
+  # Where the unique variances differ over the profiles the likelihood has no
+  # bound as one of them goes to zero: a start that went there comes last.
+  degenerate <- function(found) {
+    unique <- unique(as.vector(spec$index$theta))
+    identical(spec$unique_variances, "varying") &&
+      any(found$theta[unique] <= bounds$lower[unique] + 1e-3)
+  }
+  finalists <- utils::head(order(vapply(screened, degenerate, logical(1)), -values),
+                           max(2L, ceiling(controls$n_starts / 4)))
   results <- lapply(seq_along(screened), function(start) {
     found <- screened[[start]]
     if (!start %in% finalists) return(c(found, stage = "screened"))
@@ -708,14 +940,16 @@
   values <- vapply(results, `[[`, numeric(1), "value")
   completed <- vapply(results, `[[`, character(1), "stage") == "completed"
   converged <- vapply(results, `[[`, logical(1), "converged")
-  candidates <- if (any(completed & converged)) completed & converged else completed
+  inside <- completed & !vapply(results, degenerate, logical(1))
+  candidates <- if (any(inside)) inside else completed
+  if (any(candidates & converged)) candidates <- candidates & converged
   best <- which(candidates)[which.max(values[candidates])]
   # Doubling the nodes of one rule at a time until none moves the likelihood.
   settle <- function(theta, counts, remaining) {
     rules <- rules_of(counts)
     climbed <- .ftl_climb(spec, data, rules, bounds, theta, controls$max_iter, controls$tol)
-    used <- if (identical(spec$design, "factor")) c("factor", "logit")[
-      c(TRUE, spec$n_profiles > 1L)] else if (identical(spec$family, "binary")) "person"
+    used <- c(if (items) "person", if (identical(spec$design, "factor")) "factor",
+              if (identical(spec$design, "factor") && spec$n_profiles > 1L) "logit")
     errors <- vapply(used, function(name) {
       finer <- counts
       finer[[name]] <- 2L * counts[[name]] - 1L
@@ -728,7 +962,9 @@
     counts[coarse_rules] <- 2L * counts[coarse_rules] - 1L
     settle(climbed$theta, counts, remaining - 1L)
   }
-  settled <- settle(results[[best]]$theta, c(person = 57L, factor = 57L, logit = 29L), 4L)
+  settled <- settle(results[[best]]$theta, if (nested) {
+    c(person = 29L, factor = 29L, logit = 29L)
+  } else c(person = 57L, factor = 57L, logit = 29L), 4L)
   # A fit started from estimates keeps the order of their classes.
   theta <- .ftl_relabel(spec, settled$theta, .ftl_evaluate(spec, settled$theta, data,
                                                            settled$rules, posterior = TRUE),
@@ -751,14 +987,122 @@
 #' The controls a two-level factor mixture takes in `...`
 #' @return A character vector.
 #' @noRd
-.ftl_controls <- function() c("n_starts", "max_iter", "tol", "min_variance", "missing", "seed")
+.ftl_controls <- function() {
+  c("n_starts", "max_iter", "tol", "min_variance", "missing", "seed", "ordinal_model")
+}
+
+#' The covariates of a two-level factor mixture, by what they predict
+#'
+#' A predictor of the factor belongs to the level it varies at: one that is
+#' the same for everyone in a cluster predicts the cluster factor where there
+#' is one, any other the person's factor.
+#' @param data The rows of the caller's data that are fitted.
+#' @param cluster Each row's cluster, `1..J`.
+#' @param vars The indicators.
+#' @param terms The caller's `profile_covariates`, `group_covariates` and
+#'   `factor_regressions`.
+#' @param random Whether the clusters have a factor.
+#' @return A list of matrices, `member`, `group`, `within` and `between`,
+#'   without the empty ones; raises the conditions of
+#'   `.fms_check_covariates()`.
+#' @noRd
+.ftl_covariates <- function(data, cluster, vars, terms, random) {
+  bad <- function(...) {
+    stop(errorCondition(sprintf(...), class = "latents_bad_argument", call = NULL))
+  }
+  invisible(lapply(c("profile_covariates", "group_covariates"), function(name) {
+    names <- terms[[name]]
+    if (length(names) > 0L && (!is.character(names) || anyNA(names) || anyDuplicated(names))) {
+      bad("`%s` must be a character vector that names each column once.", name)
+    }
+  }))
+  regressions <- .fms_parse_terms(terms$factor_regressions, "factor_regressions")
+  if (!all(regressions$outcome == "factor_1") || any(regressions$predictor == "factor_1")) {
+    bad(paste("Each term of `factor_regressions` must regress the factor, `factor_1`, on",
+              "columns of `data`, as in \"factor_1 ~ age\"."))
+  }
+  if (any(regressions$varying)) {
+    bad(paste("With `cluster`, a factor's regression is the same in every profile: give",
+              "`factor_regressions` as a character vector."))
+  }
+  .fms_check_covariates(data, terms$profile_covariates, vars, "profile_covariates")
+  .fms_check_covariates(data, regressions$predictor, vars, "factor_regressions")
+  first <- !duplicated(cluster)
+  clusters <- data[first, , drop = FALSE][order(cluster[first]), , drop = FALSE]
+  shared <- function(names) {
+    vapply(names, function(name) all(data[[name]] == clusters[[name]][cluster]), logical(1))
+  }
+  known <- intersect(terms$group_covariates, names(data))
+  known <- known[!vapply(data[known], anyNA, logical(1))]
+  if (!all(shared(known))) {
+    bad(paste("`group_covariates` predict the class of a cluster, so each must have one value",
+              "per cluster; this one varies within clusters: `%s`."),
+        paste(known[!shared(known)], collapse = "`, `"))
+  }
+  .fms_check_covariates(clusters, terms$group_covariates, vars, "group_covariates")
+  above <- random & shared(regressions$predictor)
+  columns <- list(member = terms$profile_covariates, group = terms$group_covariates,
+                  within = regressions$predictor[!above], between = regressions$predictor[above])
+  .fms_check_covariates(clusters, columns$between, vars, "factor_regressions")
+  columns <- Filter(length, columns)
+  stats::setNames(lapply(names(columns), function(block) {
+    as.matrix((if (block == "group") clusters else data)[columns[[block]]]) + 0
+  }), names(columns))
+}
+
+#' The indicators of a two-level factor mixture, coded
+#' @param data,vars,kinds The data, the indicators and the caller's
+#'   `categorical`, `ordinal` and `count`.
+#' @return A list with `family`, `kind`, `n_categories`, `values` (categories
+#'   coded from 0) and `levels` (each indicator's categories as text, `NULL`
+#'   where it has none).
+#' @noRd
+.ftl_code <- function(data, vars, kinds) {
+  named <- unlist(kinds, use.names = FALSE)
+  if (length(named) == 0L) {
+    return(list(family = "gaussian", kind = rep("gaussian", length(vars)),
+                n_categories = rep(NA_integer_, length(vars)), values = as.matrix(data[vars]),
+                levels = NULL))
+  }
+  problem <- function(...) {
+    stop(errorCondition(sprintf(...), class = "latents_bad_data", call = NULL))
+  }
+  kind <- ifelse(vars %in% kinds$categorical, "binary",
+                 ifelse(vars %in% kinds$ordinal, "ordinal", "count"))
+  # Missing values are judged by the caller, with those of `categorical`.
+  extra <- .latents_prepare_extra(data, kinds$ordinal, kinds$count, "fiml")
+  levels <- lapply(stats::setNames(seq_along(vars), vars), function(item) {
+    name <- vars[[item]]
+    if (kind[[item]] == "count") return(NULL)
+    if (kind[[item]] == "ordinal") return(as.character(extra$ordinal_levels[[name]]))
+    found <- sort(unique(stats::na.omit(data[[name]])))
+    if (length(found) != 2L) {
+      problem("`%s` has %d distinct values; a binary indicator has two.", name, length(found))
+    }
+    as.character(found)
+  })
+  values <- vapply(seq_along(vars), function(item) {
+    name <- vars[[item]]
+    as.numeric(switch(kind[[item]], count = extra$count[, name],
+                      ordinal = extra$ordinal[, name] - 1,
+                      binary = match(data[[name]], sort(unique(stats::na.omit(data[[name]])))) - 1))
+  }, numeric(nrow(data)))
+  n_categories <- ifelse(kind == "count", NA_integer_, lengths(levels))
+  # An ordinal indicator of two categories is a binary one.
+  kind[kind == "ordinal" & n_categories == 2L] <- "binary"
+  list(family = if (all(kind == "binary")) "binary" else "items", kind = kind,
+       n_categories = n_categories, values = matrix(values, nrow(data), length(vars),
+                                                    dimnames = list(NULL, vars)),
+       levels = levels)
+}
 
 #' Check a call and fit its two-level factor mixture
 #' @param data,vars,n_profiles,n_factors As for [fmm()].
 #' @param switches The matched `loadings`, `intercepts` and
-#'   `factor_variances`.
-#' @param categorical,other The binary indicators, and whether `ordinal` or
-#'   `count` ones were named.
+#'   `factor_variances`, and the matched `variance_model`.
+#' @param kinds The caller's `categorical`, `ordinal` and `count`.
+#' @param terms The caller's `profile_covariates`, `group_covariates` and
+#'   `factor_regressions`.
 #' @param cluster,n_group_classes As for [fmm()].
 #' @param refused A named logical vector: what the model does not take, and
 #'   whether it was asked for.
@@ -766,7 +1110,7 @@
 #' @param call The caller's call.
 #' @return A `latents_fmm_two_level` fit.
 #' @noRd
-.ftl_entry <- function(data, vars, n_profiles, n_factors, switches, categorical, cluster,
+.ftl_entry <- function(data, vars, n_profiles, n_factors, switches, kinds, terms, cluster,
                        n_group_classes, refused, controls, call) {
   .latents_require(
     "`cluster` must be a single column name of `data`, not one of `vars`" =
@@ -776,18 +1120,33 @@
     "A two-level factor mixture has one factor: `n_factors = 1`" =
       is.numeric(n_factors) && length(n_factors) == 1L && isTRUE(n_factors == 1),
     "A two-level factor mixture needs at least three indicators" = length(vars) >= 3L,
+    "`categorical`, `ordinal` and `count` must be character vectors of names in `vars`" =
+      all(vapply(kinds, function(names) {
+        is.character(names) && !anyNA(names) && all(names %in% vars)
+      }, logical(1))),
+    "An indicator can be named in only one of `categorical`, `ordinal` and `count`" =
+      !anyDuplicated(unlist(kinds, use.names = FALSE)),
     "Every argument in `...` must be named" =
       length(controls) == 0L ||
       (!is.null(names(controls)) && all(nzchar(names(controls)))))
-  family <- if (length(categorical) == 0L) "gaussian" else "binary"
+  named <- unlist(kinds, use.names = FALSE)
+  gaussian <- length(named) == 0L
   refused <- c(
     refused,
     "loadings that differ across profiles (`loadings`)" = !identical(switches$loadings, "equal"),
     "`factor_variances = \"zero\"`" = identical(switches$factor_variances, "zero"),
-    "`categorical` for some of the indicators only" =
-      identical(family, "binary") && !setequal(categorical, vars),
-    "binary indicators without classes of clusters (give `n_group_classes` of 2 or more)" =
-      identical(family, "binary") && n_group_classes == 1,
+    "a `variance_model` other than \"equal\" and \"varying\"" =
+      !switches$variance_model %in% c("equal", "varying"),
+    "`variance_model = \"varying\"` with categorical indicators, which have no unique variances" =
+      !gaussian && identical(switches$variance_model, "varying"),
+    "continuous indicators beside `categorical`, `ordinal` or `count` ones" =
+      !gaussian && !setequal(named, vars),
+    "`factor_regressions` with `categorical`, `ordinal` or `count` indicators" =
+      !gaussian && length(terms$factor_regressions) > 0L,
+    "`profile_covariates` with one profile" =
+      length(terms$profile_covariates) > 0L && n_profiles == 1,
+    "`group_covariates` without classes of clusters (give `n_group_classes` of 2 or more)" =
+      length(terms$group_covariates) > 0L && n_group_classes == 1,
     "`intercepts = \"equal\"` with classes of clusters, whose means differ" =
       identical(switches$intercepts, "equal") && n_group_classes > 1)
   unknown <- setdiff(names(controls), .ftl_controls())
@@ -799,6 +1158,8 @@
         " Its controls are %s.", paste(sprintf("`%s`", .ftl_controls()), collapse = ", "))),
       class = "latents_bad_argument", call = NULL))
   }
+  ordinal_model <- .latents_match_arg(controls$ordinal_model, c("adjacent", "cumulative"),
+                                      "ordinal_model")
   controls <- utils::modifyList(
     list(n_starts = 20L, max_iter = 1000L, tol = 1e-8, min_variance = 1e-4), controls)
   missing <- .latents_match_arg(controls$missing, c("error", "fiml"), "missing")
@@ -820,16 +1181,8 @@
     problem("`%s` must be a vector that names the cluster of each person.", cluster)
   }
   if (anyNA(group)) problem("`%s` has missing values: every person needs a cluster.", cluster)
-  coded <- if (identical(family, "gaussian")) as.matrix(data[vars]) else {
-    vapply(vars, function(name) {
-      levels <- sort(unique(stats::na.omit(data[[name]])))
-      if (length(levels) != 2L) {
-        problem(paste("`%s` has %d distinct values; a binary indicator has two."), name,
-                length(levels))
-      }
-      as.numeric(match(data[[name]], levels) - 1L)
-    }, numeric(nrow(data)))
-  }
+  code <- .ftl_code(data, vars, kinds)
+  coded <- code$values
   if (anyNA(coded) && identical(missing, "error")) {
     problem(paste("The indicators have missing values. `missing = \"fiml\"` fits the model",
                   "to the observed ones, missing at random."))
@@ -838,7 +1191,7 @@
   used <- rowSums(!is.na(coded)) > 0L
   coded <- coded[used, , drop = FALSE]
   .fmm_check_profile_count(coded, n_profiles)
-  if (identical(family, "gaussian")) {
+  if (gaussian) {
     flat <- vapply(vars, function(name) {
       !isTRUE(stats::sd(coded[, name], na.rm = TRUE) > 0)
     }, logical(1))
@@ -850,16 +1203,23 @@
                   "clusters, and clusters of more than one person."), cluster,
             length(values), nrow(coded))
   }
-  spec <- .ftl_spec(vars, family, as.integer(n_profiles), as.integer(n_group_classes),
-                    switches$intercepts, switches$factor_variances)
-  ready <- .ftl_data(coded, match(group[used], values), family)
+  member <- match(group[used], values)
+  covariates <- .ftl_covariates(data[used, , drop = FALSE], member, vars, terms,
+                                n_group_classes == 1)
+  spec <- .ftl_spec(vars, code$family, as.integer(n_profiles), as.integer(n_group_classes),
+                    switches$intercepts, switches$factor_variances,
+                    if (gaussian) switches$variance_model else "equal", code$kind,
+                    code$n_categories,
+                    identical(ordinal_model, "cumulative") && any(code$kind == "ordinal"),
+                    lapply(covariates, colnames))
+  ready <- .ftl_data(coded, member, spec, covariates)
   found <- .mixture_with_seed(controls$seed, .ftl_search(spec, ready, controls))
   .ftl_assemble(spec, ready, found, list(
     cluster = cluster, cluster_values = values, used = which(used), call = call,
-    response = if (identical(family, "binary")) vapply(vars, function(name) {
-      # The larger of the two values, the second level of a factor.
-      as.character(sort(unique(stats::na.omit(data[[name]])))[[2L]])
-    }, character(1))))
+    levels = code$levels, ordinal_model = if (any(code$kind == "ordinal")) ordinal_model,
+    response = if (identical(code$family, "binary")) {
+      vapply(code$levels, `[[`, character(1), 2L)
+    }))
 }
 
 #' Build the fit
@@ -870,7 +1230,7 @@
 #'   boundary estimates (`latents_boundary`).
 #' @noRd
 .ftl_assemble <- function(spec, data, found, fields) {
-  units <- .ftl_units(spec, data)
+  report <- .ftl_report(spec, data, found$theta)
   evaluation <- .ftl_evaluate(spec, found$theta, data, found$rules, scores = TRUE,
                               posterior = TRUE)
   log_likelihood <- evaluation$value - data$jacobian
@@ -895,13 +1255,12 @@
   }
   k <- length(found$theta)
   if (!is.null(evaluation$effects)) {
-    evaluation$effects[, 1:2] <- evaluation$effects[, 1:2] * data$scale[[1L]]
+    evaluation$effects[, 1:2] <- evaluation$effects[, 1:2] * (data$scale[[1L]] %||% 1)
   }
   structure(c(fields, list(
     spec = spec, data = data, vars = spec$vars, family = spec$family,
     n_profiles = spec$n_profiles, n_group_classes = spec$n_group_classes,
-    theta = found$theta, units = units,
-    coefficients = stats::setNames(units$shift + units$factor * found$theta, spec$names),
+    theta = found$theta, coefficients = report$coefficients, jacobian = report$jacobian,
     information = found$information, held = found$held, scores = evaluation$scores,
     rules = found$rules, posteriors = evaluation$profiles,
     group_posteriors = evaluation$group_classes, effects = evaluation$effects,
@@ -930,28 +1289,35 @@
       "robust inference is unavailable."))
     .inference_sandwich(bread, crossprod(scores), nrow(scores))
   }
-  covariance * tcrossprod(fit$units$factor)
+  # An estimate moves with the held ones of its row of the Jacobian only where
+  # it is one of them.
+  jacobian <- fit$jacobian[, free, drop = FALSE]
+  covariance[] <- tcrossprod(jacobian %*% covariance[free, free, drop = FALSE], jacobian)
+  covariance[fit$held, ] <- NA_real_
+  covariance[, fit$held] <- NA_real_
+  covariance
 }
 
 #' Every quantity of the model on its own scale
 #' @param fit A `latents_fmm_two_level` fit.
 #' @param theta The packed vector, in the indicators' units.
 #' @return A data frame: `block`, `level`, `profile`, `group_class`,
-#'   `indicator`, `estimate`, `kind` (of its interval) and `free`.
+#'   `indicator`, `cut` (the number of a threshold, or of a category),
+#'   `predictor`, `estimate`, `kind` (of its interval) and `free`.
 #' @noRd
 .ftl_natural <- function(fit, theta = fit$coefficients) {
   spec <- fit$spec
-  parts <- .ftl_unpack(spec, theta)
+  parts <- .ftl_unpack(spec, theta, natural = TRUE)
   k <- spec$n_profiles
   g <- spec$n_group_classes
   random <- identical(spec$design, "factor")
   block <- function(name, estimate, level = NA_character_, profile = NA_integer_,
                     group = NA_integer_, indicator = NA_character_, kind = "plain",
-                    free = TRUE) {
+                    free = TRUE, cut = NA_integer_, predictor = NA_character_) {
     if (length(estimate) == 0L) return(NULL)
     data.frame(block = name, level = level, profile = profile, group_class = group,
-               indicator = indicator, estimate = as.vector(estimate), kind = kind,
-               free = free)
+               indicator = indicator, cut = cut, predictor = predictor,
+               estimate = as.vector(estimate), kind = kind, free = free)
   }
   cells <- expand.grid(group = seq_len(g), profile = seq_len(k), item = seq_len(spec$d))
   cells <- cells[order(cells$group, cells$profile, cells$item), ]
@@ -959,38 +1325,95 @@
   named_group <- if (g > 1L) cells$group else NA_integer_
   shared <- identical(spec$intercepts, "equal")
   shown <- if (shared) which(cells$profile == 1L) else seq_len(nrow(cells))
-  # The mean, or the probability, of an indicator in a cell.
-  responses <- if (identical(spec$family, "binary")) {
-    rule <- fit$rules$person
-    vapply(seq_len(nrow(cells)), function(row) {
-      linear <- sqrt(parts$psi[[cells$profile[[row]]]]) * rule$nodes *
-        parts$within[[cells$item[[row]]]] - parts$nu[at[row, , drop = FALSE]]
-      sum(exp(rule$log_weight) * stats::plogis(linear))
-    }, numeric(1))
-  } else parts$nu[at] + parts$between[cells$item] * parts$alpha[cells$profile]
-  effects <- if (random && k > 1L) fit$rules$logit else list(nodes = 0, log_weight = 0)
-  shares <- vapply(effects$nodes, function(u) exp(.ftl_log_prior(parts, u)), numeric(k))
-  shares <- drop(matrix(shares, k) %*% exp(effects$log_weight))
+  origin <- .ftl_origin(spec, fit$data, parts)
+  # The mean, or the distribution, of an indicator in a cell, at the average
+  # covariates.
+  responses <- if (identical(spec$family, "gaussian")) {
+    data.frame(profile = cells$profile, group = cells$group, item = cells$item,
+               category = NA_integer_,
+               estimate = parts$nu[at] + parts$between[cells$item] * parts$alpha[cells$profile] +
+                 origin$nu[cells$item])
+  } else .ftl_distributions(spec, parts, fit$rules$person)
+  kinds <- spec$kind[responses$item]
+  respond <- function(name, chosen, kind) {
+    rows <- responses[chosen, , drop = FALSE]
+    block(name, rows$estimate, profile = rows$profile, group = if (g > 1L) rows$group else
+      NA_integer_, indicator = spec$vars[rows$item], kind = kind, cut = rows$category)
+  }
+  # The classes' shares, averaged over the units and the logit effect.
+  share <- function(intercept, slopes, covariates, loading = 0) {
+    effects <- if (any(loading != 0)) fit$rules$logit else list(nodes = 0, log_weight = 0)
+    values <- if (!is.null(covariates)) unique(cbind(covariates$values))
+    weights <- if (is.null(values)) 1 else {
+      key <- function(rows) do.call(paste, as.data.frame(rows))
+      tabulate(match(key(covariates$values), key(values)), nrow(values)) /
+        nrow(covariates$values)
+    }
+    scaled <- if (is.null(values)) slopes else sweep(slopes, 2L, covariates$scale, "*")
+    by_node <- vapply(effects$nodes, function(u) {
+      colSums(weights * exp(.ftl_log_prior(intercept, scaled, values, length(weights), u,
+                                           loading)))
+    }, numeric(length(intercept)))
+    drop(matrix(by_node, length(intercept)) %*% exp(effects$log_weight))
+  }
+  shares <- share(parts$logit + origin$logit, parts$member, fit$data$covariates$member,
+                  parts$slope)
+  predicted <- function(name, slopes, level, profile, group) {
+    if (length(slopes) == 0L) return(NULL)
+    classes <- row(slopes)[-1L, , drop = FALSE]
+    block(name, slopes[-1L, , drop = FALSE], level,
+          profile = if (profile) as.vector(classes) else NA_integer_,
+          group = if (group) as.vector(classes) else NA_integer_,
+          predictor = rep(colnames(slopes), each = nrow(slopes) - 1L))
+  }
+  colnames(parts$member) <- spec$covariates$member
+  colnames(parts$group) <- spec$covariates$group
   one_variance <- length(unique(spec$index$psi)) == 1L
+  one_unique <- identical(spec$unique_variances, "equal")
+  thresholds <- spec$kind %in% c("binary", "ordinal")
+  placed <- function(name, chosen) {
+    rows <- shown[chosen[cells$item[shown]]]
+    if (length(rows) == 0L) return(NULL)
+    first <- block(name, parts$nu[at[rows, , drop = FALSE]],
+                   profile = if (shared) NA_integer_ else cells$profile[rows],
+                   group = if (g > 1L) cells$group[rows] else NA_integer_,
+                   indicator = spec$vars[cells$item[rows]],
+                   cut = ifelse(spec$kind[cells$item[rows]] == "ordinal", 1L, NA_integer_))
+    if (name != "threshold" || length(spec$cut_item) == 0L) return(first)
+    # The further thresholds of an ordinal indicator follow its first.
+    further <- lapply(rows, function(row) {
+      cuts <- which(spec$cut_item == cells$item[[row]])
+      if (length(cuts) == 0L) return(NULL)
+      block(name, parts$cut[cells$profile[[row]], cells$group[[row]], cuts],
+            profile = if (shared) NA_integer_ else cells$profile[[row]],
+            group = if (g > 1L) cells$group[[row]] else NA_integer_,
+            indicator = spec$vars[[cells$item[[row]]]], cut = seq_along(cuts) + 1L)
+    })
+    do.call(rbind, Map(function(row, more) rbind(first[row, ], more), seq_along(rows), further))
+  }
   rbind(
     block("loading", parts$within, "within", indicator = spec$vars,
           free = !is.na(spec$index$within)),
     if (random) block("loading", parts$between, "between", indicator = spec$vars,
                       free = !is.na(spec$index$between)),
-    block(if (identical(spec$family, "binary")) "threshold" else "intercept",
-          parts$nu[at[shown, , drop = FALSE]],
-          profile = if (shared) NA_integer_ else cells$profile[shown],
-          group = if (g > 1L) cells$group[shown] else NA_integer_,
-          indicator = spec$vars[cells$item[shown]]),
+    placed("threshold", thresholds),
+    placed("intercept", !thresholds),
     if (shared) block("factor_mean", parts$alpha, "between", profile = seq_len(k),
                       free = !is.na(spec$index$alpha)),
     block("factor_variance", if (one_variance) parts$psi[[1L]] else parts$psi, "within",
           profile = if (one_variance) NA_integer_ else seq_len(k), kind = "positive"),
     if (random) block("factor_variance", parts$sd^2, "between", kind = "positive"),
     if (identical(spec$family, "gaussian")) {
-      block("unique_variance", parts$theta, indicator = spec$vars, kind = "positive")
+      block("unique_variance", if (one_unique) parts$theta[1L, ] else t(parts$theta),
+            profile = if (one_unique) NA_integer_ else rep(seq_len(k), each = spec$d),
+            indicator = spec$vars, kind = "positive")
     },
+    if (length(parts$beta) > 0L) block("factor_regression", parts$beta, "within",
+                                       predictor = spec$covariates$within),
+    if (length(parts$kappa) > 0L) block("factor_regression", parts$kappa, "between",
+                                        predictor = spec$covariates$between),
     if (k > 1L) block("profile_logit", parts$logit[-1L], profile = seq_len(k)[-1L]),
+    predicted("profile_logit_slope", parts$member, NA_character_, TRUE, FALSE),
     if (random && k == 2L) {
       block("profile_logit_variance", parts$slope[[2L]]^2, "between", profile = 2L,
             kind = "positive")
@@ -998,14 +1421,25 @@
       block("profile_logit_effect", parts$slope[-1L], "between", profile = seq_len(k)[-1L])
     },
     if (g > 1L) block("group_class_logit", parts$omega[-1L], group = seq_len(g)[-1L]),
+    predicted("group_class_logit_slope", parts$group, NA_character_, FALSE, TRUE),
     block("profile_probability", shares, profile = seq_len(k), kind = "probability",
           free = k > 1L),
     if (g > 1L) block("group_class_probability",
-                      exp(parts$omega - .latents_log_sum_exp(t(parts$omega))[[1L]]),
+                      share(parts$omega + origin$omega, parts$group, fit$data$covariates$group),
                       group = seq_len(g), kind = "probability"),
-    block("response", responses, profile = cells$profile, group = named_group,
-          indicator = spec$vars[cells$item],
-          kind = if (identical(spec$family, "binary")) "probability" else "plain"))
+    respond("response", kinds == "gaussian", "plain"),
+    respond("response", kinds == "binary", "probability"),
+    respond("ordinal", kinds == "ordinal", "probability"),
+    if (any(kinds == "ordinal")) {
+      ordinal <- responses[kinds == "ordinal", , drop = FALSE]
+      cell <- paste(ordinal$group, ordinal$profile, ordinal$item)
+      first <- ordinal[!duplicated(cell), , drop = FALSE]
+      block("mean_category", rowsum(ordinal$category * ordinal$estimate,
+                                    factor(cell, unique(cell)), reorder = FALSE),
+            profile = first$profile, group = if (g > 1L) first$group else NA_integer_,
+            indicator = spec$vars[first$item])
+    },
+    respond("count_mean", kinds == "count", "positive"))
 }
 
 #' The quantities with their standard errors and intervals
@@ -1038,11 +1472,24 @@
 #' @noRd
 .ftl_tables <- function(fit) {
   random <- identical(fit$spec$design, "factor")
-  c("coefficients", "loadings",
-    if (identical(fit$family, "binary")) "thresholds" else "intercepts",
+  has <- function(...) any(fit$spec$kind %in% c(...))
+  c("coefficients", "loadings", if (has("binary", "ordinal")) "thresholds",
+    if (has("gaussian", "count")) "intercepts",
     if (identical(fit$spec$intercepts, "equal")) "factor_means", "factor_variances",
     if (identical(fit$family, "gaussian")) "unique_variances", "profile_probabilities",
-    if (!random) "group_classes", "responses", "clusters", "assignments", "fit", "starts")
+    if (!random) "group_classes",
+    if (length(fit$spec$covariates) > 0L) "covariate_effects",
+    if (has("gaussian", "binary")) "responses", if (has("ordinal")) "ordinal",
+    if (has("count")) "count_means", "clusters", "assignments", "fit", "starts")
+}
+
+#' The name the other fits give a standard error, for the newer tables
+#' @param table A table with `std_error`.
+#' @return The table with `standard_error`.
+#' @noRd
+.ftl_error_name <- function(table) {
+  names(table)[names(table) == "std_error"] <- "standard_error"
+  table
 }
 
 #' One table of a two-level factor mixture
@@ -1062,29 +1509,54 @@
   }
   grouped <- if (fit$n_group_classes > 1L) "group_class"
   by_profile <- if (identical(fit$spec$intercepts, "equal")) NULL else "profile"
+  cut <- if (any(fit$spec$kind == "ordinal")) "cut"
+  predictor <- if (length(fit$spec$covariates) > 0L) "predictor"
   modal <- function(posterior) max.col(posterior, ties.method = "first")
   switch(what,
     coefficients = {
       table <- .ftl_inference(fit, level, vcov_type)
-      derived <- c("profile_probability", "group_class_probability", "response")
+      derived <- c("profile_probability", "group_class_probability", "response", "ordinal",
+                   "mean_category", "count_mean")
       table <- table[table$free & !table$block %in% derived,
-                     c("block", "level", "profile", grouped, "indicator", "estimate", measured)]
+                     c("block", "level", "profile", grouped, "indicator", cut, predictor,
+                       "estimate", measured)]
       rownames(table) <- NULL
       table
     },
     loadings = pick("loading", c("level", "indicator"), "loading"),
-    thresholds = pick("threshold", c(grouped, by_profile, "indicator"), "threshold"),
+    thresholds = pick("threshold", c(grouped, by_profile, "indicator", cut), "threshold"),
     intercepts = pick("intercept", c(grouped, by_profile, "indicator"), "intercept"),
     factor_means = pick("factor_mean", "profile", "mean"),
     factor_variances = pick("factor_variance", c("level", "profile"), "variance"),
-    unique_variances = pick("unique_variance", "indicator", "variance"),
+    unique_variances = pick("unique_variance", c(
+      if (identical(fit$spec$unique_variances, "varying")) "profile", "indicator"), "variance"),
+    covariate_effects = {
+      table <- .ftl_inference(fit, level, vcov_type)
+      outcomes <- c(profile_logit_slope = "profile", group_class_logit_slope = "group_class",
+                    factor_regression = "factor")
+      table <- table[table$block %in% names(outcomes), , drop = FALSE]
+      data.frame(outcome = unname(outcomes[table$block]),
+                 .ftl_error_name(table[c("level", "profile", grouped, "predictor", "estimate",
+                                         measured)]),
+                 row.names = NULL)
+    },
     profile_probabilities = cbind(
       pick("profile_probability", "profile", "probability"),
       expected_size = colSums(fit$posteriors)),
     group_classes = cbind(pick("group_class_probability", "group_class", "probability"),
                           expected_size = colSums(fit$group_posteriors)),
     responses = pick("response", c(grouped, "profile", "indicator"),
-                     if (identical(fit$family, "binary")) "probability" else "mean"),
+                     if (identical(fit$family, "gaussian")) "mean" else "probability"),
+    ordinal = {
+      table <- pick("ordinal", c(grouped, "profile", "indicator", "cut"), "probability")
+      table <- .ftl_error_name(table)
+      names(table)[names(table) == "cut"] <- "category"
+      table$category <- unlist(Map(function(name, category) fit$levels[[name]][[category]],
+                                   table$indicator, table$category), use.names = FALSE)
+      table
+    },
+    count_means = .ftl_error_name(
+      pick("count_mean", c(grouped, "profile", "indicator"), "mean")),
     clusters = {
       table <- data.frame(fit$cluster_values, tabulate(fit$data$cluster, fit$n_clusters))
       names(table) <- c(fit$cluster, "n_persons")
@@ -1129,7 +1601,7 @@
 #' @noRd
 .ftl_compare <- function(fits, labels, test) {
   signatures <- lapply(fits, function(fit) {
-    list(fit$vars, fit$family, fit$cluster, fit$cluster_values, fit$data$cluster,
+    list(fit$vars, fit$spec$kind, fit$cluster, fit$cluster_values, fit$data$cluster,
          fit$data$y, fit$data$pattern, fit$data$centre, fit$data$scale)
   })
   .latents_compare_by_criteria(fits, labels, test, signatures, "Profiles", function(fit) {
@@ -1183,7 +1655,10 @@ print.latents_fmm_two_level <- function(x, ...) {
     plural(x$n_profiles, "profile", "profiles"),
     if (x$n_group_classes == 1L) "a cluster factor" else
       plural(x$n_group_classes, "class of clusters", "classes of clusters"),
-    if (identical(x$family, "binary")) "binary" else "continuous"))
+    # "binary, ordinal and count"
+    sub("(.*), ", "\\1 and ", toString(c(
+      gaussian = "continuous", binary = "binary", ordinal = "ordinal",
+      count = "count")[unique(x$spec$kind)]))))
   cat(sprintf(paste0(
     "%d persons in %d clusters (`%s`); log-likelihood %.3f, %d parameters, BIC %.3f\n",
     "converged: %s\n"), x$n_observations, x$n_clusters, x$cluster, x$log_likelihood,
@@ -1269,7 +1744,12 @@ plot.latents_fmm_two_level <- function(x, main = NULL, subtitle = NULL, ...) {
     "Style the returned plot with ggplot2, for example `+ ggplot2::theme()`.")
   .gg_require()
   table <- .ftl_inference(x, 0.95, "observed")
-  table <- table[table$block == "response", , drop = FALSE]
+  # A binary indicator is shown by the probability of its higher answer, an
+  # ordinal one by its mean category, the others by their mean.
+  table <- table[table$block %in% c("response", "mean_category", "count_mean"), , drop = FALSE]
+  scales <- c(binary = "Probability", ordinal = "Mean category", count = "Mean count",
+              gaussian = "Mean")
+  table$scale <- scales[x$spec$kind[match(table$indicator, x$vars)]]
   shares <- .ftl_natural(x)
   share <- shares$estimate[shares$block == "profile_probability"]
   table$indicator <- factor(table$indicator, levels = x$vars)
@@ -1277,7 +1757,8 @@ plot.latents_fmm_two_level <- function(x, main = NULL, subtitle = NULL, ...) {
   table$label <- factor(labels[table$profile], levels = labels)
   colours <- rep_len(c("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9",
                        "#999999", "#000000"), length(labels))
-  binary <- identical(x$family, "binary")
+  kinds <- unique(table$scale)
+  mixed <- length(kinds) > 1L
   plot <- ggplot2::ggplot(table, ggplot2::aes(indicator, estimate, colour = label,
                                               shape = label, linetype = label, group = label)) +
     ggplot2::geom_line(linewidth = 0.7) +
@@ -1287,95 +1768,183 @@ plot.latents_fmm_two_level <- function(x, main = NULL, subtitle = NULL, ...) {
     ggplot2::scale_colour_manual(values = stats::setNames(colours, labels)) +
     ggplot2::scale_shape_manual(values = stats::setNames(
       rep_len(c(16, 17, 15, 18, 8, 4, 3, 1), length(labels)), labels)) +
-    ggplot2::labs(x = NULL, y = if (binary) "Probability" else "Mean", colour = NULL,
+    ggplot2::labs(x = NULL, y = if (mixed) NULL else kinds, colour = NULL,
                   shape = NULL, linetype = NULL) +
     .gg_titles(main, subtitle, "Profiles of a two-level factor mixture", paste(
-      if (binary) "Probability of the higher answer" else "Mean of each indicator",
+      switch(if (mixed) "" else kinds, Probability = "Probability of the higher answer",
+             "Mean category" = "Mean category of each indicator", "Mean of each indicator"),
       "in each profile, with 95% intervals")) +
     ggplot2::theme_minimal(base_size = 12)
-  if (x$n_group_classes == 1L) return(plot)
+  if (x$n_group_classes == 1L) {
+    return(if (mixed) plot + ggplot2::facet_wrap(~ scale, scales = "free") else plot)
+  }
   size <- shares$estimate[shares$block == "group_class_probability"]
-  plot + ggplot2::facet_wrap(~ group_class, labeller = ggplot2::as_labeller(
-    stats::setNames(sprintf("Clusters of class %d (%.0f%%)", seq_along(size), 100 * size),
-                    seq_along(size))))
+  labeller <- ggplot2::labeller(group_class = stats::setNames(
+    sprintf("Clusters of class %d (%.0f%%)", seq_along(size), 100 * size), seq_along(size)))
+  if (!mixed) return(plot + ggplot2::facet_wrap(~ group_class, labeller = labeller))
+  plot + ggplot2::facet_wrap(~ scale + group_class, scales = "free", labeller = labeller,
+                             ncol = length(size))
 }
 
-#' Factor mixtures of persons in clusters
+#' Factor mixtures of people in clusters
 #'
 #' @description
-#' Two-level factor mixture models, with `cluster` in [fmm()]: the model, its
-#' estimation, its tables and what is refused.
+#' With `cluster`, [fmm()] fits a two-level factor mixture model: people belong
+#' to profiles and share a common factor, as in any factor mixture, and they are
+#' also grouped in clusters, such as pupils in schools or courses in students.
+#' The model separates the differences between people within a cluster from the
+#' differences between the clusters.
+#'
+#' People in one cluster resemble each other. A model that ignores this counts
+#' every person as independent evidence, so its standard errors are usually too small,
+#' and its profiles can stand for differences between clusters rather than
+#' between people. `cluster` here changes the model itself. It does not add
+#' cluster-robust standard errors to a one-level model.
 #'
 #' @section The model:
-#' Every person belongs to a profile and has one factor within the clusters,
-#' whose loadings are the same in every profile. `factor_variances` gives the
-#' profiles one variance of that factor (`"equal"`) or one each
-#' (`"varying"`). The first loading of a factor is one. The clusters differ in
-#' one of two ways.
+#' Every person has a profile and a score on one factor, which explains why the
+#' indicators correlate among people of the same profile and cluster. The
+#' loadings on this factor are the same in every profile, and the first loading
+#' is fixed at one to set its scale. `n_group_classes` then decides how the
+#' clusters differ.
 #'
-#' With `n_group_classes = 1` the clusters have a continuous factor of their
-#' own, with its own loadings on the indicators, and a normal random effect on
-#' the logits of the profiles, independent of that factor. The indicators are
-#' continuous. Under `intercepts = "equal"` the profiles differ in the mean of
-#' the cluster-level factor alone, the model of Mplus User's Guide example
-#' 10.4; under `"varying"` every profile has its own indicator means.
+#' With `n_group_classes = 1`, the default, the clusters differ by degrees. Each
+#' cluster has a score on a second factor, with loadings of its own on the
+#' indicators, and a random effect that makes the second and later profiles more
+#' or less common in that cluster. The two are normally distributed and
+#' independent of each other. `intercepts = "equal"` gives all profiles the same
+#' intercepts or thresholds and lets them differ only in the mean of the cluster
+#' factor (example 10.4 of the Mplus User's Guide). `intercepts = "varying"`, the
+#' default, gives every profile its own.
 #'
-#' With `n_group_classes` of 2 or more the clusters belong to latent classes,
-#' and every pair of a profile and a class of clusters has its own means, or
-#' thresholds for binary indicators (`categorical` naming all of `vars`): the
-#' model of example 10.5. The profile proportions are the same in every class
-#' of clusters.
+#' With `n_group_classes` of 2 or more the clusters differ in kind. Each cluster
+#' belongs to one of that many latent classes, and every combination of a profile
+#' and a class of clusters has its own intercepts or thresholds (example 10.5).
+#' The proportions of the profiles are the same in every class of clusters, up to
+#' the effect of `profile_covariates`. These proportions, the
+#' effects of `profile_covariates` and unique variances of their own are all that
+#' says which profile of one class of clusters is the same profile in another.
+#' Where they are alike, the best solution can pair the profiles the other way
+#' round, so compare the intercepts before giving two of them one name.
 #'
-#' @section Estimation:
-#' Maximum likelihood from `n_starts` (default 20) random partitions, by a
-#' quasi-Newton search with exact scores and Newton steps at the end. The
-#' person's factor is integrated in closed form for continuous indicators;
-#' the other effects are integrated over equally spaced nodes (Trefethen &
-#' Weideman, 2014), doubled until the log likelihood no longer moves.
-#' `get_results(fit, "fit")` gives the remaining `quadrature_error`. Mplus's
-#' default integration differs from it by up to a few hundredths in the log
-#' likelihood; with `INTEGRATION = GAUSSHERMITE(30)`, or a fixed rule of 50
-#' points, the two agree.
+#' What is estimated at each level:
 #'
-#' Standard errors are from the observed information, or with
-#' `vcov_type = "robust"` from the sandwich over the clusters, which Mplus
-#' reports for these models (MLR). BIC counts the persons, `bic_groups` the
-#' clusters. The further controls in `...` are `max_iter`, `tol`,
-#' `min_variance`, `missing` (`"error"`, or `"fiml"` for answers missing at
-#' random) and `seed`.
+#' | Quantity | Level | Set by |
+#' |---|---|---|
+#' | Profile of a person, and its proportion | person | `n_profiles` |
+#' | Factor of a person: loadings and variance | person | `factor_variances`: one variance, or one per profile |
+#' | Unique variances (continuous indicators) | person | `variance_model`: one per indicator, or one per indicator and profile |
+#' | Intercepts or thresholds | profile, and class of clusters | `intercepts` |
+#' | Factor of a cluster: loadings and variance | cluster | `n_group_classes = 1` |
+#' | Variation of the profile proportions | cluster | `n_group_classes = 1` |
+#' | Class of a cluster, and its proportion | cluster | `n_group_classes` of 2 or more |
 #'
-#' The intervals are Wald intervals. With binary indicators those of the
-#' within loadings and of the factor variances can be too narrow where the
-#' data say little about them: in 600 samples of 300 clusters of 20 persons
-#' (six items, two profiles, two classes of clusters) the 95% intervals of
-#' these parameters covered their generating values in 0.89 to 0.93 of the
-#' samples from the observed information and in 0.90 to 0.95 from the
-#' sandwich, their standard errors being 0.86 to 0.93 of the standard
-#' deviation of the estimates, while the thresholds and the class logits
-#' were covered in 0.95. Mplus's Monte Carlo of the same design gave 0.88 to
-#' 0.96 for the loadings. The likelihood ratio of two fits
-#' ([compare_models()]) does not rest on the standard errors; no
-#' profile-likelihood interval is computed.
+#' @section Indicators:
+#' Continuous indicators need no further argument. Name binary indicators in
+#' `categorical`, ordered ones in `ordinal` and counts in `count`; the three can
+#' be mixed in one model, but not with continuous indicators. A binary indicator
+#' follows a logistic model of the factors and a count a Poisson model with a log
+#' link. An ordinal indicator follows the generalized partial credit model, or
+#' with `ordinal_model = "cumulative"` the graded response model, which is the
+#' default of Mplus.
 #'
-#' @section Results:
-#' The fit has class `latents_fmm_two_level`. [get_results()] returns
-#' `"coefficients"`, `"loadings"`, `"intercepts"` or `"thresholds"`,
-#' `"factor_means"`, `"factor_variances"`, `"unique_variances"`,
-#' `"profile_probabilities"`, `"group_classes"`, `"responses"` (the mean, or
-#' the probability of the higher answer, of every indicator),
-#' `"clusters"`, `"assignments"`, `"fit"` and `"starts"`.
-#' [compare_models()] compares such fits of the same data.
+#' With `n_group_classes = 1` these indicators need three integrals inside each
+#' other, one for the person's factor and two for the cluster, so a fit takes
+#' much longer than one with continuous indicators or with classes of clusters.
+#' Try a few starts first.
 #'
-#' @section Conditions:
-#' Refused with `latents_bad_argument`: more than one factor, loadings or
-#' unique variances that differ across profiles, `factor_variances = "zero"`,
-#' ordinal or count indicators, covariates, `rotation`, binary indicators
-#' without classes of clusters, and `intercepts = "equal"` with them. Clusters
-#' of one person each raise `latents_bad_data`. A variance of zero, or a
-#' probability of zero or one, is reported by `latents_boundary`; it has no
-#' standard error, and those of the others are conditional on it.
+#' @section Covariates:
+#' `profile_covariates` predict which profile a person belongs to, by a
+#' multinomial logit with the first profile as the reference. They may differ
+#' between the people of a cluster, such as age, or describe the cluster, such as
+#' the size of a school. `group_covariates` predict the class of a cluster in the
+#' same way, so they must have one value per cluster and need `n_group_classes`
+#' of 2 or more.
 #'
-#' @return Nothing; this page documents [fmm()].
+#' `factor_regressions`, written `"factor_1 ~ age + size"`, regress the factor on
+#' covariates, for continuous indicators. With `n_group_classes = 1` a covariate
+#' with one value per cluster predicts the factor of the cluster, and any other
+#' the factor of the person. With classes of clusters all of them predict the
+#' factor of the person. The effects are the same in every profile.
+#'
+#' A covariate that varies within clusters enters as it is. Its effect then mixes
+#' the difference between people of one cluster with the difference between
+#' clusters. To separate them, give the deviation from the cluster mean and the
+#' cluster mean as two covariates. Intercepts, thresholds and logits are values
+#' at covariates of zero.
+#'
+#' @section Estimation and standard errors:
+#' The model is fitted by maximum likelihood from `n_starts` random starts
+#' (default 20). Check in `get_results(fit, "starts")` that several of them reach
+#' the best log likelihood before reporting a model. The effects that have no
+#' closed form are integrated numerically, on a grid that is refined until the
+#' log likelihood no longer changes; `quadrature_error` in
+#' `get_results(fit, "fit")` is the change left. The default integration of Mplus
+#' can differ from this log likelihood by a few hundredths. The two programs
+#' agree when Mplus uses `INTEGRATION = GAUSSHERMITE(30)`.
+#'
+#' With `variance_model = "varying"` the likelihood grows without bound as the
+#' unique variance of a small profile goes to zero. The reported solution is the
+#' best one with every unique variance above `min_variance` (default 1e-4 of the
+#' indicator's variance), when there is one.
+#'
+#' Standard errors come from the observed information or, with
+#' `vcov_type = "robust"`, from the sandwich over the clusters, which Mplus
+#' reports as MLR up to the factor J / (J - 1) for J clusters. Both rely on many
+#' clusters, and with few of them the confidence intervals can be too narrow.
+#' With binary indicators they can be too narrow with many clusters as well. In
+#' 600 simulated samples of 300 clusters of 20 people (six items, two profiles,
+#' two classes of clusters), the 95% intervals of the loadings and of the factor
+#' variances held the true value in 89% to 93% of the samples, and in 90% to 95%
+#' with robust standard errors. Those of the thresholds and logits held it in
+#' 95%. A likelihood ratio test of two fits ([compare_models()]) does not depend
+#' on the standard errors.
+#'
+#' An estimate on a boundary has no standard error, and the
+#' standard errors of the others take it as fixed. It can be a variance of zero,
+#' or a threshold of 15 or -15 for an answer that nobody in a profile gives.
+#'
+#' `missing = "fiml"` uses the people with some indicators missing, under the
+#' assumption that they are missing at random; covariates must be complete.
+#' `max_iter`, `tol`, `min_variance` and `seed` are the other controls.
+#'
+#' @section What is not fitted:
+#' `cluster` does not take more than one factor per level, loadings that differ
+#' across profiles, `factor_variances = "zero"`, the `variance_model` structures
+#' other than `"equal"` and `"varying"`, `direct_effects`, `rotation`,
+#' `weights`, or `factor_regressions` with binary, ordinal or count indicators.
+#' With classes of clusters `intercepts` must be `"varying"`, because the classes
+#' are defined by their intercepts.
+#'
+#' @return
+#' A fitted model of class `latents_fmm_two_level`. [get_results()] returns its
+#' tables, with standard errors and confidence intervals:
+#' * `"coefficients"`: every free parameter;
+#' * `"loadings"`: the loadings at each `level`, `"within"` for the factor of a
+#'   person and `"between"` for the factor of a cluster;
+#' * `"intercepts"` or `"thresholds"`: one row per indicator in each profile and
+#'   class of clusters, and per `cut` between two categories of an ordinal one;
+#' * `"factor_means"`, `"factor_variances"` and `"unique_variances"`;
+#' * `"profile_probabilities"` and `"group_classes"`: the proportions of the
+#'   profiles and of the classes of clusters, averaged over the covariates, and
+#'   the number of people or clusters expected in each;
+#' * `"covariate_effects"`: the effect of each covariate, on the logit of a
+#'   profile or of a class of clusters, or on a factor;
+#' * `"responses"`: the mean of a continuous indicator, or the probability of the
+#'   higher answer of a binary one, in each profile at the average covariates;
+#'   `"ordinal"` has the probability of every category and `"count_means"` the
+#'   mean counts;
+#' * `"clusters"`: one row per cluster, with its posterior class probabilities or
+#'   the posterior means and standard deviations of its two effects;
+#' * `"assignments"`: the most likely profile of each person and the posterior
+#'   probabilities;
+#' * `"fit"`: the log likelihood and information criteria. `bic` counts people
+#'   and `bic_groups` clusters;
+#' * `"starts"`: the log likelihood each start reached.
+#'
+#' [plot()] draws the means or probabilities by profile, [simulate()] draws new data from the model,
+#' and [compare_models()] compares fits of the same data on their criteria.
+#'
 #' @references
 #' Asparouhov, T., & Muthen, B. (2008). Multilevel mixture models. In G. R.
 #' Hancock & K. M. Samuelsen (Eds.), *Advances in latent variable mixture
@@ -1383,25 +1952,21 @@ plot.latents_fmm_two_level <- function(x, main = NULL, subtitle = NULL, ...) {
 #'
 #' Trefethen, L. N., & Weideman, J. A. C. (2014). The exponentially
 #' convergent trapezoidal rule. *SIAM Review, 56*, 385-458.
-#' @seealso [fmm()]; [multilpa()] for profiles of persons in clusters without
-#'   factors.
+#' @seealso [fmm()] for the arguments; [multilpa()] for profiles of people in
+#'   clusters without factors.
 #' @examples
 #' \donttest{
-#' set.seed(1)
-#' school <- rep(1:40, each = 10)
-#' climate <- rep(rnorm(40, sd = 0.6), each = 10)
-#' engaged <- rbinom(400, 1, rep(plogis(rnorm(40)), each = 10))
-#' ability <- rnorm(400)
-#' pupils <- data.frame(
-#'   school = school,
-#'   reading = 3 * engaged + climate + 0.6 * ability + rnorm(400, sd = 0.5),
-#'   writing = 2.4 * engaged + 0.8 * climate + 0.5 * ability + rnorm(400, sd = 0.5),
-#'   science = 2.7 * engaged + 0.9 * climate + 0.7 * ability + rnorm(400, sd = 0.5))
-#' fit <- fmm(pupils, c("reading", "writing", "science"), n_profiles = 2,
-#'            intercepts = "equal", cluster = "school", n_starts = 4, seed = 1)
+#' # Courses taken by the same student: two profiles of courses, and two classes
+#' # of students. Few starts, for speed.
+#' activity <- c("browse", "lectures", "forum_read", "forum_post")
+#' fit <- fmm(course_engagement, activity, n_profiles = 2, cluster = "student",
+#'            n_group_classes = 2, profile_covariates = "previous_grade",
+#'            n_starts = 4, seed = 1)
 #' fit
-#' get_results(fit, "factor_means")
-#' get_results(fit, "factor_variances")
+#' # The mean of every activity in each profile and class of students.
+#' get_results(fit, "responses")
+#' # Does the previous grade predict the profile of a course?
+#' get_results(fit, "covariate_effects")
 #' }
 #' @name fmm-two-level
 NULL

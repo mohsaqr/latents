@@ -29,7 +29,8 @@ fmm(
   fpc = NULL,
   subpopulation = NULL,
   replicate_weights = NULL,
-  replicate_scale = NULL
+  replicate_scale = NULL,
+  group_covariates = character()
 )
 }
 \arguments{
@@ -193,7 +194,9 @@ for latent class factor analysis (\code{factor_variances = "zero"}).}
 
 \item{cluster}{\code{NULL} (default), or the column of \code{data} that names the
 cluster of every observation, such as the school of each student, for a
-two-level factor mixture (\link{fmm-two-level}).}
+two-level factor mixture (\link{fmm-two-level}). This is a model of the
+differences between clusters, with parameters of its own; it does not add
+cluster-robust standard errors to the one-level model.}
 
 \item{n_group_classes}{With \code{cluster}, the number of classes of clusters.
 The default, 1, gives the clusters a continuous factor instead.}
@@ -223,6 +226,11 @@ from the replicate refits. A refit that fails stops the fit. Refits
 whose profiles overlap the fit's by less than 0.85 on average, because
 they reached another maximum or switched the profiles, are counted in a
 warning and kept.}
+
+\item{group_covariates}{With \code{cluster} and \code{n_group_classes} of 2 or more,
+the names of numeric columns that predict the class of each cluster
+through a multinomial logit, such as the size of a school. Each must have
+one value per cluster, because it describes the cluster.}
 }
 \value{
 A fitted model. For continuous indicators without covariates it

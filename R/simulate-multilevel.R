@@ -267,8 +267,8 @@ simulate.multilpa_random_lta <- function(object, nsim = 1, seed = NULL, ...) {
 #' `y = nu_c + lambda_b (alpha_c + b_j) + lambda_w eta + e`,
 #' `e ~ N(0, Theta)`. With classes of clusters: the cluster's class from the
 #' fitted probabilities, the person's profile from the fitted proportions,
-#' and `y = nu_cg + lambda_w eta + e`, or for binary indicators a Bernoulli
-#' draw at `plogis(lambda_d eta - tau_cgd)`.
+#' and `y = nu_cg + lambda_w eta + e`. Binary, ordinal and count indicators
+#' are drawn from their distributions at the same linear value.
 #' @param object A `latents_fmm_two_level` fit.
 #' @return A list with `data` (the drawn indicators; binary ones as 0 and 1,
 #'   1 the higher of the two fitted values), `class` and `group_class`
@@ -276,7 +276,13 @@ simulate.multilpa_random_lta <- function(object, nsim = 1, seed = NULL, ...) {
 #' @noRd
 .ftl_draw <- function(object) {
   spec <- object$spec
-  parts <- .ftl_unpack(spec, object$coefficients)
+  parts <- .ftl_unpack(spec, object$coefficients, natural = TRUE)
+  covariates <- object$data$covariates
+  raw <- function(block) {
+    if (is.null(block)) return(NULL)
+    sweep(sweep(block$values, 2L, block$scale, "*"), 2L, block$centre, "+")
+  }
+  predicted <- function(slopes, block) if (is.null(block)) 0 else drop(raw(block) %*% slopes)
   cluster <- object$data$cluster
   n <- object$data$n
   n_clusters <- object$data$n_clusters
@@ -286,33 +292,57 @@ simulate.multilpa_random_lta <- function(object, nsim = 1, seed = NULL, ...) {
     level <- stats::rnorm(n_clusters, sd = abs(parts$sd))
     effect <- stats::rnorm(n_clusters)
     group <- rep(1L, n_clusters)
-    linear <- outer(effect[cluster], parts$slope) + rep(parts$logit, each = n)
+    random <- outer(effect[cluster], parts$slope)
   } else {
-    omega <- exp(parts$omega - .latents_log_sum_exp(t(parts$omega))[[1L]])
-    group <- .latents_draw_rows(matrix(omega, n_clusters, spec$n_group_classes, byrow = TRUE))
-    linear <- matrix(parts$logit, n, spec$n_profiles, byrow = TRUE)
+    group <- .latents_draw_rows(exp(.ftl_log_prior(parts$omega, parts$group,
+                                                   raw(covariates$group), n_clusters)))
+    random <- matrix(0, n, spec$n_profiles)
   }
+  linear <- random + rep(parts$logit, each = n) +
+    if (is.null(covariates$member)) 0 else tcrossprod(raw(covariates$member), parts$member)
   profile <- .latents_draw_rows(exp(linear - .latents_log_sum_exp(linear)))
-  eta <- stats::rnorm(n, sd = sqrt(parts$psi[profile]))
+  eta <- stats::rnorm(n, sd = sqrt(parts$psi[profile])) +
+    predicted(parts$beta, covariates$within)
   nu <- matrix(parts$nu[cbind(rep(profile, d), rep(group[cluster], d),
                               rep(seq_len(d), each = n))], n, d)
-  values <- if (identical(spec$family, "binary")) {
-    matrix(as.integer(stats::runif(n * d) < stats::plogis(outer(eta, parts$within) - nu)),
-           n, d)
-  } else {
-    centre <- nu + outer(if (by_factor) parts$alpha[profile] + level[cluster] else
-      rep(0, n), parts$between) + outer(eta, parts$within)
-    centre + sweep(matrix(stats::rnorm(n * d), n, d), 2L, sqrt(parts$theta), "*")
+  common <- if (!by_factor) rep(0, n) else {
+    parts$alpha[profile] + level[cluster] + predicted(parts$kappa, covariates$between)
   }
-  list(data = stats::setNames(as.data.frame(values), spec$vars), class = profile,
+  linear <- outer(eta, parts$within) + outer(common, parts$between)
+  if (identical(spec$family, "gaussian")) {
+    values <- as.data.frame(nu + linear +
+                              matrix(stats::rnorm(n * d), n, d) * sqrt(parts$theta[profile, ]))
+  } else {
+    values <- as.data.frame(lapply(seq_len(d), function(item) {
+      if (spec$kind[[item]] == "count") {
+        return(stats::rpois(n, exp(nu[, item] + linear[, item])))
+      }
+      if (spec$kind[[item]] == "binary") {
+        return(as.integer(stats::runif(n) < stats::plogis(linear[, item] - nu[, item])))
+      }
+      drawn <- integer(n)
+      invisible(lapply(split(seq_len(n), list(profile, group[cluster]), drop = TRUE),
+                       function(rows) {
+        thresholds <- .ftl_thresholds(spec, parts, profile[[rows[[1L]]]],
+                                      group[[cluster[[rows[[1L]]]]]], item)
+        drawn[rows] <<- .latents_draw_rows(exp(.ftl_categories(
+          linear[rows, item], thresholds, spec$cumulative)$log))
+      }))
+      labels <- object$levels[[item]]
+      numbers <- utils::type.convert(labels, as.is = TRUE)
+      if (is.numeric(numbers)) numbers[drawn] else
+        factor(labels[drawn], levels = labels, ordered = TRUE)
+    }))
+  }
+  list(data = stats::setNames(values, spec$vars), class = profile,
        group_class = if (!by_factor) group[cluster])
 }
 
 #' Simulate from a two-level factor mixture
 #'
 #' The fit holds its indicators and clusters, not the caller's other
-#' columns, so a data set is the cluster of every fitted person and the
-#' drawn indicators.
+#' columns, so a data set is the cluster of every fitted person, the model's
+#' covariates and the drawn indicators.
 #' @param object A `latents_fmm_two_level` fit.
 #' @param nsim,seed Number of draws and `NULL` or a seed.
 #' @param ... Unused.
@@ -325,5 +355,11 @@ simulate.multilpa_random_lta <- function(object, nsim = 1, seed = NULL, ...) {
 simulate.latents_fmm_two_level <- function(object, nsim = 1, seed = NULL, ...) {
   frame <- stats::setNames(data.frame(object$cluster_values[object$data$cluster]),
                            object$cluster)
+  invisible(lapply(names(object$data$covariates), function(name) {
+    block <- object$data$covariates[[name]]
+    values <- sweep(sweep(block$values, 2L, block$scale, "*"), 2L, block$centre, "+")
+    if (name == "group") values <- values[object$data$cluster, , drop = FALSE]
+    frame[object$spec$covariates[[name]]] <<- as.data.frame(values)
+  }))
   .latents_simulate_frames(nsim, seed, frame, function() .ftl_draw(object))
 }
