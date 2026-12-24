@@ -142,7 +142,7 @@ the sample size and not to the computation: Mplus and randomLCA give the
 same standard errors on the same data. With 2000 subjects a threshold ran
 off without bound in 7 of the 1000 samples, where a profile is estimated
 to answer an item in one way only; such a fit is reported as a boundary
-fit, without Wald standard errors, and these samples are left out of the
+fit, that threshold without a Wald standard error, and these samples are left out of the
 figures above.
 
 The factor is integrated out of each response pattern in each profile by
