@@ -276,10 +276,13 @@ test_that("a factor mixture with more parameters than observations says so", {
   expect_false("latents_few_observations" %in% caught)
   expect_identical(enough$log_likelihood, audit_fits$continuous$log_likelihood)
   caught <- character()
-  covariates <- tryCatch(record(fmm(audit_d[1:12, ], audit_y, intercepts = "equal",
-                                    profile_covariates = "x1", n_starts = 3, seed = 1)),
-                         error = function(e) e)
-  expect_true(inherits(covariates, "error") || "latents_few_observations" %in% caught)
+  # With a covariate of the profiles the fit is returned with the warning; an
+  # error is no warning.
+  covariates <- record(fmm(audit_d[1:12, ], audit_y, intercepts = "equal",
+                           profile_covariates = "x1", n_starts = 3, seed = 1))
+  expect_s3_class(covariates, "latents_fmm_structural")
+  expect_true("latents_few_observations" %in% caught)
+  expect_gt(covariates$n_parameters, 12L)
 })
 
 test_that("the printed summary of every class of fit has no `what =` wording", {
