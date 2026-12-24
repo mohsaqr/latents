@@ -1187,7 +1187,7 @@ get_results.summary_multilpa_bootstrap_lrt <-function(x, what = NULL, ...) {
       } else print(shown, digits = digits %||% 4L, row.names = FALSE)
     }
     if (nrow(frame) > rows) {
-      cat(sprintf("   ... %d more rows.  get_results(x, what = \"%s\")\n",
+      cat(sprintf("   ... %d more rows.  get_results(x, \"%s\")\n",
                   nrow(frame) - rows, name))
     }
     invisible(NULL)
@@ -1200,8 +1200,8 @@ get_results.summary_multilpa_bootstrap_lrt <-function(x, what = NULL, ...) {
 #' @noRd
 .multilpa_print_table_footer <- function(tables) {
   cat(sprintf(paste0(
-    "\n%d tables above, truncated to fit. get_results(x, what = ) returns any\n",
-    "of them whole, and get_results(x, what = \"all\") returns every one.\n"),
+    "\n%d tables above, truncated to fit. get_results(x, \"<name>\") returns any\n",
+    "of them whole by its name, and get_results(x, \"all\") returns every one.\n"),
     length(tables)))
   invisible(NULL)
 }
@@ -1367,7 +1367,7 @@ get_results.summary_multilpa_bootstrap_lrt <-function(x, what = NULL, ...) {
       return(invisible(NULL))
     }
     cat("\nVariances and standard errors: get_results(x, \"profiles\").\n",
-        "Every other table: get_results(x, what = ), or get_results(x, \"all\").\n", sep = "")
+        "Every other table by its name: get_results(x, \"<name>\"), or get_results(x, \"all\").\n", sep = "")
     return(invisible(NULL))
   }
   if (nrow(table) == 0L && length(x$categorical %||% character()) > 0L) {
@@ -1386,7 +1386,7 @@ get_results.summary_multilpa_bootstrap_lrt <-function(x, what = NULL, ...) {
       cat(sprintf("   ... %d more rows.  get_results(x, \"responses\")\n", nrow(wide) - rows))
     }
     cat("\nThresholds and standard errors: get_results(x, \"responses\").\n",
-        "Every other table: get_results(x, what = ), or get_results(x, \"all\").\n", sep = "")
+        "Every other table by its name: get_results(x, \"<name>\"), or get_results(x, \"all\").\n", sep = "")
     return(invisible(NULL))
   }
   if (nrow(table) == 0L) return(invisible(NULL))
@@ -1396,7 +1396,7 @@ get_results.summary_multilpa_bootstrap_lrt <-function(x, what = NULL, ...) {
     cat(sprintf("   ... %d more rows.  get_results(x, \"%s\")\n",
                 nrow(table) - rows, name))
   }
-  cat("\nEvery other table: get_results(x, what = ), or get_results(x, \"all\").\n")
+  cat("\nEvery other table by its name: get_results(x, \"<name>\"), or get_results(x, \"all\").\n")
   invisible(NULL)
 }
 
