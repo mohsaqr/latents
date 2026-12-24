@@ -305,6 +305,36 @@ test_that("a two-level factor mixture is studied", {
   expect_family_study(study, fit, 2)
 })
 
+test_that("a two-level factor mixture with covariates is studied", {
+  data <- withr::with_seed(4, {
+    n_clusters <- 40L
+    cluster <- rep(seq_len(n_clusters), each = 10L)
+    n <- length(cluster)
+    size <- stats::rnorm(n_clusters)[cluster]
+    age <- stats::rnorm(n)
+    profile <- stats::rbinom(n, 1, stats::plogis(0.8 * age +
+                                                   stats::rnorm(n_clusters)[cluster]))
+    factor <- 0.4 * age + stats::rnorm(n)
+    level <- 0.5 * size + stats::rnorm(n_clusters, sd = 0.6)[cluster]
+    noise <- function() stats::rnorm(n, sd = 0.5)
+    data.frame(school = cluster, size = size, age = age,
+               y1 = 3 * profile + level + 0.6 * factor + noise(),
+               y2 = 2.4 * profile + 0.8 * level + 0.5 * factor + noise(),
+               y3 = 2.7 * profile + 0.9 * level + 0.7 * factor + noise())
+  })
+  fit <- mcf_quiet(fmm(data, c("y1", "y2", "y3"), n_profiles = 2, profile_covariates = "age",
+                       factor_regressions = c("factor_1 ~ age", "factor_1 ~ size"),
+                       cluster = "school", n_starts = 2, seed = 1))
+  expect_s3_class(fit, "latents_fmm_two_level")
+  study <- mcf_quiet(monte_carlo(fit, reps = 2, seed = 10))
+  expect_family_study(study, fit, 2)
+  # Which class of clusters is which in a new draw is not settled.
+  classes <- mcf_quiet(fmm(data, c("y1", "y2", "y3"), n_profiles = 2, cluster = "school",
+                           n_group_classes = 2, n_starts = 2, seed = 1))
+  expect_error(monte_carlo(classes, reps = 2, seed = 10),
+               class = "latents_unsupported_simulation")
+})
+
 test_that("a continuous-time transition model is studied, at another sample size too", {
   data <- withr::with_seed(11, {
     n <- 150L
