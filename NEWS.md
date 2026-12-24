@@ -45,6 +45,30 @@ New
   estimates at the larger sample sizes; a declared test keeps nine of the
   designs.
 
+Changed
+
+* `fmm()` with binary, ordinal or count indicators and several factors:
+  * `predict(newdata = )` works; it failed before.
+  * Indicator and factor names that contain a dot can no longer make two
+    loadings into one parameter.
+  * A model of four factors is now checked for identification by its
+    response table, and one that is not identified is refused. The fit
+    records in `identification_checked` whether its model was checked;
+    models with five or more factors or a count indicator are not.
+  * `integration_points` of 45 or more no longer fails when the rule is
+    refined to 67 points; `seed = .Machine$integer.max` is accepted with
+    Monte Carlo integration; with eight or nine factors the check of the
+    integration error no longer builds a rule of millions of nodes.
+  * Two profiles are compared by log variances and factor correlations when
+    the fit asks whether they coincide, and a profile that is another with
+    its factors reversed in sign is recognised as the same profile.
+  * Factors correlated at exactly one give a fit marked at the edge of its
+    range in place of an error.
+  * The help says that `max_iter` and `screen_iter` count quasi-Newton steps
+    for models with several factors or with blocks.
+* `simulate()` works for a categorical factor mixture whose `n_factors` is a
+  list of one factor.
+
 # latents 1.8.15
 
 Refit if a model has
