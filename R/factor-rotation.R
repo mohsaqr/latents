@@ -1116,6 +1116,23 @@
   invisible(NULL)
 }
 
+#' Which rotated values have no error because nothing moves them
+#'
+#' An error of zero, up to rounding, against the largest of the errors, each
+#' in units of its own: a loading in standard deviations of its indicator, a
+#' regression in standard deviations of the factor per standard deviation of
+#' its covariate. Without the units a covariate or an indicator recorded in
+#' large units has a large error, and the errors of the other values, small
+#' beside it, were taken for zero.
+#' @param errors The standard errors of the values.
+#' @param unit The unit of each value, a positive number.
+#' @return One logical per value.
+#' @noRd
+.rotation_held <- function(errors, unit = rep(1, length(errors))) {
+  relative <- errors / unit
+  relative <= 1e-8 * max(relative)
+}
+
 #' Move the rotations of a fit with its profiles
 #'
 #' Loadings that vary across profiles have one rotation per profile, which
@@ -1284,8 +1301,12 @@
     errors <- sqrt(pmax(rowSums((columns %*% block_covariance) * columns), 0))
     # A value the rotation holds (a loading a target pins exactly) moves with
     # no coordinate: it is not an estimate and has no error, as in the
-    # unrotated tables. Judged against the block's largest error.
-    errors[errors <= 1e-8 * max(errors)] <- NA_real_
+    # unrotated tables. Judged against the block's largest error, a loading's
+    # error in standard deviations of its indicator: an indicator in large
+    # units does not make the errors of the others look like zero.
+    spread <- 1 / deviations[[1L]]
+    errors[.rotation_held(errors, c(rep(spread, times = q), rep(1, q * q),
+                                    rep(1, length(profiles) * d * q)))] <- NA_real_
     found <- pieces(errors, function(values, rows) matrix(values, rows, q))
     lapply(found, function(profile) {
       # A factor's correlation with itself is one, and orthogonal factors

@@ -482,8 +482,20 @@
     # A value the rotation or the model holds (a factor variance of one in
     # the reference profile, a loading a target pins, the first profile's
     # factor means) moves with no coordinate: it is not an estimate and has
-    # no error. Judged against the largest error.
-    errors[errors <= 1e-8 * max(errors)] <- NA_real_
+    # no error. Judged against the largest error, each in units of its own
+    # (`.rotation_held()`): an indicator's standard deviation for its
+    # loadings, one over a covariate's for its regressions.
+    part <- model$parts(model$theta)[[1L]]
+    spread <- stats::setNames(sqrt(rowSums((part$lambda %*% part$psi) * part$lambda) +
+                                     part$unique), model$vars)
+    spread_x <- stats::setNames(sqrt(diag(model$moments[[1L]])), model$covariates)
+    table <- result$table
+    unit <- rep(1, length(errors))
+    of_indicator <- table %in% c("loadings", "loadings.std")
+    unit[of_indicator] <- spread[result$first[of_indicator]]
+    of_covariate <- table %in% paste0("factor_regressions", c("", ".stdy", ".std"))
+    unit[of_covariate] <- 1 / spread_x[result$second[of_covariate]]
+    errors[.rotation_held(errors, unit)] <- NA_real_
     result$standard_error <- errors
   }
   # Orthogonal factors correlate zero in their reference profile by

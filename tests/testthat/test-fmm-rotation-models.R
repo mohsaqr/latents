@@ -424,6 +424,35 @@ test_that("under replicate weights the rotated loadings have replicate errors", 
   expect_equal(get_results(replicated, "rotation"), get_results(weighted, "rotation"))
 })
 
+test_that("the errors of rotated loadings do not depend on the units of a covariate or an indicator", {
+  # Codex review of 2026-12-24, finding 20: an error was taken for zero when
+  # it was small beside the largest error of the table, whatever the units.
+  data <- models_data()
+  errors <- function(data, ...) {
+    table <- get_results(fmm(data, models_vars, 1, n_factors = 2, rotation = "geomin",
+                             n_starts = 2, seed = 1, ...), "loadings")
+    split(table$standard_error, table$indicator)
+  }
+  regressions <- c("factor_1 ~ x1 + x2", "factor_2 ~ x1 + x2")
+  with_covariates <- errors(data, factor_regressions = regressions)
+  small <- data
+  small$x1 <- small$x1 * 1e-9
+  expect_true(all(is.finite(unlist(with_covariates))))
+  expect_equal(errors(small, factor_regressions = regressions), with_covariates,
+               tolerance = 1e-5)
+  plain <- errors(data)
+  large <- data
+  large$y3 <- large$y3 * 1e9
+  rescaled <- errors(large)
+  expect_equal(rescaled$y3 / 1e9, plain$y3, tolerance = 1e-5)
+  expect_equal(rescaled[names(rescaled) != "y3"], plain[names(plain) != "y3"],
+               tolerance = 1e-5)
+  # A value nothing moves still has no error.
+  expect_identical(.rotation_held(c(0.04, 0, 3e-11, 2), c(1, 1, 1, 1)),
+                   c(FALSE, TRUE, TRUE, FALSE))
+  expect_identical(.rotation_held(c(0.04, 0, 4e7), c(1, 1, 1e9)), c(FALSE, TRUE, FALSE))
+})
+
 test_that("the rotation of a model of Clark et al. leaves the caller's random stream alone", {
   data <- models_data()
   set.seed(99)
