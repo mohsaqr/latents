@@ -904,3 +904,127 @@ fmr_named_part <- function(vars, factors, covariates = character(), nu, lambda, 
        psi = shaped(psi, factors, factors), beta = shaped(beta, factors, factors),
        gamma = shaped(gamma, factors, covariates), kappa = shaped(kappa, vars, covariates))
 }
+
+# ---- categorical factor mixtures with several factors ----------------------
+
+#' The parameters of a categorical factor mixture of several factors, from `coef()`
+#'
+#' A parameter that `coef()` does not name is fixed at the value the model's
+#' statement gives it: a loading at `fixed_loadings`, a factor mean at zero,
+#' a log factor variance at zero (variance one), a factor covariance at zero.
+#' @param coefficients `coef()` of the fit.
+#' @param items The indicators.
+#' @param family `"binary"`, `"ordinal"` or `"count"` per indicator.
+#' @param n_cuts Thresholds per indicator (one for a count).
+#' @param n_profiles Number of profiles.
+#' @param factors The factors' names.
+#' @param fixed_loadings Indicators by factors: the value of a loading the
+#'   model fixes (0 or 1), `NA` where it is estimated.
+#' @return A list: `logit`, `thresholds` (per indicator, profiles by cuts),
+#'   `loadings` (per profile, indicators by factors), `means` and
+#'   `covariances` (per profile).
+fmr_multifactor_parameters <- function(coefficients, items, family, n_cuts, n_profiles, factors,
+                                       fixed_loadings) {
+  profiles <- sprintf("profile_%d", seq_len(n_profiles))
+  held <- function(pattern, profile, fixed) {
+    fmr_value(coefficients, sprintf(pattern, profile),
+              fmr_value(coefficients, sprintf(pattern, "shared"), fixed))
+  }
+  thresholds <- lapply(seq_along(items), function(item) {
+    values <- vapply(profiles, function(profile) {
+      vapply(seq_len(n_cuts[[item]]), function(cut) {
+        pattern <- if (identical(family[[item]], "count")) {
+          paste0("intercept.%s.", items[[item]])
+        } else paste0("threshold.%s.", items[[item]], ".", cut)
+        held(pattern, profile, NA_real_)
+      }, numeric(1))
+    }, numeric(n_cuts[[item]]))
+    matrix(t(matrix(values, n_cuts[[item]], n_profiles)), n_profiles, n_cuts[[item]])
+  })
+  stopifnot("every threshold and intercept was found in coef()" = !anyNA(unlist(thresholds)))
+  q <- length(factors)
+  loadings <- lapply(profiles, function(profile) {
+    values <- vapply(seq_len(q), function(a) {
+      vapply(seq_along(items), function(item) {
+        held(paste0("loading.%s.", items[[item]], ".", factors[[a]]), profile,
+             fixed_loadings[item, a])
+      }, numeric(1))
+    }, numeric(length(items)))
+    matrix(values, length(items), q)
+  })
+  stopifnot("every free loading was found in coef()" = !anyNA(unlist(loadings)))
+  covariances <- lapply(profiles, function(profile) {
+    covariance <- diag(vapply(factors, function(factor) {
+      exp(held(paste0("log_factor_variance.%s.", factor), profile, 0))
+    }, numeric(1)), q)
+    pairs <- which(lower.tri(covariance), arr.ind = TRUE)
+    Reduce(function(current, pair) {
+      value <- held(paste0("factor_covariance.%s.", factors[[pairs[pair, 1L]]], ".",
+                           factors[[pairs[pair, 2L]]]), profile, 0)
+      current[pairs[pair, 1L], pairs[pair, 2L]] <- value
+      current[pairs[pair, 2L], pairs[pair, 1L]] <- value
+      current
+    }, seq_len(nrow(pairs)), covariance)
+  })
+  list(logit = vapply(profiles, function(profile) {
+         fmr_value(coefficients, sprintf("logit.%s", profile), 0)
+       }, 0),
+       thresholds = thresholds, loadings = loadings,
+       means = lapply(profiles, function(profile) {
+         vapply(factors, function(factor) {
+           fmr_value(coefficients, sprintf("factor_mean.%s.%s", profile, factor), 0)
+         }, numeric(1))
+       }),
+       covariances = covariances)
+}
+
+#' Marginal likelihood of a categorical factor mixture of several factors
+#'
+#' `L_i = sum_k pi_k int N_q(f; alpha_k, Psi_k) prod_j p(u_ij | lambda_kj' f, k) df`,
+#' the integral a product of Gauss-Hermite rules at `alpha_k + S z`, `S` the
+#' symmetric square root of `Psi_k` (by its eigenvectors): a fixed rule at
+#' the factors' own distribution, the same for every row, with no adaptive
+#' placement. The distinct rows are integrated once, in blocks.
+#' @param codes Rows by indicators: category codes from 1, or counts.
+#' @param parameters Result of `fmr_multifactor_parameters()`.
+#' @param family,ordinal_model As for `fmr_response_probability()`.
+#' @param n_nodes Nodes per factor.
+#' @return A list: `log_likelihood`, `posteriors` (rows by profiles) and
+#'   `factor_means` (rows by factors: the posterior means of the factors).
+fmr_multifactor_likelihood <- function(codes, parameters, family, ordinal_model = "adjacent",
+                                       n_nodes = 81L) {
+  stopifnot("`codes` must be a numeric matrix" = is.matrix(codes) && is.numeric(codes),
+            "one family per indicator" = length(family) == ncol(codes))
+  q <- length(parameters$means[[1L]])
+  rule <- fmr_gauss_hermite(n_nodes)
+  grid <- as.matrix(expand.grid(rep(list(rule$nodes), q)))
+  weight <- apply(as.matrix(expand.grid(rep(list(rule$weights), q))), 1L, prod)
+  label <- apply(codes, 1L, paste, collapse = " ")
+  distinct <- codes[!duplicated(label), , drop = FALSE]
+  row_of <- match(label, label[!duplicated(label)])
+  prior <- exp(parameters$logit) / sum(exp(parameters$logit))
+  blocks <- split(seq_len(nrow(distinct)),
+                  (seq_len(nrow(distinct)) - 1L) %/% max(1L, 2e6 %/% nrow(grid)))
+  per_profile <- lapply(seq_along(prior), function(profile) {
+    spectrum <- eigen(parameters$covariances[[profile]], symmetric = TRUE)
+    root <- spectrum$vectors %*% (sqrt(pmax(spectrum$values, 0)) * t(spectrum$vectors))
+    f <- sweep(grid %*% root, 2L, parameters$means[[profile]], "+")
+    linear <- f %*% t(parameters$loadings[[profile]])
+    pieces <- lapply(blocks, function(rows) {
+      at_nodes <- Reduce(`*`, lapply(seq_len(ncol(codes)), function(item) {
+        fmr_response_probability(distinct[rows, item], linear[, item], family[[item]],
+                                 ordinal_model, 1,
+                                 parameters$thresholds[[item]][profile, ])
+      }))
+      cbind(drop(at_nodes %*% weight), at_nodes %*% (weight * f))
+    })
+    prior[[profile]] * do.call(rbind, pieces)
+  })
+  joint <- vapply(per_profile, function(block) block[, 1L], numeric(nrow(distinct)))
+  joint <- matrix(joint, nrow(distinct))
+  total <- rowSums(joint)
+  moments <- Reduce(`+`, lapply(per_profile, function(block) block[, -1L, drop = FALSE])) / total
+  list(log_likelihood = sum(log(total)[row_of]),
+       posteriors = (joint / total)[row_of, , drop = FALSE],
+       factor_means = moments[row_of, , drop = FALSE])
+}
