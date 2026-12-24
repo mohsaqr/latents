@@ -160,14 +160,19 @@
 #' @return A list of `search`, `n_starts`, `n_screen` (`NULL` when nothing
 #'   was screened), `select_start` and `boundary_policy`, and `screen_iter`
 #'   when the screening iterations were supplied (a fit with the default
-#'   screening keeps the fields it had before `screen_iter` existed).
+#'   screening keeps the fields it had before `screen_iter` existed), and
+#'   `second_pool` (`after`, the size of the first pool, and `n_starts`, the
+#'   starts of the second run to the end) when a second pool was screened.
 #' @noRd
 .latents_search_record <- function(search, n_starts, screen, select_start,
                                    boundary_policy) {
   c(list(search = search, n_starts = as.integer(n_starts),
          n_screen = screen$n_pool, select_start = select_start,
          boundary_policy = boundary_policy),
-    if (!is.null(screen$screen_iter)) list(screen_iter = screen$screen_iter))
+    if (!is.null(screen$screen_iter)) list(screen_iter = screen$screen_iter),
+    # The second pool of fmm()'s default search: `n_screen` counts both pools,
+    # and a refit needs the first pool's size to screen the two again.
+    if (!is.null(screen$second)) list(second_pool = screen$second))
 }
 
 #' The fitting controls a bootstrap refit of a model uses
@@ -190,8 +195,15 @@
   starts <- as.integer(n_starts %||% (if (recorded) model$n_starts) %||% 10L)
   search <- model$search %||% "kmeans"
   # A changed number of starts takes the default pool for that number.
+  # A fit with a second pool (fmm()'s default search with three or more
+  # profiles) recorded both pools in `n_screen`: its refit is given the first
+  # pool, and fmm() adds the second (`.latents_fmm_refit_arguments()`). Given
+  # the 500 of both, the refit screened one pool of 500 and ran 30 starts
+  # where the fit ran 50, without the starts that vary the factor parameters.
   n_screen <- if (identical(search, "emEM") &&
-                  identical(starts, as.integer(model$n_starts))) model$n_screen
+                  identical(starts, as.integer(model$n_starts))) {
+    model$second_pool$after %||% model$n_screen
+  }
   # The screening iterations do not depend on the number of starts.
   screen_iter <- if (identical(search, "emEM")) model$screen_iter
   list(search = search, n_starts = starts, n_screen = n_screen,

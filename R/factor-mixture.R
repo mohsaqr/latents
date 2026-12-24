@@ -1311,6 +1311,14 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
                         class = "latents_bad_argument", call = NULL))
   }
   controls[["finish"]] <- NULL
+  # A refit of a fit whose default search screened a second pool
+  # (`.latents_fmm_refit_arguments()`) names that fit's `n_starts` and first
+  # pool; it is the default search again while both are still those.
+  replayed <- controls[[".second_pool"]]
+  controls[[".second_pool"]] <- NULL
+  replayed <- is.list(replayed) && !is.null(controls$n_starts) && !is.null(controls$n_screen) &&
+    isTRUE(controls$n_starts == replayed$n_starts) &&
+    isTRUE(controls$n_screen == replayed$n_screen)
   refused <- setdiff(names(controls), allowed)
   if (length(refused) > 0L) {
     stop(errorCondition(sprintf(paste(
@@ -1326,7 +1334,7 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
   # at random and reaches those maxima.
   # The default search screens a second pool with three or more profiles
   # (`.latents_fmm_second_pool()`); a search that is given is run as given.
-  second_pool <- is.null(controls$n_starts) && is.null(controls$n_screen)
+  second_pool <- replayed || (is.null(controls$n_starts) && is.null(controls$n_screen))
   controls$search <- controls$search %||% "emEM"
   controls$n_starts <- controls$n_starts %||% 30L
   # Random starts also reach the degenerate solutions of a mixture whose
@@ -1767,7 +1775,7 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
   n_factors <- if (is.null(factor$sets)) factor$n_factors else
     stats::setNames(lapply(factor$sets, function(set) vars[set]),
                     .latents_fit_factor_names(x))
-  list(vars = vars, n_profiles = x$n_profiles, n_factors = n_factors,
+  c(list(vars = vars, n_profiles = x$n_profiles, n_factors = n_factors,
        loadings = sharing(factor$loadings_shared),
        variance_model = factor$variance_model %||% sharing(factor$uniqueness_shared),
        intercepts = sharing(factor$intercepts_shared),
@@ -1779,7 +1787,13 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
        select_start = x$select_start %||% "likelihood",
        boundary = x$boundary_policy %||% "allow",
        acceleration = x$acceleration %||% "squarem",
-       finish = !isFALSE(x$factor_finish))
+       finish = !isFALSE(x$factor_finish)),
+    # The second pool of the default search, which fmm() screens again when
+    # the refit has the fit's own `n_starts` and first pool.
+    if (!is.null(x$second_pool)) {
+      list(.second_pool = list(n_starts = as.integer(x$n_starts),
+                               n_screen = as.integer(x$second_pool$after)))
+    })
 }
 
 #' The verb that refits a profile model
