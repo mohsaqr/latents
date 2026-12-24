@@ -581,3 +581,32 @@ test_that("a comparison sees an answer that is missing in one of the fits", {
   expect_error(.ftl_compare(list(complete, missing), c("one", "two"), "none"),
                class = "latents_incomparable_models")
 })
+
+test_that("a fit with a singular information gives its tables without standard errors", {
+  # Two profiles that coincide leave their logit undetermined: no curvature in
+  # it (found by the recovery study of equivalence/fmm-recovery, 50 clusters).
+  singular <- by_factor
+  singular$information[1L, ] <- 0
+  singular$information[, 1L] <- 0
+  expect_error(vcov(singular), class = "latents_singular_information")
+  expect_message(get_results(singular, "loadings"), class = "latents_no_standard_errors")
+  # summary() says it once for all its tables.
+  said <- testthat::capture_messages(summary(singular))
+  expect_length(grep("No standard errors in this table", said), 1L)
+  quiet <- function(expr) suppressMessages(expr, classes = "latents_no_standard_errors")
+  # Every table keeps its estimates and loses only the errors.
+  invisible(lapply(c("coefficients", "loadings", "intercepts", "factor_means",
+                     "factor_variances", "unique_variances"), function(what) {
+    full <- as.data.frame(get_results(by_factor, what))
+    bare <- as.data.frame(quiet(get_results(singular, what)))
+    errors <- c("std_error", "conf_low", "conf_high")
+    expect_identical(bare[setdiff(names(bare), errors)], full[setdiff(names(full), errors)],
+                     info = what)
+    expect_true(all(is.na(unlist(bare[errors]))), info = what)
+  }))
+  # The tables say it too for a fit that is known to be singular.
+  singular$singular_information <- TRUE
+  expect_message(get_results(singular, "loadings"), class = "latents_no_standard_errors")
+  # A regular fit says nothing.
+  expect_no_message(get_results(by_factor, "loadings"))
+})

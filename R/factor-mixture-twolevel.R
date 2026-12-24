@@ -1550,8 +1550,17 @@
 .ftl_inference <- function(fit, level, vcov_type) {
   table <- .ftl_natural(fit)
   # Without a maximum, or a covariance there, the tables have no errors.
-  covariance <- if (isTRUE(fit$converged) && !isTRUE(fit$singular_information)) {
-    .ftl_vcov(fit, vcov_type, held = FALSE)
+  # With a singular information they say why; vcov() itself refuses.
+  covariance <- if (isTRUE(fit$converged)) {
+    tryCatch(.ftl_vcov(fit, vcov_type, held = FALSE),
+             latents_singular_information = function(condition) {
+      .multilpa_notice(sprintf(paste(
+        "No standard errors in this table: %s The estimates leave a parameter undetermined",
+        "(profiles or classes of clusters that coincide, for example); compare the",
+        "starts and a model with fewer of them."), conditionMessage(condition)),
+        class = "latents_no_standard_errors")
+      NULL
+    })
   }
   jacobian <- .inference_numeric_jacobian(function(theta) .ftl_natural(fit, theta)$estimate,
                                           unname(fit$coefficients))
@@ -1732,9 +1741,16 @@ get_results.latents_fmm_two_level <- function(x, what = "coefficients", level = 
   .mixture_require_level(level)
   vcov_type <- .latents_match_arg(vcov_type, c("observed", "robust"), "vcov_type")
   if (identical(what, "all")) {
-    return(lapply(stats::setNames(nm = .ftl_tables(x)), function(name) {
-      .ftl_table(x, name, level, vcov_type)
-    }))
+    # The reason why the tables have no standard errors is given once.
+    said <- FALSE
+    return(withCallingHandlers(
+      lapply(stats::setNames(nm = .ftl_tables(x)), function(name) {
+        .ftl_table(x, name, level, vcov_type)
+      }),
+      latents_no_standard_errors = function(condition) {
+        if (said) invokeRestart("muffleMessage")
+        said <<- TRUE
+      }))
   }
   .ftl_table(x, what, level, vcov_type)
 }
@@ -2021,6 +2037,12 @@ plot.latents_fmm_two_level <- function(x, main = NULL, subtitle = NULL, ...) {
 #' of the tables marks it. `converged` is `TRUE` where the derivatives of the
 #' log likelihood are zero (`max_score` in the `"fit"` table). A fit that did not
 #' reach that point (`latents_unconverged`) has no standard errors.
+#'
+#' Where the estimates leave a parameter undetermined, no standard error is given:
+#' two profiles that coincide do so, whatever their proportions. The tables then
+#' have `NA` and the message `latents_no_standard_errors`, and [vcov()] raises
+#' `latents_singular_information`. Of two thresholds of an ordinal indicator that
+#' meet, the upper one is marked and has the standard error of the lower one.
 #'
 #' `missing = "fiml"` uses the people with some indicators missing, under the
 #' assumption that they are missing at random; covariates must be complete.

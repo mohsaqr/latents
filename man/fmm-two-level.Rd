@@ -163,6 +163,12 @@ of the tables marks it. \code{converged} is \code{TRUE} where the derivatives of
 log likelihood are zero (\code{max_score} in the \code{"fit"} table). A fit that did not
 reach that point (\code{latents_unconverged}) has no standard errors.
 
+Where the estimates leave a parameter undetermined, no standard error is given:
+two profiles that coincide do so, whatever their proportions. The tables then
+have \code{NA} and the message \code{latents_no_standard_errors}, and \code{\link[=vcov]{vcov()}} raises
+\code{latents_singular_information}. Of two thresholds of an ordinal indicator that
+meet, the upper one is marked and has the standard error of the lower one.
+
 \code{missing = "fiml"} uses the people with some indicators missing, under the
 assumption that they are missing at random; covariates must be complete.
 \code{max_iter}, \code{tol}, \code{min_variance} and \code{seed} are the other controls.
