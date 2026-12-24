@@ -154,6 +154,85 @@
   list(n_factors = q, sets = unname(sets), names = names)
 }
 
+#' The factors of a pattern that the indicators' covariances do not identify
+#'
+#' A mixture of factor analysers has free means in every profile, so its
+#' factor part is identified by the profiles' covariance matrices alone:
+#' `Sigma_k = Lambda_k R Lambda_k' + Psi_k`. The model is locally identified
+#' where the Jacobian of the `Sigma_k` in the structure's coordinates (the
+#' chart of the Wald inference, `.multilpa_chart()`) has full column rank, and
+#' the rank at a generic point is the rank almost everywhere. A factor of two
+#' indicators with free unique variances has four parameters for the two
+#' variances and one covariance of its indicators; it is identified by its
+#' correlation with another factor and not without one (`factor_variances =
+#' "uncorrelated"`), whatever the number of profiles. One unique variance for
+#' all indicators, or unique variances in one proportion across two or more
+#' profiles, is identified by the other indicators, and the pair then is too:
+#' the rank says so, where a count of indicators would not.
+#'
+#' Clark et al.'s models are not judged here: with equal intercepts their
+#' profile means carry the loadings too, and their factor covariances are
+#' free.
+#' @param structure A covariance structure code, factor or not.
+#' @param n_profiles The number of profiles.
+#' @param d The number of continuous indicators.
+#' @return `NULL` when the structure is not a mixture of factor analysers with
+#'   a pattern, or is identified; otherwise a list of the indicator sets (as
+#'   positions) of the factors whose loadings move along a direction that
+#'   changes no covariance.
+#' @noRd
+.latents_pattern_free_directions <- function(structure, n_profiles, d) {
+  factor <- .latents_factor_structure(structure)
+  if (is.null(factor) || !identical(factor$family, "mfa") || is.null(factor$sets)) {
+    return(NULL)
+  }
+  chart <- .multilpa_chart(structure, n_profiles, d)
+  # A generic point without the random stream: fractional parts of multiples
+  # of the golden ratio. Loadings and log unique variances in (0.5, 1.5),
+  # correlations in (0.1, 0.4).
+  point <- 0.5 + (seq_len(chart$width) * 0.6180339887498949) %% 1
+  if (identical(chart$form, "correlated")) {
+    at <- chart$offsets[["factor_covariances"]] + seq_len(chart$widths[["factor_covariances"]])
+    point[at] <- 0.1 + 0.3 * (point[at] - 0.5)
+  }
+  jacobian <- do.call(rbind, .multilpa_chart_map(point, chart, NULL, derivatives = TRUE)$jacobian)
+  decomposition <- svd(jacobian, nu = 0L)
+  free <- decomposition$d <= 1e-8 * decomposition$d[1L]
+  if (!any(free)) return(NULL)
+  # The loadings that move along the free directions, and so their factors.
+  moving <- rowSums(abs(decomposition$v[, free, drop = FALSE])) > 1e-6
+  loadings <- seq_len(chart$widths[["loadings"]])
+  factors <- rep(chart$positions[, 2L], times = chart$loading_rows)[moving[loadings]]
+  factor$sets[sort(unique(factors))]
+}
+
+#' Refuse a pattern whose factors the indicators' covariances do not identify
+#' @param structure A covariance structure code, factor or not.
+#' @param n_profiles The number of profiles.
+#' @param indicators The names of the continuous indicators.
+#' @return `NULL`, invisibly; raises `latents_unidentified`.
+#' @noRd
+.latents_require_pattern_rank <- function(structure, n_profiles, indicators) {
+  sets <- .latents_pattern_free_directions(structure, n_profiles, length(indicators))
+  if (is.null(sets)) return(invisible(NULL))
+  named <- vapply(sets, function(set) {
+    names <- sprintf("`%s`", indicators[set])
+    if (length(names) == 2L) paste(names, collapse = " and ") else
+      paste(names, collapse = ", ")
+  }, character(1))
+  pairs <- all(lengths(sets) == 2L)
+  stop(errorCondition(sprintf(paste(
+    "The factor model is not identified: the loadings and unique variances of",
+    "the factor%s of %s can change together and leave every variance and",
+    "covariance of the indicators as it is.%s"),
+    if (length(named) == 1L) "" else "s", paste(named, collapse = "; "),
+    if (pairs) paste(
+      " A factor of two indicators is identified through its correlation with",
+      "another factor: leave `factor_variances` at \"equal\", or give the factor",
+      "a third indicator.") else ""),
+    class = "latents_unidentified", call = NULL))
+}
+
 #' A fit's factor names
 #' @param x A fitted model with a factor-analyser structure.
 #' @return A character vector, the names given in `n_factors` or `"factor_1"`,

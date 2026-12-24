@@ -2170,6 +2170,11 @@ multilpa <- function(data, vars, id, n_profiles,
   # q + 1 profiles, or those their pattern identifies them from. fmm() refuses fewer before fitting; a grid of candidates
   # reaches the fit with each count and records the refusal per candidate.
   .latents_require_lcfa_profiles(structure, n_profiles)
+  # A mixture of factor analysers whose pattern leaves a direction of its
+  # loadings free (a factor of two indicators that no other factor is
+  # correlated with) is refused: its maximum is a ridge that ends on a bound.
+  .latents_require_pattern_rank(structure, n_profiles,
+                                colnames(x) %||% paste0("V", seq_len(ncol(x))))
   # An observed group class is identified by the data that name it.
   if (!known && n_group_classes > 1L &&
       (n_profiles == 1L || all(group_sizes[carrying] == 1L))) {
