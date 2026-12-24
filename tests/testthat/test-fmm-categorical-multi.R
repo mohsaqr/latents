@@ -373,7 +373,11 @@ test_that("a confirmatory fit converges and reports every table in its layout", 
   expect_false(anyNA(loadings$standard_error))
   covariances <- tables$factor_covariances
   expect_identical(nrow(covariances), 6L)
-  expect_identical(covariances$covariance[covariances$factor == covariances$with], rep(1, 4))
+  # The unit variances are the squared length of a row of the Cholesky factor
+  # of the correlation matrix, r^2 + (1 - r^2): one to the last bit or next
+  # to it, as the correlation falls.
+  expect_equal(covariances$covariance[covariances$factor == covariances$with], rep(1, 4),
+               tolerance = 1e-14)
   expect_true(all(is.na(covariances$standard_error[covariances$factor == covariances$with])))
   correlation <- covariances[covariances$factor != covariances$with, ]
   expect_identical(correlation$covariance[1], correlation$covariance[2])
@@ -487,11 +491,14 @@ test_that("freeing the covariance matrix in each profile cannot lower the likeli
 test_that("the order of the factors and the exploratory form do not change the likelihood", {
   data <- fmq_sample()
   fit <- fmq_base()
-  # One of its starts stops short of a maximum, higher than the reported one,
-  # and the fit says so.
-  expect_warning(swapped <- fmq_fit(data, n_factors = fmq_sets[2:1]),
-                 "ended at a higher log likelihood")
+  # Both orders end at one maximum (their log likelihoods 5.9e-6 apart), each
+  # from both of its starts. Before half of the starts came from a latent
+  # class solution, one start of the second order stopped short of a maximum
+  # above the reported one, and the fit warned of it.
+  expect_no_warning(swapped <- fmq_fit(data, n_factors = fmq_sets[2:1]),
+                    message = "ended at a higher log likelihood")
   expect_equal(swapped$log_likelihood, fit$log_likelihood, tolerance = 1e-7)
+  expect_identical(c(fit$n_best_replicated, swapped$n_best_replicated), c(2L, 2L))
   # Two exploratory factors contain the confirmatory model with a free
   # correlation (a rotation of it), and one factor.
   exploratory <- fmq_fit(data, n_factors = 2)
