@@ -407,9 +407,17 @@ test_that("under replicate weights the rotated loadings have replicate errors", 
   expect_identical(ours$loading, get_results(weighted, "loadings")$loading)
   expect_true(all(is.finite(ours$standard_error)))
   # The delta method with the replicate covariance of the model's coordinates.
-  jacobian <- .latents_rotation_errors(replicated, NULL, jacobian = TRUE)[[1L]]
+  jacobian <- .latents_rotation_errors(replicated, NULL, jacobian = TRUE)[[1L]]$loadings
   covariance <- .latents_factor_covariance(replicated, NULL)
   expect_identical(attr(.latents_inference(replicated), "vcov_type"), "replicate")
+  coordinates <- colnames(jacobian)
+  # The replicate covariance by hand, from the replicates' coordinates.
+  point <- .multilpa_coefficients(replicated, "unconstrained")[coordinates]
+  deviations <- sweep(replicated$design$replicates_unconstrained[, coordinates], 2L, point)
+  by_hand <- (groups - 1L) / groups * crossprod(deviations)
+  expect_equal(unname(covariance[coordinates, coordinates]), unname(by_hand), tolerance = 1e-10)
+  expect_equal(ours$standard_error,
+               unname(sqrt(rowSums((jacobian %*% by_hand) * jacobian))), tolerance = 1e-8)
   expect_false(isTRUE(all.equal(ours$standard_error,
                                 get_results(weighted, "loadings")$standard_error,
                                 tolerance = 1e-6)))
