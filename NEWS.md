@@ -68,6 +68,22 @@ Changed
     for models with several factors or with blocks.
 * `simulate()` works for a categorical factor mixture whose `n_factors` is a
   list of one factor.
+* `align_labels()` moves the estimates under replicate weights with the
+  profiles. Before, the replicate standard errors of a relabelled fit
+  compared one profile's estimates with another's and were wrong.
+* The standard errors of rotated loadings no longer disappear when a
+  covariate or an indicator is recorded in very large or very small units.
+* The bootstrap, `bootstrap_lrt()` and `sensitivity()` repeat the default
+  search of `fmm()` with three or more profiles as it was run, with its
+  second pool of starts.
+* `enumerate_fmm()` takes `finish`, as its help said, and keeps a latent
+  class factor analysis candidate with too few profiles as a failed row
+  instead of stopping.
+* `fmm()` fits latent class factor analysis (FMM-1) with factors named by
+  their indicators from two profiles when each indicator has one factor; it
+  was refused before.
+* The help describes the bound on the variance the factors give the
+  indicators, and the standardized rotated loading, as they are computed.
 
 # latents 1.8.15
 
