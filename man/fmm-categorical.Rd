@@ -61,7 +61,12 @@ factor covariances and factor scores of the rotated factors
 The factors are integrated out by adaptive Gauss-Hermite quadrature (Liu
 & Pierce, 1994), and the number of points is raised until the log
 likelihood no longer changes; \code{"fit"} reports the points used per
-factor. A fit takes longer than with one factor: minutes for a few
+factor. The search does not run EM here: from each start it runs
+quasi-Newton steps on the marginal likelihood, within the bound of
+\code{min_variance}, and Newton steps finish it as with one factor; the
+iterations that \code{screen_iter} and \code{max_iter} count are those
+quasi-Newton steps, as they are with blocks of repeated items. A fit
+takes longer than with one factor: minutes for a few
 thousand rows. From ten factors on, or by choice, \code{integration_points = "montecarlo"} integrates by simulation instead. If a loading grows
 without bound, which happens in small samples with few indicators per
 factor, the integral cannot be settled: the fit warns and is reported as
@@ -166,8 +171,10 @@ and \code{n_screen} (default \code{5 * n_starts}) random starts screened by
 \code{screen_iter} (default 10) EM iterations, Mplus's \verb{STARTS = 20 4} and
 \code{STITERATIONS = 10} (raise them for a model that will be reported, and
 check that the best log likelihood is replicated in
-\code{get_results(fit, "starts")}); \code{seed}, \code{max_iter} (the EM iterations of a
-start, default 1000; \code{0} evaluates the starts and moves nothing), \code{tol}
+\code{get_results(fit, "starts")}); \code{seed}, \code{max_iter} (the most iterations of a
+start, default 1000: EM iterations with one factor, quasi-Newton steps
+with several factors and with blocks; \code{0} evaluates the starts and moves
+nothing), \code{tol}
 (the largest score per observed value at a maximum, default \code{1e-8}: the
 Newton steps stop below it), \code{min_variance}
 (the factor variance's lower bound, default \code{1e-4}), \code{missing}

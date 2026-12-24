@@ -1821,7 +1821,12 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
 #'   The factors are integrated out by adaptive Gauss-Hermite quadrature (Liu
 #'   & Pierce, 1994), and the number of points is raised until the log
 #'   likelihood no longer changes; `"fit"` reports the points used per
-#'   factor. A fit takes longer than with one factor: minutes for a few
+#'   factor. The search does not run EM here: from each start it runs
+#'   quasi-Newton steps on the marginal likelihood, within the bound of
+#'   `min_variance`, and Newton steps finish it as with one factor; the
+#'   iterations that `screen_iter` and `max_iter` count are those
+#'   quasi-Newton steps, as they are with blocks of repeated items. A fit
+#'   takes longer than with one factor: minutes for a few
 #'   thousand rows. From ten factors on, or by choice, `integration_points =
 #'   "montecarlo"` integrates by simulation instead. If a loading grows
 #'   without bound, which happens in small samples with few indicators per
@@ -1927,8 +1932,10 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
 #'   `screen_iter` (default 10) EM iterations, Mplus's `STARTS = 20 4` and
 #'   `STITERATIONS = 10` (raise them for a model that will be reported, and
 #'   check that the best log likelihood is replicated in
-#'   `get_results(fit, "starts")`); `seed`, `max_iter` (the EM iterations of a
-#'   start, default 1000; `0` evaluates the starts and moves nothing), `tol`
+#'   `get_results(fit, "starts")`); `seed`, `max_iter` (the most iterations of a
+#'   start, default 1000: EM iterations with one factor, quasi-Newton steps
+#'   with several factors and with blocks; `0` evaluates the starts and moves
+#'   nothing), `tol`
 #'   (the largest score per observed value at a maximum, default `1e-8`: the
 #'   Newton steps stop below it), `min_variance`
 #'   (the factor variance's lower bound, default `1e-4`), `missing`
