@@ -9,6 +9,9 @@
     "numDeriv": {
       "authority": "open-source"
     },
+    "lavaan": {
+      "authority": "open-source"
+    },
     "mclust": {
       "authority": "open-source"
     },
