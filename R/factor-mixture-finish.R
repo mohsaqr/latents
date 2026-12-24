@@ -482,6 +482,8 @@
 .latents_fmm_newton_best <- function(starts, context) {
   best <- starts$best_start
   attempt <- starts$attempts[[best]]
+  # A start on a bound is no stationary point of the unbounded likelihood.
+  if (.multilpa_covariance_boundary(attempt$parameters, context$min_variance)) return(starts)
   problem <- .latents_fmm_chart_problem(attempt$parameters, context)
   scale <- .multilpa_coordinate_scale(problem$object)
   free <- .multilpa_free_index(problem$object, "unconstrained")

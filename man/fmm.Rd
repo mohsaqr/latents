@@ -139,6 +139,10 @@ with \code{finish = TRUE} each start that is run to the end is carried on to
 its maximum by a quasi-Newton search on the likelihood, and the
 reported start by Newton steps until the scores vanish; \code{converged} is
 that search's verdict, and \code{finish = FALSE} reports where EM stopped.
+A variance the search leaves all but on its bound, where the likelihood
+no longer changes, is put on the bound (a Heywood case: a unique or
+factor variance of zero); such a start stays a candidate, and a fit that
+reports it is marked as on a bound and has no standard errors.
 With three or more profiles, and neither \code{n_starts} nor \code{n_screen}
 given, a second pool of 350 random starts is screened and its best 20
 are run to the end beside the first 30. A start is a division of the
