@@ -759,16 +759,23 @@
 #' @param held A function of a point returning which parameters are on a
 #'   bound: they are left where they are.
 #' @param max_steps At most so many steps.
+#' @param lower,upper The bounds of the search: a step ends at them.
 #' @return A list with `theta`, `value`, `held`, `max_score` (over the free
-#'   parameters) and `information`.
+#'   parameters, and over the held ones whose score points back inside their
+#'   bounds, where the likelihood is higher) and `information`.
 #' @noRd
-.latents_newton_finish <- function(theta, value, scores, held, max_steps = 8L) {
+.latents_newton_finish <- function(theta, value, scores, held, max_steps = 8L,
+                                   lower = rep(-Inf, length(theta)),
+                                   upper = rep(Inf, length(theta))) {
+  inside <- function(at) replace(at, seq_along(at), pmin(pmax(at, lower), upper))
   state_at <- function(at) {
     by_unit <- scores(at)
     total <- colSums(by_unit)
     bound <- held(at)
+    # A bound is where the likelihood would go on rising outside, not inside.
+    inward <- (at <= lower + 1e-3 & total > 0) | (at >= upper - 1e-3 & total < 0)
     list(theta = at, value = value(at), held = bound, total = total,
-         spread = sqrt(colSums(by_unit^2)), max_score = max(abs(total[!bound]), 0))
+         spread = sqrt(colSums(by_unit^2)), max_score = max(abs(total[!bound | inward]), 0))
   }
   advance <- function(at, remaining) {
     information <- .inference_score_information(
@@ -782,11 +789,11 @@
     if (is.null(inverse)) return(at)
     direction <- replace(numeric(length(at$theta)), which(free), drop(inverse %*% at$total[free]))
     accepted <- Find(function(size) {
-      reached <- value(at$theta + size * direction)
+      reached <- value(inside(at$theta + size * direction))
       is.finite(reached) && reached >= at$value - 1e-10 * max(1, abs(at$value))
     }, 2^-(0:8))
     if (is.null(accepted)) return(at)
-    reached <- state_at(at$theta + accepted * direction)
+    reached <- state_at(inside(at$theta + accepted * direction))
     if (reached$max_score >= at$max_score) return(at)
     advance(reached, remaining - 1L)
   }

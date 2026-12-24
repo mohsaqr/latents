@@ -376,7 +376,7 @@
     upper = problem$upper)
   polished <- .latents_newton_finish(
     stats::setNames(finish$par, problem$names), problem$value, problem$scores,
-    problem$held)
+    problem$held, lower = problem$lower, upper = problem$upper)
   at <- problem$split(polished$theta)
   list(params = at$params, eta = stats::setNames(at$eta, core$link$names),
        log_likelihood = polished$value,

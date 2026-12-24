@@ -823,7 +823,8 @@
   .latents_newton_finish(
     theta, value = function(at) .ftl_evaluate(spec, at, data, rules)$value,
     scores = function(at) .ftl_evaluate(spec, at, data, rules, scores = TRUE)$scores,
-    held = function(at) .ftl_held(spec, at, bounds))
+    held = function(at) .ftl_held(spec, at, bounds), lower = bounds$lower,
+    upper = bounds$upper)
 }
 
 #' The reported start taken to its maximum
@@ -851,6 +852,20 @@
   if (further$value <= finished$value) return(finished)
   again <- .ftl_finish(spec, data, rules, bounds, further$theta, controls, remaining - 1L)
   if (again$value >= finished$value) again else finished
+}
+
+#' How many starts reached the reported maximum
+#' @param values,completed The starts' log likelihoods, and which were run to
+#'   the end.
+#' @param best The start the reported fit came from; it counts.
+#' @param reported The reported fit's log likelihood on the starts' grid.
+#' @param tolerance How far apart two values of one maximum may be.
+#' @return A count.
+#' @noRd
+.ftl_replicated <- function(values, completed, best, reported, tolerance) {
+  moved <- abs(values[[best]] - reported) > tolerance
+  target <- if (moved) reported else values[[best]]
+  sum((completed & abs(values - target) <= tolerance) | seq_along(values) == best)
 }
 
 #' Profiles and classes of clusters by decreasing size, effects positive
@@ -1001,12 +1016,15 @@
   # The maximum is reached where the score is zero, whatever the search's own
   # rule said of its last step.
   reached <- finished$max_score < 1e-3
-  # Counted before the winner moves to the fine grid.
-  replicated <- sum(completed & abs(values - values[[best]]) <=
-                      .latents_replication_tolerance(data$n_observed))
+  # The finer grid, or the last climb, can take the best start to another
+  # maximum than it had reached: the starts are counted against the reported one,
+  # on the grid they were climbed on.
+  reported <- .ftl_evaluate(spec, finished$theta, data, coarse)$value
+  replicated <- .ftl_replicated(values, completed, best, reported,
+                                .latents_replication_tolerance(data$n_observed))
   # Compared on the grid every start was climbed on.
   passed_over <- .latents_passed_over(values - data$jacobian, converged, completed,
-                                      values[[best]] - data$jacobian,
+                                      max(values[[best]], reported) - data$jacobian,
                                       .latents_replication_tolerance(data$n_observed))
   values[[best]] <- finished$value
   converged[[best]] <- reached

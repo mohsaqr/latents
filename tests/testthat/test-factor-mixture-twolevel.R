@@ -499,3 +499,35 @@ test_that("the effects on the logits are at an edge at their bound, or all at ze
   expect_identical(edge_at(c(1, 0)), c(FALSE, FALSE))
   expect_identical(edge_at(c(0, 0)), c(TRUE, TRUE))
 })
+
+test_that("the last Newton steps stay inside the bounds, and a score pointing inside counts", {
+  # Two coordinates; the log likelihood of the first rises up to 16, past its
+  # bound of 15, or has its maximum just inside, at 14.5, very curved.
+  finish <- function(value, slope, start) {
+    .latents_newton_finish(
+      c(a = start, b = 1), value = function(at) value(at[[1L]]) - (at[[2L]] - 2)^2,
+      # Four units, whose scores add up to the slopes.
+      scores = function(at) {
+        outer(c(1, -1, 1, -1), c(1, 1)) +
+          matrix(c(slope(at[[1L]]), -2 * (at[[2L]] - 2)) / 4, 4L, 2L, byrow = TRUE)
+      },
+      held = function(at) unname(at >= c(15, Inf) - 1e-3), lower = c(-15, -Inf),
+      upper = c(15, Inf))
+  }
+  outside <- finish(\(x) -(x - 16)^2, \(x) -2 * (x - 16), 14)
+  expect_equal(outside$theta, c(a = 15, b = 2), tolerance = 1e-6)
+  expect_identical(outside$held, c(TRUE, FALSE))
+  expect_lt(outside$max_score, 1e-6)
+  # On the bound, with a maximum inside: no maximum is claimed there.
+  inner <- finish(\(x) -(x - 14.5)^2, \(x) -2 * (x - 14.5), 15)
+  expect_equal(inner$max_score, 1, tolerance = 1e-6)
+})
+
+test_that("the starts are counted against the maximum that is reported", {
+  values <- c(-100, -100.00001, -90, -120)
+  completed <- c(TRUE, TRUE, TRUE, FALSE)
+  expect_identical(.ftl_replicated(values, completed, 1L, -100.00002, 1e-3), 2L)
+  # The last climb took start 1 to the maximum of start 3, or to one of its own.
+  expect_identical(.ftl_replicated(values, completed, 1L, -90, 1e-3), 2L)
+  expect_identical(.ftl_replicated(values, completed, 1L, -80, 1e-3), 1L)
+})
