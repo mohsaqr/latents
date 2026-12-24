@@ -1,0 +1,54 @@
+TITLE: membership_classes;
+DATA: FILE IS membership_classes.dat;
+VARIABLE: NAMES ARE cluster x w u1 u2 u3 u4 u5;
+  USEVARIABLES = x u1 u2 u3 u4 u5;
+  CATEGORICAL = u1 u2 u3 u4 u5;
+  CLASSES = cb(2) c(2); CLUSTER = cluster;
+  WITHIN = x;
+  BETWEEN = cb;
+ANALYSIS: TYPE = TWOLEVEL MIXTURE; STARTS = 0;
+  ALGORITHM = INTEGRATION; INTEGRATION = GAUSSHERMITE(50); ADAPTIVE = OFF;
+  ESTIMATOR = ML; INFORMATION = OBSERVED; PROCESSORS = 1;
+  MCONVERGENCE = 0.00000001; CONVERGENCE = 0.000000001;
+  LOGCRITERION = 0.00000000001; RLOGCRITERION = 0.0000000000001;
+  MITERATIONS = 5000;
+MODEL:
+  %WITHIN%
+  %OVERALL%
+  fw BY u1@1;
+  [c#1*-0.72];
+  c#1 ON x*1.01;
+  fw BY u2*0.55;
+  fw BY u3*0.63;
+  fw BY u4*0.27;
+  fw BY u5*1.01;
+  fw*2.86;
+  %BETWEEN%
+  %OVERALL%
+  [cb#1*-0.86];
+  %cb#1.c#1%
+  [u1$1*-0.75];
+  [u2$1*1.14];
+  [u3$1*-0.96];
+  [u4$1*1.75];
+  [u5$1*-0.81];
+  %cb#1.c#2%
+  [u1$1*0.85];
+  [u2$1*1.16];
+  [u3$1*-1.21];
+  [u4$1*-1.80];
+  [u5$1*1.16];
+  %cb#2.c#1%
+  [u1$1*-1.09];
+  [u2$1*-0.89];
+  [u3$1*-1.11];
+  [u4$1*-1.23];
+  [u5$1*-1.04];
+  %cb#2.c#2%
+  [u1$1*1.30];
+  [u2$1*1.50];
+  [u3$1*1.04];
+  [u4$1*1.37];
+  [u5$1*1.44];
+OUTPUT: TECH1 TECH8;
+SAVEDATA: RESULTS = membership_classes_res.dat;

@@ -1,0 +1,55 @@
+TITLE: unique_factor;
+DATA: FILE IS unique_factor.dat;
+VARIABLE: NAMES ARE cluster x w y1 y2 y3 y4;
+  USEVARIABLES = y1 y2 y3 y4;
+  CLASSES = c(2); CLUSTER = cluster;
+ANALYSIS: TYPE = TWOLEVEL MIXTURE; STARTS = 0;
+  ALGORITHM = INTEGRATION; INTEGRATION = GAUSSHERMITE(40); ADAPTIVE = OFF;
+  ESTIMATOR = ML; INFORMATION = OBSERVED; PROCESSORS = 1;
+  MCONVERGENCE = 0.00000001; CONVERGENCE = 0.000000001;
+  LOGCRITERION = 0.00000000001; RLOGCRITERION = 0.0000000000001;
+  MITERATIONS = 5000;
+MODEL:
+  %WITHIN%
+  %OVERALL%
+  fw BY y1@1;
+  [c#1*-0.37];
+  fw BY y2*0.72;
+  fw BY y3*0.77;
+  fw BY y4*0.57;
+  fw*0.58;
+  %c#1%
+  y1*0.74;
+  y2*0.80;
+  y3*0.88;
+  y4*0.85;
+  %c#2%
+  y1*0.38;
+  y2*0.51;
+  y3*0.45;
+  y4*0.42;
+  %BETWEEN%
+  %OVERALL%
+  fb BY y1@1;
+  c#1*1.52;
+  fb BY y2*1.11;
+  fb BY y3*0.68;
+  fb BY y4*1.40;
+  fb*0.12;
+  y1@0;
+  y2@0;
+  y3@0;
+  y4@0;
+  [fb@0];
+  %c#1%
+  [y1*2.35];
+  [y2*1.96];
+  [y3*2.16];
+  [y4*1.78];
+  %c#2%
+  [y1*-0.13];
+  [y2*-0.08];
+  [y3*-0.07];
+  [y4*0.01];
+OUTPUT: TECH1 TECH8;
+SAVEDATA: RESULTS = unique_factor_res.dat;

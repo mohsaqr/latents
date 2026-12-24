@@ -1,0 +1,1098 @@
+Mplus VERSION 9.1.1 (Mac)
+MUTHEN & MUTHEN
+12/24/2026   7:57 AM
+
+INPUT INSTRUCTIONS
+
+  TITLE: covariates_factor;
+  DATA: FILE IS covariates_factor.dat;
+  VARIABLE: NAMES ARE cluster x w y1 y2 y3 y4;
+    USEVARIABLES = x w y1 y2 y3 y4;
+    CLASSES = c(2); CLUSTER = cluster;
+    WITHIN = x;
+    BETWEEN = w;
+  ANALYSIS: TYPE = TWOLEVEL MIXTURE; STARTS = 0;
+    ALGORITHM = INTEGRATION; INTEGRATION = GAUSSHERMITE(40); ADAPTIVE = OFF;
+    ESTIMATOR = MLR; PROCESSORS = 1;
+    MCONVERGENCE = 0.00000001; CONVERGENCE = 0.000000001;
+    LOGCRITERION = 0.00000000001; RLOGCRITERION = 0.0000000000001;
+    MITERATIONS = 5000;
+  MODEL:
+    %WITHIN%
+    %OVERALL%
+    fw BY y1@1;
+    [c#1*-0.49];
+    c#1 ON x*0.98;
+    fw BY y2*0.81;
+    fw BY y3*0.88;
+    fw BY y4*0.66;
+    fw*0.46;
+    y1*0.37;
+    y2*0.46;
+    y3*0.47;
+    y4*0.45;
+    fw ON x*0.52;
+    %BETWEEN%
+    %OVERALL%
+    fb BY y1@1;
+    c#1*1.01;
+    c#1 ON w*-0.78;
+    fb BY y2*0.87;
+    fb BY y3*0.75;
+    fb BY y4*0.97;
+    fb*0.24;
+    fb ON w*0.51;
+    y1@0;
+    y2@0;
+    y3@0;
+    y4@0;
+    [fb@0];
+    %c#1%
+    [y1*-0.03] (i1);
+    [y2*-0.16] (i2);
+    [y3*-0.19] (i3);
+    [y4*0.08] (i4);
+    [fb*2.92];
+    %c#2%
+    [y1*-0.03] (i1);
+    [y2*-0.16] (i2);
+    [y3*-0.19] (i3);
+    [y4*0.08] (i4);
+  OUTPUT: TECH1 TECH8;
+  SAVEDATA: RESULTS = covariates_factor_mlr_res.dat;
+
+
+
+INPUT READING TERMINATED NORMALLY
+
+
+
+covariates_factor;
+
+SUMMARY OF ANALYSIS
+
+Number of groups                                                 1
+Number of observations                                         400
+
+Number of dependent variables                                    4
+Number of independent variables                                  2
+Number of continuous latent variables                            2
+Number of categorical latent variables                           1
+
+Observed dependent variables
+
+  Continuous
+   Y1          Y2          Y3          Y4
+
+Observed independent variables
+   X           W
+
+Continuous latent variables
+   FW          FB
+
+Categorical latent variables
+   C
+
+Variables with special functions
+
+  Cluster variable      CLUSTER
+
+  Within variables
+   X
+
+  Between variables
+   W
+
+
+Estimator                                                      MLR
+Information matrix                                        OBSERVED
+Optimization Specifications for the Quasi-Newton Algorithm for
+Continuous Outcomes
+  Maximum number of iterations                                 100
+  Convergence criterion                                  0.100D-08
+Optimization Specifications for the EM Algorithm
+  Maximum number of iterations                                5000
+  Convergence criteria
+    Loglikelihood change                                 0.100D-10
+    Relative loglikelihood change                        0.100D-12
+    Derivative                                           0.100D-07
+Optimization Specifications for the M step of the EM Algorithm for
+Categorical Latent Variables
+  Number of M step iterations                                    1
+  M step convergence criterion                           0.100D-02
+  Basis for M step termination                           ITERATION
+Optimization Specifications for the M step of the EM Algorithm for
+Censored, Binary or Ordered Categorical (Ordinal), Unordered
+Categorical (Nominal) and Count Outcomes
+  Number of M step iterations                                    1
+  M step convergence criterion                           0.100D-02
+  Basis for M step termination                           ITERATION
+  Maximum value for logit thresholds                            15
+  Minimum value for logit thresholds                           -15
+  Minimum expected cell size for chi-square              0.100D-01
+Optimization algorithm                                         EMA
+Integration Specifications
+  Type                                                GAUSSHERMITE
+  Number of integration points                                  40
+  Dimensions of numerical integration                            2
+  Adaptive quadrature                                          OFF
+Cholesky                                                       OFF
+
+Input data file(s)
+  covariates_factor.dat
+Input data format  FREE
+
+
+SUMMARY OF DATA
+
+     Number of clusters                         40
+
+
+
+
+UNIVARIATE SAMPLE STATISTICS
+
+
+     UNIVARIATE HIGHER-ORDER MOMENT DESCRIPTIVE STATISTICS
+
+         Variable/         Mean/     Skewness/   Minimum/ % with                Percentiles
+        Sample Size      Variance    Kurtosis    Maximum  Min/Max      20%/60%    40%/80%    Median
+
+     Y1                    1.795       0.246      -3.072    0.25%       0.093      1.004      1.565
+             400.000       3.755      -0.599       7.931    0.25%       2.166      3.752
+     Y2                    1.413       0.265      -2.249    0.25%      -0.136      0.794      1.133
+             400.000       2.919      -0.590       6.033    0.25%       1.745      2.965
+     Y3                    1.209       0.228      -2.980    0.25%      -0.175      0.670      1.062
+             400.000       2.557      -0.544       5.399    0.25%       1.536      2.719
+     Y4                    1.777       0.244      -2.040    0.25%       0.196      0.992      1.547
+             400.000       3.161      -0.766       6.216    0.25%       2.181      3.499
+     X                     0.483       0.074      -1.885    0.25%      -0.353      0.244      0.469
+             400.000       0.936      -0.154       3.271    0.25%       0.686      1.290
+     W                     0.969      -0.390      -1.802    2.50%      -0.040      0.679      1.231
+              40.000       1.080      -0.292       3.069    2.50%       1.391      1.749
+
+
+     VIF (VARIANCE INFLATION FACTOR) FOR EXPLORING MULTICOLLINEARITY OF INDEPENDENT VARIABLES
+
+     Variable        VIF       Variable        VIF
+
+     X              1.004      W              1.004
+
+
+THE MODEL ESTIMATION TERMINATED NORMALLY
+
+
+
+MODEL FIT INFORMATION
+
+Number of Free Parameters                       23
+
+Loglikelihood
+
+          H0 Value                       -2117.732
+          H0 Scaling Correction Factor      1.0545
+            for MLR
+
+Information Criteria
+
+          Akaike (AIC)                    4281.464
+          Bayesian (BIC)                  4373.267
+          Sample-Size Adjusted BIC        4300.287
+            (n* = (n + 2) / 24)
+
+
+
+FINAL CLASS COUNTS AND PROPORTIONS FOR THE LATENT CLASSES
+BASED ON ESTIMATED POSTERIOR PROBABILITIES
+
+    Latent
+   Classes
+
+       1        147.05626          0.36764
+       2        252.94374          0.63236
+
+
+FINAL CLASS COUNTS AND PROPORTIONS FOR THE LATENT CLASSES
+BASED ON THEIR MOST LIKELY LATENT CLASS MEMBERSHIP
+
+Class Counts and Proportions
+
+    Latent
+   Classes
+
+       1              148          0.37000
+       2              252          0.63000
+
+
+CLASSIFICATION QUALITY
+
+     Entropy                         0.917
+
+
+Average Latent Class Probabilities for Most Likely Latent Class Membership (Row)
+by Latent Class (Column)
+
+           1        2
+
+    1   0.967    0.033
+    2   0.015    0.985
+
+
+Classification Probabilities for the Most Likely Latent Class Membership (Column)
+by Latent Class (Row)
+
+           1        2
+
+    1   0.974    0.026
+    2   0.019    0.981
+
+
+Logits for the Classification Probabilities for the Most Likely Latent Class Membership (Column)
+by Latent Class (Row)
+
+              1        2
+
+    1      3.610    0.000
+    2     -3.942    0.000
+
+
+MODEL RESULTS
+
+                                                    Two-Tailed
+                    Estimate       S.E.  Est./S.E.    P-Value
+
+Within Level
+
+Latent Class 1
+
+ FW       BY
+    Y1                 1.000      0.000    999.000    999.000
+    Y2                 0.810      0.067     12.124      0.000
+    Y3                 0.880      0.076     11.658      0.000
+    Y4                 0.663      0.068      9.806      0.000
+
+ FW         ON
+    X                  0.525      0.050     10.550      0.000
+
+ Residual Variances
+    Y1                 0.372      0.037     10.120      0.000
+    Y2                 0.457      0.038     11.938      0.000
+    Y3                 0.467      0.043     10.910      0.000
+    Y4                 0.453      0.037     12.399      0.000
+    FW                 0.461      0.070      6.536      0.000
+
+Latent Class 2
+
+ FW       BY
+    Y1                 1.000      0.000    999.000    999.000
+    Y2                 0.810      0.067     12.124      0.000
+    Y3                 0.880      0.076     11.658      0.000
+    Y4                 0.663      0.068      9.806      0.000
+
+ FW         ON
+    X                  0.525      0.050     10.550      0.000
+
+ Residual Variances
+    Y1                 0.372      0.037     10.120      0.000
+    Y2                 0.457      0.038     11.938      0.000
+    Y3                 0.467      0.043     10.910      0.000
+    Y4                 0.453      0.037     12.399      0.000
+    FW                 0.461      0.070      6.536      0.000
+
+Between Level
+
+Latent Class 1
+
+ FB       BY
+    Y1                 1.000      0.000    999.000    999.000
+    Y2                 0.869      0.028     31.213      0.000
+    Y3                 0.748      0.022     34.480      0.000
+    Y4                 0.972      0.039     24.788      0.000
+
+ FB         ON
+    W                  0.514      0.131      3.940      0.000
+
+ Intercepts
+    Y1                -0.030      0.131     -0.228      0.820
+    Y2                -0.158      0.136     -1.160      0.246
+    Y3                -0.190      0.105     -1.806      0.071
+    Y4                 0.082      0.150      0.542      0.588
+    FB                 2.918      0.095     30.685      0.000
+
+ Residual Variances
+    Y1                 0.000      0.000    999.000    999.000
+    Y2                 0.000      0.000    999.000    999.000
+    Y3                 0.000      0.000    999.000    999.000
+    Y4                 0.000      0.000    999.000    999.000
+    FB                 0.243      0.099      2.466      0.014
+
+Latent Class 2
+
+ FB       BY
+    Y1                 1.000      0.000    999.000    999.000
+    Y2                 0.869      0.028     31.213      0.000
+    Y3                 0.748      0.022     34.480      0.000
+    Y4                 0.972      0.039     24.788      0.000
+
+ FB         ON
+    W                  0.514      0.131      3.940      0.000
+
+ Intercepts
+    Y1                -0.030      0.131     -0.228      0.820
+    Y2                -0.158      0.136     -1.160      0.246
+    Y3                -0.190      0.105     -1.806      0.071
+    Y4                 0.082      0.150      0.542      0.588
+    FB                 0.000      0.000    999.000    999.000
+
+ Residual Variances
+    Y1                 0.000      0.000    999.000    999.000
+    Y2                 0.000      0.000    999.000    999.000
+    Y3                 0.000      0.000    999.000    999.000
+    Y4                 0.000      0.000    999.000    999.000
+    FB                 0.243      0.099      2.466      0.014
+
+Categorical Latent Variables
+
+Within Level
+
+ C#1        ON
+    X                  0.980      0.154      6.374      0.000
+
+ Intercepts
+    C#1               -0.493      0.267     -1.844      0.065
+
+Between Level
+
+ C#1        ON
+    W                 -0.781      0.190     -4.101      0.000
+
+ Residual Variances
+    C#1                1.009      0.326      3.090      0.002
+
+
+QUALITY OF NUMERICAL RESULTS
+
+     Condition Number for the Information Matrix              0.152E-03
+       (ratio of smallest to largest eigenvalue)
+
+
+LOGISTIC REGRESSION ODDS RATIO RESULTS FOR LATENT CLASS VARIABLES
+
+                                                95% C.I.
+                    Estimate       S.E.  Lower 2.5% Upper 2.5%
+
+Within Level
+
+ C#1      ON
+    X                  2.663      0.409      1.971      3.599
+
+Between Level
+
+
+TECHNICAL 1 OUTPUT
+
+
+     PARAMETER SPECIFICATION FOR WITHIN LEVEL, LATENT CLASS 1
+
+
+           NU
+              Y1            Y2            Y3            Y4            X
+              ________      ________      ________      ________      ________
+                    0             0             0             0             0
+
+
+           NU
+              W
+              ________
+                    0
+
+
+           LAMBDA
+              FW            C#1           FB            X             W
+              ________      ________      ________      ________      ________
+ Y1                 0             0             0             0             0
+ Y2                 1             0             0             0             0
+ Y3                 2             0             0             0             0
+ Y4                 3             0             0             0             0
+ X                  0             0             0             0             0
+ W                  0             0             0             0             0
+
+
+           THETA
+              Y1            Y2            Y3            Y4            X
+              ________      ________      ________      ________      ________
+ Y1                 4
+ Y2                 0             5
+ Y3                 0             0             6
+ Y4                 0             0             0             7
+ X                  0             0             0             0             0
+ W                  0             0             0             0             0
+
+
+           THETA
+              W
+              ________
+ W                  0
+
+
+           ALPHA
+              FW            C#1           FB            X             W
+              ________      ________      ________      ________      ________
+                    0             0             0             0             0
+
+
+           BETA
+              FW            C#1           FB            X             W
+              ________      ________      ________      ________      ________
+ FW                 0             0             0             8             0
+ C#1                0             0             0             0             0
+ FB                 0             0             0             0             0
+ X                  0             0             0             0             0
+ W                  0             0             0             0             0
+
+
+           PSI
+              FW            C#1           FB            X             W
+              ________      ________      ________      ________      ________
+ FW                 9
+ C#1                0             0
+ FB                 0             0             0
+ X                  0             0             0             0
+ W                  0             0             0             0             0
+
+
+     PARAMETER SPECIFICATION FOR WITHIN LEVEL, LATENT CLASS 2
+
+
+           NU
+              Y1            Y2            Y3            Y4            X
+              ________      ________      ________      ________      ________
+                    0             0             0             0             0
+
+
+           NU
+              W
+              ________
+                    0
+
+
+           LAMBDA
+              FW            C#1           FB            X             W
+              ________      ________      ________      ________      ________
+ Y1                 0             0             0             0             0
+ Y2                 1             0             0             0             0
+ Y3                 2             0             0             0             0
+ Y4                 3             0             0             0             0
+ X                  0             0             0             0             0
+ W                  0             0             0             0             0
+
+
+           THETA
+              Y1            Y2            Y3            Y4            X
+              ________      ________      ________      ________      ________
+ Y1                 4
+ Y2                 0             5
+ Y3                 0             0             6
+ Y4                 0             0             0             7
+ X                  0             0             0             0             0
+ W                  0             0             0             0             0
+
+
+           THETA
+              W
+              ________
+ W                  0
+
+
+           ALPHA
+              FW            C#1           FB            X             W
+              ________      ________      ________      ________      ________
+                    0             0             0             0             0
+
+
+           BETA
+              FW            C#1           FB            X             W
+              ________      ________      ________      ________      ________
+ FW                 0             0             0             8             0
+ C#1                0             0             0             0             0
+ FB                 0             0             0             0             0
+ X                  0             0             0             0             0
+ W                  0             0             0             0             0
+
+
+           PSI
+              FW            C#1           FB            X             W
+              ________      ________      ________      ________      ________
+ FW                 9
+ C#1                0             0
+ FB                 0             0             0
+ X                  0             0             0             0
+ W                  0             0             0             0             0
+
+
+     PARAMETER SPECIFICATION FOR BETWEEN LEVEL, LATENT CLASS 1
+
+
+           NU
+              Y1            Y2            Y3            Y4            X
+              ________      ________      ________      ________      ________
+                   10            11            12            13             0
+
+
+           NU
+              W
+              ________
+                    0
+
+
+           LAMBDA
+              FW            C#1           FB            X             W
+              ________      ________      ________      ________      ________
+ Y1                 0             0             0             0             0
+ Y2                 0             0            14             0             0
+ Y3                 0             0            15             0             0
+ Y4                 0             0            16             0             0
+ X                  0             0             0             0             0
+ W                  0             0             0             0             0
+
+
+           THETA
+              Y1            Y2            Y3            Y4            X
+              ________      ________      ________      ________      ________
+ Y1                 0
+ Y2                 0             0
+ Y3                 0             0             0
+ Y4                 0             0             0             0
+ X                  0             0             0             0             0
+ W                  0             0             0             0             0
+
+
+           THETA
+              W
+              ________
+ W                  0
+
+
+           ALPHA
+              FW            C#1           FB            X             W
+              ________      ________      ________      ________      ________
+                    0             0            17             0             0
+
+
+           BETA
+              FW            C#1           FB            X             W
+              ________      ________      ________      ________      ________
+ FW                 0             0             0             0             0
+ C#1                0             0             0             0            18
+ FB                 0             0             0             0            19
+ X                  0             0             0             0             0
+ W                  0             0             0             0             0
+
+
+           PSI
+              FW            C#1           FB            X             W
+              ________      ________      ________      ________      ________
+ FW                 0
+ C#1                0            20
+ FB                 0             0            21
+ X                  0             0             0             0
+ W                  0             0             0             0             0
+
+
+     PARAMETER SPECIFICATION FOR BETWEEN LEVEL, LATENT CLASS 2
+
+
+           NU
+              Y1            Y2            Y3            Y4            X
+              ________      ________      ________      ________      ________
+                   10            11            12            13             0
+
+
+           NU
+              W
+              ________
+                    0
+
+
+           LAMBDA
+              FW            C#1           FB            X             W
+              ________      ________      ________      ________      ________
+ Y1                 0             0             0             0             0
+ Y2                 0             0            14             0             0
+ Y3                 0             0            15             0             0
+ Y4                 0             0            16             0             0
+ X                  0             0             0             0             0
+ W                  0             0             0             0             0
+
+
+           THETA
+              Y1            Y2            Y3            Y4            X
+              ________      ________      ________      ________      ________
+ Y1                 0
+ Y2                 0             0
+ Y3                 0             0             0
+ Y4                 0             0             0             0
+ X                  0             0             0             0             0
+ W                  0             0             0             0             0
+
+
+           THETA
+              W
+              ________
+ W                  0
+
+
+           ALPHA
+              FW            C#1           FB            X             W
+              ________      ________      ________      ________      ________
+                    0             0             0             0             0
+
+
+           BETA
+              FW            C#1           FB            X             W
+              ________      ________      ________      ________      ________
+ FW                 0             0             0             0             0
+ C#1                0             0             0             0            18
+ FB                 0             0             0             0            19
+ X                  0             0             0             0             0
+ W                  0             0             0             0             0
+
+
+           PSI
+              FW            C#1           FB            X             W
+              ________      ________      ________      ________      ________
+ FW                 0
+ C#1                0            20
+ FB                 0             0            21
+ X                  0             0             0             0
+ W                  0             0             0             0             0
+
+
+     PARAMETER SPECIFICATION FOR LATENT CLASS REGRESSION MODEL PART
+
+
+           ALPHA(C)
+              C#1           C#2
+              ________      ________
+                   22             0
+
+
+           GAMMA(C)
+              FW            C#1           FB            X             W
+              ________      ________      ________      ________      ________
+ C#1                0             0             0            23             0
+ C#2                0             0             0             0             0
+
+
+     STARTING VALUES FOR WITHIN LEVEL, LATENT CLASS 1
+
+
+           NU
+              Y1            Y2            Y3            Y4            X
+              ________      ________      ________      ________      ________
+                0.000         0.000         0.000         0.000         0.000
+
+
+           NU
+              W
+              ________
+                0.000
+
+
+           LAMBDA
+              FW            C#1           FB            X             W
+              ________      ________      ________      ________      ________
+ Y1             1.000         0.000         0.000         0.000         0.000
+ Y2             0.810         0.000         0.000         0.000         0.000
+ Y3             0.880         0.000         0.000         0.000         0.000
+ Y4             0.660         0.000         0.000         0.000         0.000
+ X              0.000         0.000         0.000         1.000         0.000
+ W              0.000         0.000         0.000         0.000         1.000
+
+
+           THETA
+              Y1            Y2            Y3            Y4            X
+              ________      ________      ________      ________      ________
+ Y1             0.370
+ Y2             0.000         0.460
+ Y3             0.000         0.000         0.470
+ Y4             0.000         0.000         0.000         0.450
+ X              0.000         0.000         0.000         0.000         0.000
+ W              0.000         0.000         0.000         0.000         0.000
+
+
+           THETA
+              W
+              ________
+ W              0.000
+
+
+           ALPHA
+              FW            C#1           FB            X             W
+              ________      ________      ________      ________      ________
+                0.000         0.000         0.000         0.000         0.000
+
+
+           BETA
+              FW            C#1           FB            X             W
+              ________      ________      ________      ________      ________
+ FW             0.000         0.000         0.000         0.520         0.000
+ C#1            0.000         0.000         0.000         0.000         0.000
+ FB             0.000         0.000         0.000         0.000         0.000
+ X              0.000         0.000         0.000         0.000         0.000
+ W              0.000         0.000         0.000         0.000         0.000
+
+
+           PSI
+              FW            C#1           FB            X             W
+              ________      ________      ________      ________      ________
+ FW             0.460
+ C#1            0.000         0.000
+ FB             0.000         0.000         0.000
+ X              0.000         0.000         0.000         0.468
+ W              0.000         0.000         0.000         0.000         0.000
+
+
+     STARTING VALUES FOR WITHIN LEVEL, LATENT CLASS 2
+
+
+           NU
+              Y1            Y2            Y3            Y4            X
+              ________      ________      ________      ________      ________
+                0.000         0.000         0.000         0.000         0.000
+
+
+           NU
+              W
+              ________
+                0.000
+
+
+           LAMBDA
+              FW            C#1           FB            X             W
+              ________      ________      ________      ________      ________
+ Y1             1.000         0.000         0.000         0.000         0.000
+ Y2             0.810         0.000         0.000         0.000         0.000
+ Y3             0.880         0.000         0.000         0.000         0.000
+ Y4             0.660         0.000         0.000         0.000         0.000
+ X              0.000         0.000         0.000         1.000         0.000
+ W              0.000         0.000         0.000         0.000         1.000
+
+
+           THETA
+              Y1            Y2            Y3            Y4            X
+              ________      ________      ________      ________      ________
+ Y1             0.370
+ Y2             0.000         0.460
+ Y3             0.000         0.000         0.470
+ Y4             0.000         0.000         0.000         0.450
+ X              0.000         0.000         0.000         0.000         0.000
+ W              0.000         0.000         0.000         0.000         0.000
+
+
+           THETA
+              W
+              ________
+ W              0.000
+
+
+           ALPHA
+              FW            C#1           FB            X             W
+              ________      ________      ________      ________      ________
+                0.000         0.000         0.000         0.000         0.000
+
+
+           BETA
+              FW            C#1           FB            X             W
+              ________      ________      ________      ________      ________
+ FW             0.000         0.000         0.000         0.520         0.000
+ C#1            0.000         0.000         0.000         0.000         0.000
+ FB             0.000         0.000         0.000         0.000         0.000
+ X              0.000         0.000         0.000         0.000         0.000
+ W              0.000         0.000         0.000         0.000         0.000
+
+
+           PSI
+              FW            C#1           FB            X             W
+              ________      ________      ________      ________      ________
+ FW             0.460
+ C#1            0.000         0.000
+ FB             0.000         0.000         0.000
+ X              0.000         0.000         0.000         0.468
+ W              0.000         0.000         0.000         0.000         0.000
+
+
+     STARTING VALUES FOR BETWEEN LEVEL, LATENT CLASS 1
+
+
+           NU
+              Y1            Y2            Y3            Y4            X
+              ________      ________      ________      ________      ________
+               -0.030        -0.160        -0.190         0.080         0.000
+
+
+           NU
+              W
+              ________
+                0.000
+
+
+           LAMBDA
+              FW            C#1           FB            X             W
+              ________      ________      ________      ________      ________
+ Y1             0.000         0.000         1.000         0.000         0.000
+ Y2             0.000         0.000         0.870         0.000         0.000
+ Y3             0.000         0.000         0.750         0.000         0.000
+ Y4             0.000         0.000         0.970         0.000         0.000
+ X              0.000         0.000         0.000         1.000         0.000
+ W              0.000         0.000         0.000         0.000         1.000
+
+
+           THETA
+              Y1            Y2            Y3            Y4            X
+              ________      ________      ________      ________      ________
+ Y1             0.000
+ Y2             0.000         0.000
+ Y3             0.000         0.000         0.000
+ Y4             0.000         0.000         0.000         0.000
+ X              0.000         0.000         0.000         0.000         0.000
+ W              0.000         0.000         0.000         0.000         0.000
+
+
+           THETA
+              W
+              ________
+ W              0.000
+
+
+           ALPHA
+              FW            C#1           FB            X             W
+              ________      ________      ________      ________      ________
+                0.000         0.000         2.920         0.000         0.000
+
+
+           BETA
+              FW            C#1           FB            X             W
+              ________      ________      ________      ________      ________
+ FW             0.000         0.000         0.000         0.000         0.000
+ C#1            0.000         0.000         0.000         0.000        -0.780
+ FB             0.000         0.000         0.000         0.000         0.510
+ X              0.000         0.000         0.000         0.000         0.000
+ W              0.000         0.000         0.000         0.000         0.000
+
+
+           PSI
+              FW            C#1           FB            X             W
+              ________      ________      ________      ________      ________
+ FW             0.000
+ C#1            0.000         1.010
+ FB             0.000         0.000         0.240
+ X              0.000         0.000         0.000         0.000
+ W              0.000         0.000         0.000         0.000         0.540
+
+
+     STARTING VALUES FOR BETWEEN LEVEL, LATENT CLASS 2
+
+
+           NU
+              Y1            Y2            Y3            Y4            X
+              ________      ________      ________      ________      ________
+               -0.030        -0.160        -0.190         0.080         0.000
+
+
+           NU
+              W
+              ________
+                0.000
+
+
+           LAMBDA
+              FW            C#1           FB            X             W
+              ________      ________      ________      ________      ________
+ Y1             0.000         0.000         1.000         0.000         0.000
+ Y2             0.000         0.000         0.870         0.000         0.000
+ Y3             0.000         0.000         0.750         0.000         0.000
+ Y4             0.000         0.000         0.970         0.000         0.000
+ X              0.000         0.000         0.000         1.000         0.000
+ W              0.000         0.000         0.000         0.000         1.000
+
+
+           THETA
+              Y1            Y2            Y3            Y4            X
+              ________      ________      ________      ________      ________
+ Y1             0.000
+ Y2             0.000         0.000
+ Y3             0.000         0.000         0.000
+ Y4             0.000         0.000         0.000         0.000
+ X              0.000         0.000         0.000         0.000         0.000
+ W              0.000         0.000         0.000         0.000         0.000
+
+
+           THETA
+              W
+              ________
+ W              0.000
+
+
+           ALPHA
+              FW            C#1           FB            X             W
+              ________      ________      ________      ________      ________
+                0.000         0.000         0.000         0.000         0.000
+
+
+           BETA
+              FW            C#1           FB            X             W
+              ________      ________      ________      ________      ________
+ FW             0.000         0.000         0.000         0.000         0.000
+ C#1            0.000         0.000         0.000         0.000        -0.780
+ FB             0.000         0.000         0.000         0.000         0.510
+ X              0.000         0.000         0.000         0.000         0.000
+ W              0.000         0.000         0.000         0.000         0.000
+
+
+           PSI
+              FW            C#1           FB            X             W
+              ________      ________      ________      ________      ________
+ FW             0.000
+ C#1            0.000         1.010
+ FB             0.000         0.000         0.240
+ X              0.000         0.000         0.000         0.000
+ W              0.000         0.000         0.000         0.000         0.540
+
+
+     STARTING VALUES FOR LATENT CLASS REGRESSION MODEL PART
+
+
+           ALPHA(C)
+              C#1           C#2
+              ________      ________
+               -0.490         0.000
+
+
+           GAMMA(C)
+              FW            C#1           FB            X             W
+              ________      ________      ________      ________      ________
+ C#1            0.000         0.000         0.000         0.980         0.000
+ C#2            0.000         0.000         0.000         0.000         0.000
+
+
+TECHNICAL 8 OUTPUT
+
+
+   E STEP  ITER  LOGLIKELIHOOD    ABS CHANGE   REL CHANGE  ALGORITHM
+              1 -0.21177771D+04    0.0000000    0.0000000  EM
+              2 -0.21177371D+04    0.0400165    0.0000189  EM
+              3 -0.21177351D+04    0.0020135    0.0000010  EM
+              4 -0.21177341D+04    0.0010197    0.0000005  EM
+              5 -0.21177334D+04    0.0006639    0.0000003  EM
+              6 -0.21177329D+04    0.0004592    0.0000002  EM
+              7 -0.21177326D+04    0.0003223    0.0000002  EM
+              8 -0.21177324D+04    0.0002271    0.0000001  EM
+              9 -0.21177322D+04    0.0001602    0.0000001  EM
+             10 -0.21177321D+04    0.0001131    0.0000001  EM
+             11 -0.21177320D+04    0.0000798    0.0000000  EM
+             12 -0.21177320D+04    0.0000564    0.0000000  EM
+             13 -0.21177319D+04    0.0000398    0.0000000  EM
+             14 -0.21177319D+04    0.0000281    0.0000000  EM
+             15 -0.21177319D+04    0.0000199    0.0000000  EM
+             16 -0.21177319D+04    0.0000140    0.0000000  EM
+             17 -0.21177319D+04    0.0000099    0.0000000  EM
+             18 -0.21177319D+04    0.0000070    0.0000000  EM
+             19 -0.21177319D+04    0.0000049    0.0000000  EM
+             20 -0.21177319D+04    0.0000035    0.0000000  EM
+             21 -0.21177319D+04    0.0000025    0.0000000  EM
+             22 -0.21177319D+04    0.0000017    0.0000000  EM
+             23 -0.21177319D+04    0.0000012    0.0000000  EM
+             24 -0.21177319D+04    0.0000009    0.0000000  EM
+             25 -0.21177319D+04    0.0000006    0.0000000  EM
+             26 -0.21177319D+04    0.0000004    0.0000000  EM
+             27 -0.21177319D+04    0.0000003    0.0000000  EM
+             28 -0.21177319D+04    0.0000002    0.0000000  EM
+             29 -0.21177319D+04    0.0000002    0.0000000  EM
+             30 -0.21177319D+04    0.0000001    0.0000000  EM
+             31 -0.21177319D+04    0.0000001    0.0000000  EM
+             32 -0.21177319D+04    0.0000001    0.0000000  EM
+             33 -0.21177319D+04    0.0000000    0.0000000  EM
+             34 -0.21177319D+04    0.0000000    0.0000000  EM
+             35 -0.21177319D+04    0.0000000    0.0000000  EM
+             36 -0.21177319D+04    0.0000000    0.0000000  EM
+             37 -0.21177319D+04    0.0000000    0.0000000  EM
+             38 -0.21177319D+04    0.0000000    0.0000000  EM
+             39 -0.21177319D+04    0.0000000    0.0000000  EM
+             40 -0.21177319D+04    0.0000000    0.0000000  EM
+             41 -0.21177319D+04    0.0000000    0.0000000  EM
+             42 -0.21177319D+04    0.0000000    0.0000000  EM
+             43 -0.21177319D+04    0.0000000    0.0000000  EM
+             44 -0.21177319D+04    0.0000000    0.0000000  EM
+             45 -0.21177319D+04    0.0000000    0.0000000  EM
+             46 -0.21177319D+04    0.0000000    0.0000000  EM
+             47 -0.21177319D+04    0.0000000    0.0000000  EM
+             48 -0.21177319D+04    0.0000000    0.0000000  EM
+             49 -0.21177319D+04    0.0000000    0.0000000  EM
+             50 -0.21177319D+04    0.0000000    0.0000000  EM
+             51 -0.21177319D+04    0.0000000    0.0000000  EM
+             52 -0.21177319D+04    0.0000000    0.0000000  EM
+             53 -0.21177319D+04    0.0000000    0.0000000  EM
+             54 -0.21177319D+04    0.0000000    0.0000000  EM
+             55 -0.21177319D+04    0.0000000    0.0000000  EM
+             56 -0.21177319D+04    0.0000000    0.0000000  EM
+             57 -0.21177319D+04    0.0000000    0.0000000  EM
+             58 -0.21177319D+04    0.0000000    0.0000000  EM
+             59 -0.21177319D+04    0.0000000    0.0000000  EM
+             60 -0.21177319D+04    0.0000000    0.0000000  EM
+             61 -0.21177319D+04    0.0000000    0.0000000  EM
+             62 -0.21177319D+04    0.0000000    0.0000000  EM
+             63 -0.21177319D+04    0.0000000    0.0000000  EM
+             64 -0.21177319D+04    0.0000000    0.0000000  EM
+             65 -0.21177319D+04    0.0000000    0.0000000  EM
+             66 -0.21177319D+04    0.0000000    0.0000000  EM
+             67 -0.21177319D+04    0.0000000    0.0000000  EM
+             68 -0.21177319D+04    0.0000000    0.0000000  EM
+             69 -0.21177319D+04    0.0000000    0.0000000  EM
+             70 -0.21177319D+04    0.0000000    0.0000000  EM
+             71 -0.21177319D+04    0.0000000    0.0000000  EM
+             72 -0.21177319D+04    0.0000000    0.0000000  EM
+             73 -0.21177319D+04    0.0000000    0.0000000  EM
+             74 -0.21177319D+04    0.0000000    0.0000000  EM
+             75 -0.21177319D+04    0.0000000    0.0000000  EM
+
+
+RESULTS SAVING INFORMATION
+
+  Order of data
+
+    Parameter estimates
+     (saved in order shown in Technical 1 output)
+    Standard errors
+     (saved in order shown in Technical 1 output)
+    Number of Free Parameters
+    H0 Loglikelihood
+    H0 Scaling Correction Factor for MLR
+    Akaike (AIC)
+    Bayesian (BIC)
+    Sample-Size Adjusted BIC
+    Entropy
+    Condition Number
+
+  Save file
+    covariates_factor_mlr_res.dat
+
+  Save file format           Free
+
+
+     Beginning Time:  07:57:17
+        Ending Time:  07:57:36
+       Elapsed Time:  00:00:19
+
+
+
+MUTHEN & MUTHEN
+3463 Stoner Ave.
+Los Angeles, CA  90066
+
+Tel: (310) 391-9971
+Fax: (310) 391-8971
+Web: www.StatModel.com
+Support: Support@StatModel.com
+
+Copyright (c) 1998-2026 Muthen & Muthen

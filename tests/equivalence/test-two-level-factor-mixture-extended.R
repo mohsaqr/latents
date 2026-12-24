@@ -21,6 +21,13 @@ testthat::local_edition(3)
 #   for the log likelihood and the estimates; for the standard errors 2e-3 up
 #   to 0.2 and 1% above. MLR is a sandwich over clusters
 #   without the factor J / (J - 1) of vcov_type = "robust".
+# * The same Mplus runs with convergence criteria a hundred times smaller, and
+#   nothing else changed, saved with eight digits (the folder
+#   fixtures/two-level-factor-mixture-extended-tight). Between the two runs the
+#   numbers of Mplus itself move by more than rounding explains, by 2.4e-4 at
+#   least for one robust standard error of binary_factor. Tolerances, set from
+#   the differences measured: 1e-4 for the log likelihood, the estimates and
+#   the standard errors, 5e-4 for the robust standard errors.
 # * The likelihood written from the model's definition, at the estimates and
 #   at a random point near them: 1e-7 relative.
 # * Recovery: larger samples, each estimate within four of its standard
@@ -48,6 +55,11 @@ test_that("the log likelihoods and parameter counts match Mplus", {
     names(ext_fits), \(name) as.numeric(ext_mplus$cases[[name]]$log_likelihood), 1)))
   expect_reference(ours, theirs, reference = ext_mplus, covers = ext_covers, tolerance = 2e-3,
                    key = "design", quantity = "log likelihood, extended two-level factor mixtures")
+  tight <- transform(theirs, log_likelihood = unname(vapply(
+    names(ext_fits), \(name) as.numeric(ext_mplus$cases[[name]]$log_likelihood_tight), 1)))
+  expect_reference(ours, tight, reference = ext_mplus, covers = ext_covers, tolerance = 1e-4,
+                   key = "design",
+                   quantity = "log likelihood, extended two-level factor mixtures, eight digits")
   expect_identical(vapply(ext_fits, \(fit) as.integer(attr(logLik(fit), "df")), 1L),
                    vapply(names(ext_fits), \(name) {
                      as.integer(ext_mplus$cases[[name]]$n_parameters)
@@ -72,7 +84,8 @@ test_that("the estimates and standard errors match Mplus", {
     errors <- function(type, factor) {
       unname(sqrt(diag(vcov(fit, vcov_type = type)))[at] * slope * factor)
     }
-    compare <- function(ours, column, what, rows, tolerance, measure = "absolute") {
+    compare <- function(ours, column, what, rows, tolerance, measure = "absolute",
+                        note = "Mplus prints three decimals.") {
       if (!any(rows)) return(NULL)
       expect_reference(data.frame(key = theirs$parameter, value = unname(ours))[rows, ],
                        data.frame(key = theirs$parameter, value = theirs[[column]])[rows, ],
@@ -80,7 +93,7 @@ test_that("the estimates and standard errors match Mplus", {
                        covers = c(ext_covers, "vcov.latents_fmm_two_level()"),
                        tolerance = tolerance, measure = measure, key = "key",
                        quantity = sprintf("%s, %s", what, name),
-                       note = "Mplus prints three decimals.")
+                       note = note)
     }
     compare(value, "estimate", "estimates", rep(TRUE, length(value)), 2e-3)
     compare_errors <- function(ours, column, what) {
@@ -88,9 +101,17 @@ test_that("the estimates and standard errors match Mplus", {
       compare(ours, column, paste(what, "up to 0.2"), !large, 2e-3)
       compare(ours, column, paste(what, "above 0.2"), large, 0.01, "relative")
     }
-    compare_errors(errors("observed", 1), "se", "observed-information standard errors")
-    compare_errors(errors("robust", sqrt((n_clusters - 1) / n_clusters)), "se_mlr",
-                   "robust standard errors without J / (J - 1)")
+    observed <- errors("observed", 1)
+    robust <- errors("robust", sqrt((n_clusters - 1) / n_clusters))
+    compare_errors(observed, "se", "observed-information standard errors")
+    compare_errors(robust, "se_mlr", "robust standard errors without J / (J - 1)")
+    precisely <- function(ours, column, what, tolerance) {
+      compare(ours, column, paste(what, "eight digits", sep = ", "), rep(TRUE, length(ours)),
+              tolerance, note = "Mplus with convergence criteria a hundred times smaller.")
+    }
+    precisely(value, "estimate_tight", "estimates", 1e-4)
+    precisely(observed, "se_tight", "observed-information standard errors", 1e-4)
+    precisely(robust, "se_mlr_tight", "robust standard errors without J / (J - 1)", 5e-4)
   }))
 })
 

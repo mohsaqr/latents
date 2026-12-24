@@ -10,7 +10,14 @@
 #     Per design: log likelihood, parameter count and the estimates with their
 #     standard errors under the names of coef(), from two runs, ESTIMATOR = ML
 #     with INFORMATION = OBSERVED (`se`) and ESTIMATOR = MLR (`se_mlr`), and the
-#     input of the first.
+#     input of the first. The columns that end in `_tight`, and
+#     `log_likelihood_tight`, are from a second pair of runs.
+#   fixtures/two-level-factor-mixture-extended-tight/
+#     The inputs, the outputs and the saved results of that second pair. Only
+#     the convergence criteria differ, a hundred times smaller, and SAVEDATA
+#     RESULTS gives eight digits instead of the three decimals of the output.
+#     The data files that `inputs` writes there for Mplus are not stored: they
+#     are those of data/two-level-factor-mixture without the header.
 #
 # Mplus starts at the estimates of fmm() rounded to two decimals (STARTS = 0)
 # and iterates to its own maximum under its own stopping rule. Integration:
@@ -22,6 +29,7 @@
 # From the package root:
 #   Rscript <this file> inputs <folder> [design ...]   the data, and the inputs in <folder>
 #   mplus <design>.inp; mplus <design>_mlr.inp         in that folder
+#   mplus on every input in the folder of the second pair, which `inputs` writes too
 #   Rscript <this file> read <folder>                  the fixture from the outputs
 stopifnot("run from the package root" = file.exists("DESCRIPTION"))
 source(file.path("tests", "equivalence", "helper-factor-mixture-reference.R"))
@@ -34,6 +42,8 @@ data_path <- function(name) {
   file.path("tests", "equivalence", "data", "two-level-factor-mixture",
             sprintf("extended-%s.dat", name))
 }
+tight <- file.path("tests", "equivalence", "fixtures",
+                   "two-level-factor-mixture-extended-tight")
 # Nodes per dimension: one (the person's factor), two (the clusters' effects)
 # or three (all; the same coarse rule in both programs, see tlx_refit()).
 rules <- c(none = 0L, person = 50L, clusters = 40L, all = tlx_shared_nodes)
@@ -208,6 +218,39 @@ read_mplus <- function(design, path) {
        elapsed = sub(".* ", "", grep("Elapsed Time", lines, value = TRUE)[[1L]]), rows = found)
 }
 
+# The input with convergence criteria a hundred times smaller, saving its results.
+tight_input <- function(input, name) {
+  criteria <- c("  MCONVERGENCE = 0.000001; CONVERGENCE = 0.0000001;",
+                "  LOGCRITERION = 0.000000001; RLOGCRITERION = 0.00000000001;")
+  stopifnot(all(criteria %in% input))
+  input[match(criteria, input)] <- c(
+    "  MCONVERGENCE = 0.00000001; CONVERGENCE = 0.000000001;",
+    "  LOGCRITERION = 0.00000000001; RLOGCRITERION = 0.0000000000001;")
+  c(input, sprintf("SAVEDATA: RESULTS = %s_res.dat;", name))
+}
+
+# The saved results of a run, under the names of coef(). Mplus saves them
+# without labels: each belongs to the parameter whose printed estimate and
+# standard error it rounds to.
+read_tight <- function(design, name) {
+  printed <- read_mplus(design, file.path(tight, paste0(name, ".out")))
+  saved <- scan(file.path(tight, paste0(name, "_res.dat")), quiet = TRUE)
+  k <- printed$n_parameters
+  stopifnot("the file holds the results of this model" = saved[[2 * k + 1]] == k)
+  estimate <- saved[seq_len(k)]
+  se <- saved[k + seq_len(k)]
+  at <- vapply(seq_len(k), function(i) {
+    found <- which(abs(estimate - printed$rows$estimate[[i]]) < 5.01e-4 &
+                     abs(se - printed$rows$se[[i]]) < 5.01e-4)
+    stopifnot("one saved result per printed one" = length(found) == 1L)
+    found
+  }, integer(1))
+  stopifnot("every saved result is used once" = !anyDuplicated(at))
+  list(log_likelihood = saved[[2 * k + 2]], estimator = printed$estimator,
+       rows = data.frame(parameter = printed$rows$parameter, estimate = estimate[at],
+                         se = se[at]))
+}
+
 if (identical(arguments[[1L]], "inputs")) {
   fmm <- latents::fmm
   dir.create(work, recursive = TRUE, showWarnings = FALSE)
@@ -222,8 +265,13 @@ if (identical(arguments[[1L]], "inputs")) {
     ml <- mplus_input(name, designs[[name]], coef(fit))
     stopifnot("Mplus reads 90 characters of a line" = all(nchar(ml) < 90L))
     writeLines(ml, file.path(work, paste0(name, ".inp")))
-    writeLines(mplus_input(name, designs[[name]], coef(fit), robust = TRUE),
-               file.path(work, paste0(name, "_mlr.inp")))
+    mlr <- mplus_input(name, designs[[name]], coef(fit), robust = TRUE)
+    writeLines(mlr, file.path(work, paste0(name, "_mlr.inp")))
+    dir.create(tight, showWarnings = FALSE)
+    utils::write.table(data, file.path(tight, paste0(name, ".dat")), quote = FALSE,
+                       row.names = FALSE, col.names = FALSE)
+    writeLines(tight_input(ml, name), file.path(tight, paste0(name, ".inp")))
+    writeLines(tight_input(mlr, paste0(name, "_mlr")), file.path(tight, paste0(name, "_mlr.inp")))
     cat(name, as.numeric(logLik(fit)), "\n")
   }))
 }
@@ -237,7 +285,15 @@ if (identical(arguments[[1L]], "read")) {
                 identical(c(ml$estimator, mlr$estimator), c("ML", "MLR")))
     rows <- ml$rows
     rows$se_mlr <- mlr$rows$se
-    list(log_likelihood = ml$log_likelihood, log_likelihood_mlr = mlr$log_likelihood,
+    precise <- lapply(c("", "_mlr"), \(run) read_tight(designs[[name]], paste0(name, run)))
+    stopifnot(identical(vapply(precise, `[[`, "", "estimator"), c("ML", "MLR")),
+              identical(precise[[1L]]$rows$parameter, rows$parameter),
+              identical(precise[[2L]]$rows$parameter, rows$parameter))
+    rows$estimate_tight <- precise[[1L]]$rows$estimate
+    rows$se_tight <- precise[[1L]]$rows$se
+    rows$se_mlr_tight <- precise[[2L]]$rows$se
+    list(log_likelihood = ml$log_likelihood, log_likelihood_tight = precise[[1L]]$log_likelihood,
+         log_likelihood_mlr = mlr$log_likelihood,
          n_parameters = ml$n_parameters, n_clusters = ml$n_clusters,
          elapsed = c(ml$elapsed, mlr$elapsed), parameters = rows,
          input = readLines(file.path(work, paste0(name, ".inp"))))

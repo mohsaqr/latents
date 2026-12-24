@@ -1,0 +1,66 @@
+TITLE: ordinal_classes;
+DATA: FILE IS ordinal_classes.dat;
+VARIABLE: NAMES ARE cluster x w q1 q2 q3 u4 u5;
+  USEVARIABLES = x q1 q2 q3 u4 u5;
+  CATEGORICAL = q1 q2 q3 u4 u5;
+  CLASSES = cb(2) c(2); CLUSTER = cluster;
+  WITHIN = x;
+  BETWEEN = cb;
+ANALYSIS: TYPE = TWOLEVEL MIXTURE; STARTS = 0;
+  ALGORITHM = INTEGRATION; INTEGRATION = GAUSSHERMITE(50); ADAPTIVE = OFF;
+  ESTIMATOR = ML; INFORMATION = OBSERVED; PROCESSORS = 1;
+  MCONVERGENCE = 0.00000001; CONVERGENCE = 0.000000001;
+  LOGCRITERION = 0.00000000001; RLOGCRITERION = 0.0000000000001;
+  MITERATIONS = 5000;
+MODEL:
+  %WITHIN%
+  %OVERALL%
+  fw BY q1@1;
+  [c#1*-0.72];
+  c#1 ON x*0.89;
+  fw BY q2*0.50;
+  fw BY q3*0.59;
+  fw BY u4*0.34;
+  fw BY u5*0.75;
+  fw*1.27;
+  %BETWEEN%
+  %OVERALL%
+  [cb#1*-0.47];
+  %cb#1.c#1%
+  [q1$1*-2.37];
+  [q1$2*-0.51];
+  [q2$1*-2.46];
+  [q2$2*-0.62];
+  [q3$1*0.81];
+  [q3$2*2.79];
+  [u4$1*1.41];
+  [u5$1*-1.27];
+  %cb#1.c#2%
+  [q1$1*0.28];
+  [q1$2*2.36];
+  [q2$1*0.52];
+  [q2$2*2.17];
+  [q3$1*-2.41];
+  [q3$2*-0.53];
+  [u4$1*1.53];
+  [u5$1*1.29];
+  %cb#2.c#1%
+  [q1$1*-2.64];
+  [q1$2*-0.66];
+  [q2$1*0.36];
+  [q2$2*2.02];
+  [q3$1*-2.17];
+  [q3$2*-0.57];
+  [u4$1*-1.17];
+  [u5$1*1.63];
+  %cb#2.c#2%
+  [q1$1*0.70];
+  [q1$2*2.45];
+  [q2$1*-2.10];
+  [q2$2*-0.59];
+  [q3$1*0.45];
+  [q3$2*1.91];
+  [u4$1*1.29];
+  [u5$1*-1.59];
+OUTPUT: TECH1 TECH8;
+SAVEDATA: RESULTS = ordinal_classes_res.dat;

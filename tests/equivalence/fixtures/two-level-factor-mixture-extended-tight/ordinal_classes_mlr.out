@@ -1,0 +1,2100 @@
+Mplus VERSION 9.1.1 (Mac)
+MUTHEN & MUTHEN
+12/24/2026   7:41 AM
+
+INPUT INSTRUCTIONS
+
+  TITLE: ordinal_classes;
+  DATA: FILE IS ordinal_classes.dat;
+  VARIABLE: NAMES ARE cluster x w q1 q2 q3 u4 u5;
+    USEVARIABLES = x q1 q2 q3 u4 u5;
+    CATEGORICAL = q1 q2 q3 u4 u5;
+    CLASSES = cb(2) c(2); CLUSTER = cluster;
+    WITHIN = x;
+    BETWEEN = cb;
+  ANALYSIS: TYPE = TWOLEVEL MIXTURE; STARTS = 0;
+    ALGORITHM = INTEGRATION; INTEGRATION = GAUSSHERMITE(50); ADAPTIVE = OFF;
+    ESTIMATOR = MLR; PROCESSORS = 1;
+    MCONVERGENCE = 0.00000001; CONVERGENCE = 0.000000001;
+    LOGCRITERION = 0.00000000001; RLOGCRITERION = 0.0000000000001;
+    MITERATIONS = 5000;
+  MODEL:
+    %WITHIN%
+    %OVERALL%
+    fw BY q1@1;
+    [c#1*-0.72];
+    c#1 ON x*0.89;
+    fw BY q2*0.50;
+    fw BY q3*0.59;
+    fw BY u4*0.34;
+    fw BY u5*0.75;
+    fw*1.27;
+    %BETWEEN%
+    %OVERALL%
+    [cb#1*-0.47];
+    %cb#1.c#1%
+    [q1$1*-2.37];
+    [q1$2*-0.51];
+    [q2$1*-2.46];
+    [q2$2*-0.62];
+    [q3$1*0.81];
+    [q3$2*2.79];
+    [u4$1*1.41];
+    [u5$1*-1.27];
+    %cb#1.c#2%
+    [q1$1*0.28];
+    [q1$2*2.36];
+    [q2$1*0.52];
+    [q2$2*2.17];
+    [q3$1*-2.41];
+    [q3$2*-0.53];
+    [u4$1*1.53];
+    [u5$1*1.29];
+    %cb#2.c#1%
+    [q1$1*-2.64];
+    [q1$2*-0.66];
+    [q2$1*0.36];
+    [q2$2*2.02];
+    [q3$1*-2.17];
+    [q3$2*-0.57];
+    [u4$1*-1.17];
+    [u5$1*1.63];
+    %cb#2.c#2%
+    [q1$1*0.70];
+    [q1$2*2.45];
+    [q2$1*-2.10];
+    [q2$2*-0.59];
+    [q3$1*0.45];
+    [q3$2*1.91];
+    [u4$1*1.29];
+    [u5$1*-1.59];
+  OUTPUT: TECH1 TECH8;
+  SAVEDATA: RESULTS = ordinal_classes_mlr_res.dat;
+
+
+
+*** WARNING
+  One or more individual-level variables have no variation within a
+  cluster for the following clusters.
+
+     Variable   Cluster IDs with no within-cluster variation
+
+      U4          20
+
+   1 WARNING(S) FOUND IN THE INPUT INSTRUCTIONS
+
+
+
+ordinal_classes;
+
+SUMMARY OF ANALYSIS
+
+Number of groups                                                 1
+Number of observations                                         900
+
+Number of dependent variables                                    5
+Number of independent variables                                  1
+Number of continuous latent variables                            1
+Number of categorical latent variables                           2
+
+Observed dependent variables
+
+  Binary and ordered categorical (ordinal)
+   Q1          Q2          Q3          U4          U5
+
+Observed independent variables
+   X
+
+Continuous latent variables
+   FW
+
+Categorical latent variables
+   CB          C
+
+Variables with special functions
+
+  Cluster variable      CLUSTER
+
+  Within variables
+   X
+
+
+Estimator                                                      MLR
+Information matrix                                        OBSERVED
+Optimization Specifications for the Quasi-Newton Algorithm for
+Continuous Outcomes
+  Maximum number of iterations                                 100
+  Convergence criterion                                  0.100D-08
+Optimization Specifications for the EM Algorithm
+  Maximum number of iterations                                5000
+  Convergence criteria
+    Loglikelihood change                                 0.100D-10
+    Relative loglikelihood change                        0.100D-12
+    Derivative                                           0.100D-07
+Optimization Specifications for the M step of the EM Algorithm for
+Categorical Latent Variables
+  Number of M step iterations                                    1
+  M step convergence criterion                           0.100D-02
+  Basis for M step termination                           ITERATION
+Optimization Specifications for the M step of the EM Algorithm for
+Censored, Binary or Ordered Categorical (Ordinal), Unordered
+Categorical (Nominal) and Count Outcomes
+  Number of M step iterations                                    1
+  M step convergence criterion                           0.100D-02
+  Basis for M step termination                           ITERATION
+  Maximum value for logit thresholds                            15
+  Minimum value for logit thresholds                           -15
+  Minimum expected cell size for chi-square              0.100D-01
+Optimization algorithm                                         EMA
+Integration Specifications
+  Type                                                GAUSSHERMITE
+  Number of integration points                                  50
+  Dimensions of numerical integration                            1
+  Adaptive quadrature                                          OFF
+Parameterization                                             LOGIT
+Link                                                         LOGIT
+Cholesky                                                        ON
+
+Input data file(s)
+  ordinal_classes.dat
+Input data format  FREE
+
+
+SUMMARY OF DATA
+
+     Number of clusters                         60
+
+
+
+UNIVARIATE PROPORTIONS AND COUNTS FOR CATEGORICAL VARIABLES
+
+    Q1
+      Category 1    0.384          346.000
+      Category 2    0.273          246.000
+      Category 3    0.342          308.000
+    Q2
+      Category 1    0.350          315.000
+      Category 2    0.266          239.000
+      Category 3    0.384          346.000
+    Q3
+      Category 1    0.373          336.000
+      Category 2    0.261          235.000
+      Category 3    0.366          329.000
+    U4
+      Category 1    0.642          578.000
+      Category 2    0.358          322.000
+    U5
+      Category 1    0.493          444.000
+      Category 2    0.507          456.000
+
+
+
+UNIVARIATE SAMPLE STATISTICS
+
+
+     UNIVARIATE HIGHER-ORDER MOMENT DESCRIPTIVE STATISTICS
+
+         Variable/         Mean/     Skewness/   Minimum/ % with                Percentiles
+        Sample Size      Variance    Kurtosis    Maximum  Min/Max      20%/60%    40%/80%    Median
+
+     X                     0.521      -0.019      -2.777    0.11%      -0.336      0.279      0.503
+             900.000       0.985      -0.083       3.526    0.11%       0.783      1.371
+
+
+THE MODEL ESTIMATION TERMINATED NORMALLY
+
+
+
+MODEL FIT INFORMATION
+
+Number of Free Parameters                       40
+
+Loglikelihood
+
+          H0 Value                       -3769.416
+          H0 Scaling Correction Factor      0.9740
+            for MLR
+
+Information Criteria
+
+          Akaike (AIC)                    7618.831
+          Bayesian (BIC)                  7810.927
+          Sample-Size Adjusted BIC        7683.894
+            (n* = (n + 2) / 24)
+
+
+
+MODEL RESULTS USE THE LATENT CLASS VARIABLE ORDER
+
+   CB  C
+
+
+FINAL CLASS COUNTS AND PROPORTIONS FOR THE LATENT CLASS PATTERNS
+BASED ON ESTIMATED POSTERIOR PROBABILITIES
+
+  Latent Class
+    Pattern
+
+    1  1        154.26910          0.17141
+    1  2        192.27622          0.21364
+    2  1        247.60038          0.27511
+    2  2        305.85430          0.33984
+
+
+FINAL CLASS COUNTS AND PROPORTIONS FOR EACH LATENT CLASS VARIABLE
+BASED ON ESTIMATED POSTERIOR PROBABILITIES
+
+  Latent Class
+    Variable    Class
+
+    CB             1       346.54532          0.38505
+                   2       553.45471          0.61495
+    C              1       401.86948          0.44652
+                   2       498.13052          0.55348
+
+
+FINAL CLASS COUNTS AND PROPORTIONS FOR THE LATENT CLASS PATTERNS
+BASED ON THEIR MOST LIKELY LATENT CLASS PATTERN
+
+Class Counts and Proportions
+
+  Latent Class
+    Pattern
+
+    1  1              150          0.16667
+    1  2              195          0.21667
+    2  1              246          0.27333
+    2  2              309          0.34333
+
+
+FINAL CLASS COUNTS AND PROPORTIONS FOR EACH LATENT CLASS VARIABLE
+BASED ON THEIR MOST LIKELY LATENT CLASS PATTERN
+
+  Latent Class
+    Variable    Class
+
+    CB             1             345          0.38333
+                   2             555          0.61667
+    C              1             396          0.44000
+                   2             504          0.56000
+
+
+CLASSIFICATION QUALITY
+
+     Entropy                         0.881
+
+
+C-SPECIFIC CLASSIFICATION RESULTS
+
+Classification Quality for CB
+
+     Entropy                         0.988
+
+Average Latent Class Probabilities for Most Likely Latent Class Membership (Row)
+by Latent Class (Column)
+
+           1        2
+
+    1   0.999    0.001
+    2   0.003    0.997
+
+
+Classification Probabilities for the Most Likely Latent Class Membership (Column)
+by Latent Class (Row)
+
+           1        2
+
+    1   0.995    0.005
+    2   0.001    0.999
+
+
+Logits for the Classification Probabilities for the Most Likely Latent Class Membership (Column)
+by Latent Class (Row)
+
+              1        2
+
+    1      5.204    0.000
+    2     -7.371    0.000
+
+Classification Quality for C
+
+     Entropy                         0.768
+
+Average Latent Class Probabilities for Most Likely Latent Class Membership (Row)
+by Latent Class (Column)
+
+           1        2
+
+    1   0.936    0.064
+    2   0.062    0.938
+
+
+Classification Probabilities for the Most Likely Latent Class Membership (Column)
+by Latent Class (Row)
+
+           1        2
+
+    1   0.922    0.078
+    2   0.051    0.949
+
+
+Logits for the Classification Probabilities for the Most Likely Latent Class Membership (Column)
+by Latent Class (Row)
+
+              1        2
+
+    1      2.471    0.000
+    2     -2.922    0.000
+
+
+MODEL RESULTS
+
+                                                    Two-Tailed
+                    Estimate       S.E.  Est./S.E.    P-Value
+
+Within Level
+
+Latent Class Pattern 1 1
+
+ FW       BY
+    Q1                 1.000      0.000    999.000    999.000
+    Q2                 0.500      0.218      2.293      0.022
+    Q3                 0.587      0.298      1.971      0.049
+    U4                 0.338      0.187      1.810      0.070
+    U5                 0.749      0.367      2.039      0.041
+
+ Variances
+    FW                 1.271      0.724      1.754      0.079
+
+Latent Class Pattern 1 2
+
+ FW       BY
+    Q1                 1.000      0.000    999.000    999.000
+    Q2                 0.500      0.218      2.293      0.022
+    Q3                 0.587      0.298      1.971      0.049
+    U4                 0.338      0.187      1.810      0.070
+    U5                 0.749      0.367      2.039      0.041
+
+ Variances
+    FW                 1.271      0.724      1.754      0.079
+
+Latent Class Pattern 2 1
+
+ FW       BY
+    Q1                 1.000      0.000    999.000    999.000
+    Q2                 0.500      0.218      2.293      0.022
+    Q3                 0.587      0.298      1.971      0.049
+    U4                 0.338      0.187      1.810      0.070
+    U5                 0.749      0.367      2.039      0.041
+
+ Variances
+    FW                 1.271      0.724      1.754      0.079
+
+Latent Class Pattern 2 2
+
+ FW       BY
+    Q1                 1.000      0.000    999.000    999.000
+    Q2                 0.500      0.218      2.293      0.022
+    Q3                 0.587      0.298      1.971      0.049
+    U4                 0.338      0.187      1.810      0.070
+    U5                 0.749      0.367      2.039      0.041
+
+ Variances
+    FW                 1.271      0.724      1.754      0.079
+
+Between Level
+
+Latent Class Pattern 1 1
+
+ Thresholds
+    Q1$1              -2.371      0.366     -6.472      0.000
+    Q1$2              -0.509      0.209     -2.440      0.015
+    Q2$1              -2.456      0.360     -6.828      0.000
+    Q2$2              -0.620      0.142     -4.365      0.000
+    Q3$1               0.810      0.201      4.030      0.000
+    Q3$2               2.792      0.400      6.988      0.000
+    U4$1               1.413      0.158      8.941      0.000
+    U5$1              -1.273      0.236     -5.399      0.000
+
+Latent Class Pattern 1 2
+
+ Thresholds
+    Q1$1               0.283      0.208      1.361      0.174
+    Q1$2               2.365      0.342      6.919      0.000
+    Q2$1               0.522      0.216      2.422      0.015
+    Q2$2               2.172      0.336      6.461      0.000
+    Q3$1              -2.409      0.329     -7.323      0.000
+    Q3$2              -0.525      0.207     -2.543      0.011
+    U4$1               1.533      0.195      7.858      0.000
+    U5$1               1.291      0.225      5.733      0.000
+
+Latent Class Pattern 2 1
+
+ Thresholds
+    Q1$1              -2.640      0.409     -6.446      0.000
+    Q1$2              -0.658      0.184     -3.585      0.000
+    Q2$1               0.363      0.153      2.367      0.018
+    Q2$2               2.019      0.264      7.643      0.000
+    Q3$1              -2.175      0.307     -7.075      0.000
+    Q3$2              -0.568      0.174     -3.259      0.001
+    U4$1              -1.172      0.195     -6.023      0.000
+    U5$1               1.629      0.315      5.168      0.000
+
+Latent Class Pattern 2 2
+
+ Thresholds
+    Q1$1               0.699      0.173      4.037      0.000
+    Q1$2               2.450      0.353      6.948      0.000
+    Q2$1              -2.100      0.279     -7.531      0.000
+    Q2$2              -0.588      0.154     -3.825      0.000
+    Q3$1               0.452      0.153      2.961      0.003
+    Q3$2               1.912      0.228      8.371      0.000
+    U4$1               1.292      0.189      6.826      0.000
+    U5$1              -1.594      0.249     -6.411      0.000
+
+Categorical Latent Variables
+
+Within Level
+
+ C#1        ON
+    X                  0.890      0.109      8.188      0.000
+
+ Intercepts
+    C#1               -0.716      0.109     -6.595      0.000
+
+Between Level
+
+ Means
+    CB#1              -0.468      0.267     -1.756      0.079
+
+
+QUALITY OF NUMERICAL RESULTS
+
+     Condition Number for the Information Matrix              0.590E-03
+       (ratio of smallest to largest eigenvalue)
+
+
+RESULTS IN PROBABILITY SCALE
+
+                    Estimate
+
+Within Level
+
+Between Level
+
+Latent Class Pattern 1 1
+
+ Q1
+    Category 1         0.125
+    Category 2         0.275
+    Category 3         0.600
+ Q2
+    Category 1         0.089
+    Category 2         0.271
+    Category 3         0.641
+ Q3
+    Category 1         0.677
+    Category 2         0.255
+    Category 3         0.069
+ U4
+    Category 1         0.797
+    Category 2         0.203
+ U5
+    Category 1         0.248
+    Category 2         0.752
+
+Latent Class Pattern 1 2
+
+ Q1
+    Category 1         0.556
+    Category 2         0.319
+    Category 3         0.125
+ Q2
+    Category 1         0.619
+    Category 2         0.267
+    Category 3         0.114
+ Q3
+    Category 1         0.096
+    Category 2         0.286
+    Category 3         0.617
+ U4
+    Category 1         0.816
+    Category 2         0.184
+ U5
+    Category 1         0.755
+    Category 2         0.245
+
+Latent Class Pattern 2 1
+
+ Q1
+    Category 1         0.101
+    Category 2         0.271
+    Category 3         0.628
+ Q2
+    Category 1         0.584
+    Category 2         0.287
+    Category 3         0.129
+ Q3
+    Category 1         0.118
+    Category 2         0.256
+    Category 3         0.626
+ U4
+    Category 1         0.243
+    Category 2         0.757
+ U5
+    Category 1         0.807
+    Category 2         0.193
+
+Latent Class Pattern 2 2
+
+ Q1
+    Category 1         0.636
+    Category 2         0.247
+    Category 3         0.117
+ Q2
+    Category 1         0.121
+    Category 2         0.245
+    Category 3         0.634
+ Q3
+    Category 1         0.601
+    Category 2         0.252
+    Category 3         0.146
+ U4
+    Category 1         0.778
+    Category 2         0.222
+ U5
+    Category 1         0.198
+    Category 2         0.802
+
+
+LOGISTIC REGRESSION ODDS RATIO RESULTS FOR LATENT CLASS VARIABLES
+
+                                                95% C.I.
+                    Estimate       S.E.  Lower 2.5% Upper 2.5%
+
+Within Level
+
+ C#1      ON
+    X                  2.436      0.265      1.969      3.015
+
+Between Level
+
+
+BRANT WALD TEST FOR PROPORTIONAL ODDS
+
+                                   Degrees of
+                      Chi-Square     Freedom   P-Value
+
+  Q1
+    Overall test           0.144         1      0.704
+    X                      0.144         1      0.704
+
+  Q2
+    Overall test           0.602         1      0.438
+    X                      0.602         1      0.438
+
+  Q3
+    Overall test           0.098         1      0.755
+    X                      0.098         1      0.755
+
+
+TECHNICAL 1 OUTPUT
+
+
+     PARAMETER SPECIFICATION FOR WITHIN LEVEL, LATENT CLASS PATTERN 1 1
+
+
+           NU
+              Q1            Q2            Q3            U4            U5
+              ________      ________      ________      ________      ________
+                    0             0             0             0             0
+
+
+           NU
+              X
+              ________
+                    0
+
+
+           LAMBDA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ Q1                 0             0             0             0
+ Q2                 1             0             0             0
+ Q3                 2             0             0             0
+ U4                 3             0             0             0
+ U5                 4             0             0             0
+ X                  0             0             0             0
+
+
+           THETA
+              Q1            Q2            Q3            U4            U5
+              ________      ________      ________      ________      ________
+ Q1                 0
+ Q2                 0             0
+ Q3                 0             0             0
+ U4                 0             0             0             0
+ U5                 0             0             0             0             0
+ X                  0             0             0             0             0
+
+
+           THETA
+              X
+              ________
+ X                  0
+
+
+           ALPHA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+                    0             0             0             0
+
+
+           BETA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ FW                 0             0             0             0
+ CB#1               0             0             0             0
+ C#1                0             0             0             0
+ X                  0             0             0             0
+
+
+           PSI
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ FW                 5
+ CB#1               0             0
+ C#1                0             0             0
+ X                  0             0             0             0
+
+
+     PARAMETER SPECIFICATION FOR WITHIN LEVEL, LATENT CLASS PATTERN 1 2
+
+
+           NU
+              Q1            Q2            Q3            U4            U5
+              ________      ________      ________      ________      ________
+                    0             0             0             0             0
+
+
+           NU
+              X
+              ________
+                    0
+
+
+           LAMBDA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ Q1                 0             0             0             0
+ Q2                 1             0             0             0
+ Q3                 2             0             0             0
+ U4                 3             0             0             0
+ U5                 4             0             0             0
+ X                  0             0             0             0
+
+
+           THETA
+              Q1            Q2            Q3            U4            U5
+              ________      ________      ________      ________      ________
+ Q1                 0
+ Q2                 0             0
+ Q3                 0             0             0
+ U4                 0             0             0             0
+ U5                 0             0             0             0             0
+ X                  0             0             0             0             0
+
+
+           THETA
+              X
+              ________
+ X                  0
+
+
+           ALPHA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+                    0             0             0             0
+
+
+           BETA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ FW                 0             0             0             0
+ CB#1               0             0             0             0
+ C#1                0             0             0             0
+ X                  0             0             0             0
+
+
+           PSI
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ FW                 5
+ CB#1               0             0
+ C#1                0             0             0
+ X                  0             0             0             0
+
+
+     PARAMETER SPECIFICATION FOR WITHIN LEVEL, LATENT CLASS PATTERN 2 1
+
+
+           NU
+              Q1            Q2            Q3            U4            U5
+              ________      ________      ________      ________      ________
+                    0             0             0             0             0
+
+
+           NU
+              X
+              ________
+                    0
+
+
+           LAMBDA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ Q1                 0             0             0             0
+ Q2                 1             0             0             0
+ Q3                 2             0             0             0
+ U4                 3             0             0             0
+ U5                 4             0             0             0
+ X                  0             0             0             0
+
+
+           THETA
+              Q1            Q2            Q3            U4            U5
+              ________      ________      ________      ________      ________
+ Q1                 0
+ Q2                 0             0
+ Q3                 0             0             0
+ U4                 0             0             0             0
+ U5                 0             0             0             0             0
+ X                  0             0             0             0             0
+
+
+           THETA
+              X
+              ________
+ X                  0
+
+
+           ALPHA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+                    0             0             0             0
+
+
+           BETA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ FW                 0             0             0             0
+ CB#1               0             0             0             0
+ C#1                0             0             0             0
+ X                  0             0             0             0
+
+
+           PSI
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ FW                 5
+ CB#1               0             0
+ C#1                0             0             0
+ X                  0             0             0             0
+
+
+     PARAMETER SPECIFICATION FOR WITHIN LEVEL, LATENT CLASS PATTERN 2 2
+
+
+           NU
+              Q1            Q2            Q3            U4            U5
+              ________      ________      ________      ________      ________
+                    0             0             0             0             0
+
+
+           NU
+              X
+              ________
+                    0
+
+
+           LAMBDA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ Q1                 0             0             0             0
+ Q2                 1             0             0             0
+ Q3                 2             0             0             0
+ U4                 3             0             0             0
+ U5                 4             0             0             0
+ X                  0             0             0             0
+
+
+           THETA
+              Q1            Q2            Q3            U4            U5
+              ________      ________      ________      ________      ________
+ Q1                 0
+ Q2                 0             0
+ Q3                 0             0             0
+ U4                 0             0             0             0
+ U5                 0             0             0             0             0
+ X                  0             0             0             0             0
+
+
+           THETA
+              X
+              ________
+ X                  0
+
+
+           ALPHA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+                    0             0             0             0
+
+
+           BETA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ FW                 0             0             0             0
+ CB#1               0             0             0             0
+ C#1                0             0             0             0
+ X                  0             0             0             0
+
+
+           PSI
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ FW                 5
+ CB#1               0             0
+ C#1                0             0             0
+ X                  0             0             0             0
+
+
+     PARAMETER SPECIFICATION FOR BETWEEN LEVEL, LATENT CLASS PATTERN 1 1
+
+
+           NU
+              Q1            Q2            Q3            U4            U5
+              ________      ________      ________      ________      ________
+                    0             0             0             0             0
+
+
+           NU
+              X
+              ________
+                    0
+
+
+           LAMBDA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ Q1                 0             0             0             0
+ Q2                 0             0             0             0
+ Q3                 0             0             0             0
+ U4                 0             0             0             0
+ U5                 0             0             0             0
+ X                  0             0             0             0
+
+
+           THETA
+              Q1            Q2            Q3            U4            U5
+              ________      ________      ________      ________      ________
+ Q1                 0
+ Q2                 0             0
+ Q3                 0             0             0
+ U4                 0             0             0             0
+ U5                 0             0             0             0             0
+ X                  0             0             0             0             0
+
+
+           THETA
+              X
+              ________
+ X                  0
+
+
+           ALPHA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+                    0             0             0             0
+
+
+           BETA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ FW                 0             0             0             0
+ CB#1               0             0             0             0
+ C#1                0             0             0             0
+ X                  0             0             0             0
+
+
+           PSI
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ FW                 0
+ CB#1               0             0
+ C#1                0             0             0
+ X                  0             0             0             0
+
+
+     PARAMETER SPECIFICATION FOR BETWEEN LEVEL, LATENT CLASS PATTERN 1 2
+
+
+           NU
+              Q1            Q2            Q3            U4            U5
+              ________      ________      ________      ________      ________
+                    0             0             0             0             0
+
+
+           NU
+              X
+              ________
+                    0
+
+
+           LAMBDA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ Q1                 0             0             0             0
+ Q2                 0             0             0             0
+ Q3                 0             0             0             0
+ U4                 0             0             0             0
+ U5                 0             0             0             0
+ X                  0             0             0             0
+
+
+           THETA
+              Q1            Q2            Q3            U4            U5
+              ________      ________      ________      ________      ________
+ Q1                 0
+ Q2                 0             0
+ Q3                 0             0             0
+ U4                 0             0             0             0
+ U5                 0             0             0             0             0
+ X                  0             0             0             0             0
+
+
+           THETA
+              X
+              ________
+ X                  0
+
+
+           ALPHA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+                    0             0             0             0
+
+
+           BETA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ FW                 0             0             0             0
+ CB#1               0             0             0             0
+ C#1                0             0             0             0
+ X                  0             0             0             0
+
+
+           PSI
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ FW                 0
+ CB#1               0             0
+ C#1                0             0             0
+ X                  0             0             0             0
+
+
+     PARAMETER SPECIFICATION FOR BETWEEN LEVEL, LATENT CLASS PATTERN 2 1
+
+
+           NU
+              Q1            Q2            Q3            U4            U5
+              ________      ________      ________      ________      ________
+                    0             0             0             0             0
+
+
+           NU
+              X
+              ________
+                    0
+
+
+           LAMBDA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ Q1                 0             0             0             0
+ Q2                 0             0             0             0
+ Q3                 0             0             0             0
+ U4                 0             0             0             0
+ U5                 0             0             0             0
+ X                  0             0             0             0
+
+
+           THETA
+              Q1            Q2            Q3            U4            U5
+              ________      ________      ________      ________      ________
+ Q1                 0
+ Q2                 0             0
+ Q3                 0             0             0
+ U4                 0             0             0             0
+ U5                 0             0             0             0             0
+ X                  0             0             0             0             0
+
+
+           THETA
+              X
+              ________
+ X                  0
+
+
+           ALPHA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+                    0             0             0             0
+
+
+           BETA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ FW                 0             0             0             0
+ CB#1               0             0             0             0
+ C#1                0             0             0             0
+ X                  0             0             0             0
+
+
+           PSI
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ FW                 0
+ CB#1               0             0
+ C#1                0             0             0
+ X                  0             0             0             0
+
+
+     PARAMETER SPECIFICATION FOR BETWEEN LEVEL, LATENT CLASS PATTERN 2 2
+
+
+           NU
+              Q1            Q2            Q3            U4            U5
+              ________      ________      ________      ________      ________
+                    0             0             0             0             0
+
+
+           NU
+              X
+              ________
+                    0
+
+
+           LAMBDA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ Q1                 0             0             0             0
+ Q2                 0             0             0             0
+ Q3                 0             0             0             0
+ U4                 0             0             0             0
+ U5                 0             0             0             0
+ X                  0             0             0             0
+
+
+           THETA
+              Q1            Q2            Q3            U4            U5
+              ________      ________      ________      ________      ________
+ Q1                 0
+ Q2                 0             0
+ Q3                 0             0             0
+ U4                 0             0             0             0
+ U5                 0             0             0             0             0
+ X                  0             0             0             0             0
+
+
+           THETA
+              X
+              ________
+ X                  0
+
+
+           ALPHA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+                    0             0             0             0
+
+
+           BETA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ FW                 0             0             0             0
+ CB#1               0             0             0             0
+ C#1                0             0             0             0
+ X                  0             0             0             0
+
+
+           PSI
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ FW                 0
+ CB#1               0             0
+ C#1                0             0             0
+ X                  0             0             0             0
+
+
+     PARAMETER SPECIFICATION FOR LATENT CLASS INDICATOR MODEL PART (WITHIN)
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 1 1
+              Q1$1          Q1$2          Q2$1          Q2$2          Q3$1
+              ________      ________      ________      ________      ________
+                    0             0             0             0             0
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 1 1
+              Q3$2          U4$1          U5$1
+              ________      ________      ________
+                    0             0             0
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 1 2
+              Q1$1          Q1$2          Q2$1          Q2$2          Q3$1
+              ________      ________      ________      ________      ________
+                    0             0             0             0             0
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 1 2
+              Q3$2          U4$1          U5$1
+              ________      ________      ________
+                    0             0             0
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 2 1
+              Q1$1          Q1$2          Q2$1          Q2$2          Q3$1
+              ________      ________      ________      ________      ________
+                    0             0             0             0             0
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 2 1
+              Q3$2          U4$1          U5$1
+              ________      ________      ________
+                    0             0             0
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 2 2
+              Q1$1          Q1$2          Q2$1          Q2$2          Q3$1
+              ________      ________      ________      ________      ________
+                    0             0             0             0             0
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 2 2
+              Q3$2          U4$1          U5$1
+              ________      ________      ________
+                    0             0             0
+
+
+     PARAMETER SPECIFICATION FOR LATENT CLASS INDICATOR MODEL PART (BETWEEN)
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 1 1
+              Q1$1          Q1$2          Q2$1          Q2$2          Q3$1
+              ________      ________      ________      ________      ________
+                    6             7             8             9            10
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 1 1
+              Q3$2          U4$1          U5$1
+              ________      ________      ________
+                   11            12            13
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 1 2
+              Q1$1          Q1$2          Q2$1          Q2$2          Q3$1
+              ________      ________      ________      ________      ________
+                   14            15            16            17            18
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 1 2
+              Q3$2          U4$1          U5$1
+              ________      ________      ________
+                   19            20            21
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 2 1
+              Q1$1          Q1$2          Q2$1          Q2$2          Q3$1
+              ________      ________      ________      ________      ________
+                   22            23            24            25            26
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 2 1
+              Q3$2          U4$1          U5$1
+              ________      ________      ________
+                   27            28            29
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 2 2
+              Q1$1          Q1$2          Q2$1          Q2$2          Q3$1
+              ________      ________      ________      ________      ________
+                   30            31            32            33            34
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 2 2
+              Q3$2          U4$1          U5$1
+              ________      ________      ________
+                   35            36            37
+
+
+     PARAMETER SPECIFICATION FOR LATENT CLASS REGRESSION MODEL PART (WITHIN)
+
+
+           ALPHA(C)
+              CB#1          CB#2          C#1           C#2
+              ________      ________      ________      ________
+                    0             0            39             0
+
+
+           GAMMA(C)
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ CB#1               0             0             0             0
+ CB#2               0             0             0             0
+ C#1                0             0             0            40
+ C#2                0             0             0             0
+
+
+     PARAMETER SPECIFICATION FOR LATENT CLASS REGRESSION MODEL PART (BETWEEN)
+
+
+           ALPHA(C)
+              CB#1          CB#2          C#1           C#2
+              ________      ________      ________      ________
+                   38             0             0             0
+
+
+           GAMMA(C)
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ CB#1               0             0             0             0
+ CB#2               0             0             0             0
+ C#1                0             0             0             0
+ C#2                0             0             0             0
+
+
+     STARTING VALUES FOR WITHIN LEVEL, LATENT CLASS PATTERN 1 1
+
+
+           NU
+              Q1            Q2            Q3            U4            U5
+              ________      ________      ________      ________      ________
+                0.000         0.000         0.000         0.000         0.000
+
+
+           NU
+              X
+              ________
+                0.000
+
+
+           LAMBDA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ Q1             1.000         0.000         0.000         0.000
+ Q2             0.500         0.000         0.000         0.000
+ Q3             0.590         0.000         0.000         0.000
+ U4             0.340         0.000         0.000         0.000
+ U5             0.750         0.000         0.000         0.000
+ X              0.000         0.000         0.000         1.000
+
+
+           THETA
+              Q1            Q2            Q3            U4            U5
+              ________      ________      ________      ________      ________
+ Q1             1.000
+ Q2             0.000         1.000
+ Q3             0.000         0.000         1.000
+ U4             0.000         0.000         0.000         1.000
+ U5             0.000         0.000         0.000         0.000         1.000
+ X              0.000         0.000         0.000         0.000         0.000
+
+
+           THETA
+              X
+              ________
+ X              0.000
+
+
+           ALPHA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+                0.000         0.000         0.000         0.000
+
+
+           BETA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ FW             0.000         0.000         0.000         0.000
+ CB#1           0.000         0.000         0.000         0.000
+ C#1            0.000         0.000         0.000         0.000
+ X              0.000         0.000         0.000         0.000
+
+
+           PSI
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ FW             1.270
+ CB#1           0.000         0.000
+ C#1            0.000         0.000         0.000
+ X              0.000         0.000         0.000         0.492
+
+
+     STARTING VALUES FOR WITHIN LEVEL, LATENT CLASS PATTERN 1 2
+
+
+           NU
+              Q1            Q2            Q3            U4            U5
+              ________      ________      ________      ________      ________
+                0.000         0.000         0.000         0.000         0.000
+
+
+           NU
+              X
+              ________
+                0.000
+
+
+           LAMBDA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ Q1             1.000         0.000         0.000         0.000
+ Q2             0.500         0.000         0.000         0.000
+ Q3             0.590         0.000         0.000         0.000
+ U4             0.340         0.000         0.000         0.000
+ U5             0.750         0.000         0.000         0.000
+ X              0.000         0.000         0.000         1.000
+
+
+           THETA
+              Q1            Q2            Q3            U4            U5
+              ________      ________      ________      ________      ________
+ Q1             1.000
+ Q2             0.000         1.000
+ Q3             0.000         0.000         1.000
+ U4             0.000         0.000         0.000         1.000
+ U5             0.000         0.000         0.000         0.000         1.000
+ X              0.000         0.000         0.000         0.000         0.000
+
+
+           THETA
+              X
+              ________
+ X              0.000
+
+
+           ALPHA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+                0.000         0.000         0.000         0.000
+
+
+           BETA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ FW             0.000         0.000         0.000         0.000
+ CB#1           0.000         0.000         0.000         0.000
+ C#1            0.000         0.000         0.000         0.000
+ X              0.000         0.000         0.000         0.000
+
+
+           PSI
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ FW             1.270
+ CB#1           0.000         0.000
+ C#1            0.000         0.000         0.000
+ X              0.000         0.000         0.000         0.492
+
+
+     STARTING VALUES FOR WITHIN LEVEL, LATENT CLASS PATTERN 2 1
+
+
+           NU
+              Q1            Q2            Q3            U4            U5
+              ________      ________      ________      ________      ________
+                0.000         0.000         0.000         0.000         0.000
+
+
+           NU
+              X
+              ________
+                0.000
+
+
+           LAMBDA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ Q1             1.000         0.000         0.000         0.000
+ Q2             0.500         0.000         0.000         0.000
+ Q3             0.590         0.000         0.000         0.000
+ U4             0.340         0.000         0.000         0.000
+ U5             0.750         0.000         0.000         0.000
+ X              0.000         0.000         0.000         1.000
+
+
+           THETA
+              Q1            Q2            Q3            U4            U5
+              ________      ________      ________      ________      ________
+ Q1             1.000
+ Q2             0.000         1.000
+ Q3             0.000         0.000         1.000
+ U4             0.000         0.000         0.000         1.000
+ U5             0.000         0.000         0.000         0.000         1.000
+ X              0.000         0.000         0.000         0.000         0.000
+
+
+           THETA
+              X
+              ________
+ X              0.000
+
+
+           ALPHA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+                0.000         0.000         0.000         0.000
+
+
+           BETA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ FW             0.000         0.000         0.000         0.000
+ CB#1           0.000         0.000         0.000         0.000
+ C#1            0.000         0.000         0.000         0.000
+ X              0.000         0.000         0.000         0.000
+
+
+           PSI
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ FW             1.270
+ CB#1           0.000         0.000
+ C#1            0.000         0.000         0.000
+ X              0.000         0.000         0.000         0.492
+
+
+     STARTING VALUES FOR WITHIN LEVEL, LATENT CLASS PATTERN 2 2
+
+
+           NU
+              Q1            Q2            Q3            U4            U5
+              ________      ________      ________      ________      ________
+                0.000         0.000         0.000         0.000         0.000
+
+
+           NU
+              X
+              ________
+                0.000
+
+
+           LAMBDA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ Q1             1.000         0.000         0.000         0.000
+ Q2             0.500         0.000         0.000         0.000
+ Q3             0.590         0.000         0.000         0.000
+ U4             0.340         0.000         0.000         0.000
+ U5             0.750         0.000         0.000         0.000
+ X              0.000         0.000         0.000         1.000
+
+
+           THETA
+              Q1            Q2            Q3            U4            U5
+              ________      ________      ________      ________      ________
+ Q1             1.000
+ Q2             0.000         1.000
+ Q3             0.000         0.000         1.000
+ U4             0.000         0.000         0.000         1.000
+ U5             0.000         0.000         0.000         0.000         1.000
+ X              0.000         0.000         0.000         0.000         0.000
+
+
+           THETA
+              X
+              ________
+ X              0.000
+
+
+           ALPHA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+                0.000         0.000         0.000         0.000
+
+
+           BETA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ FW             0.000         0.000         0.000         0.000
+ CB#1           0.000         0.000         0.000         0.000
+ C#1            0.000         0.000         0.000         0.000
+ X              0.000         0.000         0.000         0.000
+
+
+           PSI
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ FW             1.270
+ CB#1           0.000         0.000
+ C#1            0.000         0.000         0.000
+ X              0.000         0.000         0.000         0.492
+
+
+     STARTING VALUES FOR BETWEEN LEVEL, LATENT CLASS PATTERN 1 1
+
+
+           NU
+              Q1            Q2            Q3            U4            U5
+              ________      ________      ________      ________      ________
+                0.000         0.000         0.000         0.000         0.000
+
+
+           NU
+              X
+              ________
+                0.000
+
+
+           LAMBDA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ Q1             0.000         0.000         0.000         0.000
+ Q2             0.000         0.000         0.000         0.000
+ Q3             0.000         0.000         0.000         0.000
+ U4             0.000         0.000         0.000         0.000
+ U5             0.000         0.000         0.000         0.000
+ X              0.000         0.000         0.000         1.000
+
+
+           THETA
+              Q1            Q2            Q3            U4            U5
+              ________      ________      ________      ________      ________
+ Q1             0.000
+ Q2             0.000         0.000
+ Q3             0.000         0.000         0.000
+ U4             0.000         0.000         0.000         0.000
+ U5             0.000         0.000         0.000         0.000         0.000
+ X              0.000         0.000         0.000         0.000         0.000
+
+
+           THETA
+              X
+              ________
+ X              0.000
+
+
+           ALPHA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+                0.000         0.000         0.000         0.000
+
+
+           BETA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ FW             0.000         0.000         0.000         0.000
+ CB#1           0.000         0.000         0.000         0.000
+ C#1            0.000         0.000         0.000         0.000
+ X              0.000         0.000         0.000         0.000
+
+
+           PSI
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ FW             0.000
+ CB#1           0.000         0.000
+ C#1            0.000         0.000         0.000
+ X              0.000         0.000         0.000         0.000
+
+
+     STARTING VALUES FOR BETWEEN LEVEL, LATENT CLASS PATTERN 1 2
+
+
+           NU
+              Q1            Q2            Q3            U4            U5
+              ________      ________      ________      ________      ________
+                0.000         0.000         0.000         0.000         0.000
+
+
+           NU
+              X
+              ________
+                0.000
+
+
+           LAMBDA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ Q1             0.000         0.000         0.000         0.000
+ Q2             0.000         0.000         0.000         0.000
+ Q3             0.000         0.000         0.000         0.000
+ U4             0.000         0.000         0.000         0.000
+ U5             0.000         0.000         0.000         0.000
+ X              0.000         0.000         0.000         1.000
+
+
+           THETA
+              Q1            Q2            Q3            U4            U5
+              ________      ________      ________      ________      ________
+ Q1             0.000
+ Q2             0.000         0.000
+ Q3             0.000         0.000         0.000
+ U4             0.000         0.000         0.000         0.000
+ U5             0.000         0.000         0.000         0.000         0.000
+ X              0.000         0.000         0.000         0.000         0.000
+
+
+           THETA
+              X
+              ________
+ X              0.000
+
+
+           ALPHA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+                0.000         0.000         0.000         0.000
+
+
+           BETA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ FW             0.000         0.000         0.000         0.000
+ CB#1           0.000         0.000         0.000         0.000
+ C#1            0.000         0.000         0.000         0.000
+ X              0.000         0.000         0.000         0.000
+
+
+           PSI
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ FW             0.000
+ CB#1           0.000         0.000
+ C#1            0.000         0.000         0.000
+ X              0.000         0.000         0.000         0.000
+
+
+     STARTING VALUES FOR BETWEEN LEVEL, LATENT CLASS PATTERN 2 1
+
+
+           NU
+              Q1            Q2            Q3            U4            U5
+              ________      ________      ________      ________      ________
+                0.000         0.000         0.000         0.000         0.000
+
+
+           NU
+              X
+              ________
+                0.000
+
+
+           LAMBDA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ Q1             0.000         0.000         0.000         0.000
+ Q2             0.000         0.000         0.000         0.000
+ Q3             0.000         0.000         0.000         0.000
+ U4             0.000         0.000         0.000         0.000
+ U5             0.000         0.000         0.000         0.000
+ X              0.000         0.000         0.000         1.000
+
+
+           THETA
+              Q1            Q2            Q3            U4            U5
+              ________      ________      ________      ________      ________
+ Q1             0.000
+ Q2             0.000         0.000
+ Q3             0.000         0.000         0.000
+ U4             0.000         0.000         0.000         0.000
+ U5             0.000         0.000         0.000         0.000         0.000
+ X              0.000         0.000         0.000         0.000         0.000
+
+
+           THETA
+              X
+              ________
+ X              0.000
+
+
+           ALPHA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+                0.000         0.000         0.000         0.000
+
+
+           BETA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ FW             0.000         0.000         0.000         0.000
+ CB#1           0.000         0.000         0.000         0.000
+ C#1            0.000         0.000         0.000         0.000
+ X              0.000         0.000         0.000         0.000
+
+
+           PSI
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ FW             0.000
+ CB#1           0.000         0.000
+ C#1            0.000         0.000         0.000
+ X              0.000         0.000         0.000         0.000
+
+
+     STARTING VALUES FOR BETWEEN LEVEL, LATENT CLASS PATTERN 2 2
+
+
+           NU
+              Q1            Q2            Q3            U4            U5
+              ________      ________      ________      ________      ________
+                0.000         0.000         0.000         0.000         0.000
+
+
+           NU
+              X
+              ________
+                0.000
+
+
+           LAMBDA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ Q1             0.000         0.000         0.000         0.000
+ Q2             0.000         0.000         0.000         0.000
+ Q3             0.000         0.000         0.000         0.000
+ U4             0.000         0.000         0.000         0.000
+ U5             0.000         0.000         0.000         0.000
+ X              0.000         0.000         0.000         1.000
+
+
+           THETA
+              Q1            Q2            Q3            U4            U5
+              ________      ________      ________      ________      ________
+ Q1             0.000
+ Q2             0.000         0.000
+ Q3             0.000         0.000         0.000
+ U4             0.000         0.000         0.000         0.000
+ U5             0.000         0.000         0.000         0.000         0.000
+ X              0.000         0.000         0.000         0.000         0.000
+
+
+           THETA
+              X
+              ________
+ X              0.000
+
+
+           ALPHA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+                0.000         0.000         0.000         0.000
+
+
+           BETA
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ FW             0.000         0.000         0.000         0.000
+ CB#1           0.000         0.000         0.000         0.000
+ C#1            0.000         0.000         0.000         0.000
+ X              0.000         0.000         0.000         0.000
+
+
+           PSI
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ FW             0.000
+ CB#1           0.000         0.000
+ C#1            0.000         0.000         0.000
+ X              0.000         0.000         0.000         0.000
+
+
+     STARTING VALUES FOR LATENT CLASS INDICATOR MODEL PART (WITHIN)
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 1 1
+              Q1$1          Q1$2          Q2$1          Q2$2          Q3$1
+              ________      ________      ________      ________      ________
+                0.000         0.000         0.000         0.000         0.000
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 1 1
+              Q3$2          U4$1          U5$1
+              ________      ________      ________
+                0.000         0.000         0.000
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 1 2
+              Q1$1          Q1$2          Q2$1          Q2$2          Q3$1
+              ________      ________      ________      ________      ________
+                0.000         0.000         0.000         0.000         0.000
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 1 2
+              Q3$2          U4$1          U5$1
+              ________      ________      ________
+                0.000         0.000         0.000
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 2 1
+              Q1$1          Q1$2          Q2$1          Q2$2          Q3$1
+              ________      ________      ________      ________      ________
+                0.000         0.000         0.000         0.000         0.000
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 2 1
+              Q3$2          U4$1          U5$1
+              ________      ________      ________
+                0.000         0.000         0.000
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 2 2
+              Q1$1          Q1$2          Q2$1          Q2$2          Q3$1
+              ________      ________      ________      ________      ________
+                0.000         0.000         0.000         0.000         0.000
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 2 2
+              Q3$2          U4$1          U5$1
+              ________      ________      ________
+                0.000         0.000         0.000
+
+
+     STARTING VALUES FOR LATENT CLASS INDICATOR MODEL PART (BETWEEN)
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 1 1
+              Q1$1          Q1$2          Q2$1          Q2$2          Q3$1
+              ________      ________      ________      ________      ________
+               -2.370        -0.510        -2.460        -0.620         0.810
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 1 1
+              Q3$2          U4$1          U5$1
+              ________      ________      ________
+                2.790         1.410        -1.270
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 1 2
+              Q1$1          Q1$2          Q2$1          Q2$2          Q3$1
+              ________      ________      ________      ________      ________
+                0.280         2.360         0.520         2.170        -2.410
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 1 2
+              Q3$2          U4$1          U5$1
+              ________      ________      ________
+               -0.530         1.530         1.290
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 2 1
+              Q1$1          Q1$2          Q2$1          Q2$2          Q3$1
+              ________      ________      ________      ________      ________
+               -2.640        -0.660         0.360         2.020        -2.170
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 2 1
+              Q3$2          U4$1          U5$1
+              ________      ________      ________
+               -0.570        -1.170         1.630
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 2 2
+              Q1$1          Q1$2          Q2$1          Q2$2          Q3$1
+              ________      ________      ________      ________      ________
+                0.700         2.450        -2.100        -0.590         0.450
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 2 2
+              Q3$2          U4$1          U5$1
+              ________      ________      ________
+                1.910         1.290        -1.590
+
+
+     STARTING VALUES FOR LATENT CLASS REGRESSION MODEL PART (WITHIN)
+
+
+           ALPHA(C)
+              CB#1          CB#2          C#1           C#2
+              ________      ________      ________      ________
+                0.000         0.000        -0.720         0.000
+
+
+           GAMMA(C)
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ CB#1           0.000         0.000         0.000         0.000
+ CB#2           0.000         0.000         0.000         0.000
+ C#1            0.000         0.000         0.000         0.890
+ C#2            0.000         0.000         0.000         0.000
+
+
+     STARTING VALUES FOR LATENT CLASS REGRESSION MODEL PART (BETWEEN)
+
+
+           ALPHA(C)
+              CB#1          CB#2          C#1           C#2
+              ________      ________      ________      ________
+               -0.470         0.000         0.000         0.000
+
+
+           GAMMA(C)
+              FW            CB#1          C#1           X
+              ________      ________      ________      ________
+ CB#1           0.000         0.000         0.000         0.000
+ CB#2           0.000         0.000         0.000         0.000
+ C#1            0.000         0.000         0.000         0.000
+ C#2            0.000         0.000         0.000         0.000
+
+
+TECHNICAL 8 OUTPUT
+
+
+   E STEP  ITER  LOGLIKELIHOOD    ABS CHANGE   REL CHANGE  ALGORITHM
+              1 -0.37694204D+04    0.0000000    0.0000000  EM
+              2 -0.37694160D+04    0.0044360    0.0000012  EM
+              3 -0.37694157D+04    0.0002194    0.0000001  EM
+              4 -0.37694157D+04    0.0000658    0.0000000  EM
+              5 -0.37694156D+04    0.0000313    0.0000000  EM
+              6 -0.37694156D+04    0.0000174    0.0000000  EM
+              7 -0.37694156D+04    0.0000103    0.0000000  EM
+              8 -0.37694156D+04    0.0000064    0.0000000  EM
+              9 -0.37694156D+04    0.0000041    0.0000000  EM
+             10 -0.37694156D+04    0.0000028    0.0000000  EM
+             11 -0.37694156D+04    0.0000020    0.0000000  EM
+             12 -0.37694156D+04    0.0000014    0.0000000  EM
+             13 -0.37694156D+04    0.0000011    0.0000000  EM
+             14 -0.37694156D+04    0.0000009    0.0000000  EM
+             15 -0.37694156D+04    0.0000007    0.0000000  EM
+             16 -0.37694156D+04    0.0000006    0.0000000  EM
+             17 -0.37694156D+04    0.0000005    0.0000000  EM
+             18 -0.37694156D+04    0.0000004    0.0000000  EM
+             19 -0.37694156D+04    0.0000003    0.0000000  EM
+             20 -0.37694156D+04    0.0000003    0.0000000  EM
+             21 -0.37694156D+04    0.0000002    0.0000000  EM
+             22 -0.37694156D+04    0.0000002    0.0000000  EM
+             23 -0.37694156D+04    0.0000002    0.0000000  EM
+             24 -0.37694156D+04    0.0000001    0.0000000  EM
+             25 -0.37694156D+04    0.0000001    0.0000000  EM
+             26 -0.37694156D+04    0.0000001    0.0000000  EM
+             27 -0.37694156D+04    0.0000001    0.0000000  EM
+             28 -0.37694156D+04    0.0000001    0.0000000  EM
+             29 -0.37694156D+04    0.0000001    0.0000000  EM
+             30 -0.37694156D+04    0.0000001    0.0000000  EM
+             31 -0.37694156D+04    0.0000001    0.0000000  EM
+             32 -0.37694156D+04    0.0000000    0.0000000  EM
+             33 -0.37694156D+04    0.0000000    0.0000000  EM
+             34 -0.37694156D+04    0.0000000    0.0000000  EM
+             35 -0.37694156D+04    0.0000000    0.0000000  EM
+             36 -0.37694156D+04    0.0000000    0.0000000  EM
+             37 -0.37694156D+04    0.0000000    0.0000000  EM
+             38 -0.37694156D+04    0.0000000    0.0000000  EM
+             39 -0.37694156D+04    0.0000000    0.0000000  EM
+             40 -0.37694156D+04    0.0000000    0.0000000  EM
+             41 -0.37694156D+04    0.0000000    0.0000000  EM
+             42 -0.37694156D+04    0.0000000    0.0000000  EM
+             43 -0.37694156D+04    0.0000000    0.0000000  EM
+             44 -0.37694156D+04    0.0000000    0.0000000  EM
+             45 -0.37694156D+04    0.0000000    0.0000000  EM
+             46 -0.37694156D+04    0.0000000    0.0000000  EM
+             47 -0.37694156D+04    0.0000000    0.0000000  EM
+             48 -0.37694156D+04    0.0000000    0.0000000  EM
+             49 -0.37694156D+04    0.0000000    0.0000000  EM
+             50 -0.37694156D+04    0.0000000    0.0000000  EM
+             51 -0.37694156D+04    0.0000000    0.0000000  EM
+             52 -0.37694156D+04    0.0000000    0.0000000  EM
+             53 -0.37694156D+04    0.0000000    0.0000000  EM
+             54 -0.37694156D+04    0.0000000    0.0000000  EM
+             55 -0.37694156D+04    0.0000000    0.0000000  EM
+             56 -0.37694156D+04    0.0000000    0.0000000  EM
+             57 -0.37694156D+04    0.0000000    0.0000000  EM
+             58 -0.37694156D+04    0.0000000    0.0000000  EM
+             59 -0.37694156D+04    0.0000000    0.0000000  EM
+             60 -0.37694156D+04    0.0000000    0.0000000  EM
+             61 -0.37694156D+04    0.0000000    0.0000000  EM
+             62 -0.37694156D+04    0.0000000    0.0000000  EM
+             63 -0.37694156D+04    0.0000000    0.0000000  EM
+             64 -0.37694156D+04    0.0000000    0.0000000  EM
+             65 -0.37694156D+04    0.0000000    0.0000000  EM
+             66 -0.37694156D+04    0.0000000    0.0000000  EM
+             67 -0.37694156D+04    0.0000000    0.0000000  QN
+             68 -0.37694156D+04    0.0000000    0.0000000  EM
+             69 -0.37694156D+04    0.0000000    0.0000000  EM
+             70 -0.37694156D+04    0.0000000    0.0000000  EM
+             71 -0.37694156D+04    0.0000000    0.0000000  EM
+             72 -0.37694156D+04    0.0000000    0.0000000  EM
+             73 -0.37694156D+04    0.0000000    0.0000000  EM
+             74 -0.37694156D+04    0.0000000    0.0000000  EM
+             75 -0.37694156D+04    0.0000000    0.0000000  EM
+             76 -0.37694156D+04    0.0000000    0.0000000  EM
+             77 -0.37694156D+04    0.0000000    0.0000000  EM
+             78 -0.37694156D+04    0.0000000    0.0000000  EM
+             79 -0.37694156D+04    0.0000000    0.0000000  EM
+             80 -0.37694156D+04    0.0000000    0.0000000  EM
+             81 -0.37694156D+04    0.0000000    0.0000000  EM
+             82 -0.37694156D+04    0.0000000    0.0000000  EM
+             83 -0.37694156D+04    0.0000000    0.0000000  EM
+             84 -0.37694156D+04    0.0000000    0.0000000  EM
+             85 -0.37694156D+04    0.0000000    0.0000000  EM
+             86 -0.37694156D+04    0.0000000    0.0000000  EM
+             87 -0.37694156D+04    0.0000000    0.0000000  EM
+             88 -0.37694156D+04    0.0000000    0.0000000  EM
+             89 -0.37694156D+04    0.0000000    0.0000000  EM
+             90 -0.37694156D+04    0.0000000    0.0000000  EM
+             91 -0.37694156D+04    0.0000000    0.0000000  EM
+             92 -0.37694156D+04    0.0000000    0.0000000  EM
+             93 -0.37694156D+04    0.0000000    0.0000000  EM
+             94 -0.37694156D+04    0.0000000    0.0000000  EM
+             95 -0.37694156D+04    0.0000000    0.0000000  EM
+             96 -0.37694156D+04    0.0000000    0.0000000  EM
+             97 -0.37694156D+04    0.0000000    0.0000000  EM
+             98 -0.37694156D+04    0.0000000    0.0000000  EM
+             99 -0.37694156D+04    0.0000000    0.0000000  EM
+            100 -0.37694156D+04    0.0000000    0.0000000  EM
+            101 -0.37694156D+04    0.0000000    0.0000000  EM
+            102 -0.37694156D+04    0.0000000    0.0000000  EM
+            103 -0.37694156D+04    0.0000000    0.0000000  EM
+            104 -0.37694156D+04    0.0000000    0.0000000  EM
+
+
+RESULTS SAVING INFORMATION
+
+  Order of data
+
+    Parameter estimates
+     (saved in order shown in Technical 1 output)
+    Standard errors
+     (saved in order shown in Technical 1 output)
+    Number of Free Parameters
+    H0 Loglikelihood
+    H0 Scaling Correction Factor for MLR
+    Akaike (AIC)
+    Bayesian (BIC)
+    Sample-Size Adjusted BIC
+    Entropy
+    Condition Number
+
+  Save file
+    ordinal_classes_mlr_res.dat
+
+  Save file format           Free
+
+
+     Beginning Time:  07:41:02
+        Ending Time:  07:41:10
+       Elapsed Time:  00:00:08
+
+
+
+MUTHEN & MUTHEN
+3463 Stoner Ave.
+Los Angeles, CA  90066
+
+Tel: (310) 391-9971
+Fax: (310) 391-8971
+Web: www.StatModel.com
+Support: Support@StatModel.com
+
+Copyright (c) 1998-2026 Muthen & Muthen

@@ -1,0 +1,46 @@
+TITLE: count_factor;
+DATA: FILE IS count_factor.dat;
+VARIABLE: NAMES ARE cluster x w n1 n2 n3 n4;
+  USEVARIABLES = n1 n2 n3 n4;
+  COUNT = n1 n2 n3 n4;
+  CLASSES = c(2); CLUSTER = cluster;
+ANALYSIS: TYPE = TWOLEVEL MIXTURE; STARTS = 0;
+  ALGORITHM = INTEGRATION; INTEGRATION = GAUSSHERMITE(10); ADAPTIVE = OFF;
+  ESTIMATOR = ML; INFORMATION = OBSERVED; PROCESSORS = 1;
+  MCONVERGENCE = 0.00000001; CONVERGENCE = 0.000000001;
+  LOGCRITERION = 0.00000000001; RLOGCRITERION = 0.0000000000001;
+  MITERATIONS = 5000;
+MODEL:
+  %WITHIN%
+  %OVERALL%
+  fw BY n1@1;
+  [c#1*-0.34];
+  fw BY n2*1.06;
+  fw BY n3*1.27;
+  fw BY n4*1.02;
+  fw*0.15;
+  %BETWEEN%
+  %OVERALL%
+  fb BY n1@1;
+  c#1*1.10;
+  fb BY n2*1.14;
+  fb BY n3*0.80;
+  fb BY n4*0.88;
+  fb*0.08;
+  n1@0;
+  n2@0;
+  n3@0;
+  n4@0;
+  [fb@0];
+  %c#1%
+  [n1*1.64];
+  [n2*1.48];
+  [n3*1.71];
+  [n4*1.47];
+  %c#2%
+  [n1*-0.08];
+  [n2*0.08];
+  [n3*0.03];
+  [n4*-0.24];
+OUTPUT: TECH1 TECH8;
+SAVEDATA: RESULTS = count_factor_res.dat;

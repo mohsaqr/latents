@@ -1,0 +1,47 @@
+TITLE: count_classes;
+DATA: FILE IS count_classes.dat;
+VARIABLE: NAMES ARE cluster x w n1 n2 n3 n4;
+  USEVARIABLES = n1 n2 n3 n4;
+  COUNT = n1 n2 n3 n4;
+  CLASSES = cb(2) c(2); CLUSTER = cluster;
+  BETWEEN = cb;
+ANALYSIS: TYPE = TWOLEVEL MIXTURE; STARTS = 0;
+  ALGORITHM = INTEGRATION; INTEGRATION = GAUSSHERMITE(50); ADAPTIVE = OFF;
+  ESTIMATOR = ML; INFORMATION = OBSERVED; PROCESSORS = 1;
+  MCONVERGENCE = 0.00000001; CONVERGENCE = 0.000000001;
+  LOGCRITERION = 0.00000000001; RLOGCRITERION = 0.0000000000001;
+  MITERATIONS = 5000;
+MODEL:
+  %WITHIN%
+  %OVERALL%
+  fw BY n1@1;
+  [c#1*-0.67];
+  fw BY n2*0.85;
+  fw BY n3*1.03;
+  fw BY n4*0.87;
+  fw*0.16;
+  %BETWEEN%
+  %OVERALL%
+  [cb#1*-0.52];
+  %cb#1.c#1%
+  [n1*1.69];
+  [n2*0.10];
+  [n3*1.91];
+  [n4*0.12];
+  %cb#1.c#2%
+  [n1*0.99];
+  [n2*0.03];
+  [n3*1.10];
+  [n4*-0.02];
+  %cb#2.c#1%
+  [n1*1.68];
+  [n2*1.47];
+  [n3*1.80];
+  [n4*1.46];
+  %cb#2.c#2%
+  [n1*0.03];
+  [n2*0.14];
+  [n3*0.22];
+  [n4*-0.07];
+OUTPUT: TECH1 TECH8;
+SAVEDATA: RESULTS = count_classes_res.dat;

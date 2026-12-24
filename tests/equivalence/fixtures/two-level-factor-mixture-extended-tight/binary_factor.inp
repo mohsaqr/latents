@@ -1,0 +1,61 @@
+TITLE: binary_factor;
+DATA: FILE IS binary_factor.dat;
+VARIABLE: NAMES ARE cluster x w u1 u2 u3 u4 u5 u6 u7;
+  USEVARIABLES = u1 u2 u3 u4 u5 u6 u7;
+  CATEGORICAL = u1 u2 u3 u4 u5 u6 u7;
+  CLASSES = c(2); CLUSTER = cluster;
+ANALYSIS: TYPE = TWOLEVEL MIXTURE; STARTS = 0;
+  ALGORITHM = INTEGRATION; INTEGRATION = GAUSSHERMITE(10); ADAPTIVE = OFF;
+  ESTIMATOR = ML; INFORMATION = OBSERVED; PROCESSORS = 1;
+  MCONVERGENCE = 0.00000001; CONVERGENCE = 0.000000001;
+  LOGCRITERION = 0.00000000001; RLOGCRITERION = 0.0000000000001;
+  MITERATIONS = 5000;
+MODEL:
+  %WITHIN%
+  %OVERALL%
+  fw BY u1@1;
+  [c#1*-0.51];
+  fw BY u2*0.08;
+  fw BY u3*1.00;
+  fw BY u4*0.59;
+  fw BY u5*1.12;
+  fw BY u6*0.36;
+  fw BY u7*1.59;
+  fw*0.98;
+  %BETWEEN%
+  %OVERALL%
+  fb BY u1@1;
+  c#1*0.95;
+  fb BY u2*0.83;
+  fb BY u3*0.73;
+  fb BY u4*1.09;
+  fb BY u5*0.69;
+  fb BY u6*0.76;
+  fb BY u7*0.68;
+  fb*0.80;
+  u1@0;
+  u2@0;
+  u3@0;
+  u4@0;
+  u5@0;
+  u6@0;
+  u7@0;
+  [fb@0];
+  %c#1%
+  [u1$1*-2.23];
+  [u2$1*-2.00];
+  [u3$1*-1.97];
+  [u4$1*-1.67];
+  [u5$1*-2.00];
+  [u6$1*-1.89];
+  [u7$1*-2.40];
+  %c#2%
+  [u1$1*1.94];
+  [u2$1*1.74];
+  [u3$1*2.18];
+  [u4$1*2.05];
+  [u5$1*1.88];
+  [u6$1*2.28];
+  [u7$1*2.21];
+OUTPUT: TECH1 TECH8;
+SAVEDATA: RESULTS = binary_factor_res.dat;

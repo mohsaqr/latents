@@ -3,7 +3,7 @@
     "program": "Mplus",
     "version": "9.1.1",
     "generated_by": "tests/equivalence/fixtures/make-two-level-factor-mixture-extended.R",
-    "generated_at": "2026-12-24T07:26:51+0200",
+    "generated_at": "2026-12-24T08:30:40+0200",
     "data": [
       {
         "path": "tests/equivalence/data/two-level-factor-mixture/extended-unique_factor.dat",
@@ -55,6 +55,7 @@
   "cases": {
     "unique_factor": {
       "log_likelihood": -2299.203,
+      "log_likelihood_tight": -2299.2031,
       "log_likelihood_mlr": -2299.203,
       "n_parameters": 26,
       "n_clusters": 40,
@@ -65,188 +66,267 @@
           "scale": "plain",
           "estimate": -0.373,
           "se": 0.251,
-          "se_mlr": 0.24
+          "se_mlr": 0.24,
+          "estimate_tight": -0.37257097,
+          "se_tight": 0.25059471,
+          "se_mlr_tight": 0.23953759
         },
         {
           "parameter": "logit_effect.profile_2",
           "scale": "square",
           "estimate": 1.517,
           "se": 0.64,
-          "se_mlr": 0.61
+          "se_mlr": 0.61,
+          "estimate_tight": 1.5167124,
+          "se_tight": 0.63957221,
+          "se_mlr_tight": 0.61025748
         },
         {
           "parameter": "intercept.profile_1.y1",
           "scale": "plain",
           "estimate": -0.134,
           "se": 0.095,
-          "se_mlr": 0.079
+          "se_mlr": 0.079,
+          "estimate_tight": -0.13442446,
+          "se_tight": 0.0945809,
+          "se_mlr_tight": 0.079493088
         },
         {
           "parameter": "intercept.profile_1.y2",
           "scale": "plain",
           "estimate": -0.083,
           "se": 0.098,
-          "se_mlr": 0.101
+          "se_mlr": 0.101,
+          "estimate_tight": -0.082604042,
+          "se_tight": 0.097514702,
+          "se_mlr_tight": 0.1009437
         },
         {
           "parameter": "intercept.profile_1.y3",
           "scale": "plain",
           "estimate": -0.072,
           "se": 0.083,
-          "se_mlr": 0.078
+          "se_mlr": 0.078,
+          "estimate_tight": -0.072430859,
+          "se_tight": 0.082823936,
+          "se_mlr_tight": 0.078229186
         },
         {
           "parameter": "intercept.profile_1.y4",
           "scale": "plain",
           "estimate": 0.009,
           "se": 0.106,
-          "se_mlr": 0.115
+          "se_mlr": 0.115,
+          "estimate_tight": 0.0087276548,
+          "se_tight": 0.1058431,
+          "se_mlr_tight": 0.11547865
         },
         {
           "parameter": "intercept.profile_2.y1",
           "scale": "plain",
           "estimate": 2.353,
           "se": 0.129,
-          "se_mlr": 0.157
+          "se_mlr": 0.157,
+          "estimate_tight": 2.3534738,
+          "se_tight": 0.12866585,
+          "se_mlr_tight": 0.15703948
         },
         {
           "parameter": "intercept.profile_2.y2",
           "scale": "plain",
           "estimate": 1.965,
           "se": 0.113,
-          "se_mlr": 0.112
+          "se_mlr": 0.112,
+          "estimate_tight": 1.9648069,
+          "se_tight": 0.11341729,
+          "se_mlr_tight": 0.11246152
         },
         {
           "parameter": "intercept.profile_2.y3",
           "scale": "plain",
           "estimate": 2.162,
           "se": 0.112,
-          "se_mlr": 0.115
+          "se_mlr": 0.115,
+          "estimate_tight": 2.1618647,
+          "se_tight": 0.11181863,
+          "se_mlr_tight": 0.1154926
         },
         {
           "parameter": "intercept.profile_2.y4",
           "scale": "plain",
           "estimate": 1.776,
           "se": 0.122,
-          "se_mlr": 0.133
+          "se_mlr": 0.133,
+          "estimate_tight": 1.7759066,
+          "se_tight": 0.12233723,
+          "se_mlr_tight": 0.13295632
         },
         {
           "parameter": "loading.within.y2",
           "scale": "plain",
           "estimate": 0.716,
           "se": 0.12,
-          "se_mlr": 0.184
+          "se_mlr": 0.184,
+          "estimate_tight": 0.71552057,
+          "se_tight": 0.12034233,
+          "se_mlr_tight": 0.18375085
         },
         {
           "parameter": "loading.within.y3",
           "scale": "plain",
           "estimate": 0.773,
           "se": 0.12,
-          "se_mlr": 0.142
+          "se_mlr": 0.142,
+          "estimate_tight": 0.77250772,
+          "se_tight": 0.11996774,
+          "se_mlr_tight": 0.14219441
         },
         {
           "parameter": "loading.within.y4",
           "scale": "plain",
           "estimate": 0.565,
           "se": 0.112,
-          "se_mlr": 0.172
+          "se_mlr": 0.172,
+          "estimate_tight": 0.56520863,
+          "se_tight": 0.11229235,
+          "se_mlr_tight": 0.17192201
         },
         {
           "parameter": "loading.between.y2",
           "scale": "plain",
           "estimate": 1.108,
           "se": 0.21,
-          "se_mlr": 0.233
+          "se_mlr": 0.233,
+          "estimate_tight": 1.1078813,
+          "se_tight": 0.21010211,
+          "se_mlr_tight": 0.2334034
         },
         {
           "parameter": "loading.between.y3",
           "scale": "plain",
           "estimate": 0.679,
           "se": 0.155,
-          "se_mlr": 0.111
+          "se_mlr": 0.111,
+          "estimate_tight": 0.67931026,
+          "se_tight": 0.1545536,
+          "se_mlr_tight": 0.11070072
         },
         {
           "parameter": "loading.between.y4",
           "scale": "plain",
           "estimate": 1.404,
           "se": 0.283,
-          "se_mlr": 0.277
+          "se_mlr": 0.277,
+          "estimate_tight": 1.4040366,
+          "se_tight": 0.28295783,
+          "se_mlr_tight": 0.27697517
         },
         {
           "parameter": "log_factor_variance.within",
           "scale": "exp",
           "estimate": 0.577,
           "se": 0.125,
-          "se_mlr": 0.188
+          "se_mlr": 0.188,
+          "estimate_tight": 0.57672575,
+          "se_tight": 0.1246258,
+          "se_mlr_tight": 0.18814089
         },
         {
           "parameter": "log_unique_variance.profile_1.y1",
           "scale": "exp",
           "estimate": 0.376,
           "se": 0.078,
-          "se_mlr": 0.105
+          "se_mlr": 0.105,
+          "estimate_tight": 0.37590408,
+          "se_tight": 0.077596413,
+          "se_mlr_tight": 0.10501644
         },
         {
           "parameter": "log_unique_variance.profile_1.y2",
           "scale": "exp",
           "estimate": 0.514,
           "se": 0.062,
-          "se_mlr": 0.059
+          "se_mlr": 0.059,
+          "estimate_tight": 0.51435457,
+          "se_tight": 0.062160579,
+          "se_mlr_tight": 0.058715686
         },
         {
           "parameter": "log_unique_variance.profile_1.y3",
           "scale": "exp",
           "estimate": 0.452,
           "se": 0.062,
-          "se_mlr": 0.062
+          "se_mlr": 0.062,
+          "estimate_tight": 0.45170739,
+          "se_tight": 0.062444991,
+          "se_mlr_tight": 0.061500232
         },
         {
           "parameter": "log_unique_variance.profile_1.y4",
           "scale": "exp",
           "estimate": 0.42,
           "se": 0.052,
-          "se_mlr": 0.054
+          "se_mlr": 0.054,
+          "estimate_tight": 0.41992199,
+          "se_tight": 0.052133057,
+          "se_mlr_tight": 0.054397274
         },
         {
           "parameter": "log_unique_variance.profile_2.y1",
           "scale": "exp",
           "estimate": 0.735,
           "se": 0.128,
-          "se_mlr": 0.136
+          "se_mlr": 0.136,
+          "estimate_tight": 0.73548154,
+          "se_tight": 0.12815874,
+          "se_mlr_tight": 0.13563073
         },
         {
           "parameter": "log_unique_variance.profile_2.y2",
           "scale": "exp",
           "estimate": 0.802,
           "se": 0.108,
-          "se_mlr": 0.101
+          "se_mlr": 0.101,
+          "estimate_tight": 0.80223095,
+          "se_tight": 0.10771457,
+          "se_mlr_tight": 0.10073352
         },
         {
           "parameter": "log_unique_variance.profile_2.y3",
           "scale": "exp",
           "estimate": 0.875,
           "se": 0.124,
-          "se_mlr": 0.15
+          "se_mlr": 0.15,
+          "estimate_tight": 0.87522124,
+          "se_tight": 0.1237433,
+          "se_mlr_tight": 0.14983959
         },
         {
           "parameter": "log_unique_variance.profile_2.y4",
           "scale": "exp",
           "estimate": 0.85,
           "se": 0.111,
-          "se_mlr": 0.107
+          "se_mlr": 0.107,
+          "estimate_tight": 0.85017807,
+          "se_tight": 0.11091496,
+          "se_mlr_tight": 0.106947
         },
         {
           "parameter": "factor_sd.between",
           "scale": "square",
           "estimate": 0.115,
           "se": 0.062,
-          "se_mlr": 0.068
+          "se_mlr": 0.068,
+          "estimate_tight": 0.11527397,
+          "se_tight": 0.061605418,
+          "se_mlr_tight": 0.068261621
         }
       ],
       "input": ["TITLE: unique_factor;", "DATA: FILE IS unique_factor.dat;", "VARIABLE: NAMES ARE cluster x w y1 y2 y3 y4;", "  USEVARIABLES = y1 y2 y3 y4;", "  CLASSES = c(2); CLUSTER = cluster;", "ANALYSIS: TYPE = TWOLEVEL MIXTURE; STARTS = 0;", "  ALGORITHM = INTEGRATION; INTEGRATION = GAUSSHERMITE(40); ADAPTIVE = OFF;", "  ESTIMATOR = ML; INFORMATION = OBSERVED; PROCESSORS = 1;", "  MCONVERGENCE = 0.000001; CONVERGENCE = 0.0000001;", "  LOGCRITERION = 0.000000001; RLOGCRITERION = 0.00000000001;", "  MITERATIONS = 5000;", "MODEL:", "  %WITHIN%", "  %OVERALL%", "  fw BY y1@1;", "  [c#1*-0.37];", "  fw BY y2*0.72;", "  fw BY y3*0.77;", "  fw BY y4*0.57;", "  fw*0.58;", "  %c#1%", "  y1*0.74;", "  y2*0.80;", "  y3*0.88;", "  y4*0.85;", "  %c#2%", "  y1*0.38;", "  y2*0.51;", "  y3*0.45;", "  y4*0.42;", "  %BETWEEN%", "  %OVERALL%", "  fb BY y1@1;", "  c#1*1.52;", "  fb BY y2*1.11;", "  fb BY y3*0.68;", "  fb BY y4*1.40;", "  fb*0.12;", "  y1@0;", "  y2@0;", "  y3@0;", "  y4@0;", "  [fb@0];", "  %c#1%", "  [y1*2.35];", "  [y2*1.96];", "  [y3*2.16];", "  [y4*1.78];", "  %c#2%", "  [y1*-0.13];", "  [y2*-0.08];", "  [y3*-0.07];", "  [y4*0.01];", "OUTPUT: TECH1 TECH8;"]
     },
     "unique_classes": {
       "log_likelihood": -2309.226,
+      "log_likelihood_tight": -2309.2259,
       "log_likelihood_mlr": -2309.226,
       "n_parameters": 30,
       "n_clusters": 40,
@@ -257,216 +337,307 @@
           "scale": "plain",
           "estimate": -0.524,
           "se": 0.125,
-          "se_mlr": 0.138
+          "se_mlr": 0.138,
+          "estimate_tight": -0.52402872,
+          "se_tight": 0.12503752,
+          "se_mlr_tight": 0.13796105
         },
         {
           "parameter": "logit.group_class_2",
           "scale": "plain",
           "estimate": -0.511,
           "se": 0.327,
-          "se_mlr": 0.327
+          "se_mlr": 0.327,
+          "estimate_tight": -0.51076862,
+          "se_tight": 0.32660563,
+          "se_mlr_tight": 0.32661497
         },
         {
           "parameter": "intercept.profile_1.group_class_1.y1",
           "scale": "plain",
           "estimate": 0.076,
           "se": 0.085,
-          "se_mlr": 0.074
+          "se_mlr": 0.074,
+          "estimate_tight": 0.076114638,
+          "se_tight": 0.085116576,
+          "se_mlr_tight": 0.074417088
         },
         {
           "parameter": "intercept.profile_1.group_class_1.y2",
           "scale": "plain",
           "estimate": 0.04,
           "se": 0.085,
-          "se_mlr": 0.092
+          "se_mlr": 0.092,
+          "estimate_tight": 0.040177749,
+          "se_tight": 0.08458979,
+          "se_mlr_tight": 0.092063277
         },
         {
           "parameter": "intercept.profile_1.group_class_1.y3",
           "scale": "plain",
           "estimate": -0.016,
           "se": 0.088,
-          "se_mlr": 0.087
+          "se_mlr": 0.087,
+          "estimate_tight": -0.015544692,
+          "se_tight": 0.087651701,
+          "se_mlr_tight": 0.087208653
         },
         {
           "parameter": "intercept.profile_1.group_class_1.y4",
           "scale": "plain",
           "estimate": 0.047,
           "se": 0.077,
-          "se_mlr": 0.074
+          "se_mlr": 0.074,
+          "estimate_tight": 0.047380893,
+          "se_tight": 0.077177594,
+          "se_mlr_tight": 0.073764837
         },
         {
           "parameter": "intercept.profile_2.group_class_1.y1",
           "scale": "plain",
           "estimate": 2.353,
           "se": 0.15,
-          "se_mlr": 0.128
+          "se_mlr": 0.128,
+          "estimate_tight": 2.3527208,
+          "se_tight": 0.14997726,
+          "se_mlr_tight": 0.12831459
         },
         {
           "parameter": "intercept.profile_2.group_class_1.y2",
           "scale": "plain",
           "estimate": 2.02,
           "se": 0.131,
-          "se_mlr": 0.162
+          "se_mlr": 0.162,
+          "estimate_tight": 2.0197788,
+          "se_tight": 0.13128223,
+          "se_mlr_tight": 0.16221273
         },
         {
           "parameter": "intercept.profile_2.group_class_1.y3",
           "scale": "plain",
           "estimate": 2.51,
           "se": 0.122,
-          "se_mlr": 0.123
+          "se_mlr": 0.123,
+          "estimate_tight": 2.5100086,
+          "se_tight": 0.12163273,
+          "se_mlr_tight": 0.12265244
         },
         {
           "parameter": "intercept.profile_2.group_class_1.y4",
           "scale": "plain",
           "estimate": 1.976,
           "se": 0.126,
-          "se_mlr": 0.124
+          "se_mlr": 0.124,
+          "estimate_tight": 1.9757018,
+          "se_tight": 0.12604304,
+          "se_mlr_tight": 0.12364178
         },
         {
           "parameter": "intercept.profile_1.group_class_2.y1",
           "scale": "plain",
           "estimate": 1.389,
           "se": 0.099,
-          "se_mlr": 0.066
+          "se_mlr": 0.066,
+          "estimate_tight": 1.3890872,
+          "se_tight": 0.099404559,
+          "se_mlr_tight": 0.065814111
         },
         {
           "parameter": "intercept.profile_1.group_class_2.y2",
           "scale": "plain",
           "estimate": -0.015,
           "se": 0.105,
-          "se_mlr": 0.093
+          "se_mlr": 0.093,
+          "estimate_tight": -0.015120788,
+          "se_tight": 0.10470166,
+          "se_mlr_tight": 0.092583728
         },
         {
           "parameter": "intercept.profile_1.group_class_2.y3",
           "scale": "plain",
           "estimate": 1.107,
           "se": 0.099,
-          "se_mlr": 0.072
+          "se_mlr": 0.072,
+          "estimate_tight": 1.1068782,
+          "se_tight": 0.098865929,
+          "se_mlr_tight": 0.072488421
         },
         {
           "parameter": "intercept.profile_1.group_class_2.y4",
           "scale": "plain",
           "estimate": -0.075,
           "se": 0.09,
-          "se_mlr": 0.096
+          "se_mlr": 0.096,
+          "estimate_tight": -0.075221957,
+          "se_tight": 0.090337585,
+          "se_mlr_tight": 0.095814787
         },
         {
           "parameter": "intercept.profile_2.group_class_2.y1",
           "scale": "plain",
           "estimate": 2.504,
           "se": 0.18,
-          "se_mlr": 0.172
+          "se_mlr": 0.172,
+          "estimate_tight": 2.5038912,
+          "se_tight": 0.17983489,
+          "se_mlr_tight": 0.17201315
         },
         {
           "parameter": "intercept.profile_2.group_class_2.y2",
           "scale": "plain",
           "estimate": -1.624,
           "se": 0.163,
-          "se_mlr": 0.134
+          "se_mlr": 0.134,
+          "estimate_tight": -1.623908,
+          "se_tight": 0.16319594,
+          "se_mlr_tight": 0.13404926
         },
         {
           "parameter": "intercept.profile_2.group_class_2.y3",
           "scale": "plain",
           "estimate": 2.409,
           "se": 0.147,
-          "se_mlr": 0.137
+          "se_mlr": 0.137,
+          "estimate_tight": 2.4091389,
+          "se_tight": 0.1473422,
+          "se_mlr_tight": 0.1368627
         },
         {
           "parameter": "intercept.profile_2.group_class_2.y4",
           "scale": "plain",
           "estimate": -1.428,
           "se": 0.162,
-          "se_mlr": 0.128
+          "se_mlr": 0.128,
+          "estimate_tight": -1.428077,
+          "se_tight": 0.16248501,
+          "se_mlr_tight": 0.12846686
         },
         {
           "parameter": "loading.within.y2",
           "scale": "plain",
           "estimate": 0.933,
           "se": 0.126,
-          "se_mlr": 0.127
+          "se_mlr": 0.127,
+          "estimate_tight": 0.93308378,
+          "se_tight": 0.12588085,
+          "se_mlr_tight": 0.12729729
         },
         {
           "parameter": "loading.within.y3",
           "scale": "plain",
           "estimate": 0.834,
           "se": 0.102,
-          "se_mlr": 0.1
+          "se_mlr": 0.1,
+          "estimate_tight": 0.83407936,
+          "se_tight": 0.10190373,
+          "se_mlr_tight": 0.10048853
         },
         {
           "parameter": "loading.within.y4",
           "scale": "plain",
           "estimate": 0.77,
           "se": 0.108,
-          "se_mlr": 0.106
+          "se_mlr": 0.106,
+          "estimate_tight": 0.76972782,
+          "se_tight": 0.10779896,
+          "se_mlr_tight": 0.10571702
         },
         {
           "parameter": "log_factor_variance.within",
           "scale": "exp",
           "estimate": 0.494,
           "se": 0.094,
-          "se_mlr": 0.087
+          "se_mlr": 0.087,
+          "estimate_tight": 0.49372081,
+          "se_tight": 0.093841334,
+          "se_mlr_tight": 0.08659431
         },
         {
           "parameter": "log_unique_variance.profile_1.y1",
           "scale": "exp",
           "estimate": 0.394,
           "se": 0.063,
-          "se_mlr": 0.08
+          "se_mlr": 0.08,
+          "estimate_tight": 0.39424211,
+          "se_tight": 0.063073096,
+          "se_mlr_tight": 0.079630601
         },
         {
           "parameter": "log_unique_variance.profile_1.y2",
           "scale": "exp",
           "estimate": 0.477,
           "se": 0.064,
-          "se_mlr": 0.066
+          "se_mlr": 0.066,
+          "estimate_tight": 0.47696059,
+          "se_tight": 0.064107501,
+          "se_mlr_tight": 0.066471966
         },
         {
           "parameter": "log_unique_variance.profile_1.y3",
           "scale": "exp",
           "estimate": 0.505,
           "se": 0.064,
-          "se_mlr": 0.059
+          "se_mlr": 0.059,
+          "estimate_tight": 0.50483097,
+          "se_tight": 0.063859002,
+          "se_mlr_tight": 0.058774523
         },
         {
           "parameter": "log_unique_variance.profile_1.y4",
           "scale": "exp",
           "estimate": 0.425,
           "se": 0.051,
-          "se_mlr": 0.05
+          "se_mlr": 0.05,
+          "estimate_tight": 0.42502277,
+          "se_tight": 0.051402446,
+          "se_mlr_tight": 0.050220972
         },
         {
           "parameter": "log_unique_variance.profile_2.y1",
           "scale": "exp",
           "estimate": 0.898,
           "se": 0.144,
-          "se_mlr": 0.145
+          "se_mlr": 0.145,
+          "estimate_tight": 0.89812837,
+          "se_tight": 0.14380518,
+          "se_mlr_tight": 0.14541641
         },
         {
           "parameter": "log_unique_variance.profile_2.y2",
           "scale": "exp",
           "estimate": 0.773,
           "se": 0.123,
-          "se_mlr": 0.109
+          "se_mlr": 0.109,
+          "estimate_tight": 0.77323172,
+          "se_tight": 0.12282984,
+          "se_mlr_tight": 0.10914966
         },
         {
           "parameter": "log_unique_variance.profile_2.y3",
           "scale": "exp",
           "estimate": 0.631,
           "se": 0.102,
-          "se_mlr": 0.11
+          "se_mlr": 0.11,
+          "estimate_tight": 0.63115843,
+          "se_tight": 0.10154324,
+          "se_mlr_tight": 0.10956275
         },
         {
           "parameter": "log_unique_variance.profile_2.y4",
           "scale": "exp",
           "estimate": 0.91,
           "se": 0.124,
-          "se_mlr": 0.119
+          "se_mlr": 0.119,
+          "estimate_tight": 0.90961466,
+          "se_tight": 0.12381327,
+          "se_mlr_tight": 0.11888599
         }
       ],
       "input": ["TITLE: unique_classes;", "DATA: FILE IS unique_classes.dat;", "VARIABLE: NAMES ARE cluster x w y1 y2 y3 y4;", "  USEVARIABLES = y1 y2 y3 y4;", "  CLASSES = cb(2) c(2); CLUSTER = cluster;", "  BETWEEN = cb;", "ANALYSIS: TYPE = TWOLEVEL MIXTURE; STARTS = 0;", "  ESTIMATOR = ML; INFORMATION = OBSERVED; PROCESSORS = 1;", "  MCONVERGENCE = 0.000001; CONVERGENCE = 0.0000001;", "  LOGCRITERION = 0.000000001; RLOGCRITERION = 0.00000000001;", "  MITERATIONS = 5000;", "MODEL:", "  %WITHIN%", "  %OVERALL%", "  fw BY y1@1;", "  [c#1*-0.52];", "  fw BY y2*0.93;", "  fw BY y3*0.83;", "  fw BY y4*0.77;", "  fw*0.49;", "  %BETWEEN%", "  %OVERALL%", "  [cb#1*-0.51];", "  y1@0;", "  y2@0;", "  y3@0;", "  y4@0;", "  %cb#1.c#1%", "  [y1*2.50];", "  [y2*-1.62];", "  [y3*2.41];", "  [y4*-1.43];", "  %cb#1.c#2%", "  [y1*1.39];", "  [y2*-0.02];", "  [y3*1.11];", "  [y4*-0.08];", "  %cb#2.c#1%", "  [y1*2.35];", "  [y2*2.02];", "  [y3*2.51];", "  [y4*1.98];", "  %cb#2.c#2%", "  [y1*0.08];", "  [y2*0.04];", "  [y3*-0.02];", "  [y4*0.05];", "MODEL c:", "  %WITHIN%", "  %c#1%", "  y1*0.90;", "  y2*0.77;", "  y3*0.63;", "  y4*0.91;", "  %c#2%", "  y1*0.39;", "  y2*0.48;", "  y3*0.50;", "  y4*0.43;", "OUTPUT: TECH1 TECH8;"]
     },
     "covariates_factor": {
       "log_likelihood": -2117.732,
+      "log_likelihood_tight": -2117.7319,
       "log_likelihood_mlr": -2117.732,
       "n_parameters": 23,
       "n_clusters": 40,
@@ -477,167 +648,237 @@
           "scale": "plain",
           "estimate": -0.493,
           "se": 0.297,
-          "se_mlr": 0.267
+          "se_mlr": 0.267,
+          "estimate_tight": -0.49279374,
+          "se_tight": 0.2968059,
+          "se_mlr_tight": 0.26720747
         },
         {
           "parameter": "logit_effect.profile_2",
           "scale": "square",
           "estimate": 1.009,
           "se": 0.454,
-          "se_mlr": 0.326
+          "se_mlr": 0.326,
+          "estimate_tight": 1.0087825,
+          "se_tight": 0.4543804,
+          "se_mlr_tight": 0.32641923
         },
         {
           "parameter": "logit.profile_2.x",
           "scale": "plain",
           "estimate": 0.98,
           "se": 0.169,
-          "se_mlr": 0.154
+          "se_mlr": 0.154,
+          "estimate_tight": 0.97950408,
+          "se_tight": 0.16881778,
+          "se_mlr_tight": 0.1536663
         },
         {
           "parameter": "logit.profile_2.w",
           "scale": "plain",
           "estimate": -0.781,
           "se": 0.211,
-          "se_mlr": 0.19
+          "se_mlr": 0.19,
+          "estimate_tight": -0.7810098,
+          "se_tight": 0.21127182,
+          "se_mlr_tight": 0.19046172
         },
         {
           "parameter": "intercept.y1",
           "scale": "plain",
           "estimate": -0.03,
           "se": 0.141,
-          "se_mlr": 0.131
+          "se_mlr": 0.131,
+          "estimate_tight": -0.029799024,
+          "se_tight": 0.14061604,
+          "se_mlr_tight": 0.13078034
         },
         {
           "parameter": "intercept.y2",
           "scale": "plain",
           "estimate": -0.158,
           "se": 0.124,
-          "se_mlr": 0.136
+          "se_mlr": 0.136,
+          "estimate_tight": -0.15807142,
+          "se_tight": 0.12361338,
+          "se_mlr_tight": 0.13621971
         },
         {
           "parameter": "intercept.y3",
           "scale": "plain",
           "estimate": -0.19,
           "se": 0.115,
-          "se_mlr": 0.105
+          "se_mlr": 0.105,
+          "estimate_tight": -0.18957842,
+          "se_tight": 0.11475924,
+          "se_mlr_tight": 0.10496747
         },
         {
           "parameter": "intercept.y4",
           "scale": "plain",
           "estimate": 0.082,
           "se": 0.135,
-          "se_mlr": 0.15
+          "se_mlr": 0.15,
+          "estimate_tight": 0.081552066,
+          "se_tight": 0.13456113,
+          "se_mlr_tight": 0.1504552
         },
         {
           "parameter": "factor_mean.profile_2",
           "scale": "plain",
           "estimate": 2.918,
           "se": 0.112,
-          "se_mlr": 0.095
+          "se_mlr": 0.095,
+          "estimate_tight": 2.9176779,
+          "se_tight": 0.11234199,
+          "se_mlr_tight": 0.095085034
         },
         {
           "parameter": "loading.within.y2",
           "scale": "plain",
           "estimate": 0.81,
           "se": 0.067,
-          "se_mlr": 0.067
+          "se_mlr": 0.067,
+          "estimate_tight": 0.80978807,
+          "se_tight": 0.066835046,
+          "se_mlr_tight": 0.066794745
         },
         {
           "parameter": "loading.within.y3",
           "scale": "plain",
           "estimate": 0.88,
           "se": 0.068,
-          "se_mlr": 0.076
+          "se_mlr": 0.076,
+          "estimate_tight": 0.88040268,
+          "se_tight": 0.068174615,
+          "se_mlr_tight": 0.075517826
         },
         {
           "parameter": "loading.within.y4",
           "scale": "plain",
           "estimate": 0.663,
           "se": 0.061,
-          "se_mlr": 0.068
+          "se_mlr": 0.068,
+          "estimate_tight": 0.66313035,
+          "se_tight": 0.060822972,
+          "se_mlr_tight": 0.067626851
         },
         {
           "parameter": "loading.between.y2",
           "scale": "plain",
           "estimate": 0.869,
           "se": 0.032,
-          "se_mlr": 0.028
+          "se_mlr": 0.028,
+          "estimate_tight": 0.8689904,
+          "se_tight": 0.032014855,
+          "se_mlr_tight": 0.027840482
         },
         {
           "parameter": "loading.between.y3",
           "scale": "plain",
           "estimate": 0.748,
           "se": 0.03,
-          "se_mlr": 0.022
+          "se_mlr": 0.022,
+          "estimate_tight": 0.74814848,
+          "se_tight": 0.030305298,
+          "se_mlr_tight": 0.021697963
         },
         {
           "parameter": "loading.between.y4",
           "scale": "plain",
           "estimate": 0.972,
           "se": 0.034,
-          "se_mlr": 0.039
+          "se_mlr": 0.039,
+          "estimate_tight": 0.97217328,
+          "se_tight": 0.034192323,
+          "se_mlr_tight": 0.039220093
         },
         {
           "parameter": "log_factor_variance.within",
           "scale": "exp",
           "estimate": 0.461,
           "se": 0.066,
-          "se_mlr": 0.07
+          "se_mlr": 0.07,
+          "estimate_tight": 0.46078437,
+          "se_tight": 0.066163285,
+          "se_mlr_tight": 0.070496646
         },
         {
           "parameter": "log_unique_variance.y1",
           "scale": "exp",
           "estimate": 0.372,
           "se": 0.042,
-          "se_mlr": 0.037
+          "se_mlr": 0.037,
+          "estimate_tight": 0.37164686,
+          "se_tight": 0.042079617,
+          "se_mlr_tight": 0.03672576
         },
         {
           "parameter": "log_unique_variance.y2",
           "scale": "exp",
           "estimate": 0.457,
           "se": 0.041,
-          "se_mlr": 0.038
+          "se_mlr": 0.038,
+          "estimate_tight": 0.4571143,
+          "se_tight": 0.040781642,
+          "se_mlr_tight": 0.038289989
         },
         {
           "parameter": "log_unique_variance.y3",
           "scale": "exp",
           "estimate": 0.467,
           "se": 0.043,
-          "se_mlr": 0.043
+          "se_mlr": 0.043,
+          "estimate_tight": 0.46660634,
+          "se_tight": 0.043221087,
+          "se_mlr_tight": 0.042769039
         },
         {
           "parameter": "log_unique_variance.y4",
           "scale": "exp",
           "estimate": 0.453,
           "se": 0.04,
-          "se_mlr": 0.037
+          "se_mlr": 0.037,
+          "estimate_tight": 0.45329316,
+          "se_tight": 0.040022603,
+          "se_mlr_tight": 0.036557434
         },
         {
           "parameter": "factor_sd.between",
           "scale": "square",
           "estimate": 0.243,
           "se": 0.071,
-          "se_mlr": 0.099
+          "se_mlr": 0.099,
+          "estimate_tight": 0.24337156,
+          "se_tight": 0.071345276,
+          "se_mlr_tight": 0.098697987
         },
         {
           "parameter": "factor_regression.within.x",
           "scale": "plain",
           "estimate": 0.525,
           "se": 0.055,
-          "se_mlr": 0.05
+          "se_mlr": 0.05,
+          "estimate_tight": 0.52462672,
+          "se_tight": 0.054592508,
+          "se_mlr_tight": 0.049727502
         },
         {
           "parameter": "factor_regression.between.w",
           "scale": "plain",
           "estimate": 0.514,
           "se": 0.089,
-          "se_mlr": 0.131
+          "se_mlr": 0.131,
+          "estimate_tight": 0.51442732,
+          "se_tight": 0.089230953,
+          "se_mlr_tight": 0.1305799
         }
       ],
       "input": ["TITLE: covariates_factor;", "DATA: FILE IS covariates_factor.dat;", "VARIABLE: NAMES ARE cluster x w y1 y2 y3 y4;", "  USEVARIABLES = x w y1 y2 y3 y4;", "  CLASSES = c(2); CLUSTER = cluster;", "  WITHIN = x;", "  BETWEEN = w;", "ANALYSIS: TYPE = TWOLEVEL MIXTURE; STARTS = 0;", "  ALGORITHM = INTEGRATION; INTEGRATION = GAUSSHERMITE(40); ADAPTIVE = OFF;", "  ESTIMATOR = ML; INFORMATION = OBSERVED; PROCESSORS = 1;", "  MCONVERGENCE = 0.000001; CONVERGENCE = 0.0000001;", "  LOGCRITERION = 0.000000001; RLOGCRITERION = 0.00000000001;", "  MITERATIONS = 5000;", "MODEL:", "  %WITHIN%", "  %OVERALL%", "  fw BY y1@1;", "  [c#1*-0.49];", "  c#1 ON x*0.98;", "  fw BY y2*0.81;", "  fw BY y3*0.88;", "  fw BY y4*0.66;", "  fw*0.46;", "  y1*0.37;", "  y2*0.46;", "  y3*0.47;", "  y4*0.45;", "  fw ON x*0.52;", "  %BETWEEN%", "  %OVERALL%", "  fb BY y1@1;", "  c#1*1.01;", "  c#1 ON w*-0.78;", "  fb BY y2*0.87;", "  fb BY y3*0.75;", "  fb BY y4*0.97;", "  fb*0.24;", "  fb ON w*0.51;", "  y1@0;", "  y2@0;", "  y3@0;", "  y4@0;", "  [fb@0];", "  %c#1%", "  [y1*-0.03] (i1);", "  [y2*-0.16] (i2);", "  [y3*-0.19] (i3);", "  [y4*0.08] (i4);", "  [fb*2.92];", "  %c#2%", "  [y1*-0.03] (i1);", "  [y2*-0.16] (i2);", "  [y3*-0.19] (i3);", "  [y4*0.08] (i4);", "OUTPUT: TECH1 TECH8;"]
     },
     "covariates_classes": {
       "log_likelihood": -3178.201,
+      "log_likelihood_tight": -3178.2012,
       "log_likelihood_mlr": -3178.201,
       "n_parameters": 29,
       "n_clusters": 60,
@@ -648,209 +889,297 @@
           "scale": "plain",
           "estimate": -0.55,
           "se": 0.111,
-          "se_mlr": 0.106
+          "se_mlr": 0.106,
+          "estimate_tight": -0.55046553,
+          "se_tight": 0.11092961,
+          "se_mlr_tight": 0.1055094
         },
         {
           "parameter": "logit.group_class_2",
           "scale": "plain",
           "estimate": -1.341,
           "se": 0.49,
-          "se_mlr": 0.493
+          "se_mlr": 0.493,
+          "estimate_tight": -1.3405876,
+          "se_tight": 0.48966549,
+          "se_mlr_tight": 0.49283373
         },
         {
           "parameter": "logit.profile_2.x",
           "scale": "plain",
           "estimate": 0.67,
           "se": 0.102,
-          "se_mlr": 0.099
+          "se_mlr": 0.099,
+          "estimate_tight": 0.67012856,
+          "se_tight": 0.10156759,
+          "se_mlr_tight": 0.099494025
         },
         {
           "parameter": "logit.group_class_2.w",
           "scale": "plain",
           "estimate": 0.407,
           "se": 0.309,
-          "se_mlr": 0.307
+          "se_mlr": 0.307,
+          "estimate_tight": 0.40663583,
+          "se_tight": 0.30852609,
+          "se_mlr_tight": 0.30727403
         },
         {
           "parameter": "intercept.profile_1.group_class_1.y1",
           "scale": "plain",
           "estimate": -0.034,
           "se": 0.071,
-          "se_mlr": 0.065
+          "se_mlr": 0.065,
+          "estimate_tight": -0.03440234,
+          "se_tight": 0.071393373,
+          "se_mlr_tight": 0.064865197
         },
         {
           "parameter": "intercept.profile_1.group_class_1.y2",
           "scale": "plain",
           "estimate": 0.045,
           "se": 0.068,
-          "se_mlr": 0.065
+          "se_mlr": 0.065,
+          "estimate_tight": 0.04455004,
+          "se_tight": 0.067766288,
+          "se_mlr_tight": 0.064724639
         },
         {
           "parameter": "intercept.profile_1.group_class_1.y3",
           "scale": "plain",
           "estimate": -0.016,
           "se": 0.07,
-          "se_mlr": 0.076
+          "se_mlr": 0.076,
+          "estimate_tight": -0.015922434,
+          "se_tight": 0.069988633,
+          "se_mlr_tight": 0.07617354
         },
         {
           "parameter": "intercept.profile_1.group_class_1.y4",
           "scale": "plain",
           "estimate": -0.027,
           "se": 0.061,
-          "se_mlr": 0.052
+          "se_mlr": 0.052,
+          "estimate_tight": -0.027469268,
+          "se_tight": 0.061189481,
+          "se_mlr_tight": 0.052375092
         },
         {
           "parameter": "intercept.profile_2.group_class_1.y1",
           "scale": "plain",
           "estimate": 2.577,
           "se": 0.084,
-          "se_mlr": 0.084
+          "se_mlr": 0.084,
+          "estimate_tight": 2.5769294,
+          "se_tight": 0.083796187,
+          "se_mlr_tight": 0.083742142
         },
         {
           "parameter": "intercept.profile_2.group_class_1.y2",
           "scale": "plain",
           "estimate": 2.181,
           "se": 0.079,
-          "se_mlr": 0.08
+          "se_mlr": 0.08,
+          "estimate_tight": 2.1813559,
+          "se_tight": 0.078815076,
+          "se_mlr_tight": 0.080456727
         },
         {
           "parameter": "intercept.profile_2.group_class_1.y3",
           "scale": "plain",
           "estimate": 2.453,
           "se": 0.078,
-          "se_mlr": 0.067
+          "se_mlr": 0.067,
+          "estimate_tight": 2.4531181,
+          "se_tight": 0.077886347,
+          "se_mlr_tight": 0.066675049
         },
         {
           "parameter": "intercept.profile_2.group_class_1.y4",
           "scale": "plain",
           "estimate": 1.987,
           "se": 0.074,
-          "se_mlr": 0.073
+          "se_mlr": 0.073,
+          "estimate_tight": 1.9865994,
+          "se_tight": 0.073838743,
+          "se_mlr_tight": 0.072530444
         },
         {
           "parameter": "intercept.profile_1.group_class_2.y1",
           "scale": "plain",
           "estimate": 1.444,
           "se": 0.091,
-          "se_mlr": 0.101
+          "se_mlr": 0.101,
+          "estimate_tight": 1.444414,
+          "se_tight": 0.091362616,
+          "se_mlr_tight": 0.10096859
         },
         {
           "parameter": "intercept.profile_1.group_class_2.y2",
           "scale": "plain",
           "estimate": 0.039,
           "se": 0.088,
-          "se_mlr": 0.07
+          "se_mlr": 0.07,
+          "estimate_tight": 0.038945839,
+          "se_tight": 0.08829883,
+          "se_mlr_tight": 0.069509825
         },
         {
           "parameter": "intercept.profile_1.group_class_2.y3",
           "scale": "plain",
           "estimate": 1.447,
           "se": 0.087,
-          "se_mlr": 0.077
+          "se_mlr": 0.077,
+          "estimate_tight": 1.447376,
+          "se_tight": 0.087252013,
+          "se_mlr_tight": 0.076724006
         },
         {
           "parameter": "intercept.profile_1.group_class_2.y4",
           "scale": "plain",
           "estimate": -0.051,
           "se": 0.081,
-          "se_mlr": 0.076
+          "se_mlr": 0.076,
+          "estimate_tight": -0.050703707,
+          "se_tight": 0.080846709,
+          "se_mlr_tight": 0.075964034
         },
         {
           "parameter": "intercept.profile_2.group_class_2.y1",
           "scale": "plain",
           "estimate": 2.471,
           "se": 0.12,
-          "se_mlr": 0.09
+          "se_mlr": 0.09,
+          "estimate_tight": 2.4711038,
+          "se_tight": 0.11961216,
+          "se_mlr_tight": 0.089539316
         },
         {
           "parameter": "intercept.profile_2.group_class_2.y2",
           "scale": "plain",
           "estimate": -1.633,
           "se": 0.115,
-          "se_mlr": 0.114
+          "se_mlr": 0.114,
+          "estimate_tight": -1.6334782,
+          "se_tight": 0.11472689,
+          "se_mlr_tight": 0.1141778
         },
         {
           "parameter": "intercept.profile_2.group_class_2.y3",
           "scale": "plain",
           "estimate": 2.255,
           "se": 0.114,
-          "se_mlr": 0.083
+          "se_mlr": 0.083,
+          "estimate_tight": 2.2549239,
+          "se_tight": 0.11355467,
+          "se_mlr_tight": 0.083039163
         },
         {
           "parameter": "intercept.profile_2.group_class_2.y4",
           "scale": "plain",
           "estimate": -1.466,
           "se": 0.108,
-          "se_mlr": 0.101
+          "se_mlr": 0.101,
+          "estimate_tight": -1.4661527,
+          "se_tight": 0.10798874,
+          "se_mlr_tight": 0.10108395
         },
         {
           "parameter": "loading.within.y2",
           "scale": "plain",
           "estimate": 0.776,
           "se": 0.056,
-          "se_mlr": 0.048
+          "se_mlr": 0.048,
+          "estimate_tight": 0.7760039,
+          "se_tight": 0.055654954,
+          "se_mlr_tight": 0.047642222
         },
         {
           "parameter": "loading.within.y3",
           "scale": "plain",
           "estimate": 0.894,
           "se": 0.055,
-          "se_mlr": 0.049
+          "se_mlr": 0.049,
+          "estimate_tight": 0.89393416,
+          "se_tight": 0.054809223,
+          "se_mlr_tight": 0.049326982
         },
         {
           "parameter": "loading.within.y4",
           "scale": "plain",
           "estimate": 0.661,
           "se": 0.05,
-          "se_mlr": 0.049
+          "se_mlr": 0.049,
+          "estimate_tight": 0.6605392,
+          "se_tight": 0.049968614,
+          "se_mlr_tight": 0.048631961
         },
         {
           "parameter": "log_factor_variance.within",
           "scale": "exp",
           "estimate": 0.515,
           "se": 0.055,
-          "se_mlr": 0.059
+          "se_mlr": 0.059,
+          "estimate_tight": 0.5145562,
+          "se_tight": 0.054605115,
+          "se_mlr_tight": 0.0588768
         },
         {
           "parameter": "log_unique_variance.y1",
           "scale": "exp",
           "estimate": 0.349,
           "se": 0.035,
-          "se_mlr": 0.033
+          "se_mlr": 0.033,
+          "estimate_tight": 0.34859872,
+          "se_tight": 0.03475339,
+          "se_mlr_tight": 0.032606818
         },
         {
           "parameter": "log_unique_variance.y2",
           "scale": "exp",
           "estimate": 0.483,
           "se": 0.035,
-          "se_mlr": 0.027
+          "se_mlr": 0.027,
+          "estimate_tight": 0.48300925,
+          "se_tight": 0.034725435,
+          "se_mlr_tight": 0.026578586
         },
         {
           "parameter": "log_unique_variance.y3",
           "scale": "exp",
           "estimate": 0.395,
           "se": 0.033,
-          "se_mlr": 0.035
+          "se_mlr": 0.035,
+          "estimate_tight": 0.3949785,
+          "se_tight": 0.032768632,
+          "se_mlr_tight": 0.034823989
         },
         {
           "parameter": "log_unique_variance.y4",
           "scale": "exp",
           "estimate": 0.454,
           "se": 0.032,
-          "se_mlr": 0.029
+          "se_mlr": 0.029,
+          "estimate_tight": 0.45438948,
+          "se_tight": 0.03151734,
+          "se_mlr_tight": 0.028990635
         },
         {
           "parameter": "factor_regression.within.x",
           "scale": "plain",
           "estimate": 0.48,
           "se": 0.042,
-          "se_mlr": 0.039
+          "se_mlr": 0.039,
+          "estimate_tight": 0.4803208,
+          "se_tight": 0.042021825,
+          "se_mlr_tight": 0.038850449
         }
       ],
       "input": ["TITLE: covariates_classes;", "DATA: FILE IS covariates_classes.dat;", "VARIABLE: NAMES ARE cluster x w y1 y2 y3 y4;", "  USEVARIABLES = x w y1 y2 y3 y4;", "  CLASSES = cb(2) c(2); CLUSTER = cluster;", "  WITHIN = x;", "  BETWEEN = w cb;", "ANALYSIS: TYPE = TWOLEVEL MIXTURE; STARTS = 0;", "  ESTIMATOR = ML; INFORMATION = OBSERVED; PROCESSORS = 1;", "  MCONVERGENCE = 0.000001; CONVERGENCE = 0.0000001;", "  LOGCRITERION = 0.000000001; RLOGCRITERION = 0.00000000001;", "  MITERATIONS = 5000;", "MODEL:", "  %WITHIN%", "  %OVERALL%", "  fw BY y1@1;", "  [c#1*-0.55];", "  c#1 ON x*0.67;", "  fw BY y2*0.78;", "  fw BY y3*0.89;", "  fw BY y4*0.66;", "  fw*0.51;", "  y1*0.35;", "  y2*0.48;", "  y3*0.39;", "  y4*0.45;", "  fw ON x*0.48;", "  %BETWEEN%", "  %OVERALL%", "  [cb#1*-1.34];", "  cb#1 ON w*0.41;", "  y1@0;", "  y2@0;", "  y3@0;", "  y4@0;", "  %cb#1.c#1%", "  [y1*2.47];", "  [y2*-1.63];", "  [y3*2.25];", "  [y4*-1.47];", "  %cb#1.c#2%", "  [y1*1.44];", "  [y2*0.04];", "  [y3*1.45];", "  [y4*-0.05];", "  %cb#2.c#1%", "  [y1*2.58];", "  [y2*2.18];", "  [y3*2.45];", "  [y4*1.99];", "  %cb#2.c#2%", "  [y1*-0.03];", "  [y2*0.04];", "  [y3*-0.02];", "  [y4*-0.03];", "OUTPUT: TECH1 TECH8;"]
     },
     "binary_factor": {
       "log_likelihood": -2022.54,
+      "log_likelihood_tight": -2022.5397,
       "log_likelihood_mlr": -2022.54,
       "n_parameters": 30,
       "n_clusters": 40,
@@ -861,216 +1190,307 @@
           "scale": "plain",
           "estimate": -0.505,
           "se": 0.192,
-          "se_mlr": 0.193
+          "se_mlr": 0.193,
+          "estimate_tight": -0.50519182,
+          "se_tight": 0.19150684,
+          "se_mlr_tight": 0.19282806
         },
         {
           "parameter": "logit_effect.profile_2",
           "scale": "square",
           "estimate": 0.951,
           "se": 0.36,
-          "se_mlr": 0.395
+          "se_mlr": 0.395,
+          "estimate_tight": 0.95113373,
+          "se_tight": 0.35975042,
+          "se_mlr_tight": 0.39534645
         },
         {
           "parameter": "threshold.profile_1.u1",
           "scale": "plain",
           "estimate": 1.943,
           "se": 0.273,
-          "se_mlr": 0.356
+          "se_mlr": 0.356,
+          "estimate_tight": 1.9433237,
+          "se_tight": 0.2734046,
+          "se_mlr_tight": 0.35642357
         },
         {
           "parameter": "threshold.profile_1.u2",
           "scale": "plain",
           "estimate": 1.742,
           "se": 0.221,
-          "se_mlr": 0.259
+          "se_mlr": 0.259,
+          "estimate_tight": 1.7424522,
+          "se_tight": 0.2214561,
+          "se_mlr_tight": 0.25857007
         },
         {
           "parameter": "threshold.profile_1.u3",
           "scale": "plain",
           "estimate": 2.184,
           "se": 0.28,
-          "se_mlr": 0.37
+          "se_mlr": 0.37,
+          "estimate_tight": 2.1835589,
+          "se_tight": 0.27994639,
+          "se_mlr_tight": 0.36992922
         },
         {
           "parameter": "threshold.profile_1.u4",
           "scale": "plain",
           "estimate": 2.049,
           "se": 0.258,
-          "se_mlr": 0.251
+          "se_mlr": 0.251,
+          "estimate_tight": 2.0486817,
+          "se_tight": 0.25762469,
+          "se_mlr_tight": 0.25083094
         },
         {
           "parameter": "threshold.profile_1.u5",
           "scale": "plain",
           "estimate": 1.884,
           "se": 0.283,
-          "se_mlr": 0.501
+          "se_mlr": 0.501,
+          "estimate_tight": 1.8837197,
+          "se_tight": 0.28284987,
+          "se_mlr_tight": 0.50085685
         },
         {
           "parameter": "threshold.profile_1.u6",
           "scale": "plain",
           "estimate": 2.275,
           "se": 0.245,
-          "se_mlr": 0.252
+          "se_mlr": 0.252,
+          "estimate_tight": 2.2754035,
+          "se_tight": 0.24544743,
+          "se_mlr_tight": 0.25181564
         },
         {
           "parameter": "threshold.profile_1.u7",
           "scale": "plain",
           "estimate": 2.207,
           "se": 0.517,
-          "se_mlr": 1.085
+          "se_mlr": 1.085,
+          "estimate_tight": 2.2069619,
+          "se_tight": 0.51718231,
+          "se_mlr_tight": 1.0848592
         },
         {
           "parameter": "threshold.profile_2.u1",
           "scale": "plain",
           "estimate": -2.226,
           "se": 0.315,
-          "se_mlr": 0.336
+          "se_mlr": 0.336,
+          "estimate_tight": -2.2262628,
+          "se_tight": 0.31491999,
+          "se_mlr_tight": 0.33598663
         },
         {
           "parameter": "threshold.profile_2.u2",
           "scale": "plain",
           "estimate": -1.998,
           "se": 0.288,
-          "se_mlr": 0.239
+          "se_mlr": 0.239,
+          "estimate_tight": -1.9983621,
+          "se_tight": 0.28766403,
+          "se_mlr_tight": 0.23891887
         },
         {
           "parameter": "threshold.profile_2.u3",
           "scale": "plain",
           "estimate": -1.967,
           "se": 0.299,
-          "se_mlr": 0.315
+          "se_mlr": 0.315,
+          "estimate_tight": -1.9668341,
+          "se_tight": 0.29890023,
+          "se_mlr_tight": 0.31489409
         },
         {
           "parameter": "threshold.profile_2.u4",
           "scale": "plain",
           "estimate": -1.671,
           "se": 0.266,
-          "se_mlr": 0.236
+          "se_mlr": 0.236,
+          "estimate_tight": -1.6712824,
+          "se_tight": 0.26617828,
+          "se_mlr_tight": 0.23554128
         },
         {
           "parameter": "threshold.profile_2.u5",
           "scale": "plain",
           "estimate": -2.004,
           "se": 0.324,
-          "se_mlr": 0.449
+          "se_mlr": 0.449,
+          "estimate_tight": -2.004389,
+          "se_tight": 0.3235796,
+          "se_mlr_tight": 0.44911412
         },
         {
           "parameter": "threshold.profile_2.u6",
           "scale": "plain",
           "estimate": -1.892,
           "se": 0.266,
-          "se_mlr": 0.318
+          "se_mlr": 0.318,
+          "estimate_tight": -1.8920045,
+          "se_tight": 0.26584178,
+          "se_mlr_tight": 0.31784915
         },
         {
           "parameter": "threshold.profile_2.u7",
           "scale": "plain",
           "estimate": -2.398,
           "se": 0.531,
-          "se_mlr": 0.991
+          "se_mlr": 0.991,
+          "estimate_tight": -2.3982332,
+          "se_tight": 0.53085826,
+          "se_mlr_tight": 0.99080089
         },
         {
           "parameter": "loading.within.u2",
           "scale": "plain",
           "estimate": 0.075,
           "se": 0.296,
-          "se_mlr": 0.308
+          "se_mlr": 0.308,
+          "estimate_tight": 0.075168183,
+          "se_tight": 0.29596963,
+          "se_mlr_tight": 0.30809732
         },
         {
           "parameter": "loading.within.u3",
           "scale": "plain",
           "estimate": 1,
           "se": 0.634,
-          "se_mlr": 1.343
+          "se_mlr": 1.343,
+          "estimate_tight": 0.9996934,
+          "se_tight": 0.63342002,
+          "se_mlr_tight": 1.3427087
         },
         {
           "parameter": "loading.within.u4",
           "scale": "plain",
           "estimate": 0.591,
           "se": 0.343,
-          "se_mlr": 0.637
+          "se_mlr": 0.637,
+          "estimate_tight": 0.59125402,
+          "se_tight": 0.34316924,
+          "se_mlr_tight": 0.63664047
         },
         {
           "parameter": "loading.within.u5",
           "scale": "plain",
           "estimate": 1.115,
           "se": 0.758,
-          "se_mlr": 1.758
+          "se_mlr": 1.758,
+          "estimate_tight": 1.1150795,
+          "se_tight": 0.75750147,
+          "se_mlr_tight": 1.7574083
         },
         {
           "parameter": "loading.within.u6",
           "scale": "plain",
           "estimate": 0.361,
           "se": 0.354,
-          "se_mlr": 0.432
+          "se_mlr": 0.432,
+          "estimate_tight": 0.3613731,
+          "se_tight": 0.353558,
+          "se_mlr_tight": 0.43225616
         },
         {
           "parameter": "loading.within.u7",
           "scale": "plain",
           "estimate": 1.587,
           "se": 0.76,
-          "se_mlr": 1.06
+          "se_mlr": 1.06,
+          "estimate_tight": 1.5875574,
+          "se_tight": 0.75977934,
+          "se_mlr_tight": 1.0599919
         },
         {
           "parameter": "loading.between.u2",
           "scale": "plain",
           "estimate": 0.834,
           "se": 0.261,
-          "se_mlr": 0.321
+          "se_mlr": 0.321,
+          "estimate_tight": 0.83437511,
+          "se_tight": 0.26103575,
+          "se_mlr_tight": 0.3209143
         },
         {
           "parameter": "loading.between.u3",
           "scale": "plain",
           "estimate": 0.731,
           "se": 0.258,
-          "se_mlr": 0.332
+          "se_mlr": 0.332,
+          "estimate_tight": 0.73097484,
+          "se_tight": 0.25783495,
+          "se_mlr_tight": 0.33203344
         },
         {
           "parameter": "loading.between.u4",
           "scale": "plain",
           "estimate": 1.089,
           "se": 0.322,
-          "se_mlr": 0.389
+          "se_mlr": 0.389,
+          "estimate_tight": 1.0892149,
+          "se_tight": 0.32214364,
+          "se_mlr_tight": 0.38920856
         },
         {
           "parameter": "loading.between.u5",
           "scale": "plain",
           "estimate": 0.695,
           "se": 0.247,
-          "se_mlr": 0.382
+          "se_mlr": 0.382,
+          "estimate_tight": 0.69497724,
+          "se_tight": 0.24706538,
+          "se_mlr_tight": 0.3815595
         },
         {
           "parameter": "loading.between.u6",
           "scale": "plain",
           "estimate": 0.762,
           "se": 0.261,
-          "se_mlr": 0.323
+          "se_mlr": 0.323,
+          "estimate_tight": 0.76242559,
+          "se_tight": 0.26134447,
+          "se_mlr_tight": 0.32292057
         },
         {
           "parameter": "loading.between.u7",
           "scale": "plain",
           "estimate": 0.68,
           "se": 0.296,
-          "se_mlr": 0.524
+          "se_mlr": 0.524,
+          "estimate_tight": 0.67979598,
+          "se_tight": 0.2958927,
+          "se_mlr_tight": 0.52377806
         },
         {
           "parameter": "log_factor_variance.within",
           "scale": "exp",
           "estimate": 0.977,
           "se": 0.687,
-          "se_mlr": 1.119
+          "se_mlr": 1.119,
+          "estimate_tight": 0.97684043,
+          "se_tight": 0.68722482,
+          "se_mlr_tight": 1.1182558
         },
         {
           "parameter": "factor_sd.between",
           "scale": "square",
           "estimate": 0.804,
           "se": 0.426,
-          "se_mlr": 0.524
+          "se_mlr": 0.524,
+          "estimate_tight": 0.80402117,
+          "se_tight": 0.42647461,
+          "se_mlr_tight": 0.52384708
         }
       ],
       "input": ["TITLE: binary_factor;", "DATA: FILE IS binary_factor.dat;", "VARIABLE: NAMES ARE cluster x w u1 u2 u3 u4 u5 u6 u7;", "  USEVARIABLES = u1 u2 u3 u4 u5 u6 u7;", "  CATEGORICAL = u1 u2 u3 u4 u5 u6 u7;", "  CLASSES = c(2); CLUSTER = cluster;", "ANALYSIS: TYPE = TWOLEVEL MIXTURE; STARTS = 0;", "  ALGORITHM = INTEGRATION; INTEGRATION = GAUSSHERMITE(10); ADAPTIVE = OFF;", "  ESTIMATOR = ML; INFORMATION = OBSERVED; PROCESSORS = 1;", "  MCONVERGENCE = 0.000001; CONVERGENCE = 0.0000001;", "  LOGCRITERION = 0.000000001; RLOGCRITERION = 0.00000000001;", "  MITERATIONS = 5000;", "MODEL:", "  %WITHIN%", "  %OVERALL%", "  fw BY u1@1;", "  [c#1*-0.51];", "  fw BY u2*0.08;", "  fw BY u3*1.00;", "  fw BY u4*0.59;", "  fw BY u5*1.12;", "  fw BY u6*0.36;", "  fw BY u7*1.59;", "  fw*0.98;", "  %BETWEEN%", "  %OVERALL%", "  fb BY u1@1;", "  c#1*0.95;", "  fb BY u2*0.83;", "  fb BY u3*0.73;", "  fb BY u4*1.09;", "  fb BY u5*0.69;", "  fb BY u6*0.76;", "  fb BY u7*0.68;", "  fb*0.80;", "  u1@0;", "  u2@0;", "  u3@0;", "  u4@0;", "  u5@0;", "  u6@0;", "  u7@0;", "  [fb@0];", "  %c#1%", "  [u1$1*-2.23];", "  [u2$1*-2.00];", "  [u3$1*-1.97];", "  [u4$1*-1.67];", "  [u5$1*-2.00];", "  [u6$1*-1.89];", "  [u7$1*-2.40];", "  %c#2%", "  [u1$1*1.94];", "  [u2$1*1.74];", "  [u3$1*2.18];", "  [u4$1*2.05];", "  [u5$1*1.88];", "  [u6$1*2.28];", "  [u7$1*2.21];", "OUTPUT: TECH1 TECH8;"]
     },
     "ordinal_factor": {
       "log_likelihood": -2424.808,
+      "log_likelihood_tight": -2424.8075,
       "log_likelihood_mlr": -2424.808,
       "n_parameters": 28,
       "n_clusters": 40,
@@ -1081,202 +1501,287 @@
           "scale": "plain",
           "estimate": -0.458,
           "se": 0.19,
-          "se_mlr": 0.171
+          "se_mlr": 0.171,
+          "estimate_tight": -0.45752596,
+          "se_tight": 0.18990279,
+          "se_mlr_tight": 0.1710682
         },
         {
           "parameter": "logit_effect.profile_2",
           "scale": "square",
           "estimate": 0.958,
           "se": 0.366,
-          "se_mlr": 0.358
+          "se_mlr": 0.358,
+          "estimate_tight": 0.95824903,
+          "se_tight": 0.3660826,
+          "se_mlr_tight": 0.35833609
         },
         {
           "parameter": "threshold.profile_1.q1.1",
           "scale": "plain",
           "estimate": 0.924,
           "se": 0.213,
-          "se_mlr": 0.184
+          "se_mlr": 0.184,
+          "estimate_tight": 0.9238455,
+          "se_tight": 0.21266331,
+          "se_mlr_tight": 0.18397759
         },
         {
           "parameter": "threshold.profile_1.q1.2",
           "scale": "plain",
           "estimate": 2.767,
           "se": 0.351,
-          "se_mlr": 0.327
+          "se_mlr": 0.327,
+          "estimate_tight": 2.766766,
+          "se_tight": 0.35072604,
+          "se_mlr_tight": 0.32729435
         },
         {
           "parameter": "threshold.profile_1.q2.1",
           "scale": "plain",
           "estimate": -1.673,
           "se": 0.195,
-          "se_mlr": 0.177
+          "se_mlr": 0.177,
+          "estimate_tight": -1.6729057,
+          "se_tight": 0.19529487,
+          "se_mlr_tight": 0.17669136
         },
         {
           "parameter": "threshold.profile_1.q2.2",
           "scale": "plain",
           "estimate": -0.429,
           "se": 0.157,
-          "se_mlr": 0.134
+          "se_mlr": 0.134,
+          "estimate_tight": -0.42918326,
+          "se_tight": 0.15664034,
+          "se_mlr_tight": 0.1336276
         },
         {
           "parameter": "threshold.profile_1.q3.1",
           "scale": "plain",
           "estimate": 0.763,
           "se": 0.183,
-          "se_mlr": 0.19
+          "se_mlr": 0.19,
+          "estimate_tight": 0.76284229,
+          "se_tight": 0.18283694,
+          "se_mlr_tight": 0.18972939
         },
         {
           "parameter": "threshold.profile_1.q3.2",
           "scale": "plain",
           "estimate": 2.434,
           "se": 0.259,
-          "se_mlr": 0.23
+          "se_mlr": 0.23,
+          "estimate_tight": 2.4335423,
+          "se_tight": 0.2587347,
+          "se_mlr_tight": 0.23000736
         },
         {
           "parameter": "threshold.profile_1.u4",
           "scale": "plain",
           "estimate": 1.775,
           "se": 0.228,
-          "se_mlr": 0.219
+          "se_mlr": 0.219,
+          "estimate_tight": 1.7749706,
+          "se_tight": 0.2280883,
+          "se_mlr_tight": 0.21920874
         },
         {
           "parameter": "threshold.profile_1.u5",
           "scale": "plain",
           "estimate": -1.278,
           "se": 0.452,
-          "se_mlr": 0.501
+          "se_mlr": 0.501,
+          "estimate_tight": -1.2783573,
+          "se_tight": 0.45232367,
+          "se_mlr_tight": 0.50127499
         },
         {
           "parameter": "threshold.profile_2.q1.1",
           "scale": "plain",
           "estimate": -2.467,
           "se": 0.385,
-          "se_mlr": 0.329
+          "se_mlr": 0.329,
+          "estimate_tight": -2.4671308,
+          "se_tight": 0.38514192,
+          "se_mlr_tight": 0.32888078
         },
         {
           "parameter": "threshold.profile_2.q1.2",
           "scale": "plain",
           "estimate": -0.694,
           "se": 0.227,
-          "se_mlr": 0.189
+          "se_mlr": 0.189,
+          "estimate_tight": -0.69414603,
+          "se_tight": 0.22651131,
+          "se_mlr_tight": 0.18860239
         },
         {
           "parameter": "threshold.profile_2.q2.1",
           "scale": "plain",
           "estimate": 0.509,
           "se": 0.177,
-          "se_mlr": 0.174
+          "se_mlr": 0.174,
+          "estimate_tight": 0.50930797,
+          "se_tight": 0.17722244,
+          "se_mlr_tight": 0.17421211
         },
         {
           "parameter": "threshold.profile_2.q2.2",
           "scale": "plain",
           "estimate": 2.001,
           "se": 0.26,
-          "se_mlr": 0.257
+          "se_mlr": 0.257,
+          "estimate_tight": 2.0012745,
+          "se_tight": 0.25960776,
+          "se_mlr_tight": 0.25657514
         },
         {
           "parameter": "threshold.profile_2.q3.1",
           "scale": "plain",
           "estimate": -1.933,
           "se": 0.264,
-          "se_mlr": 0.242
+          "se_mlr": 0.242,
+          "estimate_tight": -1.9327282,
+          "se_tight": 0.26422629,
+          "se_mlr_tight": 0.24203255
         },
         {
           "parameter": "threshold.profile_2.q3.2",
           "scale": "plain",
           "estimate": -0.578,
           "se": 0.198,
-          "se_mlr": 0.183
+          "se_mlr": 0.183,
+          "estimate_tight": -0.57797284,
+          "se_tight": 0.19812747,
+          "se_mlr_tight": 0.18281767
         },
         {
           "parameter": "threshold.profile_2.u4",
           "scale": "plain",
           "estimate": -1.31,
           "se": 0.225,
-          "se_mlr": 0.197
+          "se_mlr": 0.197,
+          "estimate_tight": -1.3100561,
+          "se_tight": 0.22539332,
+          "se_mlr_tight": 0.19714428
         },
         {
           "parameter": "threshold.profile_2.u5",
           "scale": "plain",
           "estimate": 2.141,
           "se": 0.686,
-          "se_mlr": 0.636
+          "se_mlr": 0.636,
+          "estimate_tight": 2.1407325,
+          "se_tight": 0.68597125,
+          "se_mlr_tight": 0.63591927
         },
         {
           "parameter": "loading.between.q2",
           "scale": "plain",
           "estimate": 0.74,
           "se": 0.216,
-          "se_mlr": 0.174
+          "se_mlr": 0.174,
+          "estimate_tight": 0.74040969,
+          "se_tight": 0.21642897,
+          "se_mlr_tight": 0.17384483
         },
         {
           "parameter": "loading.between.q3",
           "scale": "plain",
           "estimate": 0.997,
           "se": 0.223,
-          "se_mlr": 0.237
+          "se_mlr": 0.237,
+          "estimate_tight": 0.99724791,
+          "se_tight": 0.22340605,
+          "se_mlr_tight": 0.23704475
         },
         {
           "parameter": "loading.between.u4",
           "scale": "plain",
           "estimate": 1.021,
           "se": 0.247,
-          "se_mlr": 0.21
+          "se_mlr": 0.21,
+          "estimate_tight": 1.0212541,
+          "se_tight": 0.24725405,
+          "se_mlr_tight": 0.21025336
         },
         {
           "parameter": "loading.between.u5",
           "scale": "plain",
           "estimate": 0.92,
           "se": 0.413,
-          "se_mlr": 0.414
+          "se_mlr": 0.414,
+          "estimate_tight": 0.92021921,
+          "se_tight": 0.41303177,
+          "se_mlr_tight": 0.41387392
         },
         {
           "parameter": "factor_sd.between",
           "scale": "square",
           "estimate": 0.585,
           "se": 0.257,
-          "se_mlr": 0.234
+          "se_mlr": 0.234,
+          "estimate_tight": 0.58493483,
+          "se_tight": 0.2566866,
+          "se_mlr_tight": 0.23396498
         },
         {
           "parameter": "loading.within.q2",
           "scale": "plain",
           "estimate": 0.283,
           "se": 0.252,
-          "se_mlr": 0.241
+          "se_mlr": 0.241,
+          "estimate_tight": 0.2831814,
+          "se_tight": 0.25246763,
+          "se_mlr_tight": 0.24075681
         },
         {
           "parameter": "loading.within.q3",
           "scale": "plain",
           "estimate": 0.502,
           "se": 0.288,
-          "se_mlr": 0.288
+          "se_mlr": 0.288,
+          "estimate_tight": 0.50163737,
+          "se_tight": 0.28812719,
+          "se_mlr_tight": 0.28757979
         },
         {
           "parameter": "loading.within.u4",
           "scale": "plain",
           "estimate": 0.471,
           "se": 0.311,
-          "se_mlr": 0.255
+          "se_mlr": 0.255,
+          "estimate_tight": 0.47104744,
+          "se_tight": 0.31062857,
+          "se_mlr_tight": 0.25511826
         },
         {
           "parameter": "loading.within.u5",
           "scale": "plain",
           "estimate": 1.589,
           "se": 1.301,
-          "se_mlr": 1.198
+          "se_mlr": 1.198,
+          "estimate_tight": 1.5887552,
+          "se_tight": 1.3003491,
+          "se_mlr_tight": 1.1979763
         },
         {
           "parameter": "log_factor_variance.within",
           "scale": "exp",
           "estimate": 0.852,
           "se": 0.641,
-          "se_mlr": 0.591
+          "se_mlr": 0.591,
+          "estimate_tight": 0.85188747,
+          "se_tight": 0.64098283,
+          "se_mlr_tight": 0.59127513
         }
       ],
       "input": ["TITLE: ordinal_factor;", "DATA: FILE IS ordinal_factor.dat;", "VARIABLE: NAMES ARE cluster x w q1 q2 q3 u4 u5;", "  USEVARIABLES = q1 q2 q3 u4 u5;", "  CATEGORICAL = q1 q2 q3 u4 u5;", "  CLASSES = c(2); CLUSTER = cluster;", "ANALYSIS: TYPE = TWOLEVEL MIXTURE; STARTS = 0;", "  ALGORITHM = INTEGRATION; INTEGRATION = GAUSSHERMITE(10); ADAPTIVE = OFF;", "  ESTIMATOR = ML; INFORMATION = OBSERVED; PROCESSORS = 1;", "  MCONVERGENCE = 0.000001; CONVERGENCE = 0.0000001;", "  LOGCRITERION = 0.000000001; RLOGCRITERION = 0.00000000001;", "  MITERATIONS = 5000;", "MODEL:", "  %WITHIN%", "  %OVERALL%", "  fw BY q1@1;", "  [c#1*-0.46];", "  fw BY q2*0.28;", "  fw BY q3*0.50;", "  fw BY u4*0.47;", "  fw BY u5*1.59;", "  fw*0.85;", "  %BETWEEN%", "  %OVERALL%", "  fb BY q1@1;", "  c#1*0.96;", "  fb BY q2*0.74;", "  fb BY q3*1.00;", "  fb BY u4*1.02;", "  fb BY u5*0.92;", "  fb*0.58;", "  q1@0;", "  q2@0;", "  q3@0;", "  u4@0;", "  u5@0;", "  [fb@0];", "  %c#1%", "  [q1$1*-2.47];", "  [q1$2*-0.69];", "  [q2$1*0.51];", "  [q2$2*2.00];", "  [q3$1*-1.93];", "  [q3$2*-0.58];", "  [u4$1*-1.31];", "  [u5$1*2.14];", "  %c#2%", "  [q1$1*0.92];", "  [q1$2*2.77];", "  [q2$1*-1.67];", "  [q2$2*-0.43];", "  [q3$1*0.76];", "  [q3$2*2.43];", "  [u4$1*1.77];", "  [u5$1*-1.28];", "OUTPUT: TECH1 TECH8;"]
     },
     "ordinal_classes": {
       "log_likelihood": -3769.416,
+      "log_likelihood_tight": -3769.4156,
       "log_likelihood_mlr": -3769.416,
       "n_parameters": 40,
       "n_clusters": 60,
@@ -1287,286 +1792,407 @@
           "scale": "plain",
           "estimate": -0.716,
           "se": 0.112,
-          "se_mlr": 0.109
+          "se_mlr": 0.109,
+          "estimate_tight": -0.7160811,
+          "se_tight": 0.11225327,
+          "se_mlr_tight": 0.10858574
         },
         {
           "parameter": "logit.group_class_2",
           "scale": "plain",
           "estimate": -0.468,
           "se": 0.267,
-          "se_mlr": 0.267
+          "se_mlr": 0.267,
+          "estimate_tight": -0.46816626,
+          "se_tight": 0.26687821,
+          "se_mlr_tight": 0.26655045
         },
         {
           "parameter": "logit.profile_2.x",
           "scale": "plain",
           "estimate": 0.89,
           "se": 0.098,
-          "se_mlr": 0.109
+          "se_mlr": 0.109,
+          "estimate_tight": 0.8904435,
+          "se_tight": 0.097840184,
+          "se_mlr_tight": 0.10874595
         },
         {
           "parameter": "threshold.profile_1.group_class_1.q1.1",
           "scale": "plain",
           "estimate": 0.699,
           "se": 0.184,
-          "se_mlr": 0.173
+          "se_mlr": 0.173,
+          "estimate_tight": 0.69902243,
+          "se_tight": 0.18390129,
+          "se_mlr_tight": 0.17315844
         },
         {
           "parameter": "threshold.profile_1.group_class_1.q1.2",
           "scale": "plain",
           "estimate": 2.449,
           "se": 0.334,
-          "se_mlr": 0.353
+          "se_mlr": 0.353,
+          "estimate_tight": 2.4495211,
+          "se_tight": 0.33356814,
+          "se_mlr_tight": 0.35253175
         },
         {
           "parameter": "threshold.profile_1.group_class_1.q2.1",
           "scale": "plain",
           "estimate": -2.1,
           "se": 0.244,
-          "se_mlr": 0.279
+          "se_mlr": 0.279,
+          "estimate_tight": -2.0996695,
+          "se_tight": 0.24379166,
+          "se_mlr_tight": 0.27881004
         },
         {
           "parameter": "threshold.profile_1.group_class_1.q2.2",
           "scale": "plain",
           "estimate": -0.588,
           "se": 0.145,
-          "se_mlr": 0.154
+          "se_mlr": 0.154,
+          "estimate_tight": -0.58753041,
+          "se_tight": 0.14524026,
+          "se_mlr_tight": 0.15361659
         },
         {
           "parameter": "threshold.profile_1.group_class_1.q3.1",
           "scale": "plain",
           "estimate": 0.452,
           "se": 0.143,
-          "se_mlr": 0.153
+          "se_mlr": 0.153,
+          "estimate_tight": 0.45194393,
+          "se_tight": 0.14288964,
+          "se_mlr_tight": 0.15262767
         },
         {
           "parameter": "threshold.profile_1.group_class_1.q3.2",
           "scale": "plain",
           "estimate": 1.912,
           "se": 0.217,
-          "se_mlr": 0.228
+          "se_mlr": 0.228,
+          "estimate_tight": 1.9121133,
+          "se_tight": 0.21683635,
+          "se_mlr_tight": 0.22843468
         },
         {
           "parameter": "threshold.profile_1.group_class_1.u4",
           "scale": "plain",
           "estimate": 1.292,
           "se": 0.158,
-          "se_mlr": 0.189
+          "se_mlr": 0.189,
+          "estimate_tight": 1.2916044,
+          "se_tight": 0.15845245,
+          "se_mlr_tight": 0.18921955
         },
         {
           "parameter": "threshold.profile_1.group_class_1.u5",
           "scale": "plain",
           "estimate": -1.594,
           "se": 0.231,
-          "se_mlr": 0.249
+          "se_mlr": 0.249,
+          "estimate_tight": -1.5939669,
+          "se_tight": 0.23117056,
+          "se_mlr_tight": 0.24862924
         },
         {
           "parameter": "threshold.profile_2.group_class_1.q1.1",
           "scale": "plain",
           "estimate": -2.64,
           "se": 0.403,
-          "se_mlr": 0.409
+          "se_mlr": 0.409,
+          "estimate_tight": -2.6395821,
+          "se_tight": 0.4028959,
+          "se_mlr_tight": 0.40947682
         },
         {
           "parameter": "threshold.profile_2.group_class_1.q1.2",
           "scale": "plain",
           "estimate": -0.658,
           "se": 0.202,
-          "se_mlr": 0.184
+          "se_mlr": 0.184,
+          "estimate_tight": -0.65845778,
+          "se_tight": 0.20158896,
+          "se_mlr_tight": 0.18365199
         },
         {
           "parameter": "threshold.profile_2.group_class_1.q2.1",
           "scale": "plain",
           "estimate": 0.363,
           "se": 0.154,
-          "se_mlr": 0.153
+          "se_mlr": 0.153,
+          "estimate_tight": 0.36259722,
+          "se_tight": 0.15445278,
+          "se_mlr_tight": 0.15317881
         },
         {
           "parameter": "threshold.profile_2.group_class_1.q2.2",
           "scale": "plain",
           "estimate": 2.019,
           "se": 0.252,
-          "se_mlr": 0.264
+          "se_mlr": 0.264,
+          "estimate_tight": 2.0193121,
+          "se_tight": 0.25182462,
+          "se_mlr_tight": 0.2641945
         },
         {
           "parameter": "threshold.profile_2.group_class_1.q3.1",
           "scale": "plain",
           "estimate": -2.175,
           "se": 0.271,
-          "se_mlr": 0.307
+          "se_mlr": 0.307,
+          "estimate_tight": -2.1747658,
+          "se_tight": 0.27105382,
+          "se_mlr_tight": 0.30738809
         },
         {
           "parameter": "threshold.profile_2.group_class_1.q3.2",
           "scale": "plain",
           "estimate": -0.568,
           "se": 0.162,
-          "se_mlr": 0.174
+          "se_mlr": 0.174,
+          "estimate_tight": -0.56757085,
+          "se_tight": 0.16249763,
+          "se_mlr_tight": 0.17417202
         },
         {
           "parameter": "threshold.profile_2.group_class_1.u4",
           "scale": "plain",
           "estimate": -1.172,
           "se": 0.182,
-          "se_mlr": 0.195
+          "se_mlr": 0.195,
+          "estimate_tight": -1.1716421,
+          "se_tight": 0.18210624,
+          "se_mlr_tight": 0.19453485
         },
         {
           "parameter": "threshold.profile_2.group_class_1.u5",
           "scale": "plain",
           "estimate": 1.629,
           "se": 0.26,
-          "se_mlr": 0.315
+          "se_mlr": 0.315,
+          "estimate_tight": 1.6291634,
+          "se_tight": 0.25952927,
+          "se_mlr_tight": 0.31521273
         },
         {
           "parameter": "threshold.profile_1.group_class_2.q1.1",
           "scale": "plain",
           "estimate": 0.283,
           "se": 0.204,
-          "se_mlr": 0.208
+          "se_mlr": 0.208,
+          "estimate_tight": 0.28265475,
+          "se_tight": 0.2035693,
+          "se_mlr_tight": 0.20772809
         },
         {
           "parameter": "threshold.profile_1.group_class_2.q1.2",
           "scale": "plain",
           "estimate": 2.365,
           "se": 0.351,
-          "se_mlr": 0.342
+          "se_mlr": 0.342,
+          "estimate_tight": 2.3649465,
+          "se_tight": 0.35070729,
+          "se_mlr_tight": 0.34182394
         },
         {
           "parameter": "threshold.profile_1.group_class_2.q2.1",
           "scale": "plain",
           "estimate": 0.522,
           "se": 0.179,
-          "se_mlr": 0.216
+          "se_mlr": 0.216,
+          "estimate_tight": 0.5218499,
+          "se_tight": 0.17930827,
+          "se_mlr_tight": 0.21550666
         },
         {
           "parameter": "threshold.profile_1.group_class_2.q2.2",
           "scale": "plain",
           "estimate": 2.172,
           "se": 0.292,
-          "se_mlr": 0.336
+          "se_mlr": 0.336,
+          "estimate_tight": 2.1717062,
+          "se_tight": 0.29159121,
+          "se_mlr_tight": 0.33614373
         },
         {
           "parameter": "threshold.profile_1.group_class_2.q3.1",
           "scale": "plain",
           "estimate": -2.409,
           "se": 0.364,
-          "se_mlr": 0.329
+          "se_mlr": 0.329,
+          "estimate_tight": -2.4091812,
+          "se_tight": 0.36395233,
+          "se_mlr_tight": 0.32898652
         },
         {
           "parameter": "threshold.profile_1.group_class_2.q3.2",
           "scale": "plain",
           "estimate": -0.525,
           "se": 0.188,
-          "se_mlr": 0.207
+          "se_mlr": 0.207,
+          "estimate_tight": -0.52520362,
+          "se_tight": 0.18756375,
+          "se_mlr_tight": 0.20652298
         },
         {
           "parameter": "threshold.profile_1.group_class_2.u4",
           "scale": "plain",
           "estimate": 1.533,
           "se": 0.204,
-          "se_mlr": 0.195
+          "se_mlr": 0.195,
+          "estimate_tight": 1.532748,
+          "se_tight": 0.20362537,
+          "se_mlr_tight": 0.19506214
         },
         {
           "parameter": "threshold.profile_1.group_class_2.u5",
           "scale": "plain",
           "estimate": 1.291,
           "se": 0.226,
-          "se_mlr": 0.225
+          "se_mlr": 0.225,
+          "estimate_tight": 1.2910433,
+          "se_tight": 0.22570612,
+          "se_mlr_tight": 0.22518914
         },
         {
           "parameter": "threshold.profile_2.group_class_2.q1.1",
           "scale": "plain",
           "estimate": -2.371,
           "se": 0.407,
-          "se_mlr": 0.366
+          "se_mlr": 0.366,
+          "estimate_tight": -2.3707475,
+          "se_tight": 0.40660156,
+          "se_mlr_tight": 0.36632943
         },
         {
           "parameter": "threshold.profile_2.group_class_2.q1.2",
           "scale": "plain",
           "estimate": -0.509,
           "se": 0.242,
-          "se_mlr": 0.209
+          "se_mlr": 0.209,
+          "estimate_tight": -0.50913819,
+          "se_tight": 0.24172485,
+          "se_mlr_tight": 0.2086886
         },
         {
           "parameter": "threshold.profile_2.group_class_2.q2.1",
           "scale": "plain",
           "estimate": -2.456,
           "se": 0.392,
-          "se_mlr": 0.36
+          "se_mlr": 0.36,
+          "estimate_tight": -2.4555341,
+          "se_tight": 0.39171766,
+          "se_mlr_tight": 0.3596106
         },
         {
           "parameter": "threshold.profile_2.group_class_2.q2.2",
           "scale": "plain",
           "estimate": -0.62,
           "se": 0.207,
-          "se_mlr": 0.142
+          "se_mlr": 0.142,
+          "estimate_tight": -0.6198026,
+          "se_tight": 0.20741463,
+          "se_mlr_tight": 0.14200816
         },
         {
           "parameter": "threshold.profile_2.group_class_2.q3.1",
           "scale": "plain",
           "estimate": 0.81,
           "se": 0.226,
-          "se_mlr": 0.201
+          "se_mlr": 0.201,
+          "estimate_tight": 0.81007557,
+          "se_tight": 0.22586819,
+          "se_mlr_tight": 0.20103239
         },
         {
           "parameter": "threshold.profile_2.group_class_2.q3.2",
           "scale": "plain",
           "estimate": 2.793,
           "se": 0.479,
-          "se_mlr": 0.4
+          "se_mlr": 0.4,
+          "estimate_tight": 2.7924994,
+          "se_tight": 0.47936639,
+          "se_mlr_tight": 0.39962462
         },
         {
           "parameter": "threshold.profile_2.group_class_2.u4",
           "scale": "plain",
           "estimate": 1.413,
           "se": 0.228,
-          "se_mlr": 0.158
+          "se_mlr": 0.158,
+          "estimate_tight": 1.4126885,
+          "se_tight": 0.22762428,
+          "se_mlr_tight": 0.15800813
         },
         {
           "parameter": "threshold.profile_2.group_class_2.u5",
           "scale": "plain",
           "estimate": -1.273,
           "se": 0.265,
-          "se_mlr": 0.236
+          "se_mlr": 0.236,
+          "estimate_tight": -1.272618,
+          "se_tight": 0.26459045,
+          "se_mlr_tight": 0.23569318
         },
         {
           "parameter": "loading.within.q2",
           "scale": "plain",
           "estimate": 0.5,
           "se": 0.214,
-          "se_mlr": 0.218
+          "se_mlr": 0.218,
+          "estimate_tight": 0.49974702,
+          "se_tight": 0.21351764,
+          "se_mlr_tight": 0.21790149
         },
         {
           "parameter": "loading.within.q3",
           "scale": "plain",
           "estimate": 0.587,
           "se": 0.284,
-          "se_mlr": 0.298
+          "se_mlr": 0.298,
+          "estimate_tight": 0.58658898,
+          "se_tight": 0.28434794,
+          "se_mlr_tight": 0.29757859
         },
         {
           "parameter": "loading.within.u4",
           "scale": "plain",
           "estimate": 0.338,
           "se": 0.187,
-          "se_mlr": 0.187
+          "se_mlr": 0.187,
+          "estimate_tight": 0.33832772,
+          "se_tight": 0.18708122,
+          "se_mlr_tight": 0.18696674
         },
         {
           "parameter": "loading.within.u5",
           "scale": "plain",
           "estimate": 0.749,
           "se": 0.343,
-          "se_mlr": 0.367
+          "se_mlr": 0.367,
+          "estimate_tight": 0.74917097,
+          "se_tight": 0.34279049,
+          "se_mlr_tight": 0.36733384
         },
         {
           "parameter": "log_factor_variance.within",
           "scale": "exp",
           "estimate": 1.271,
           "se": 0.715,
-          "se_mlr": 0.724
+          "se_mlr": 0.724,
+          "estimate_tight": 1.2708209,
+          "se_tight": 0.7153842,
+          "se_mlr_tight": 0.72432681
         }
       ],
       "input": ["TITLE: ordinal_classes;", "DATA: FILE IS ordinal_classes.dat;", "VARIABLE: NAMES ARE cluster x w q1 q2 q3 u4 u5;", "  USEVARIABLES = x q1 q2 q3 u4 u5;", "  CATEGORICAL = q1 q2 q3 u4 u5;", "  CLASSES = cb(2) c(2); CLUSTER = cluster;", "  WITHIN = x;", "  BETWEEN = cb;", "ANALYSIS: TYPE = TWOLEVEL MIXTURE; STARTS = 0;", "  ALGORITHM = INTEGRATION; INTEGRATION = GAUSSHERMITE(50); ADAPTIVE = OFF;", "  ESTIMATOR = ML; INFORMATION = OBSERVED; PROCESSORS = 1;", "  MCONVERGENCE = 0.000001; CONVERGENCE = 0.0000001;", "  LOGCRITERION = 0.000000001; RLOGCRITERION = 0.00000000001;", "  MITERATIONS = 5000;", "MODEL:", "  %WITHIN%", "  %OVERALL%", "  fw BY q1@1;", "  [c#1*-0.72];", "  c#1 ON x*0.89;", "  fw BY q2*0.50;", "  fw BY q3*0.59;", "  fw BY u4*0.34;", "  fw BY u5*0.75;", "  fw*1.27;", "  %BETWEEN%", "  %OVERALL%", "  [cb#1*-0.47];", "  %cb#1.c#1%", "  [q1$1*-2.37];", "  [q1$2*-0.51];", "  [q2$1*-2.46];", "  [q2$2*-0.62];", "  [q3$1*0.81];", "  [q3$2*2.79];", "  [u4$1*1.41];", "  [u5$1*-1.27];", "  %cb#1.c#2%", "  [q1$1*0.28];", "  [q1$2*2.36];", "  [q2$1*0.52];", "  [q2$2*2.17];", "  [q3$1*-2.41];", "  [q3$2*-0.53];", "  [u4$1*1.53];", "  [u5$1*1.29];", "  %cb#2.c#1%", "  [q1$1*-2.64];", "  [q1$2*-0.66];", "  [q2$1*0.36];", "  [q2$2*2.02];", "  [q3$1*-2.17];", "  [q3$2*-0.57];", "  [u4$1*-1.17];", "  [u5$1*1.63];", "  %cb#2.c#2%", "  [q1$1*0.70];", "  [q1$2*2.45];", "  [q2$1*-2.10];", "  [q2$2*-0.59];", "  [q3$1*0.45];", "  [q3$2*1.91];", "  [u4$1*1.29];", "  [u5$1*-1.59];", "OUTPUT: TECH1 TECH8;"]
     },
     "adjacent_classes": {
       "log_likelihood": -3891.84,
+      "log_likelihood_tight": -3891.84,
       "log_likelihood_mlr": -3891.84,
       "n_parameters": 40,
       "n_clusters": 60,
@@ -1577,286 +2203,407 @@
           "scale": "plain",
           "estimate": -0.671,
           "se": 0.128,
-          "se_mlr": 0.123
+          "se_mlr": 0.123,
+          "estimate_tight": -0.6705278,
+          "se_tight": 0.12810486,
+          "se_mlr_tight": 0.12293246
         },
         {
           "parameter": "logit.group_class_2",
           "scale": "plain",
           "estimate": -0.423,
           "se": 0.267,
-          "se_mlr": 0.268
+          "se_mlr": 0.268,
+          "estimate_tight": -0.42254832,
+          "se_tight": 0.26719669,
+          "se_mlr_tight": 0.26848693
         },
         {
           "parameter": "logit.profile_2.x",
           "scale": "plain",
           "estimate": 0.818,
           "se": 0.105,
-          "se_mlr": 0.12
+          "se_mlr": 0.12,
+          "estimate_tight": 0.81772033,
+          "se_tight": 0.10530579,
+          "se_mlr_tight": 0.1203093
         },
         {
           "parameter": "threshold.profile_1.group_class_1.q1.1",
           "scale": "plain",
           "estimate": 0.782,
           "se": 0.18,
-          "se_mlr": 0.152
+          "se_mlr": 0.152,
+          "estimate_tight": 0.78220472,
+          "se_tight": 0.18032961,
+          "se_mlr_tight": 0.15211408
         },
         {
           "parameter": "threshold.profile_1.group_class_1.q1.2",
           "scale": "plain",
           "estimate": 1.279,
           "se": 0.365,
-          "se_mlr": 0.326
+          "se_mlr": 0.326,
+          "estimate_tight": 1.279438,
+          "se_tight": 0.3653525,
+          "se_mlr_tight": 0.32555892
         },
         {
           "parameter": "threshold.profile_1.group_class_1.q2.1",
           "scale": "plain",
           "estimate": -0.999,
           "se": 0.252,
-          "se_mlr": 0.288
+          "se_mlr": 0.288,
+          "estimate_tight": -0.99850068,
+          "se_tight": 0.25152815,
+          "se_mlr_tight": 0.28825665
         },
         {
           "parameter": "threshold.profile_1.group_class_1.q2.2",
           "scale": "plain",
           "estimate": -0.554,
           "se": 0.151,
-          "se_mlr": 0.175
+          "se_mlr": 0.175,
+          "estimate_tight": -0.55430822,
+          "se_tight": 0.15107675,
+          "se_mlr_tight": 0.17464138
         },
         {
           "parameter": "threshold.profile_1.group_class_1.q3.1",
           "scale": "plain",
           "estimate": 0.581,
           "se": 0.154,
-          "se_mlr": 0.14
+          "se_mlr": 0.14,
+          "estimate_tight": 0.58073191,
+          "se_tight": 0.15400878,
+          "se_mlr_tight": 0.13965951
         },
         {
           "parameter": "threshold.profile_1.group_class_1.q3.2",
           "scale": "plain",
           "estimate": 0.753,
           "se": 0.241,
-          "se_mlr": 0.238
+          "se_mlr": 0.238,
+          "estimate_tight": 0.75321903,
+          "se_tight": 0.2405912,
+          "se_mlr_tight": 0.2376245
         },
         {
           "parameter": "threshold.profile_1.group_class_1.u4",
           "scale": "plain",
           "estimate": 1.291,
           "se": 0.164,
-          "se_mlr": 0.179
+          "se_mlr": 0.179,
+          "estimate_tight": 1.2910537,
+          "se_tight": 0.16409072,
+          "se_mlr_tight": 0.17912225
         },
         {
           "parameter": "threshold.profile_1.group_class_1.u5",
           "scale": "plain",
           "estimate": -1.656,
           "se": 0.251,
-          "se_mlr": 0.27
+          "se_mlr": 0.27,
+          "estimate_tight": -1.6563788,
+          "se_tight": 0.25115113,
+          "se_mlr_tight": 0.26961512
         },
         {
           "parameter": "threshold.profile_2.group_class_1.q1.1",
           "scale": "plain",
           "estimate": -1.697,
           "se": 0.456,
-          "se_mlr": 0.494
+          "se_mlr": 0.494,
+          "estimate_tight": -1.6965874,
+          "se_tight": 0.45624348,
+          "se_mlr_tight": 0.49363061
         },
         {
           "parameter": "threshold.profile_2.group_class_1.q1.2",
           "scale": "plain",
           "estimate": -0.604,
           "se": 0.201,
-          "se_mlr": 0.173
+          "se_mlr": 0.173,
+          "estimate_tight": -0.60438582,
+          "se_tight": 0.20071016,
+          "se_mlr_tight": 0.17309539
         },
         {
           "parameter": "threshold.profile_2.group_class_1.q2.1",
           "scale": "plain",
           "estimate": 0.478,
           "se": 0.172,
-          "se_mlr": 0.188
+          "se_mlr": 0.188,
+          "estimate_tight": 0.47825146,
+          "se_tight": 0.17226884,
+          "se_mlr_tight": 0.18788442
         },
         {
           "parameter": "threshold.profile_2.group_class_1.q2.2",
           "scale": "plain",
           "estimate": 0.866,
           "se": 0.265,
-          "se_mlr": 0.261
+          "se_mlr": 0.261,
+          "estimate_tight": 0.8655705,
+          "se_tight": 0.26469711,
+          "se_mlr_tight": 0.26094734
         },
         {
           "parameter": "threshold.profile_2.group_class_1.q3.1",
           "scale": "plain",
           "estimate": -0.963,
           "se": 0.292,
-          "se_mlr": 0.282
+          "se_mlr": 0.282,
+          "estimate_tight": -0.96305134,
+          "se_tight": 0.29201402,
+          "se_mlr_tight": 0.28200767
         },
         {
           "parameter": "threshold.profile_2.group_class_1.q3.2",
           "scale": "plain",
           "estimate": -0.62,
           "se": 0.176,
-          "se_mlr": 0.174
+          "se_mlr": 0.174,
+          "estimate_tight": -0.6196811,
+          "se_tight": 0.17563044,
+          "se_mlr_tight": 0.17381737
         },
         {
           "parameter": "threshold.profile_2.group_class_1.u4",
           "scale": "plain",
           "estimate": -1.222,
           "se": 0.201,
-          "se_mlr": 0.216
+          "se_mlr": 0.216,
+          "estimate_tight": -1.2222608,
+          "se_tight": 0.20065662,
+          "se_mlr_tight": 0.21601923
         },
         {
           "parameter": "threshold.profile_2.group_class_1.u5",
           "scale": "plain",
           "estimate": 1.751,
           "se": 0.295,
-          "se_mlr": 0.346
+          "se_mlr": 0.346,
+          "estimate_tight": 1.7507082,
+          "se_tight": 0.29542822,
+          "se_mlr_tight": 0.34599736
         },
         {
           "parameter": "threshold.profile_1.group_class_2.q1.1",
           "scale": "plain",
           "estimate": 0.08,
           "se": 0.229,
-          "se_mlr": 0.17
+          "se_mlr": 0.17,
+          "estimate_tight": 0.079633462,
+          "se_tight": 0.22890256,
+          "se_mlr_tight": 0.17014883
         },
         {
           "parameter": "threshold.profile_1.group_class_2.q1.2",
           "scale": "plain",
           "estimate": 1.52,
           "se": 0.392,
-          "se_mlr": 0.36
+          "se_mlr": 0.36,
+          "estimate_tight": 1.5198936,
+          "se_tight": 0.39181226,
+          "se_mlr_tight": 0.35951935
         },
         {
           "parameter": "threshold.profile_1.group_class_2.q2.1",
           "scale": "plain",
           "estimate": 0.56,
           "se": 0.204,
-          "se_mlr": 0.21
+          "se_mlr": 0.21,
+          "estimate_tight": 0.55997035,
+          "se_tight": 0.20409838,
+          "se_mlr_tight": 0.21045479
         },
         {
           "parameter": "threshold.profile_1.group_class_2.q2.2",
           "scale": "plain",
           "estimate": 0.877,
           "se": 0.306,
-          "se_mlr": 0.325
+          "se_mlr": 0.325,
+          "estimate_tight": 0.87667191,
+          "se_tight": 0.30577375,
+          "se_mlr_tight": 0.32481273
         },
         {
           "parameter": "threshold.profile_1.group_class_2.q3.1",
           "scale": "plain",
           "estimate": -1.126,
           "se": 0.406,
-          "se_mlr": 0.374
+          "se_mlr": 0.374,
+          "estimate_tight": -1.1259749,
+          "se_tight": 0.4058885,
+          "se_mlr_tight": 0.37447264
         },
         {
           "parameter": "threshold.profile_1.group_class_2.q3.2",
           "scale": "plain",
           "estimate": -0.671,
           "se": 0.202,
-          "se_mlr": 0.191
+          "se_mlr": 0.191,
+          "estimate_tight": -0.67080225,
+          "se_tight": 0.20178322,
+          "se_mlr_tight": 0.19075329
         },
         {
           "parameter": "threshold.profile_1.group_class_2.u4",
           "scale": "plain",
           "estimate": 1.522,
           "se": 0.221,
-          "se_mlr": 0.228
+          "se_mlr": 0.228,
+          "estimate_tight": 1.5221901,
+          "se_tight": 0.22116309,
+          "se_mlr_tight": 0.22780663
         },
         {
           "parameter": "threshold.profile_1.group_class_2.u5",
           "scale": "plain",
           "estimate": 1.306,
           "se": 0.26,
-          "se_mlr": 0.257
+          "se_mlr": 0.257,
+          "estimate_tight": 1.3059516,
+          "se_tight": 0.26046896,
+          "se_mlr_tight": 0.25738111
         },
         {
           "parameter": "threshold.profile_2.group_class_2.q1.1",
           "scale": "plain",
           "estimate": -1.208,
           "se": 0.412,
-          "se_mlr": 0.471
+          "se_mlr": 0.471,
+          "estimate_tight": -1.2077724,
+          "se_tight": 0.41219251,
+          "se_mlr_tight": 0.47125839
         },
         {
           "parameter": "threshold.profile_2.group_class_2.q1.2",
           "scale": "plain",
           "estimate": -0.193,
           "se": 0.263,
-          "se_mlr": 0.275
+          "se_mlr": 0.275,
+          "estimate_tight": -0.19321549,
+          "se_tight": 0.26318117,
+          "se_mlr_tight": 0.27480644
         },
         {
           "parameter": "threshold.profile_2.group_class_2.q2.1",
           "scale": "plain",
           "estimate": -1.222,
           "se": 0.365,
-          "se_mlr": 0.278
+          "se_mlr": 0.278,
+          "estimate_tight": -1.2222111,
+          "se_tight": 0.36547547,
+          "se_mlr_tight": 0.2779932
         },
         {
           "parameter": "threshold.profile_2.group_class_2.q2.2",
           "scale": "plain",
           "estimate": -0.402,
           "se": 0.216,
-          "se_mlr": 0.189
+          "se_mlr": 0.189,
+          "estimate_tight": -0.40198722,
+          "se_tight": 0.21559318,
+          "se_mlr_tight": 0.18894939
         },
         {
           "parameter": "threshold.profile_2.group_class_2.q3.1",
           "scale": "plain",
           "estimate": 0.95,
           "se": 0.242,
-          "se_mlr": 0.207
+          "se_mlr": 0.207,
+          "estimate_tight": 0.95043644,
+          "se_tight": 0.24156245,
+          "se_mlr_tight": 0.20662907
         },
         {
           "parameter": "threshold.profile_2.group_class_2.q3.2",
           "scale": "plain",
           "estimate": 0.964,
           "se": 0.46,
-          "se_mlr": 0.419
+          "se_mlr": 0.419,
+          "estimate_tight": 0.96393956,
+          "se_tight": 0.4603742,
+          "se_mlr_tight": 0.41852811
         },
         {
           "parameter": "threshold.profile_2.group_class_2.u4",
           "scale": "plain",
           "estimate": 1.328,
           "se": 0.232,
-          "se_mlr": 0.202
+          "se_mlr": 0.202,
+          "estimate_tight": 1.3278835,
+          "se_tight": 0.23212865,
+          "se_mlr_tight": 0.2017466
         },
         {
           "parameter": "threshold.profile_2.group_class_2.u5",
           "scale": "plain",
           "estimate": -1.194,
           "se": 0.283,
-          "se_mlr": 0.251
+          "se_mlr": 0.251,
+          "estimate_tight": -1.1940545,
+          "se_tight": 0.28330996,
+          "se_mlr_tight": 0.2507213
         },
         {
           "parameter": "loading.within.q2",
           "scale": "plain",
           "estimate": 0.529,
           "se": 0.178,
-          "se_mlr": 0.185
+          "se_mlr": 0.185,
+          "estimate_tight": 0.52910186,
+          "se_tight": 0.17846708,
+          "se_mlr_tight": 0.1847152
         },
         {
           "parameter": "loading.within.q3",
           "scale": "plain",
           "estimate": 0.588,
           "se": 0.224,
-          "se_mlr": 0.218
+          "se_mlr": 0.218,
+          "estimate_tight": 0.58822032,
+          "se_tight": 0.22367498,
+          "se_mlr_tight": 0.2183647
         },
         {
           "parameter": "loading.within.u4",
           "scale": "plain",
           "estimate": 0.322,
           "se": 0.149,
-          "se_mlr": 0.152
+          "se_mlr": 0.152,
+          "estimate_tight": 0.32165733,
+          "se_tight": 0.14929338,
+          "se_mlr_tight": 0.15195904
         },
         {
           "parameter": "loading.within.u5",
           "scale": "plain",
           "estimate": 0.871,
           "se": 0.316,
-          "se_mlr": 0.367
+          "se_mlr": 0.367,
+          "estimate_tight": 0.87076299,
+          "se_tight": 0.31615733,
+          "se_mlr_tight": 0.36657222
         },
         {
           "parameter": "log_factor_variance.within",
           "scale": "exp",
           "estimate": 1.285,
           "se": 0.593,
-          "se_mlr": 0.599
+          "se_mlr": 0.599,
+          "estimate_tight": 1.2849194,
+          "se_tight": 0.59313308,
+          "se_mlr_tight": 0.59930588
         }
       ],
       "input": ["TITLE: adjacent_classes;", "DATA: FILE IS adjacent_classes.dat;", "VARIABLE: NAMES ARE cluster x w q1 q2 q3 u4 u5;", "  USEVARIABLES = x q1 q2 q3 u4 u5;", "  CATEGORICAL = q1 (gpcm) q2 (gpcm) q3 (gpcm) u4 u5;", "  CLASSES = cb(2) c(2); CLUSTER = cluster;", "  WITHIN = x;", "  BETWEEN = cb;", "ANALYSIS: TYPE = TWOLEVEL MIXTURE; STARTS = 0;", "  ALGORITHM = INTEGRATION; INTEGRATION = GAUSSHERMITE(50); ADAPTIVE = OFF;", "  ESTIMATOR = ML; INFORMATION = OBSERVED; PROCESSORS = 1;", "  MCONVERGENCE = 0.000001; CONVERGENCE = 0.0000001;", "  LOGCRITERION = 0.000000001; RLOGCRITERION = 0.00000000001;", "  MITERATIONS = 5000;", "MODEL:", "  %WITHIN%", "  %OVERALL%", "  fw BY q1@1;", "  [c#1*-0.67];", "  c#1 ON x*0.82;", "  fw BY q2*0.53;", "  fw BY q3*0.59;", "  fw BY u4*0.32;", "  fw BY u5*0.87;", "  fw*1.28;", "  %BETWEEN%", "  %OVERALL%", "  [cb#1*-0.42];", "  %cb#1.c#1%", "  [q1$1*-1.21];", "  [q1$2*-0.19];", "  [q2$1*-1.22];", "  [q2$2*-0.40];", "  [q3$1*0.95];", "  [q3$2*0.96];", "  [u4$1*1.33];", "  [u5$1*-1.19];", "  %cb#1.c#2%", "  [q1$1*0.08];", "  [q1$2*1.52];", "  [q2$1*0.56];", "  [q2$2*0.88];", "  [q3$1*-1.13];", "  [q3$2*-0.67];", "  [u4$1*1.52];", "  [u5$1*1.31];", "  %cb#2.c#1%", "  [q1$1*-1.70];", "  [q1$2*-0.60];", "  [q2$1*0.48];", "  [q2$2*0.87];", "  [q3$1*-0.96];", "  [q3$2*-0.62];", "  [u4$1*-1.22];", "  [u5$1*1.75];", "  %cb#2.c#2%", "  [q1$1*0.78];", "  [q1$2*1.28];", "  [q2$1*-1.00];", "  [q2$2*-0.55];", "  [q3$1*0.58];", "  [q3$2*0.75];", "  [u4$1*1.29];", "  [u5$1*-1.66];", "OUTPUT: TECH1 TECH8;"]
     },
     "count_factor": {
       "log_likelihood": -3054.51,
+      "log_likelihood_tight": -3054.5099,
       "log_likelihood_mlr": -3054.51,
       "n_parameters": 18,
       "n_clusters": 40,
@@ -1867,132 +2614,187 @@
           "scale": "plain",
           "estimate": -0.339,
           "se": 0.226,
-          "se_mlr": 0.224
+          "se_mlr": 0.224,
+          "estimate_tight": -0.33929122,
+          "se_tight": 0.22575719,
+          "se_mlr_tight": 0.22365652
         },
         {
           "parameter": "logit_effect.profile_2",
           "scale": "square",
           "estimate": 1.1,
           "se": 0.59,
-          "se_mlr": 0.836
+          "se_mlr": 0.836,
+          "estimate_tight": 1.0999905,
+          "se_tight": 0.59002181,
+          "se_mlr_tight": 0.83577808
         },
         {
           "parameter": "intercept.profile_1.n1",
           "scale": "plain",
           "estimate": -0.077,
           "se": 0.1,
-          "se_mlr": 0.089
+          "se_mlr": 0.089,
+          "estimate_tight": -0.076992941,
+          "se_tight": 0.10037495,
+          "se_mlr_tight": 0.08932434
         },
         {
           "parameter": "intercept.profile_1.n2",
           "scale": "plain",
           "estimate": 0.079,
           "se": 0.098,
-          "se_mlr": 0.092
+          "se_mlr": 0.092,
+          "estimate_tight": 0.079238209,
+          "se_tight": 0.097621566,
+          "se_mlr_tight": 0.091880058
         },
         {
           "parameter": "intercept.profile_1.n3",
           "scale": "plain",
           "estimate": 0.028,
           "se": 0.095,
-          "se_mlr": 0.082
+          "se_mlr": 0.082,
+          "estimate_tight": 0.028008125,
+          "se_tight": 0.094576346,
+          "se_mlr_tight": 0.081621556
         },
         {
           "parameter": "intercept.profile_1.n4",
           "scale": "plain",
           "estimate": -0.239,
           "se": 0.108,
-          "se_mlr": 0.109
+          "se_mlr": 0.109,
+          "estimate_tight": -0.23885876,
+          "se_tight": 0.108073,
+          "se_mlr_tight": 0.1086593
         },
         {
           "parameter": "intercept.profile_2.n1",
           "scale": "plain",
           "estimate": 1.636,
           "se": 0.095,
-          "se_mlr": 0.132
+          "se_mlr": 0.132,
+          "estimate_tight": 1.6359087,
+          "se_tight": 0.094766896,
+          "se_mlr_tight": 0.13239757
         },
         {
           "parameter": "intercept.profile_2.n2",
           "scale": "plain",
           "estimate": 1.476,
           "se": 0.101,
-          "se_mlr": 0.135
+          "se_mlr": 0.135,
+          "estimate_tight": 1.4757776,
+          "se_tight": 0.10067797,
+          "se_mlr_tight": 0.13485503
         },
         {
           "parameter": "intercept.profile_2.n3",
           "scale": "plain",
           "estimate": 1.708,
           "se": 0.087,
-          "se_mlr": 0.105
+          "se_mlr": 0.105,
+          "estimate_tight": 1.7078062,
+          "se_tight": 0.086510232,
+          "se_mlr_tight": 0.10550407
         },
         {
           "parameter": "intercept.profile_2.n4",
           "scale": "plain",
           "estimate": 1.473,
           "se": 0.09,
-          "se_mlr": 0.117
+          "se_mlr": 0.117,
+          "estimate_tight": 1.4725747,
+          "se_tight": 0.090120564,
+          "se_mlr_tight": 0.11744705
         },
         {
           "parameter": "loading.within.n2",
           "scale": "plain",
           "estimate": 1.064,
           "se": 0.142,
-          "se_mlr": 0.137
+          "se_mlr": 0.137,
+          "estimate_tight": 1.0635373,
+          "se_tight": 0.14230649,
+          "se_mlr_tight": 0.13690881
         },
         {
           "parameter": "loading.within.n3",
           "scale": "plain",
           "estimate": 1.273,
           "se": 0.159,
-          "se_mlr": 0.131
+          "se_mlr": 0.131,
+          "estimate_tight": 1.2729662,
+          "se_tight": 0.15863316,
+          "se_mlr_tight": 0.13051748
         },
         {
           "parameter": "loading.within.n4",
           "scale": "plain",
           "estimate": 1.02,
           "se": 0.161,
-          "se_mlr": 0.195
+          "se_mlr": 0.195,
+          "estimate_tight": 1.019826,
+          "se_tight": 0.16121532,
+          "se_mlr_tight": 0.19447729
         },
         {
           "parameter": "loading.between.n2",
           "scale": "plain",
           "estimate": 1.143,
           "se": 0.205,
-          "se_mlr": 0.22
+          "se_mlr": 0.22,
+          "estimate_tight": 1.1426487,
+          "se_tight": 0.20537876,
+          "se_mlr_tight": 0.21985178
         },
         {
           "parameter": "loading.between.n3",
           "scale": "plain",
           "estimate": 0.799,
           "se": 0.175,
-          "se_mlr": 0.161
+          "se_mlr": 0.161,
+          "estimate_tight": 0.79894612,
+          "se_tight": 0.17461347,
+          "se_mlr_tight": 0.1612828
         },
         {
           "parameter": "loading.between.n4",
           "scale": "plain",
           "estimate": 0.881,
           "se": 0.171,
-          "se_mlr": 0.115
+          "se_mlr": 0.115,
+          "estimate_tight": 0.8805768,
+          "se_tight": 0.17145193,
+          "se_mlr_tight": 0.11468041
         },
         {
           "parameter": "log_factor_variance.within",
           "scale": "exp",
           "estimate": 0.147,
           "se": 0.042,
-          "se_mlr": 0.061
+          "se_mlr": 0.061,
+          "estimate_tight": 0.14716011,
+          "se_tight": 0.042218365,
+          "se_mlr_tight": 0.060607571
         },
         {
           "parameter": "factor_sd.between",
           "scale": "square",
           "estimate": 0.079,
           "se": 0.062,
-          "se_mlr": 0.125
+          "se_mlr": 0.125,
+          "estimate_tight": 0.079228081,
+          "se_tight": 0.062233419,
+          "se_mlr_tight": 0.12482678
         }
       ],
       "input": ["TITLE: count_factor;", "DATA: FILE IS count_factor.dat;", "VARIABLE: NAMES ARE cluster x w n1 n2 n3 n4;", "  USEVARIABLES = n1 n2 n3 n4;", "  COUNT = n1 n2 n3 n4;", "  CLASSES = c(2); CLUSTER = cluster;", "ANALYSIS: TYPE = TWOLEVEL MIXTURE; STARTS = 0;", "  ALGORITHM = INTEGRATION; INTEGRATION = GAUSSHERMITE(10); ADAPTIVE = OFF;", "  ESTIMATOR = ML; INFORMATION = OBSERVED; PROCESSORS = 1;", "  MCONVERGENCE = 0.000001; CONVERGENCE = 0.0000001;", "  LOGCRITERION = 0.000000001; RLOGCRITERION = 0.00000000001;", "  MITERATIONS = 5000;", "MODEL:", "  %WITHIN%", "  %OVERALL%", "  fw BY n1@1;", "  [c#1*-0.34];", "  fw BY n2*1.06;", "  fw BY n3*1.27;", "  fw BY n4*1.02;", "  fw*0.15;", "  %BETWEEN%", "  %OVERALL%", "  fb BY n1@1;", "  c#1*1.10;", "  fb BY n2*1.14;", "  fb BY n3*0.80;", "  fb BY n4*0.88;", "  fb*0.08;", "  n1@0;", "  n2@0;", "  n3@0;", "  n4@0;", "  [fb@0];", "  %c#1%", "  [n1*1.64];", "  [n2*1.48];", "  [n3*1.71];", "  [n4*1.47];", "  %c#2%", "  [n1*-0.08];", "  [n2*0.08];", "  [n3*0.03];", "  [n4*-0.24];", "OUTPUT: TECH1 TECH8;"]
     },
     "count_classes": {
       "log_likelihood": -2955.888,
+      "log_likelihood_tight": -2955.8881,
       "log_likelihood_mlr": -2955.888,
       "n_parameters": 22,
       "n_clusters": 40,
@@ -2003,160 +2805,227 @@
           "scale": "plain",
           "estimate": -0.674,
           "se": 0.166,
-          "se_mlr": 0.182
+          "se_mlr": 0.182,
+          "estimate_tight": -0.67388405,
+          "se_tight": 0.16556695,
+          "se_mlr_tight": 0.18186766
         },
         {
           "parameter": "logit.group_class_2",
           "scale": "plain",
           "estimate": -0.522,
           "se": 0.329,
-          "se_mlr": 0.329
+          "se_mlr": 0.329,
+          "estimate_tight": -0.5224196,
+          "se_tight": 0.32923108,
+          "se_mlr_tight": 0.32899161
         },
         {
           "parameter": "intercept.profile_1.group_class_1.n1",
           "scale": "plain",
           "estimate": 0.028,
           "se": 0.093,
-          "se_mlr": 0.094
+          "se_mlr": 0.094,
+          "estimate_tight": 0.027523198,
+          "se_tight": 0.09297436,
+          "se_mlr_tight": 0.094126957
         },
         {
           "parameter": "intercept.profile_1.group_class_1.n2",
           "scale": "plain",
           "estimate": 0.144,
           "se": 0.087,
-          "se_mlr": 0.102
+          "se_mlr": 0.102,
+          "estimate_tight": 0.14354138,
+          "se_tight": 0.087465845,
+          "se_mlr_tight": 0.10249456
         },
         {
           "parameter": "intercept.profile_1.group_class_1.n3",
           "scale": "plain",
           "estimate": 0.221,
           "se": 0.092,
-          "se_mlr": 0.086
+          "se_mlr": 0.086,
+          "estimate_tight": 0.22147086,
+          "se_tight": 0.091738242,
+          "se_mlr_tight": 0.086275803
         },
         {
           "parameter": "intercept.profile_1.group_class_1.n4",
           "scale": "plain",
           "estimate": -0.071,
           "se": 0.095,
-          "se_mlr": 0.084
+          "se_mlr": 0.084,
+          "estimate_tight": -0.070817911,
+          "se_tight": 0.09467607,
+          "se_mlr_tight": 0.083715435
         },
         {
           "parameter": "intercept.profile_2.group_class_1.n1",
           "scale": "plain",
           "estimate": 1.683,
           "se": 0.083,
-          "se_mlr": 0.082
+          "se_mlr": 0.082,
+          "estimate_tight": 1.6827056,
+          "se_tight": 0.082524707,
+          "se_mlr_tight": 0.08217407
         },
         {
           "parameter": "intercept.profile_2.group_class_1.n2",
           "scale": "plain",
           "estimate": 1.472,
           "se": 0.076,
-          "se_mlr": 0.064
+          "se_mlr": 0.064,
+          "estimate_tight": 1.471944,
+          "se_tight": 0.075550447,
+          "se_mlr_tight": 0.063814906
         },
         {
           "parameter": "intercept.profile_2.group_class_1.n3",
           "scale": "plain",
           "estimate": 1.805,
           "se": 0.081,
-          "se_mlr": 0.089
+          "se_mlr": 0.089,
+          "estimate_tight": 1.8045616,
+          "se_tight": 0.080669575,
+          "se_mlr_tight": 0.089362259
         },
         {
           "parameter": "intercept.profile_2.group_class_1.n4",
           "scale": "plain",
           "estimate": 1.462,
           "se": 0.083,
-          "se_mlr": 0.077
+          "se_mlr": 0.077,
+          "estimate_tight": 1.4617834,
+          "se_tight": 0.082754055,
+          "se_mlr_tight": 0.076684096
         },
         {
           "parameter": "intercept.profile_1.group_class_2.n1",
           "scale": "plain",
           "estimate": 0.988,
           "se": 0.094,
-          "se_mlr": 0.083
+          "se_mlr": 0.083,
+          "estimate_tight": 0.98771315,
+          "se_tight": 0.094166526,
+          "se_mlr_tight": 0.082503148
         },
         {
           "parameter": "intercept.profile_1.group_class_2.n2",
           "scale": "plain",
           "estimate": 0.029,
           "se": 0.118,
-          "se_mlr": 0.097
+          "se_mlr": 0.097,
+          "estimate_tight": 0.028723774,
+          "se_tight": 0.11780852,
+          "se_mlr_tight": 0.09702436
         },
         {
           "parameter": "intercept.profile_1.group_class_2.n3",
           "scale": "plain",
           "estimate": 1.1,
           "se": 0.089,
-          "se_mlr": 0.063
+          "se_mlr": 0.063,
+          "estimate_tight": 1.0997378,
+          "se_tight": 0.089326577,
+          "se_mlr_tight": 0.062599827
         },
         {
           "parameter": "intercept.profile_1.group_class_2.n4",
           "scale": "plain",
           "estimate": -0.018,
           "se": 0.122,
-          "se_mlr": 0.107
+          "se_mlr": 0.107,
+          "estimate_tight": -0.018253044,
+          "se_tight": 0.12198492,
+          "se_mlr_tight": 0.10709537
         },
         {
           "parameter": "intercept.profile_2.group_class_2.n1",
           "scale": "plain",
           "estimate": 1.693,
           "se": 0.137,
-          "se_mlr": 0.18
+          "se_mlr": 0.18,
+          "estimate_tight": 1.693217,
+          "se_tight": 0.13656085,
+          "se_mlr_tight": 0.1799535
         },
         {
           "parameter": "intercept.profile_2.group_class_2.n2",
           "scale": "plain",
           "estimate": 0.098,
           "se": 0.194,
-          "se_mlr": 0.145
+          "se_mlr": 0.145,
+          "estimate_tight": 0.0975989,
+          "se_tight": 0.19381121,
+          "se_mlr_tight": 0.14469279
         },
         {
           "parameter": "intercept.profile_2.group_class_2.n3",
           "scale": "plain",
           "estimate": 1.906,
           "se": 0.144,
-          "se_mlr": 0.185
+          "se_mlr": 0.185,
+          "estimate_tight": 1.9064722,
+          "se_tight": 0.14384736,
+          "se_mlr_tight": 0.18491149
         },
         {
           "parameter": "intercept.profile_2.group_class_2.n4",
           "scale": "plain",
           "estimate": 0.123,
           "se": 0.196,
-          "se_mlr": 0.162
+          "se_mlr": 0.162,
+          "estimate_tight": 0.12314995,
+          "se_tight": 0.19604836,
+          "se_mlr_tight": 0.16224134
         },
         {
           "parameter": "loading.within.n2",
           "scale": "plain",
           "estimate": 0.848,
           "se": 0.167,
-          "se_mlr": 0.129
+          "se_mlr": 0.129,
+          "estimate_tight": 0.84830183,
+          "se_tight": 0.16685508,
+          "se_mlr_tight": 0.12857126
         },
         {
           "parameter": "loading.within.n3",
           "scale": "plain",
           "estimate": 1.031,
           "se": 0.148,
-          "se_mlr": 0.121
+          "se_mlr": 0.121,
+          "estimate_tight": 1.0309915,
+          "se_tight": 0.14751945,
+          "se_mlr_tight": 0.12086255
         },
         {
           "parameter": "loading.within.n4",
           "scale": "plain",
           "estimate": 0.873,
           "se": 0.175,
-          "se_mlr": 0.162
+          "se_mlr": 0.162,
+          "estimate_tight": 0.87252361,
+          "se_tight": 0.17520332,
+          "se_mlr_tight": 0.16206354
         },
         {
           "parameter": "log_factor_variance.within",
           "scale": "exp",
           "estimate": 0.16,
           "se": 0.042,
-          "se_mlr": 0.047
+          "se_mlr": 0.047,
+          "estimate_tight": 0.15950854,
+          "se_tight": 0.042418213,
+          "se_mlr_tight": 0.047145737
         }
       ],
       "input": ["TITLE: count_classes;", "DATA: FILE IS count_classes.dat;", "VARIABLE: NAMES ARE cluster x w n1 n2 n3 n4;", "  USEVARIABLES = n1 n2 n3 n4;", "  COUNT = n1 n2 n3 n4;", "  CLASSES = cb(2) c(2); CLUSTER = cluster;", "  BETWEEN = cb;", "ANALYSIS: TYPE = TWOLEVEL MIXTURE; STARTS = 0;", "  ALGORITHM = INTEGRATION; INTEGRATION = GAUSSHERMITE(50); ADAPTIVE = OFF;", "  ESTIMATOR = ML; INFORMATION = OBSERVED; PROCESSORS = 1;", "  MCONVERGENCE = 0.000001; CONVERGENCE = 0.0000001;", "  LOGCRITERION = 0.000000001; RLOGCRITERION = 0.00000000001;", "  MITERATIONS = 5000;", "MODEL:", "  %WITHIN%", "  %OVERALL%", "  fw BY n1@1;", "  [c#1*-0.67];", "  fw BY n2*0.85;", "  fw BY n3*1.03;", "  fw BY n4*0.87;", "  fw*0.16;", "  %BETWEEN%", "  %OVERALL%", "  [cb#1*-0.52];", "  %cb#1.c#1%", "  [n1*1.69];", "  [n2*0.10];", "  [n3*1.91];", "  [n4*0.12];", "  %cb#1.c#2%", "  [n1*0.99];", "  [n2*0.03];", "  [n3*1.10];", "  [n4*-0.02];", "  %cb#2.c#1%", "  [n1*1.68];", "  [n2*1.47];", "  [n3*1.80];", "  [n4*1.46];", "  %cb#2.c#2%", "  [n1*0.03];", "  [n2*0.14];", "  [n3*0.22];", "  [n4*-0.07];", "OUTPUT: TECH1 TECH8;"]
     },
     "membership_classes": {
       "log_likelihood": -2454.1,
+      "log_likelihood_tight": -2454.0997,
       "log_likelihood_mlr": -2454.1,
       "n_parameters": 28,
       "n_clusters": 40,
@@ -2167,196 +3036,280 @@
           "scale": "plain",
           "estimate": -0.723,
           "se": 0.312,
-          "se_mlr": 0.324
+          "se_mlr": 0.324,
+          "estimate_tight": -0.72282947,
+          "se_tight": 0.31162396,
+          "se_mlr_tight": 0.32435318
         },
         {
           "parameter": "logit.group_class_2",
           "scale": "plain",
           "estimate": -0.864,
           "se": 0.351,
-          "se_mlr": 0.352
+          "se_mlr": 0.352,
+          "estimate_tight": -0.86395756,
+          "se_tight": 0.35055765,
+          "se_mlr_tight": 0.35223197
         },
         {
           "parameter": "logit.profile_2.x",
           "scale": "plain",
           "estimate": 1.005,
           "se": 0.175,
-          "se_mlr": 0.203
+          "se_mlr": 0.203,
+          "estimate_tight": 1.0054478,
+          "se_tight": 0.17477862,
+          "se_mlr_tight": 0.2027001
         },
         {
           "parameter": "threshold.profile_1.group_class_1.u1",
           "scale": "plain",
           "estimate": 1.295,
           "se": 0.291,
-          "se_mlr": 0.321
+          "se_mlr": 0.321,
+          "estimate_tight": 1.2953266,
+          "se_tight": 0.29081146,
+          "se_mlr_tight": 0.32067733
         },
         {
           "parameter": "threshold.profile_1.group_class_1.u2",
           "scale": "plain",
           "estimate": 1.496,
           "se": 0.257,
-          "se_mlr": 0.216
+          "se_mlr": 0.216,
+          "estimate_tight": 1.495719,
+          "se_tight": 0.25668149,
+          "se_mlr_tight": 0.21596163
         },
         {
           "parameter": "threshold.profile_1.group_class_1.u3",
           "scale": "plain",
           "estimate": 1.037,
           "se": 0.233,
-          "se_mlr": 0.198
+          "se_mlr": 0.198,
+          "estimate_tight": 1.0370077,
+          "se_tight": 0.23304904,
+          "se_mlr_tight": 0.19802289
         },
         {
           "parameter": "threshold.profile_1.group_class_1.u4",
           "scale": "plain",
           "estimate": 1.371,
           "se": 0.314,
-          "se_mlr": 0.29
+          "se_mlr": 0.29,
+          "estimate_tight": 1.3707137,
+          "se_tight": 0.31381808,
+          "se_mlr_tight": 0.2899999
         },
         {
           "parameter": "threshold.profile_1.group_class_1.u5",
           "scale": "plain",
           "estimate": 1.441,
           "se": 0.313,
-          "se_mlr": 0.388
+          "se_mlr": 0.388,
+          "estimate_tight": 1.4406762,
+          "se_tight": 0.31300905,
+          "se_mlr_tight": 0.38764659
         },
         {
           "parameter": "threshold.profile_2.group_class_1.u1",
           "scale": "plain",
           "estimate": -1.089,
           "se": 0.298,
-          "se_mlr": 0.293
+          "se_mlr": 0.293,
+          "estimate_tight": -1.0893988,
+          "se_tight": 0.29834866,
+          "se_mlr_tight": 0.29264603
         },
         {
           "parameter": "threshold.profile_2.group_class_1.u2",
           "scale": "plain",
           "estimate": -0.893,
           "se": 0.286,
-          "se_mlr": 0.358
+          "se_mlr": 0.358,
+          "estimate_tight": -0.89286561,
+          "se_tight": 0.28614759,
+          "se_mlr_tight": 0.35818111
         },
         {
           "parameter": "threshold.profile_2.group_class_1.u3",
           "scale": "plain",
           "estimate": -1.111,
           "se": 0.283,
-          "se_mlr": 0.358
+          "se_mlr": 0.358,
+          "estimate_tight": -1.1111437,
+          "se_tight": 0.28328161,
+          "se_mlr_tight": 0.35768563
         },
         {
           "parameter": "threshold.profile_2.group_class_1.u4",
           "scale": "plain",
           "estimate": -1.23,
           "se": 0.32,
-          "se_mlr": 0.409
+          "se_mlr": 0.409,
+          "estimate_tight": -1.2304687,
+          "se_tight": 0.31991309,
+          "se_mlr_tight": 0.40871466
         },
         {
           "parameter": "threshold.profile_2.group_class_1.u5",
           "scale": "plain",
           "estimate": -1.041,
           "se": 0.301,
-          "se_mlr": 0.304
+          "se_mlr": 0.304,
+          "estimate_tight": -1.0413194,
+          "se_tight": 0.30148848,
+          "se_mlr_tight": 0.30379891
         },
         {
           "parameter": "threshold.profile_1.group_class_2.u1",
           "scale": "plain",
           "estimate": 0.852,
           "se": 0.382,
-          "se_mlr": 0.446
+          "se_mlr": 0.446,
+          "estimate_tight": 0.85207168,
+          "se_tight": 0.3818296,
+          "se_mlr_tight": 0.44576921
         },
         {
           "parameter": "threshold.profile_1.group_class_2.u2",
           "scale": "plain",
           "estimate": 1.159,
           "se": 0.277,
-          "se_mlr": 0.26
+          "se_mlr": 0.26,
+          "estimate_tight": 1.1591396,
+          "se_tight": 0.27678063,
+          "se_mlr_tight": 0.26043695
         },
         {
           "parameter": "threshold.profile_1.group_class_2.u3",
           "scale": "plain",
           "estimate": -1.206,
           "se": 0.297,
-          "se_mlr": 0.334
+          "se_mlr": 0.334,
+          "estimate_tight": -1.205552,
+          "se_tight": 0.29674631,
+          "se_mlr_tight": 0.33439284
         },
         {
           "parameter": "threshold.profile_1.group_class_2.u4",
           "scale": "plain",
           "estimate": -1.801,
           "se": 0.622,
-          "se_mlr": 0.685
+          "se_mlr": 0.685,
+          "estimate_tight": -1.80146,
+          "se_tight": 0.62168228,
+          "se_mlr_tight": 0.6848078
         },
         {
           "parameter": "threshold.profile_1.group_class_2.u5",
           "scale": "plain",
           "estimate": 1.156,
           "se": 0.457,
-          "se_mlr": 0.496
+          "se_mlr": 0.496,
+          "estimate_tight": 1.1563827,
+          "se_tight": 0.45738675,
+          "se_mlr_tight": 0.49638107
         },
         {
           "parameter": "threshold.profile_2.group_class_2.u1",
           "scale": "plain",
           "estimate": -0.755,
           "se": 0.489,
-          "se_mlr": 0.616
+          "se_mlr": 0.616,
+          "estimate_tight": -0.75476444,
+          "se_tight": 0.48948383,
+          "se_mlr_tight": 0.61613456
         },
         {
           "parameter": "threshold.profile_2.group_class_2.u2",
           "scale": "plain",
           "estimate": 1.137,
           "se": 0.323,
-          "se_mlr": 0.32
+          "se_mlr": 0.32,
+          "estimate_tight": 1.1368947,
+          "se_tight": 0.32342091,
+          "se_mlr_tight": 0.32048614
         },
         {
           "parameter": "threshold.profile_2.group_class_2.u3",
           "scale": "plain",
           "estimate": -0.964,
           "se": 0.332,
-          "se_mlr": 0.309
+          "se_mlr": 0.309,
+          "estimate_tight": -0.96406494,
+          "se_tight": 0.33200416,
+          "se_mlr_tight": 0.30868494
         },
         {
           "parameter": "threshold.profile_2.group_class_2.u4",
           "scale": "plain",
           "estimate": 1.752,
           "se": 0.852,
-          "se_mlr": 1.251
+          "se_mlr": 1.251,
+          "estimate_tight": 1.7516191,
+          "se_tight": 0.8518185,
+          "se_mlr_tight": 1.2512617
         },
         {
           "parameter": "threshold.profile_2.group_class_2.u5",
           "scale": "plain",
           "estimate": -0.812,
           "se": 0.513,
-          "se_mlr": 0.66
+          "se_mlr": 0.66,
+          "estimate_tight": -0.81185028,
+          "se_tight": 0.51329718,
+          "se_mlr_tight": 0.66020984
         },
         {
           "parameter": "loading.within.u2",
           "scale": "plain",
           "estimate": 0.552,
           "se": 0.164,
-          "se_mlr": 0.233
+          "se_mlr": 0.233,
+          "estimate_tight": 0.55195205,
+          "se_tight": 0.16353364,
+          "se_mlr_tight": 0.2327663
         },
         {
           "parameter": "loading.within.u3",
           "scale": "plain",
           "estimate": 0.63,
           "se": 0.199,
-          "se_mlr": 0.274
+          "se_mlr": 0.274,
+          "estimate_tight": 0.62971967,
+          "se_tight": 0.1991965,
+          "se_mlr_tight": 0.27411023
         },
         {
           "parameter": "loading.within.u4",
           "scale": "plain",
           "estimate": 0.274,
           "se": 0.158,
-          "se_mlr": 0.158
+          "se_mlr": 0.158,
+          "estimate_tight": 0.27353156,
+          "se_tight": 0.15775927,
+          "se_mlr_tight": 0.15756294
         },
         {
           "parameter": "loading.within.u5",
           "scale": "plain",
           "estimate": 1.013,
           "se": 0.333,
-          "se_mlr": 0.382
+          "se_mlr": 0.382,
+          "estimate_tight": 1.0125958,
+          "se_tight": 0.33273188,
+          "se_mlr_tight": 0.38225526
         },
         {
           "parameter": "log_factor_variance.within",
           "scale": "exp",
           "estimate": 2.863,
           "se": 1.177,
-          "se_mlr": 1.643
+          "se_mlr": 1.643,
+          "estimate_tight": 2.862571,
+          "se_tight": 1.1771326,
+          "se_mlr_tight": 1.6428895
         }
       ],
       "input": ["TITLE: membership_classes;", "DATA: FILE IS membership_classes.dat;", "VARIABLE: NAMES ARE cluster x w u1 u2 u3 u4 u5;", "  USEVARIABLES = x u1 u2 u3 u4 u5;", "  CATEGORICAL = u1 u2 u3 u4 u5;", "  CLASSES = cb(2) c(2); CLUSTER = cluster;", "  WITHIN = x;", "  BETWEEN = cb;", "ANALYSIS: TYPE = TWOLEVEL MIXTURE; STARTS = 0;", "  ALGORITHM = INTEGRATION; INTEGRATION = GAUSSHERMITE(50); ADAPTIVE = OFF;", "  ESTIMATOR = ML; INFORMATION = OBSERVED; PROCESSORS = 1;", "  MCONVERGENCE = 0.000001; CONVERGENCE = 0.0000001;", "  LOGCRITERION = 0.000000001; RLOGCRITERION = 0.00000000001;", "  MITERATIONS = 5000;", "MODEL:", "  %WITHIN%", "  %OVERALL%", "  fw BY u1@1;", "  [c#1*-0.72];", "  c#1 ON x*1.01;", "  fw BY u2*0.55;", "  fw BY u3*0.63;", "  fw BY u4*0.27;", "  fw BY u5*1.01;", "  fw*2.86;", "  %BETWEEN%", "  %OVERALL%", "  [cb#1*-0.86];", "  %cb#1.c#1%", "  [u1$1*-0.75];", "  [u2$1*1.14];", "  [u3$1*-0.96];", "  [u4$1*1.75];", "  [u5$1*-0.81];", "  %cb#1.c#2%", "  [u1$1*0.85];", "  [u2$1*1.16];", "  [u3$1*-1.21];", "  [u4$1*-1.80];", "  [u5$1*1.16];", "  %cb#2.c#1%", "  [u1$1*-1.09];", "  [u2$1*-0.89];", "  [u3$1*-1.11];", "  [u4$1*-1.23];", "  [u5$1*-1.04];", "  %cb#2.c#2%", "  [u1$1*1.30];", "  [u2$1*1.50];", "  [u3$1*1.04];", "  [u4$1*1.37];", "  [u5$1*1.44];", "OUTPUT: TECH1 TECH8;"]

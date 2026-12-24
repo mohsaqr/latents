@@ -1,0 +1,66 @@
+TITLE: adjacent_classes;
+DATA: FILE IS adjacent_classes.dat;
+VARIABLE: NAMES ARE cluster x w q1 q2 q3 u4 u5;
+  USEVARIABLES = x q1 q2 q3 u4 u5;
+  CATEGORICAL = q1 (gpcm) q2 (gpcm) q3 (gpcm) u4 u5;
+  CLASSES = cb(2) c(2); CLUSTER = cluster;
+  WITHIN = x;
+  BETWEEN = cb;
+ANALYSIS: TYPE = TWOLEVEL MIXTURE; STARTS = 0;
+  ALGORITHM = INTEGRATION; INTEGRATION = GAUSSHERMITE(50); ADAPTIVE = OFF;
+  ESTIMATOR = ML; INFORMATION = OBSERVED; PROCESSORS = 1;
+  MCONVERGENCE = 0.00000001; CONVERGENCE = 0.000000001;
+  LOGCRITERION = 0.00000000001; RLOGCRITERION = 0.0000000000001;
+  MITERATIONS = 5000;
+MODEL:
+  %WITHIN%
+  %OVERALL%
+  fw BY q1@1;
+  [c#1*-0.67];
+  c#1 ON x*0.82;
+  fw BY q2*0.53;
+  fw BY q3*0.59;
+  fw BY u4*0.32;
+  fw BY u5*0.87;
+  fw*1.28;
+  %BETWEEN%
+  %OVERALL%
+  [cb#1*-0.42];
+  %cb#1.c#1%
+  [q1$1*-1.21];
+  [q1$2*-0.19];
+  [q2$1*-1.22];
+  [q2$2*-0.40];
+  [q3$1*0.95];
+  [q3$2*0.96];
+  [u4$1*1.33];
+  [u5$1*-1.19];
+  %cb#1.c#2%
+  [q1$1*0.08];
+  [q1$2*1.52];
+  [q2$1*0.56];
+  [q2$2*0.88];
+  [q3$1*-1.13];
+  [q3$2*-0.67];
+  [u4$1*1.52];
+  [u5$1*1.31];
+  %cb#2.c#1%
+  [q1$1*-1.70];
+  [q1$2*-0.60];
+  [q2$1*0.48];
+  [q2$2*0.87];
+  [q3$1*-0.96];
+  [q3$2*-0.62];
+  [u4$1*-1.22];
+  [u5$1*1.75];
+  %cb#2.c#2%
+  [q1$1*0.78];
+  [q1$2*1.28];
+  [q2$1*-1.00];
+  [q2$2*-0.55];
+  [q3$1*0.58];
+  [q3$2*0.75];
+  [u4$1*1.29];
+  [u5$1*-1.66];
+OUTPUT: TECH1 TECH8;
+SAVEDATA: RESULTS = adjacent_classes_res.dat;
