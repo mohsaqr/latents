@@ -9,6 +9,22 @@ Refit if a model has
   one parameter more). `factor_variances = "uncorrelated"` gives the earlier
   model. The results agree with lavaan (one profile) and Mplus 9.1.1 (two
   profiles).
+* `fmm()` with continuous indicators: each start is now carried from where EM
+  stops to its maximum (`finish = FALSE` keeps the old behaviour), and with
+  three or more profiles 350 more starts are screened and their best 20 run
+  beside the first 30. With one profile, and in part of the second pool, the
+  starts also vary the loadings and variances, so that starts with the same
+  division of the rows are no longer one start. On the review's data a model
+  that had ended below a smaller model nested in it (-4460.90 against
+  -4434.28) now reaches -4320.89.
+* `fmm()` where a variance goes to zero (a Heywood case): the search used to
+  stop just short of the bound and call it a maximum. Such a start is now put
+  on the bound and stays a candidate, and the fit is marked as on a bound.
+  The log likelihoods agree with Latent GOLD 6.1, with Mplus 9.1.1 with the
+  variances kept above zero, and with lavaan's bounded fit.
+* `enumerate_fmm()` fits each candidate with the search of `fmm()`; it took
+  the ten k-means starts of `multilpa()` and could end lower than `fmm()`
+  for the same model.
 
 New
 
@@ -22,6 +38,20 @@ New
   Mplus. Compared with Mplus 9.1.1 and Latent GOLD 6.1.
 * `fmm()` warns (`latents_few_observations`) when a model has more free
   parameters than observations.
+* `fmm()` with binary, ordinal or count indicators takes several factors:
+  `n_factors = 2, 3, ...` or a list of each factor's indicators, integrated
+  out by adaptive Gauss-Hermite product rules or by Monte Carlo
+  (`integration_points`). One factor gives the same numbers as before.
+  Compared with Mplus 9.1.1 (log likelihood, every estimate, ML and MLR
+  standard errors, class probabilities, factor scores) and Latent GOLD 6.1.
+* `factor_variances = "uncorrelated"` fixes the correlations of confirmatory
+  factors at zero, for continuous and categorical indicators alike.
+* `fmm()` with categorical indicators warns when two profiles end with the
+  same parameters: the fit is a boundary fit with a profile too many, has no
+  Wald standard errors, and is marked `coincident_profiles` in its `"fit"`
+  table.
+* `get_checks()` compares the smallest class of a factor mixture with the
+  number of parameters it has of its own.
 
 Changed
 
@@ -32,6 +62,12 @@ Changed
   factors in a two-level model, and refuses a cluster column that is not a
   vector, and more profiles than distinct rows, in every engine.
 * Printed summaries name tables as `get_results(x, "<name>")`.
+* A bootstrap or Monte Carlo replicate of `fmm()` with `profile_covariates`
+  starts from the fit's estimates; its variance bounds no longer ruled the
+  start out.
+* The help of `fmm()` reports the coverage of Wald intervals with blocks of
+  repeated items and in the two-level model of binary items, from simulation
+  studies; the robust errors with blocks agree with Mplus's MLR.
 * The help page of the rotation of `fmm()` is rewritten for readers; it states
   that geomin intervals of loadings that are zero in the population cover
   less than their level.
