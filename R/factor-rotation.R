@@ -1712,6 +1712,19 @@
 #' - every rotated value, when the rotation did not converge or is not
 #'   identified (see the section on the search).
 #'
+#' The delta method assumes that the rotated values change smoothly with
+#' the data. The geomin criterion has a kink where a loading is zero, so a
+#' loading that is exactly zero in the population is estimated with a bias
+#' that shrinks slowly as the sample grows, and its interval covers less
+#' often than its level. In simulations of one profile with 300 to 1000
+#' rows, such loadings were biased by 0.01 to 0.02 and their 95 percent
+#' intervals covered 72 to 85 percent of the time, and the factor
+#' correlation was biased by 0.02 to 0.05. The other loadings and the
+#' regressions covered 93 to 96 percent, and under oblimin, whose criterion
+#' is smooth, the loadings of zero did too. Mplus computes the same standard
+#' errors, so this is a property of geomin and not of the program: read a
+#' geomin interval of a loading near zero as approximate.
+#'
 #' Two differences from other programs are known. With
 #' `standardize = "kaiser"` and an oblique rotation, the standard errors
 #' differ in the third or fourth decimal from those of Mplus and lavaan,
