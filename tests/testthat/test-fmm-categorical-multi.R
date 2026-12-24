@@ -723,19 +723,6 @@ test_that("a model the response table cannot identify is refused", {
   expect_identical(.fmq_jacobian_rank(identified), identified$n)
 })
 
-test_that("a singular factor covariance matrix is a boundary without Wald inference", {
-  vars <- paste0("u", 1:6)
-  spec <- .fmc_working(.fmq_spec(vars, rep("binary", 6), rep(2L, 6), 2L, "equal", "varying",
-                                 "varying", "adjacent", fmq_factors(fmq_sets, vars)))
-  theta <- .fmc_to_working(fmq_point(.fmq_spec(vars, rep("binary", 6), rep(2L, 6), 2L, "equal",
-                                               "varying", "varying", "adjacent",
-                                               fmq_factors(fmq_sets, vars))), spec)
-  expect_false(.fmq_variance_boundary(.fmc_unpack(theta, spec), spec, 1e-4))
-  held <- theta
-  held[spec$covariance[[2]]$variance[2]] <- log(1e-4) / 2
-  expect_true(.fmq_variance_boundary(.fmc_unpack(held, spec), spec, 1e-4))
-})
-
 test_that("a factor of two indicators is identified through its correlation, or refused", {
   rank_of <- function(vars, sets, loadings, variances) {
     spec <- .fmq_spec(vars, rep("binary", length(vars)), rep(2L, length(vars)), 2L, loadings,

@@ -1213,21 +1213,6 @@
 # ---------------------------------------------------------------------------
 # The pieces of the fit and its tables.
 
-#' Whether a free factor covariance matrix has met the edge of its space
-#' @param parameters Unpacked parameters.
-#' @param spec Result of `.fmq_spec()`.
-#' @param min_factor_variance The lower bound of a variance.
-#' @return `TRUE` when a free covariance or correlation matrix has a
-#'   conditional variance (a squared diagonal entry of its Cholesky factor)
-#'   within one percent of the bound.
-#' @noRd
-.fmq_variance_boundary <- function(parameters, spec, min_factor_variance) {
-  any(vapply(seq_len(spec$n_profiles), function(profile) {
-    !identical(spec$covariance[[profile]]$kind, "identity") &&
-      min(diag(parameters$chol[[profile]]))^2 <= 1.01 * min_factor_variance
-  }, logical(1)))
-}
-
 #' The pairs of profiles of several factors whose parameters are the same
 #'
 #' As `.fmc_coincident()`, the two covariance matrices compared as the one
