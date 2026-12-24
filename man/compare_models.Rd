@@ -79,7 +79,10 @@ four prefixed \code{group_} for the group classes; \code{smallest_share} (the
 smallest estimated profile share), \code{converged}, \code{n_best_replicated}
 (the starts that reached the best log likelihood), \code{delta_bic} and
 \code{bic_weight} (on \code{bic_groups}, the BIC that counts groups as the
-independent units; the ordinary BIC for single-level models).
+independent units; the ordinary BIC for single-level models). A
+comparison with a factor mixture (\code{\link[=fmm]{fmm()}}) ends with \code{boundary}: whether
+a parameter of the model is at the edge of its range, such as a unique
+variance of zero.
 
 For mixture regressions: \code{model}, \code{n_classes}, \code{random} (the
 random-effects specification, \code{"none"} without one), \code{n_parameters},

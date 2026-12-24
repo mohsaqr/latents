@@ -73,7 +73,10 @@ utils::globalVariables(c("model", "criterion", "value"))
 #'   smallest estimated profile share), `converged`, `n_best_replicated`
 #'   (the starts that reached the best log likelihood), `delta_bic` and
 #'   `bic_weight` (on `bic_groups`, the BIC that counts groups as the
-#'   independent units; the ordinary BIC for single-level models).
+#'   independent units; the ordinary BIC for single-level models). A
+#'   comparison with a factor mixture ([fmm()]) ends with `boundary`: whether
+#'   a parameter of the model is at the edge of its range, such as a unique
+#'   variance of zero.
 #'
 #'   For mixture regressions: `model`, `n_classes`, `random` (the
 #'   random-effects specification, `"none"` without one), `n_parameters`,
@@ -644,6 +647,7 @@ plot.latents_comparison <-function(x, main = NULL, subtitle = NULL, ...) {
   table$delta_bic <- table$bic_groups - min(table$bic_groups)
   relative <- exp(-table$delta_bic / 2)
   table$bic_weight <- relative / sum(relative)
+  table <- .latents_compare_boundary(table, fits)
   column <- .latents_column
   delta <- if (isTRUE(l10n_info()$`UTF-8`)) "\u0394BIC" else "dBIC"
   # The printed view names latent classes as classes, and leaves out the
@@ -941,6 +945,7 @@ plot.latents_comparison <-function(x, main = NULL, subtitle = NULL, ...) {
   table$delta_bic <- table$bic - min(table$bic)
   relative <- exp(-table$delta_bic / 2)
   table$bic_weight <- relative / sum(relative)
+  table <- .latents_compare_boundary(table, fits)
   column <- .latents_column
   table <- .latents_table(table, title = "Model comparison", display = list(
     column("Model", "model", "text"), column(heading, names(table)[[2L]], "text"),
