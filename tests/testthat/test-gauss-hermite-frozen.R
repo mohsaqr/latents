@@ -54,7 +54,17 @@ test_that("Gauss-Hermite fits reproduce the values stored before the change", {
     compare(now[[name]]$rule, stored[[name]]$rule)
     expect_identical(now[[name]]$integration_points, stored[[name]]$integration_points)
     compare(now[[name]]$log_likelihood, stored[[name]]$log_likelihood)
-    compare(now[[name]]$quadrature_change, stored[[name]]$quadrature_change)
+    # The change of the log likelihood under a finer rule is a difference of
+    # two log likelihoods, down to 5e-11 here: off the stored platform it is
+    # held to 1e-6 in absolute terms, as a relative bound on a difference that
+    # small asks for more digits than the log likelihoods have (on GitHub's
+    # x86-64 Ubuntu with OpenBLAS it moves by 5e-8 where it is 3.3e-4, and by
+    # 5e-13 where it is 4.7e-11, which is 1 % of it).
+    if (same_platform) {
+      expect_identical(now[[name]]$quadrature_change, stored[[name]]$quadrature_change)
+    } else {
+      expect_lt(abs(now[[name]]$quadrature_change - stored[[name]]$quadrature_change), 1e-6)
+    }
     if (same_platform) {
       expect_identical(now[[name]]$estimates, stored[[name]]$estimates)
       expect_identical(now[[name]]$posterior, stored[[name]]$posterior)
