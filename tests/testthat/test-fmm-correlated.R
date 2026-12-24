@@ -229,3 +229,10 @@ test_that("the refits and verbs keep the correlated model", {
                         model = c("CCU", "UUU"), n_starts = 2, seed = 1)
   expect_true(all(grepl("cor-2", get_candidates(grid)$model)))
 })
+
+test_that("uncorrelated confirmatory factors are not rotated, and fit without a rotation", {
+  expect_error(fc_fit(factor_variances = "uncorrelated", rotation = "geomin"),
+               class = "latents_bad_argument")
+  plain <- fc_fit(factor_variances = "uncorrelated")
+  expect_true(is.finite(plain$log_likelihood))
+})
