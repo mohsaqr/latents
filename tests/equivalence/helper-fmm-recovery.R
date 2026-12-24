@@ -260,27 +260,31 @@ fmv_replicate <- function(design, n, seed) {
 #' mean against the reference profile's, are the same parameter with the
 #' other sign under the other labelling: the row named for `g1` becomes the
 #' row for `g2`, estimate and truth negated. A parameter whose sign the fit
-#' fixes (the effect of a cluster on the class logit) is only renamed.
+#' fixes (the effect of a cluster on the class logit) is only renamed, and a
+#' share tabled for one fitted profile is the other profile's taken from 1.
 #' @param rows Rows of `fmv_replicate()`.
-#' @param flip,rename Regular expressions of the keys to negate and rename,
-#'   and of those to rename.
+#' @param flip,rename,complement Regular expressions of the keys to negate
+#'   and rename, of those to rename, and of those to take from 1 and rename.
 #' @return The rows.
-fmv_orient <- function(rows, flip = character(), rename = character()) {
+fmv_orient <- function(rows, flip = character(), rename = character(), complement = character()) {
   matched <- function(patterns) {
     grepl("g1", rows$key, fixed = TRUE) &
       Reduce(`|`, lapply(patterns, grepl, x = rows$key), logical(nrow(rows)))
   }
   negated <- matched(flip)
-  moved <- negated | matched(rename)
+  taken <- matched(complement)
+  moved <- negated | taken | matched(rename)
   rows$estimate[negated] <- -rows$estimate[negated]
   rows$truth[negated] <- -rows$truth[negated]
+  rows$estimate[taken] <- 1 - rows$estimate[taken]
+  rows$truth[taken] <- 1 - rows$truth[taken]
   rows$key[moved] <- sub("g1", "g2", rows$key[moved], fixed = TRUE)
   rows
 }
 
 #' Summarise the replicates of one design and sample size
 #' @param replicates A list of `fmv_replicate()` results.
-#' @param design The design, for its `flip` and `rename` (`fmv_orient()`), or
+#' @param design The design, for its `flip`, `rename` and `complement` (`fmv_orient()`), or
 #'   `NULL` to summarise the rows as they are.
 #' @param level The confidence level of the intervals.
 #' @return A list: `parameters` (one row per parameter and generating value:
@@ -290,7 +294,9 @@ fmv_orient <- function(rows, flip = character(), rename = character()) {
 #'   covariance `mean_se_*`, `se_ratio_*`, `coverage_*`, `intervals_*`, the
 #'   number of replicates with a standard error, and `se_ratio_pooled_*`,
 #'   `coverage_pooled_*`, `intervals_pooled_*`, the same over every
-#'   generating value of the parameter) and `design` (one row:
+#'   generating value of the parameter, and `median_se_over_mad_*`, the median
+#'   standard error over the scaled median absolute deviation of the
+#'   estimates, which a few replicates at another solution do not move) and `design` (one row:
 #'   replicates drawn, fitted, converged, kept, mean adjusted Rand index and
 #'   agreement, mean seconds).
 fmv_summarise <- function(replicates, design = NULL, level = 0.95) {
@@ -299,7 +305,8 @@ fmv_summarise <- function(replicates, design = NULL, level = 0.95) {
   rows <- do.call(rbind, lapply(replicates[kept], `[[`, "rows"))
   if (!is.null(design)) {
     # A design without such parameters has no `flip` or `rename`.
-    rows <- fmv_orient(rows, as.character(design$flip), as.character(design$rename))
+    rows <- fmv_orient(rows, as.character(design$flip), as.character(design$rename),
+                       as.character(design$complement))
   }
   critical <- stats::qnorm(1 - (1 - level) / 2)
   group <- paste(rows$key, signif(rows$truth, 8))
@@ -331,10 +338,13 @@ fmv_summarise <- function(replicates, design = NULL, level = 0.95) {
     of <- function(se) {
       has <- is.finite(se)
       free <- sum(has) - length(unique(group[own][has]))
-      if (free < 1L) return(c(NA_real_, NA_real_, sum(has)))
+      if (free < 1L) return(c(NA_real_, NA_real_, sum(has), NA_real_))
       c(mean(se[has]) / sqrt(sum(centred[own][has]^2) / free),
         mean(abs(rows$estimate[own][has] - rows$truth[own][has]) <= critical * se[has]),
-        sum(has))
+        sum(has),
+        # The same ratio by statistics a few replicates cannot carry: the
+        # median standard error over the scaled median absolute deviation.
+        stats::median(se[has]) / stats::mad(centred[own][has]))
     }
     observed <- of(rows$se_observed[own])
     robust <- of(rows$se_robust[own])
@@ -342,7 +352,8 @@ fmv_summarise <- function(replicates, design = NULL, level = 0.95) {
                se_ratio_pooled_observed = observed[[1L]], coverage_pooled_observed = observed[[2L]],
                intervals_pooled_observed = observed[[3L]],
                se_ratio_pooled_robust = robust[[1L]], coverage_pooled_robust = robust[[2L]],
-               intervals_pooled_robust = robust[[3L]])
+               intervals_pooled_robust = robust[[3L]],
+               median_se_over_mad_observed = observed[[4L]], median_se_over_mad_robust = robust[[4L]])
   }))
   parameters <- cbind(parameters, pooled[match(parameters$key, pooled$key), -1L])
   parameters <- parameters[order(parameters$key, parameters$truth), ]
@@ -370,7 +381,7 @@ fmv_summarise <- function(replicates, design = NULL, level = 0.95) {
 #'   study), `sizes` (the two sample sizes: rows, or clusters for a two-level
 #'   design), `replicates` (datasets of each size in the study), `draw(n, seed)`, `fit(data)`, `rows(fit, type)`,
 #'   `truth(rows, order)`, `canonical(rows, order)` (the parameters' names
-#'   under the generating labels), `flip` and `rename` (`fmv_orient()`), `orders`,
+#'   under the generating labels), `flip`, `rename` and `complement` (`fmv_orient()`), `orders`,
 #'   `assigned(fit)`, `converged(fit)` and
 #'   `covers` (the functions the design is evidence for).
 fmv_designs <- function() {
@@ -415,6 +426,8 @@ fmv_designs <- function() {
                  rows$cell)
          },
          flip = if (equal_intercepts) "^factor_means g1 ",
+         # The share is tabled for the first fitted profile alone.
+         complement = "^proportion g1 share$",
          orders = fmr_orders(2L), assigned = assigned, converged = converged,
          covers = c("fmm()", "get_results.multilpa()", "parameter_inference()"))
   }
@@ -476,14 +489,14 @@ fmv_designs <- function() {
            factor_variances = "varying"), clark = TRUE, equal_intercepts = TRUE))
 
   # Structural factor mixtures: the coefficients table.
-  structural <- function(label, parts, logit, covariates, membership, arguments) {
+  structural <- function(label, parts, logit, covariates, membership, arguments, n_starts = 4) {
     list(label = label, family = "structural", sizes = c(500L, 1000L),
          replicates = c(200L, 200L),
          draw = function(n, seed) {
            fmr_simulate_factor_mixture(n, parts, logit, covariates, membership, seed = seed)
          },
          fit = function(data) {
-           do.call(fmm, c(list(data, vars, n_profiles = 2, n_starts = 4, seed = 1), arguments))
+           do.call(fmm, c(list(data, vars, n_profiles = 2, n_starts = n_starts, seed = 1), arguments))
          },
          rows = fmv_rows_structural,
          truth = function(rows, order) {
@@ -496,6 +509,9 @@ fmv_designs <- function() {
          # A factor mean is against the reference profile's only where no
          # regression among the factors differs by profile.
          flip = c("^logit g1 ", if (is.null(arguments$n_factors)) "^factor_mean g1 "),
+         # Otherwise it is the non-reference profile's mean under either
+         # labelling: one key, a row for each generating value.
+         rename = if (!is.null(arguments$n_factors)) "^factor_mean g1 ",
          orders = fmr_orders(2L), assigned = assigned, converged = converged,
          covers = c("fmm()", "as.data.frame.latents_fmm_structural()",
                     "vcov.latents_fmm_structural()"))
@@ -525,7 +541,10 @@ fmv_designs <- function() {
       list(mimic(0, both, c(0.5, 0.3), 0.4), mimic(2.5, both, c(0.5, 0.3), 0.4)),
       membership(-0.2, 0.9), both, "x1",
       list(intercepts = "equal", profile_covariates = "x1",
-           factor_regressions = "factor_1 ~ x1 + x2", direct_effects = "y3 ~ x2")),
+           factor_regressions = "factor_1 ~ x1 + x2", direct_effects = "y3 ~ x2"),
+      # Four starts end at a local maximum in about one replicate in fifty,
+      # twelve in one in a hundred: the default of fmm().
+      n_starts = 30),
     sem = structural(
       "structural equation mixture, f2 on f1 by profile (User's Guide 7.20)",
       list(sem(c(0, 0), 0.4), sem(c(-1.5, 2.5), -0.5)), membership(0.3), character(),
@@ -608,7 +627,7 @@ fmv_designs <- function() {
       list(loadings = "rasch", factor_variances = "varying", ordinal = ordinal_items)))
 
   # Two-level factor mixtures of continuous indicators: coef() and vcov().
-  two_level <- function(design, label, sizes) {
+  two_level <- function(design, label, sizes, n_starts = 4) {
     indicators <- sprintf("y%d", seq_along(design$parameters$within))
     groups <- if (design$model$cluster_factor) list(1L) else fmr_orders(2L)
     list(label = label, family = "two_level", sizes = sizes, replicates = c(100L, 100L),
@@ -617,7 +636,7 @@ fmv_designs <- function() {
          },
          fit = function(data) {
            do.call(fmm, c(list(data, indicators, n_profiles = 2, cluster = "cluster", seed = 1),
-                          utils::modifyList(design$arguments, list(n_starts = 4))))
+                          utils::modifyList(design$arguments, list(n_starts = n_starts))))
          },
          rows = fmv_rows_coef,
          truth = function(rows, order) {
@@ -645,6 +664,8 @@ fmv_designs <- function() {
       "cluster factor, intercepts and factor variance by profile, clusters of 10",
       c(50L, 150L)),
     cluster_classes = two_level(
-      level2$classes_continuous, "two classes of clusters, clusters of 12", c(50L, 150L)))
+      level2$classes_continuous, "two classes of clusters, clusters of 12", c(50L, 150L),
+      # Four starts end at a local maximum in about one replicate in twenty-five.
+      n_starts = 20))
   c(profile_designs, structural_designs, categorical_designs, two_level_designs)
 }

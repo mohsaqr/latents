@@ -163,12 +163,20 @@ test_that("the summary of the replicates is the definition of each measure", {
   expect_equal(spread$coverage_pooled_observed, c(0.5, 0.5))
   expect_equal(spread$coverage_pooled_robust, c(1, 1))
   expect_identical(spread$intervals_pooled_observed, c(4, 4))
+  # Centred estimates -0.2, 0.2, -0.3, 0.3: median absolute deviation 0.25.
+  expect_equal(spread$median_se_over_mad_observed, rep(0.13 / (1.4826 * 0.25), 2L))
   turned <- fmv_orient(data.frame(key = c("logit.g1", "logit.g2", "logit_effect.g1", "a.g1"),
                                   truth = c(0.4, 0.4, 1, 2), estimate = c(0.5, 0.5, 1.1, 2.1)),
                        flip = "^logit\\.g1$", rename = "^logit_effect\\.g1$")
   expect_identical(turned$key, c("logit.g2", "logit.g2", "logit_effect.g2", "a.g1"))
   expect_identical(turned$truth, c(-0.4, 0.4, 1, 2))
   expect_identical(turned$estimate, c(-0.5, 0.5, 1.1, 2.1))
+  shares <- fmv_orient(data.frame(key = c("proportion g1 share", "proportion g2 share"),
+                                  truth = c(0.6, 0.4), estimate = c(0.625, 0.5)),
+                       complement = "^proportion g1 share$")
+  expect_identical(shares$key, rep("proportion g2 share", 2L))
+  expect_equal(shares$truth, c(0.4, 0.4))
+  expect_equal(shares$estimate, c(0.375, 0.5))
   expect_identical(fmv_generating_names(c("logit.profile_2", "threshold.profile_1.u1.1", "a.profile_12"),
                                         c(2L, 1L)),
                    c("logit.g1", "threshold.g2.u1.1", "a.profile_12"))
