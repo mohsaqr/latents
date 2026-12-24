@@ -2,6 +2,24 @@
 
 New
 
+* `fmm(cluster = )` takes `n_factors` of 2 or more for continuous indicators:
+  every person has that many factors, with loadings on all of them and factor
+  covariances that are the same in every profile or of each profile; the
+  cluster keeps one factor.
+* `fmm(cluster = )` takes `direct_effects`: effects of covariates on
+  continuous indicators within profiles, the same in every profile or of its
+  own in each, reported in `get_results(fit, "direct_effects")`.
+* `fmm(cluster = , rotation = )` rotates the factors of the person (geomin,
+  oblimin, varimax, target) with delta-method standard errors, and
+  `get_results()` gives `"factor_covariances"`, `"factor_correlations"` and
+  `"rotation"` for these fits. The estimates agree with Mplus 9.1.1 and the
+  rotations of a model of one profile with lavaan.
+* The help of two-level models says what to expect of count models with
+  classes of clusters and few clusters: in about 4 of 50 samples of 50
+  clusters the highest log likelihood pairs the profiles of the two classes
+  of clusters the other way, a property of small samples and not a failed
+  search.
+
 * `fmm(cluster = )`, the two-level factor mixture, takes ordinal and count
   indicators, and binary ones also with a factor of the clusters;
   `profile_covariates`, `factor_regressions` and `variance_model = "varying"`
