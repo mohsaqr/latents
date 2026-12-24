@@ -55,7 +55,8 @@
 #'   R/factor-rotation.R's.
 #' @noRd
 .rotation_is_model <- function(x) {
-  inherits(x, c("latents_fmm_structural", "latents_fmm_categorical")) ||
+  inherits(x, c("latents_fmm_structural", "latents_fmm_categorical",
+                "latents_fmm_two_level")) ||
     .latents_is_clark_structure(x$covariance_structure)
 }
 
@@ -124,6 +125,7 @@
 #' @noRd
 .rotation_model <- function(x) {
   if (inherits(x, "latents_fmm_categorical")) return(.rotation_categorical_model(x))
+  if (inherits(x, "latents_fmm_two_level")) return(.rotation_two_level_model(x))
   if (inherits(x, "latents_fmm_structural")) {
     spec <- x$spec
     return(list(

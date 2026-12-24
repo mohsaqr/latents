@@ -8,16 +8,22 @@ A fitted model of class \code{latents_fmm_two_level}. \code{\link[=get_results]{
 tables, with standard errors and confidence intervals:
 \itemize{
 \item \code{"coefficients"}: every free parameter;
-\item \code{"loadings"}: the loadings at each \code{level}, \code{"within"} for the factor of a
-person and \code{"between"} for the factor of a cluster;
+\item \code{"loadings"}: the loadings at each \code{level}, \code{"within"} for the factors of a
+person and \code{"between"} for the factor of a cluster, with the \code{factor} when a
+person has several;
 \item \code{"intercepts"} or \code{"thresholds"}: one row per indicator in each profile and
 class of clusters, and per \code{cut} between two categories of an ordinal one;
-\item \code{"factor_means"}, \code{"factor_variances"} and \code{"unique_variances"};
+\item \code{"factor_means"}, \code{"factor_variances"} and \code{"unique_variances"}; with
+several factors of the person also \code{"factor_covariances"}, and after a
+rotation \code{"factor_correlations"} and \code{"rotation"}, which says how the
+rotation was found and whether its starts agree;
 \item \code{"profile_probabilities"} and \code{"group_classes"}: the proportions of the
 profiles and of the classes of clusters, averaged over the covariates, and
 the number of people or clusters expected in each;
 \item \code{"covariate_effects"}: the effect of each covariate, on the logit of a
 profile or of a class of clusters, or on a factor;
+\item \code{"direct_effects"}: the effect of each covariate on an indicator, with the
+\code{profile} where the effect differs across profiles;
 \item \code{"responses"}: the mean of a continuous indicator, or the probability of the
 higher answer of a binary one, in each profile at the average covariates;
 \code{"ordinal"} has the probability of every category and \code{"count_means"} the
@@ -55,6 +61,17 @@ loadings on this factor are the same in every profile, and the first loading
 is fixed at one to set its scale. \code{n_group_classes} then decides how the
 clusters differ.
 
+With \code{n_factors} of 2 or more every person has a score on that many factors,
+for continuous indicators. The factors are exploratory: every indicator may
+load on every factor. The model is estimated with the first \code{n_factors}
+indicators of \code{vars} as reference indicators. Each of them has a loading of
+one on its own factor and of zero on the others, and the variances and
+covariances of the factors are free. Put first in \code{vars} indicators that are
+expected to measure different things, because two reference indicators that
+measure the same thing leave the other loadings poorly determined. Other
+forms of the same factors fit the data equally well, and \code{rotation} chooses
+among them (see Rotation). A cluster has one factor whatever \code{n_factors} is.
+
 With \code{n_group_classes = 1}, the default, the clusters differ by degrees. Each
 cluster has a score on a second factor, with loadings of its own on the
 indicators, and a random effect that makes the second and later profiles more
@@ -74,10 +91,23 @@ says which profile of one class of clusters is the same profile in another.
 Where they are alike, the best solution can pair the profiles the other way
 round, so compare the intercepts before giving two of them one name.
 
+With few clusters the data may not settle the pairing at all. Two solutions
+that pair the profiles of the classes of clusters in the two possible ways
+then fit almost equally well, and which of them has the higher log likelihood
+changes from one sample to the next. In simulated samples of 50 clusters with
+count indicators, about 4 in 50 had their highest log likelihood at the
+pairing the data were not drawn from, and the search found that solution
+from every seed. In samples of 150 clusters none did. Such a result is a
+property of a small sample and not a search that failed, so more starts do
+not change it, and more clusters do. With few clusters, look in
+\code{get_results(fit, "starts")} for a second log likelihood close to the best
+one, and compare the intercepts or mean counts of the two solutions before
+saying which profiles belong together.
+
 What is estimated at each level:\tabular{lll}{
    Quantity \tab Level \tab Set by \cr
    Profile of a person, and its proportion \tab person \tab \code{n_profiles} \cr
-   Factor of a person: loadings and variance \tab person \tab \code{factor_variances}: one variance, or one per profile \cr
+   Factors of a person: loadings, variances and covariances \tab person \tab \code{n_factors}; \code{factor_variances}: the same in every profile, or of its own in each \cr
    Unique variances (continuous indicators) \tab person \tab \code{variance_model}: one per indicator, or one per indicator and profile \cr
    Intercepts or thresholds \tab profile, and class of clusters \tab \code{intercepts} \cr
    Factor of a cluster: loadings and variance \tab cluster \tab \code{n_group_classes = 1} \cr
@@ -116,6 +146,19 @@ covariates, for continuous indicators. With \code{n_group_classes = 1} a covaria
 with one value per cluster predicts the factor of the cluster, and any other
 the factor of the person. With classes of clusters all of them predict the
 factor of the person. The effects are the same in every profile.
+
+\code{direct_effects}, written \code{"y3 ~ age"}, let a covariate change an indicator
+directly, beside any effect it has through a factor, for continuous
+indicators. Such an effect is a difference in one indicator that the factors
+do not explain, as when an item is easier for older people of the same
+ability. A character vector gives effects that are the same in every profile.
+A list named by the terms, with the values \code{"equal"} or \code{"varying"}, gives
+each \code{"varying"} effect a value per profile, as in
+\code{list("y3 ~ age" = "varying")}. The covariate may differ between the people of
+a cluster or describe the cluster. A covariate that predicts a factor cannot
+also have a direct effect on every indicator, because the two could not be
+told apart: leave one indicator without. The table \code{"direct_effects"} holds
+the estimates.
 
 A covariate that varies within clusters enters as it is. Its effect then mixes
 the difference between people of one cluster with the difference between
@@ -178,14 +221,44 @@ assumption that they are missing at random; covariates must be complete.
 \code{max_iter}, \code{tol}, \code{min_variance} and \code{seed} are the other controls.
 }
 
+\section{Rotation}{
+
+A model with two or more factors is estimated in the form described under
+The model, one of many that fit the data equally well. \code{rotation} then turns
+the factors of the person so that each indicator loads mainly on few of
+them, which is easier to interpret. It takes \code{"geomin"}, \code{"oblimin"},
+\code{"varimax"} or \code{"target"}, or a list with the method and its settings;
+\link{fmm-rotation} describes them. The log likelihood, the profiles and every
+table not named here stay as they are.
+
+After a rotation the tables \code{"loadings"}, \code{"factor_variances"} and
+\code{"factor_covariances"} hold the rotated values, with standard errors by the
+delta method, and the fit has two more tables, \code{"factor_correlations"} and
+\code{"rotation"}. \code{"coefficients"} keeps the form the model was estimated in. The
+loadings are the same in every profile, so there is one rotation. The rotated
+factors have variance one. With \code{factor_variances = "varying"} they have
+variance one in the first profile, or in the profile \code{rotation$reference}
+names, and variances of their own in the others. The factor of a cluster is a
+single factor and is not rotated.
+
+Before the rotation every row of loadings is divided by the standard
+deviation of its indicator among people of the same profile and cluster, as
+Mplus does at the within level of a two-level exploratory model;
+\code{standardize} in the list changes this. A rotated solution is chosen for
+being simple. It does not show that the indicators have this structure rather
+than another rotation of it.
+}
+
 \section{What is not fitted}{
 
-\code{cluster} does not take more than one factor per level, loadings that differ
-across profiles, \code{factor_variances = "zero"}, the \code{variance_model} structures
-other than \code{"equal"} and \code{"varying"}, \code{direct_effects}, \code{rotation},
-\code{weights}, or \code{factor_regressions} with binary, ordinal or count indicators.
-With classes of clusters \code{intercepts} must be \code{"varying"}, because the classes
-are defined by their intercepts.
+\code{cluster} does not take more than one factor of the cluster, factors with
+indicators of their own (\code{n_factors} as a list), loadings that differ across
+profiles, \code{factor_variances = "zero"}, the \code{variance_model} structures other
+than \code{"equal"} and \code{"varying"}, or \code{weights}. Several factors of the person,
+\code{direct_effects} and \code{factor_regressions} need continuous indicators, and
+\code{factor_regressions} a single factor of the person. With classes of clusters
+\code{intercepts} must be \code{"varying"}, because the classes are defined by their
+intercepts.
 }
 
 \examples{

@@ -798,9 +798,9 @@
 #'   standard errors, and the fit gains the tables `"factor_correlations"`
 #'   and `"rotation"`. A model with binary, ordinal or count indicators is
 #'   rotated in the same way and also gains the table `"standardized"`.
-#'   [fmm-rotation] describes the forms and criteria. Not available with
-#'   `cluster`, or for latent class factor analysis (`factor_variances =
-#'   "zero"`).
+#'   [fmm-rotation] describes the forms and criteria. With `cluster` the
+#'   factors of the person are rotated ([fmm-two-level]). Not available for
+#'   latent class factor analysis (`factor_variances = "zero"`).
 #' @param cluster `NULL` (default), or the column of `data` that names the
 #'   cluster of every observation, such as the school of each student, for a
 #'   two-level factor mixture ([fmm-two-level]). This is a model of the
@@ -1267,9 +1267,8 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
            variance_model = variance_model),
       list(categorical = categorical, ordinal = ordinal, count = count),
       list(profile_covariates = profile_covariates, group_covariates = group_covariates,
-           factor_regressions = factor_regressions), cluster, n_group_classes,
-      c("`direct_effects`" = length(direct_effects) > 0L,
-        "`rotation`" = .latents_rotation_requested(rotation)), controls, call))
+           factor_regressions = factor_regressions, direct_effects = direct_effects),
+      cluster, n_group_classes, logical(), controls, call, rotation = rotation))
   }
   .latents_factor_check_variance_model(
     variance_model,

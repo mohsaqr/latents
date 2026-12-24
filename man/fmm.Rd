@@ -192,8 +192,9 @@ factors: \code{"none"} (default, the form in which the model is estimated),
 standard errors, and the fit gains the tables \code{"factor_correlations"}
 and \code{"rotation"}. A model with binary, ordinal or count indicators is
 rotated in the same way and also gains the table \code{"standardized"}.
-\link{fmm-rotation} describes the forms and criteria. Not available with
-\code{cluster}, or for latent class factor analysis (\code{factor_variances = "zero"}).}
+\link{fmm-rotation} describes the forms and criteria. With \code{cluster} the
+factors of the person are rotated (\link{fmm-two-level}). Not available for
+latent class factor analysis (\code{factor_variances = "zero"}).}
 
 \item{cluster}{\code{NULL} (default), or the column of \code{data} that names the
 cluster of every observation, such as the school of each student, for a

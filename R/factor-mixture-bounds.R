@@ -1523,6 +1523,15 @@
     one(at$psi, "factor variance",
         if (length(unique(at$psi)) > 1L) seq_len(k) else NA_integer_,
         factor = "within", scale = exp),
+    # Several factors: the diagonal of L, of the factor covariance L L'.
+    if (!is.null(at$chol)) {
+      pairs <- .ftl_wide_pairs(ncol(at$within))
+      own <- pairs[, 1L] == pairs[, 2L]
+      one(at$chol[, own, drop = FALSE], "factor variance",
+          if (length(unique(at$chol[, 1L])) > 1L) rep(seq_len(k), sum(own)) else NA_integer_,
+          factor = rep(sprintf("within, factor_%d", pairs[own, 1L]), each = k),
+          scale = \(x) exp(2 * x))
+    },
     one(at$theta, "unique variance",
         if (identical(spec$unique_variances, "varying")) rep(seq_len(k), spec$d) else NA_integer_,
         rep(spec$vars, each = k), scale = exp),

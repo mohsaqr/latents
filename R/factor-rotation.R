@@ -1870,8 +1870,10 @@
 #' - a confirmatory model, whose form is already fixed;
 #' - latent class factor analysis (`factor_variances = "zero"`, FMM-1),
 #'   whose factors have no variance within a profile to set the scale of a
-#'   rotation;
-#' - two-level models (`cluster`), whose loadings are reported as estimated.
+#'   rotation.
+#'
+#' In a two-level model (`cluster`) the factors of the person are rotated, and
+#' the factor of the cluster, a single factor, is not ([fmm-two-level]).
 #'
 #' @references
 #' Asparouhov, T., & Muthen, B. (2009). Exploratory structural equation

@@ -393,9 +393,11 @@ factors have variance. It is refused, with a message that says why, for:
 \item a confirmatory model, whose form is already fixed;
 \item latent class factor analysis (\code{factor_variances = "zero"}, FMM-1),
 whose factors have no variance within a profile to set the scale of a
-rotation;
-\item two-level models (\code{cluster}), whose loadings are reported as estimated.
+rotation.
 }
+
+In a two-level model (\code{cluster}) the factors of the person are rotated, and
+the factor of the cluster, a single factor, is not (\link{fmm-two-level}).
 }
 
 \examples{

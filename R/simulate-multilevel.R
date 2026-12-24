@@ -308,7 +308,17 @@ simulate.multilpa_random_lta <- function(object, nsim = 1, seed = NULL, ...) {
   common <- if (!by_factor) rep(0, n) else {
     parts$alpha[profile] + level[cluster] + predicted(parts$kappa, covariates$between)
   }
-  linear <- outer(eta, parts$within) + outer(common, parts$between)
+  linear <- (if (is.matrix(parts$within)) .ftl_wide_draw(parts, profile) else
+    outer(eta, parts$within)) + outer(common, parts$between)
+  # Direct effects of covariates on the indicators, by profile.
+  if (!is.null(covariates$direct)) {
+    values <- raw(covariates$direct)
+    invisible(lapply(unique(profile), function(one) {
+      rows <- profile == one
+      linear[rows, ] <<- linear[rows, , drop = FALSE] + tcrossprod(
+        values[rows, , drop = FALSE], matrix(parts$direct[one, , ], d, ncol(values)))
+    }))
+  }
   if (identical(spec$family, "gaussian")) {
     values <- as.data.frame(nu + linear +
                               matrix(stats::rnorm(n * d), n, d) * sqrt(parts$theta[profile, ]))

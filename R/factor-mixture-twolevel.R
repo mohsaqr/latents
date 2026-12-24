@@ -55,6 +55,10 @@
 #' @param covariates A list of column names: `member` (of the profiles'
 #'   logits), `group` (of the logits of the classes of clusters), `within`
 #'   and `between` (of the two factors).
+#' @param direct The parsed `direct_effects` (`.fms_parse_terms()`), or `NULL`.
+#' @param n_factors The number of factors of the person; with two or more the
+#'   loadings are a matrix and the factor covariances are in `index$chol`
+#'   (R/factor-mixture-twolevel-factors.R).
 #' @return A list with the arguments, `design` (`"factor"` or `"classes"`),
 #'   `n`, `names`, `cut_item` (the indicator of every threshold after the
 #'   first) and `index`: the position of every parameter, `NA` where it is
@@ -64,7 +68,8 @@
                       factor_variances, unique_variances = "equal",
                       kind = rep(if (family == "binary") "binary" else "gaussian", length(vars)),
                       n_categories = ifelse(kind == "binary", 2L, NA_integer_),
-                      cumulative = FALSE, covariates = list()) {
+                      cumulative = FALSE, covariates = list(), direct = NULL,
+                      n_factors = 1L) {
   d <- length(vars)
   k <- n_profiles
   g <- n_group_classes
@@ -116,12 +121,17 @@
     sprintf("threshold%%s.%s.%d", escaped[cut_item], sequence(steps) + 1L))
   index$alpha <- c(NA, if (equal) take(sprintf("factor_mean.%s", profile[-1L])) else
     rep(NA, k - 1L))
-  index$within <- c(NA, take(sprintf("loading.within.%s", vars[-1L])))
+  wide <- if (n_factors > 1L) {
+    .ftl_wide_index(vars, n_factors, k, identical(factor_variances, "varying"), take)
+  }
+  index$within <- wide$within %||% c(NA, take(sprintf("loading.within.%s", vars[-1L])))
   index$between <- if (random) c(NA, take(sprintf("loading.between.%s", vars[-1L]))) else
     rep(NA_integer_, d)
-  index$psi <- if (identical(factor_variances, "varying") && k > 1L) {
+  index$psi <- if (!is.null(wide)) rep(NA_integer_, k) else if (
+    identical(factor_variances, "varying") && k > 1L) {
     take(sprintf("log_factor_variance.within.%s", profile))
   } else rep(take("log_factor_variance.within"), k)
+  index$chol <- wide$chol
   index$theta <- if (!identical(family, "gaussian")) matrix(NA_integer_, k, d) else {
     if (identical(unique_variances, "varying") && k > 1L) {
       matrix(take(sprintf("log_unique_variance.%s.%s", rep(profile, each = d), vars)), k,
@@ -134,6 +144,9 @@
   }
   index$beta <- regression("within")
   index$kappa <- regression("between")
+  if (!is.null(direct)) {
+    index$direct <- .ftl_direct_index(direct, vars, covariates$direct, k, take)
+  }
   list(vars = vars, family = family, n_profiles = k, n_group_classes = g, d = d,
        design = design, intercepts = if (equal) "equal" else "varying",
        factor_variances = factor_variances,
@@ -171,11 +184,15 @@
        slope = .ftl_fill(theta, at$slope), omega = .ftl_fill(theta, at$omega),
        group = .ftl_fill(theta, at$group), nu = .ftl_fill(theta, at$nu),
        cut = .ftl_fill(theta, at$cut),
-       alpha = .ftl_fill(theta, at$alpha), within = .ftl_fill(theta, at$within, 1),
+       alpha = .ftl_fill(theta, at$alpha),
+       within = if (is.matrix(at$within)) .ftl_wide_fill(theta, at$within) else
+         .ftl_fill(theta, at$within, 1),
        between = .ftl_fill(theta, at$between, if (is.na(at$sd)) 0 else 1),
        psi = exp(.ftl_fill(theta, at$psi)), theta = exp(.ftl_fill(theta, at$theta)),
        sd = .ftl_fill(theta, at$sd), beta = .ftl_fill(theta, at$beta),
-       kappa = .ftl_fill(theta, at$kappa), natural = natural)
+       kappa = .ftl_fill(theta, at$kappa), natural = natural,
+       chol = if (!is.null(at$chol)) .ftl_fill(theta, at$chol),
+       direct = if (!is.null(at$direct)) .ftl_fill(theta, at$direct))
 }
 
 #' Pack a list of blocks
@@ -205,6 +222,7 @@
 #' @return A list with the coefficients and the pieces of the scores.
 #' @noRd
 .ftl_gaussian <- function(parts, data, profile, group) {
+  if (is.matrix(parts$within)) return(.ftl_wide(parts, data, profile, group))
   row <- data$pattern
   unique <- parts$theta[profile, ]
   inverse <- sweep(data$masks, 2L, unique, "/")
@@ -219,6 +237,7 @@
   cluster <- if (length(parts$kappa) > 0L) drop(data$covariates$between$values %*% parts$kappa)
   if (!is.null(person)) residual <- residual - outer(person, parts$within)
   if (!is.null(cluster)) residual <- residual - outer(cluster, parts$between)
+  residual <- .ftl_direct_residual(residual, parts, data, profile)
   z <- residual * inverse[row, , drop = FALSE]
   scaled_row <- scaled[row, , drop = FALSE]
   z <- z - shrink[row] * rowSums(residual * scaled_row) * scaled_row
@@ -248,6 +267,9 @@
 #' @return A list of `list(index, values)`, `values` persons by parameters.
 #' @noRd
 .ftl_gaussian_scores <- function(spec, parts, data, cell, profile, group, moments) {
+  if (is.matrix(parts$within)) {
+    return(.ftl_wide_scores(spec, parts, data, cell, profile, group, moments))
+  }
   at <- spec$index
   p0 <- moments$zero
   p1 <- moments$one * parts$sd
@@ -272,7 +294,8 @@
                          "*")),
     list(at$sd, as.matrix(moments$one * cell$b - parts$sd * moments$two * cell$c)),
     if (!is.null(cell$person)) list(at$beta, person * data$covariates$within$values),
-    if (!is.null(cell$cluster)) list(at$kappa, cluster * data$covariates$between$values))
+    if (!is.null(cell$cluster)) list(at$kappa, cluster * data$covariates$between$values),
+    .ftl_direct_scores(spec, data, profile, shift))
 }
 
 #' The marginal likelihood of a two-level factor mixture
@@ -498,6 +521,11 @@
                  list(values = unname(sweep(sweep(one, 2L, centre), 2L, scale, "/")),
                       centre = centre, scale = scale)
                }))
+  # The covariates of the direct effects are not centred
+  # (R/factor-mixture-twolevel-factors.R).
+  if (!is.null(covariates$direct)) {
+    base$covariates$direct <- .ftl_direct_block(covariates$direct)
+  }
   if (!identical(spec$family, "gaussian")) {
     return(c(base, .ftl_item_data(values, spec), jacobian = 0))
   }
@@ -539,7 +567,8 @@
   item <- as.vector(slice.index(at$nu, 3L))
   put(as.vector(at$nu), data$centre[item], data$scale[item])
   put(at$alpha, 0, first)
-  put(at$within, 0, data$scale / first)
+  if (!is.matrix(at$within)) put(at$within, 0, data$scale / first)
+  invisible(lapply(.ftl_wide_units(spec, data), function(block) do.call(put, block)))
   put(at$between, 0, data$scale / first)
   put(at$psi, 2 * log(first), 1)
   put(as.vector(at$theta), rep(2 * log(data$scale), each = spec$n_profiles), 1)
@@ -565,8 +594,10 @@
   covariates <- data$covariates
   list(logit = at_mean(parts$member, covariates$member) + numeric(spec$n_profiles),
        omega = at_mean(parts$group, covariates$group) + numeric(spec$n_group_classes),
-       nu = parts$within * at_mean(t(parts$beta), covariates$within) +
-         parts$between * at_mean(t(parts$kappa), covariates$between))
+       # Several factors are not regressed on covariates.
+       nu = (if (is.matrix(parts$within)) 0 else {
+         parts$within * at_mean(t(parts$beta), covariates$within)
+       }) + parts$between * at_mean(t(parts$kappa), covariates$between))
 }
 
 #' The estimates as `coef()` reports them, from the search's
@@ -702,7 +733,7 @@
                 alpha = numeric(k), between = numeric(spec$d), sd = 0,
                 member = 0 * spec$index$member, group = 0 * spec$index$group,
                 beta = 0 * spec$index$beta, kappa = 0 * spec$index$kappa,
-                cut = 0 * spec$index$cut)
+                cut = 0 * spec$index$cut, direct = 0 * spec$index$direct)
   if (!identical(spec$family, "gaussian")) {
     parts <- utils::modifyList(parts, .ftl_item_starts(spec, data, cell))
     parts$within <- rep(1, spec$d)
@@ -736,6 +767,10 @@
     means <- means[rep(1L, k), , drop = FALSE]
   }
   covariance <- stats::cov(residual)
+  if (is.matrix(spec$index$within)) {
+    parts$nu <- array(means, c(k, g, spec$d))
+    return(.ftl_pack(spec, .ftl_wide_start(spec, parts, covariance)))
+  }
   within <- component(covariance)
   parts$within <- within$loading
   parts$psi <- rep(0.8 * within$sd^2, k)
@@ -756,6 +791,11 @@
   at <- spec$index
   variances <- stats::na.omit(c(at$psi, at$theta))
   lower[variances] <- log(min_variance)
+  # The diagonal of L, of a factor covariance L L', as a logarithm.
+  if (!is.null(at$chol)) {
+    pairs <- .ftl_wide_pairs(ncol(at$within))
+    lower[at$chol[, pairs[, 1L] == pairs[, 2L]]] <- 0.5 * log(min_variance)
+  }
   logits <- stats::na.omit(c(at$logit, at$omega, if (!identical(spec$family, "gaussian")) {
     c(at$nu, at$cut)
   }))
@@ -918,6 +958,8 @@
   parts$member <- rebase_rows(parts$member, profile)
   parts$group <- rebase_rows(parts$group, group)
   parts$psi <- parts$psi[profile]
+  if (!is.null(parts$chol)) parts$chol <- parts$chol[profile, , drop = FALSE]
+  if (!is.null(parts$direct)) parts$direct <- parts$direct[profile, , , drop = FALSE]
   parts$theta <- parts$theta[profile, , drop = FALSE]
   # The sign of a standard deviation and of the logit effect is free.
   parts$sd <- abs(parts$sd)
@@ -1181,24 +1223,25 @@
 #' @param switches The matched `loadings`, `intercepts` and
 #'   `factor_variances`, and the matched `variance_model`.
 #' @param kinds The caller's `categorical`, `ordinal` and `count`.
-#' @param terms The caller's `profile_covariates`, `group_covariates` and
-#'   `factor_regressions`.
+#' @param terms The caller's `profile_covariates`, `group_covariates`,
+#'   `factor_regressions` and `direct_effects`.
 #' @param cluster,n_group_classes As for [fmm()].
 #' @param refused A named logical vector: what the model does not take, and
 #'   whether it was asked for.
 #' @param controls The arguments in `...`.
 #' @param call The caller's call.
+#' @param rotation As for [fmm()].
 #' @return A `latents_fmm_two_level` fit.
 #' @noRd
 .ftl_entry <- function(data, vars, n_profiles, n_factors, switches, kinds, terms, cluster,
-                       n_group_classes, refused, controls, call) {
+                       n_group_classes, refused, controls, call, rotation = "none") {
   .latents_require(
     "`cluster` must be a single column name of `data`, not one of `vars`" =
       is.character(cluster) && length(cluster) == 1L && !is.na(cluster) &&
       cluster %in% names(data) && !cluster %in% vars,
     "`n_group_classes` must be a single positive integer" = .mixture_is_count(n_group_classes),
-    "A two-level factor mixture has one factor: `n_factors = 1`" =
-      is.numeric(n_factors) && length(n_factors) == 1L && isTRUE(n_factors == 1),
+    "With `cluster`, `n_factors` must be a single positive whole number: the factors of a two-level factor mixture are exploratory" =
+      .mixture_is_count(n_factors),
     "A two-level factor mixture needs at least three indicators" = length(vars) >= 3L,
     "`categorical`, `ordinal` and `count` must be character vectors of names in `vars`" =
       all(vapply(kinds, function(names) {
@@ -1212,7 +1255,7 @@
   named <- unlist(kinds, use.names = FALSE)
   gaussian <- length(named) == 0L
   refused <- c(
-    refused,
+    refused, .ftl_wide_refused(n_factors, length(vars), gaussian, terms),
     "loadings that differ across profiles (`loadings`)" = !identical(switches$loadings, "equal"),
     "`factor_variances = \"zero\"`" = identical(switches$factor_variances, "zero"),
     "a `variance_model` other than \"equal\" and \"varying\"" =
@@ -1252,6 +1295,8 @@
     "`tol` must be a single positive number" = positive(controls$tol),
     "`min_variance` must be a single positive number" = positive(controls$min_variance))
   .multilpa_check_seed(controls$seed)
+  rotation <- .ftl_rotation_spec(rotation, vars, n_factors, switches$factor_variances,
+                                 n_profiles, controls$seed)
   problem <- function(...) {
     stop(errorCondition(sprintf(...), class = "latents_bad_data", call = NULL))
   }
@@ -1286,20 +1331,25 @@
   member <- match(group[used], values)
   covariates <- .ftl_covariates(data[used, , drop = FALSE], member, vars, terms,
                                 n_group_classes == 1)
+  direct <- .ftl_direct_terms(data[used, , drop = FALSE], vars, terms$direct_effects,
+                              unlist(lapply(covariates[c("within", "between")], colnames)))
+  covariates$direct <- direct$values
   spec <- .ftl_spec(vars, code$family, as.integer(n_profiles), as.integer(n_group_classes),
                     switches$intercepts, switches$factor_variances,
                     if (gaussian) switches$variance_model else "equal", code$kind,
                     code$n_categories,
                     identical(ordinal_model, "cumulative") && any(code$kind == "ordinal"),
-                    lapply(covariates, colnames))
+                    lapply(covariates, colnames), direct$terms, as.integer(n_factors))
   ready <- .ftl_data(coded, member, spec, covariates)
   found <- .mixture_with_seed(controls$seed, .ftl_search(spec, ready, controls))
-  .ftl_assemble(spec, ready, found, list(
+  fit <- .ftl_assemble(spec, ready, found, list(
     cluster = cluster, cluster_values = values, used = which(used), call = call,
     levels = code$levels, ordinal_model = if (any(code$kind == "ordinal")) ordinal_model,
     response = if (identical(code$family, "binary")) {
       vapply(code$levels, `[[`, character(1), 2L)
     }))
+  # The rotation of the factors of the person (R/factor-rotation-models.R).
+  .latents_rotate_model(fit, rotation)
 }
 
 #' Build the fit
@@ -1414,12 +1464,18 @@
   random <- identical(spec$design, "factor")
   block <- function(name, estimate, level = NA_character_, profile = NA_integer_,
                     group = NA_integer_, indicator = NA_character_, kind = "plain",
-                    free = TRUE, cut = NA_integer_, predictor = NA_character_) {
+                    free = TRUE, cut = NA_integer_, predictor = NA_character_,
+                    factor = NA_character_, with = NA_character_) {
     if (length(estimate) == 0L) return(NULL)
     data.frame(block = name, level = level, profile = profile, group_class = group,
+               factor = factor, with = with,
                indicator = indicator, cut = cut, predictor = predictor,
                estimate = as.vector(estimate), kind = kind, free = free)
   }
+  # Several factors of the person and direct effects
+  # (R/factor-mixture-twolevel-factors.R).
+  wide <- .ftl_wide_natural(spec, parts, block)
+  direct_mean <- .ftl_direct_mean(spec, fit$data, parts)
   cells <- expand.grid(group = seq_len(g), profile = seq_len(k), item = seq_len(spec$d))
   cells <- cells[order(cells$group, cells$profile, cells$item), ]
   at <- cbind(cells$profile, cells$group, cells$item)
@@ -1433,7 +1489,7 @@
     data.frame(profile = cells$profile, group = cells$group, item = cells$item,
                category = NA_integer_,
                estimate = parts$nu[at] + parts$between[cells$item] * parts$alpha[cells$profile] +
-                 origin$nu[cells$item])
+                 origin$nu[cells$item] + direct_mean[cbind(cells$profile, cells$item)])
   } else .ftl_distributions(spec, parts, fit$rules$person)
   kinds <- spec$kind[responses$item]
   respond <- function(name, chosen, kind) {
@@ -1493,16 +1549,17 @@
     do.call(rbind, Map(function(row, more) rbind(first[row, ], more), seq_along(rows), further))
   }
   rbind(
-    block("loading", parts$within, "within", indicator = spec$vars,
-          free = !is.na(spec$index$within)),
+    wide$loadings %||% block("loading", parts$within, "within", indicator = spec$vars,
+                             free = !is.na(spec$index$within)),
     if (random) block("loading", parts$between, "between", indicator = spec$vars,
                       free = !is.na(spec$index$between)),
     placed("threshold", thresholds),
     placed("intercept", !thresholds),
     if (shared) block("factor_mean", parts$alpha, "between", profile = seq_len(k),
                       free = !is.na(spec$index$alpha)),
-    block("factor_variance", if (one_variance) parts$psi[[1L]] else parts$psi, "within",
-          profile = if (one_variance) NA_integer_ else seq_len(k), kind = "positive"),
+    wide$variances %||% block(
+      "factor_variance", if (one_variance) parts$psi[[1L]] else parts$psi, "within",
+      profile = if (one_variance) NA_integer_ else seq_len(k), kind = "positive"),
     if (random) block("factor_variance", parts$sd^2, "between", kind = "positive"),
     if (identical(spec$family, "gaussian")) {
       block("unique_variance", if (one_unique) parts$theta[1L, ] else t(parts$theta),
@@ -1513,6 +1570,7 @@
                                        predictor = spec$covariates$within),
     if (length(parts$kappa) > 0L) block("factor_regression", parts$kappa, "between",
                                         predictor = spec$covariates$between),
+    wide$direct,
     if (k > 1L) block("profile_logit", parts$logit[-1L], profile = seq_len(k)[-1L]),
     predicted("profile_logit_slope", parts$member, NA_character_, TRUE, FALSE),
     if (random && k == 2L) {
@@ -1593,9 +1651,12 @@
   c("coefficients", "loadings", if (has("binary", "ordinal")) "thresholds",
     if (has("gaussian", "count")) "intercepts",
     if (identical(fit$spec$intercepts, "equal")) "factor_means", "factor_variances",
+    if (.ftl_n_factors(fit$spec) > 1L) "factor_covariances",
+    if (!is.null(fit[["rotation"]])) c("factor_correlations", "rotation"),
     if (identical(fit$family, "gaussian")) "unique_variances", "profile_probabilities",
     if (!random) "group_classes",
-    if (length(fit$spec$covariates) > 0L) "covariate_effects",
+    if (length(setdiff(names(fit$spec$covariates), "direct")) > 0L) "covariate_effects",
+    if (length(fit$spec$index$direct) > 0L) "direct_effects",
     if (has("gaussian", "binary")) "responses", if (has("ordinal")) "ordinal",
     if (has("count")) "count_means", "clusters", "assignments", "fit", "starts")
 }
@@ -1616,6 +1677,16 @@
 #' @return A data frame.
 #' @noRd
 .ftl_table <- function(fit, what, level = 0.95, vcov_type = "observed") {
+  # The tables a rotation changes (R/factor-mixture-twolevel-factors.R).
+  if (!is.null(fit[["rotation"]])) {
+    plain <- fit
+    plain$rotation <- NULL
+    rotated <- .ftl_rotated_table(fit, what, level, vcov_type, function(name) {
+      .ftl_table(plain, name, level, vcov_type)
+    })
+    if (!is.null(rotated)) return(rotated)
+  }
+  wide <- if (.ftl_n_factors(fit$spec) > 1L) "factor"
   measured <- c("std_error", "conf_low", "conf_high", "boundary")
   pick <- function(name, columns, value = "estimate") {
     table <- .ftl_inference(fit, level, vcov_type)
@@ -1635,16 +1706,23 @@
       derived <- c("profile_probability", "group_class_probability", "response", "ordinal",
                    "mean_category", "count_mean")
       table <- table[table$free & !table$block %in% derived,
-                     c("block", "level", "profile", grouped, "indicator", cut, predictor,
-                       "estimate", measured)]
+                     c("block", "level", "profile", grouped, wide, if (!is.null(wide)) "with",
+                       "indicator", cut, predictor, "estimate", measured)]
       rownames(table) <- NULL
       table
     },
-    loadings = pick("loading", c("level", "indicator"), "loading"),
+    loadings = pick("loading", c("level", wide, "indicator"), "loading"),
     thresholds = pick("threshold", c(grouped, by_profile, "indicator", cut), "threshold"),
     intercepts = pick("intercept", c(grouped, by_profile, "indicator"), "intercept"),
     factor_means = pick("factor_mean", "profile", "mean"),
-    factor_variances = pick("factor_variance", c("level", "profile"), "variance"),
+    factor_variances = pick("factor_variance", c("level", "profile", wide), "variance"),
+    factor_covariances = pick("factor_covariance", c("level", "profile", "factor", "with"),
+                              "covariance"),
+    direct_effects = {
+      table <- .ftl_error_name(pick("direct_effect", c("profile", "indicator", "predictor")))
+      names(table)[names(table) == "predictor"] <- "covariate"
+      table
+    },
     unique_variances = pick("unique_variance", c(
       if (identical(fit$spec$unique_variances, "varying")) "profile", "indicator"), "variance"),
     covariate_effects = {
@@ -1791,6 +1869,7 @@ print.latents_fmm_two_level <- function(x, ...) {
     x$n_parameters, x$bic, if (x$converged) "yes" else "no"))
   .latents_bound_print(.ftl_bound_rows(x),
                        isTRUE(x$converged) && !isTRUE(x$singular_information))
+  .latents_print_rotation(x)
   shares <- .ftl_natural(x)
   cat("Profile proportions:", paste(sprintf("%.3f", shares$estimate[
     shares$block == "profile_probability"]), collapse = " "), "\n")
@@ -1936,6 +2015,17 @@ plot.latents_fmm_two_level <- function(x, main = NULL, subtitle = NULL, ...) {
 #' is fixed at one to set its scale. `n_group_classes` then decides how the
 #' clusters differ.
 #'
+#' With `n_factors` of 2 or more every person has a score on that many factors,
+#' for continuous indicators. The factors are exploratory: every indicator may
+#' load on every factor. The model is estimated with the first `n_factors`
+#' indicators of `vars` as reference indicators. Each of them has a loading of
+#' one on its own factor and of zero on the others, and the variances and
+#' covariances of the factors are free. Put first in `vars` indicators that are
+#' expected to measure different things, because two reference indicators that
+#' measure the same thing leave the other loadings poorly determined. Other
+#' forms of the same factors fit the data equally well, and `rotation` chooses
+#' among them (see Rotation). A cluster has one factor whatever `n_factors` is.
+#'
 #' With `n_group_classes = 1`, the default, the clusters differ by degrees. Each
 #' cluster has a score on a second factor, with loadings of its own on the
 #' indicators, and a random effect that makes the second and later profiles more
@@ -1955,12 +2045,25 @@ plot.latents_fmm_two_level <- function(x, main = NULL, subtitle = NULL, ...) {
 #' Where they are alike, the best solution can pair the profiles the other way
 #' round, so compare the intercepts before giving two of them one name.
 #'
+#' With few clusters the data may not settle the pairing at all. Two solutions
+#' that pair the profiles of the classes of clusters in the two possible ways
+#' then fit almost equally well, and which of them has the higher log likelihood
+#' changes from one sample to the next. In simulated samples of 50 clusters with
+#' count indicators, about 4 in 50 had their highest log likelihood at the
+#' pairing the data were not drawn from, and the search found that solution
+#' from every seed. In samples of 150 clusters none did. Such a result is a
+#' property of a small sample and not a search that failed, so more starts do
+#' not change it, and more clusters do. With few clusters, look in
+#' `get_results(fit, "starts")` for a second log likelihood close to the best
+#' one, and compare the intercepts or mean counts of the two solutions before
+#' saying which profiles belong together.
+#'
 #' What is estimated at each level:
 #'
 #' | Quantity | Level | Set by |
 #' |---|---|---|
 #' | Profile of a person, and its proportion | person | `n_profiles` |
-#' | Factor of a person: loadings and variance | person | `factor_variances`: one variance, or one per profile |
+#' | Factors of a person: loadings, variances and covariances | person | `n_factors`; `factor_variances`: the same in every profile, or of its own in each |
 #' | Unique variances (continuous indicators) | person | `variance_model`: one per indicator, or one per indicator and profile |
 #' | Intercepts or thresholds | profile, and class of clusters | `intercepts` |
 #' | Factor of a cluster: loadings and variance | cluster | `n_group_classes = 1` |
@@ -1994,6 +2097,19 @@ plot.latents_fmm_two_level <- function(x, main = NULL, subtitle = NULL, ...) {
 #' with one value per cluster predicts the factor of the cluster, and any other
 #' the factor of the person. With classes of clusters all of them predict the
 #' factor of the person. The effects are the same in every profile.
+#'
+#' `direct_effects`, written `"y3 ~ age"`, let a covariate change an indicator
+#' directly, beside any effect it has through a factor, for continuous
+#' indicators. Such an effect is a difference in one indicator that the factors
+#' do not explain, as when an item is easier for older people of the same
+#' ability. A character vector gives effects that are the same in every profile.
+#' A list named by the terms, with the values `"equal"` or `"varying"`, gives
+#' each `"varying"` effect a value per profile, as in
+#' `list("y3 ~ age" = "varying")`. The covariate may differ between the people of
+#' a cluster or describe the cluster. A covariate that predicts a factor cannot
+#' also have a direct effect on every indicator, because the two could not be
+#' told apart: leave one indicator without. The table `"direct_effects"` holds
+#' the estimates.
 #'
 #' A covariate that varies within clusters enters as it is. Its effect then mixes
 #' the difference between people of one cluster with the difference between
@@ -2053,28 +2169,62 @@ plot.latents_fmm_two_level <- function(x, main = NULL, subtitle = NULL, ...) {
 #' assumption that they are missing at random; covariates must be complete.
 #' `max_iter`, `tol`, `min_variance` and `seed` are the other controls.
 #'
+#' @section Rotation:
+#' A model with two or more factors is estimated in the form described under
+#' The model, one of many that fit the data equally well. `rotation` then turns
+#' the factors of the person so that each indicator loads mainly on few of
+#' them, which is easier to interpret. It takes `"geomin"`, `"oblimin"`,
+#' `"varimax"` or `"target"`, or a list with the method and its settings;
+#' [fmm-rotation] describes them. The log likelihood, the profiles and every
+#' table not named here stay as they are.
+#'
+#' After a rotation the tables `"loadings"`, `"factor_variances"` and
+#' `"factor_covariances"` hold the rotated values, with standard errors by the
+#' delta method, and the fit has two more tables, `"factor_correlations"` and
+#' `"rotation"`. `"coefficients"` keeps the form the model was estimated in. The
+#' loadings are the same in every profile, so there is one rotation. The rotated
+#' factors have variance one. With `factor_variances = "varying"` they have
+#' variance one in the first profile, or in the profile `rotation$reference`
+#' names, and variances of their own in the others. The factor of a cluster is a
+#' single factor and is not rotated.
+#'
+#' Before the rotation every row of loadings is divided by the standard
+#' deviation of its indicator among people of the same profile and cluster, as
+#' Mplus does at the within level of a two-level exploratory model;
+#' `standardize` in the list changes this. A rotated solution is chosen for
+#' being simple. It does not show that the indicators have this structure rather
+#' than another rotation of it.
+#'
 #' @section What is not fitted:
-#' `cluster` does not take more than one factor per level, loadings that differ
-#' across profiles, `factor_variances = "zero"`, the `variance_model` structures
-#' other than `"equal"` and `"varying"`, `direct_effects`, `rotation`,
-#' `weights`, or `factor_regressions` with binary, ordinal or count indicators.
-#' With classes of clusters `intercepts` must be `"varying"`, because the classes
-#' are defined by their intercepts.
+#' `cluster` does not take more than one factor of the cluster, factors with
+#' indicators of their own (`n_factors` as a list), loadings that differ across
+#' profiles, `factor_variances = "zero"`, the `variance_model` structures other
+#' than `"equal"` and `"varying"`, or `weights`. Several factors of the person,
+#' `direct_effects` and `factor_regressions` need continuous indicators, and
+#' `factor_regressions` a single factor of the person. With classes of clusters
+#' `intercepts` must be `"varying"`, because the classes are defined by their
+#' intercepts.
 #'
 #' @return
 #' A fitted model of class `latents_fmm_two_level`. [get_results()] returns its
 #' tables, with standard errors and confidence intervals:
 #' * `"coefficients"`: every free parameter;
-#' * `"loadings"`: the loadings at each `level`, `"within"` for the factor of a
-#'   person and `"between"` for the factor of a cluster;
+#' * `"loadings"`: the loadings at each `level`, `"within"` for the factors of a
+#'   person and `"between"` for the factor of a cluster, with the `factor` when a
+#'   person has several;
 #' * `"intercepts"` or `"thresholds"`: one row per indicator in each profile and
 #'   class of clusters, and per `cut` between two categories of an ordinal one;
-#' * `"factor_means"`, `"factor_variances"` and `"unique_variances"`;
+#' * `"factor_means"`, `"factor_variances"` and `"unique_variances"`; with
+#'   several factors of the person also `"factor_covariances"`, and after a
+#'   rotation `"factor_correlations"` and `"rotation"`, which says how the
+#'   rotation was found and whether its starts agree;
 #' * `"profile_probabilities"` and `"group_classes"`: the proportions of the
 #'   profiles and of the classes of clusters, averaged over the covariates, and
 #'   the number of people or clusters expected in each;
 #' * `"covariate_effects"`: the effect of each covariate, on the logit of a
 #'   profile or of a class of clusters, or on a factor;
+#' * `"direct_effects"`: the effect of each covariate on an indicator, with the
+#'   `profile` where the effect differs across profiles;
 #' * `"responses"`: the mean of a continuous indicator, or the probability of the
 #'   higher answer of a binary one, in each profile at the average covariates;
 #'   `"ordinal"` has the probability of every category and `"count_means"` the
