@@ -35,3 +35,22 @@ test_that(".latents_require_lcfa_profiles() passes other structures and enough p
   expect_error(.latents_require_lcfa_profiles("FMM1-2", 2L), class = "latents_unidentified")
   expect_null(.latents_require_lcfa_profiles(NULL, 1L))
 })
+
+test_that("an FMM-1 candidate with too few profiles does not stop a grid of one profile", {
+  # Codex review of 2026-12-24, finding 15: the structures were checked with
+  # the largest number of profiles before any candidate was fitted.
+  grid <- enumerate_fmm(srl, lcfa_vars, n_profiles = 1, model = c("CCU", "FMM-1"),
+                        n_starts = 2, seed = 1)
+  table <- get_candidates(grid)
+  failed <- table$candidate == "profiles1_FMM1-1"
+  expect_identical(sum(failed), 1L)
+  expect_true(is.na(table$log_likelihood[failed]))
+  expect_match(table$error[failed], "at least 2 profiles", fixed = TRUE)
+  expect_true(is.finite(table$log_likelihood[!failed]))
+  # Two factors need three profiles: the candidates with fewer keep their rows.
+  two <- get_candidates(quietly(enumerate_fmm(srl, lcfa_vars, n_profiles = 2, n_factors = 2,
+                                              model = c("CCU", "FMM-1"), n_starts = 2, seed = 1)))
+  expect_match(two$error[two$candidate == "profiles2_FMM1-2"], "at least 3 profiles",
+               fixed = TRUE)
+  expect_true(is.finite(two$log_likelihood[two$candidate == "profiles2_CCU-2"]))
+})

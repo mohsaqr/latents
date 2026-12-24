@@ -200,7 +200,11 @@ enumerate_fmm <- function(data, vars, n_profiles = 1:4, n_factors = 1, model = N
       switches <- stats::setNames(lapply(switch_names, function(name) {
         .latents_match_arg(switches[[name]], .latents_fmm_switch_choices()[[name]], name)
       }), switch_names)
-      c(.latents_fmm_structure(data, vars, max(n_profiles), factors, switches),
+      # A latent class factor analysis with too few profiles is refused
+      # where each candidate is fitted, and keeps its row: checked here with
+      # the largest number of profiles, one such candidate stopped the grid.
+      c(.latents_fmm_structure(data, vars, max(n_profiles), factors, switches,
+                               check_profiles = FALSE),
         list(switches = switches, n_factors = list(factors)))
     })
   }), recursive = FALSE)

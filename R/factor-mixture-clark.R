@@ -114,13 +114,16 @@
 #' @param loadings,variance_model,intercepts,factor_variances The switches.
 #' @param n_factors,n_profiles The numbers of factors and profiles.
 #' @param confirmatory Whether the factors are named by their indicators.
+#' @param check_profiles Whether a latent class factor analysis with too few
+#'   profiles is refused here; `FALSE` for a caller that fits several numbers
+#'   of profiles and checks each where it is fitted.
 #' @return A single code; raises `latents_bad_argument` for a combination that
 #'   defines no model and `latents_unidentified` for a latent class factor
 #'   analysis with too few profiles.
 #' @noRd
 .latents_fmm_code <- function(loadings, variance_model, intercepts,
                               factor_variances, n_factors, n_profiles,
-                              confirmatory = FALSE) {
+                              confirmatory = FALSE, check_profiles = TRUE) {
   if (identical(intercepts, "varying") &&
       factor_variances %in% c("equal", "uncorrelated")) {
     correlated <- confirmatory && n_factors > 1L && identical(factor_variances, "equal")
@@ -144,7 +147,7 @@
   }
   # Factors named by their indicators are checked with their pattern
   # (`.latents_require_lcfa_profiles()`), which this function does not see.
-  if (identical(factor_variances, "zero") && !confirmatory) {
+  if (identical(factor_variances, "zero") && !confirmatory && check_profiles) {
     .latents_lcfa_refuse(n_factors, n_profiles)
   }
   models <- .latents_clark_models()

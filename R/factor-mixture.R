@@ -1380,9 +1380,13 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
 #' @param n_factors A count, or a named list of indicator sets.
 #' @param switches `loadings`, `variance_model`, `intercepts` and
 #'   `factor_variances`, matched.
+#' @param check_profiles Whether a latent class factor analysis with too few
+#'   profiles is refused; `FALSE` for enumerate_fmm(), whose candidates are
+#'   each checked where they are fitted.
 #' @return A list of `structure` (the code) and `names` (the factor names).
 #' @noRd
-.latents_fmm_structure <- function(data, vars, n_profiles, n_factors, switches) {
+.latents_fmm_structure <- function(data, vars, n_profiles, n_factors, switches,
+                                   check_profiles = TRUE) {
   factors <- .latents_fmm_factors(n_factors, vars)
   q <- factors$n_factors
   d <- length(vars)
@@ -1396,11 +1400,12 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
   }
   structure <- .latents_factor_pattern_code(
     do.call(.latents_fmm_code, c(switches, list(
-      n_factors = q, n_profiles = n_profiles, confirmatory = !is.null(factors$sets)))),
+      n_factors = q, n_profiles = n_profiles, confirmatory = !is.null(factors$sets),
+      check_profiles = check_profiles))),
     factors$sets)
   # A latent class factor analysis of factors named by their indicators is
   # checked with its pattern, here as where the model is fitted.
-  .latents_require_lcfa_profiles(structure, n_profiles)
+  if (check_profiles) .latents_require_lcfa_profiles(structure, n_profiles)
   if (is.null(factors$sets)) .latents_warn_collinear_references(data, vars, structure)
   list(structure = structure, names = factors$names)
 }
