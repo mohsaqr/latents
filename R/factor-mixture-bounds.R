@@ -1326,8 +1326,13 @@
   theta <- unname(theta)
   edge <- unname(theta <= bounds$lower + 1e-3 | theta >= bounds$upper - 1e-3)
   # A standard deviation at zero: the likelihood is flat in its sign there.
-  spread <- c(stats::na.omit(c(at$sd, at$slope)))
-  edge[spread] <- abs(theta[spread]) < 1e-3
+  # Of the logits' slopes on one effect that holds for all of them together: one
+  # near zero beside others is an ordinary value.
+  flat <- function(index) {
+    index <- c(stats::na.omit(index))
+    index[all(abs(theta[index]) < 1e-3)]
+  }
+  edge[c(flat(at$sd), flat(at$slope))] <- TRUE
   on <- function(index) !is.na(index) & edge[replace(index, is.na(index), 1L)]
   idle <- logical(spec$n)
   # Profiles are numbered by size, so an empty one is never the reference.

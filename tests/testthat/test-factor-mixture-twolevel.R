@@ -425,3 +425,77 @@ test_that("profiles with unique variances of their own fit no worse", {
   expect_identical(attr(logLik(own), "df") - attr(logLik(equal), "df"), 3L)
   expect_identical(get_results(own, "unique_variances")$profile, rep(1:2, each = 3))
 })
+
+test_that("a random effect estimated at zero stays there whatever the covariate's units", {
+  fitted <- lapply(c(1, 1e4, 1e-4), function(times) {
+    expect_warning(fit <- fmm(transform(frame, x = x * times), y, n_profiles = 2,
+                              intercepts = "equal", cluster = "school",
+                              factor_regressions = "factor_1 ~ x", n_starts = 4, seed = 1),
+                   class = "latents_boundary")
+    expect_identical(fit$spec$names[fit$held], "logit_effect.profile_2")
+    # In the units of the covariate as it was.
+    back <- ifelse(names(coef(fit)) == "factor_regression.within.x", times, 1)[!fit$held]
+    errors <- \(type) sqrt(diag(vcov(fit, vcov_type = type)))
+    expect_identical(which(is.na(errors("observed"))), which(stats::setNames(fit$held, names(coef(fit)))))
+    list(log_likelihood = as.numeric(logLik(fit)), estimates = coef(fit)[!fit$held] * back,
+         observed = errors("observed")[!fit$held] * back,
+         robust = errors("robust")[!fit$held] * back)
+  })
+  expect_equal(fitted[[2L]], fitted[[1L]], tolerance = 1e-6)
+  expect_equal(fitted[[3L]], fitted[[1L]], tolerance = 1e-6)
+})
+
+test_that("a threshold a held gap above another is not taken as fixed in the category probabilities", {
+  # Profile 1 answers 1 or 3 to `o` and never 2, profile 2 gives every answer.
+  data <- withr::with_seed(9, {
+    school <- rep(1:40, each = 15)
+    second <- stats::rbinom(600, 1, 0.4)
+    kind <- stats::rbinom(40, 1, 0.5)[school]
+    push <- 4 * second - 2 + stats::rnorm(600, sd = 0.8)
+    item <- function(shift) as.integer(push + shift + stats::rlogis(600) > 0)
+    high <- stats::rbinom(600, 1, stats::plogis(push + 2))
+    data.frame(school, o = ifelse(second == 1, sample(1:3, 600, TRUE), 1L + 2L * high),
+               a = item(0), b = item(3 * kind), c = item(0), d = item(-3 * kind))
+  })
+  expect_warning(fit <- fmm(data, c("o", "a", "b", "c", "d"), n_profiles = 2, ordinal = "o",
+                            categorical = c("a", "b", "c", "d"), ordinal_model = "cumulative",
+                            cluster = "school", n_group_classes = 2, n_starts = 4, seed = 1),
+                 class = "latents_boundary")
+  bounds <- .ftl_bounds(fit$spec, 1e-4)
+  gaps <- as.vector(fit$spec$index$cut)
+  expect_true(any(fit$held[gaps] & fit$theta[gaps] < bounds$lower[gaps] + 1e-3))
+  table <- .ftl_inference(fit, 0.95, "observed")
+  table <- table[table$block == "ordinal", ]
+  cells <- split(table, list(table$profile, table$group_class))
+  shut <- Filter(\(cell) cell$estimate[cell$cut == 2] < 1e-4, cells)
+  expect_gt(length(shut), 0)
+  # Categories 1 and 3 share all of it: one is what the other leaves, so their
+  # errors are one number. With the upper threshold taken as fixed they differ.
+  invisible(lapply(shut, function(cell) {
+    expect_false(anyNA(cell$std_error[cell$cut != 2]))
+    expect_equal(cell$std_error[cell$cut == 3], cell$std_error[cell$cut == 1], tolerance = 1e-3)
+  }))
+  # What a covariance of zero for the held threshold gives: another number.
+  fixed <- .ftl_vcov(fit)
+  fixed[is.na(fixed)] <- 0
+  slopes <- .inference_numeric_jacobian(function(theta) .ftl_natural(fit, theta)$estimate,
+                                        unname(fit$coefficients))
+  wrong <- sqrt(rowSums((slopes %*% fixed) * slopes))[.ftl_natural(fit)$block == "ordinal"]
+  upper <- match(paste(shut[[1L]]$profile, shut[[1L]]$group_class, 3)[1L],
+                 paste(table$profile, table$group_class, table$cut))
+  expect_gt(abs(wrong[[upper]] / table$std_error[[upper]] - 1), 0.05)
+})
+
+test_that("the effects on the logits are at an edge at their bound, or all at zero", {
+  spec <- .ftl_spec(c("a", "b", "c"), "gaussian", 3L, 1L, "varying", "equal")
+  bounds <- .ftl_bounds(spec, 1e-4)
+  slope <- spec$index$slope[-1L]
+  edge_at <- function(values) {
+    .ftl_edge(spec, replace(rep(0.5, spec$n), slope, values), bounds)$edge[slope]
+  }
+  expect_identical(edge_at(c(15, 1)), c(TRUE, FALSE))
+  expect_identical(edge_at(c(-15, 1)), c(TRUE, FALSE))
+  expect_identical(edge_at(c(0, 1)), c(FALSE, FALSE))
+  expect_identical(edge_at(c(1, 0)), c(FALSE, FALSE))
+  expect_identical(edge_at(c(0, 0)), c(TRUE, TRUE))
+})
