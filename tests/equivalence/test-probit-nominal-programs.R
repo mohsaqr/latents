@@ -158,10 +158,16 @@ test_that("probit and nominal mixtures and trajectories are Latent GOLD 6.1's", 
   covers <- c("mixture_regression()", "get_results.latents_mixture_regression()")
   nominal_rows <- rows$model %in% c("nominal", "nominaltraj")
   nominal_logits <- logits$model %in% c("nominal", "nominaltraj")
+  # Printed to four decimals: half a unit of the last place, plus 1e-5 for
+  # where latents' search stops, which differs between processors. The
+  # trajectories' intercept of class 1, printed -2.0410, sits at the rounding
+  # boundary -2.04105: on GitHub's Ubuntu machines one run gave a value within
+  # it (run 51540960560) and another -2.0410516, 1.6e-6 past it (run
+  # 51578092978), on the same commit of R/.
   expect_reference(actual$estimate[nominal_rows], rows$estimate[nominal_rows],
                    reference = latentgold_probit_nominal, covers = covers,
                    quantity = "every class's coefficients, nominal mixtures",
-                   tolerance = 0.00005, key = key[nominal_rows])
+                   tolerance = 0.00005 + 0.00001, key = key[nominal_rows])
   expect_reference(actual$std_error[nominal_rows], rows$se[nominal_rows],
                    reference = latentgold_probit_nominal,
                    covers = c(covers, "vcov.latents_mixture_regression()"),
