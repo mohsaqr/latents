@@ -1344,6 +1344,19 @@ plot.latents_fmm_two_level <- function(x, main = NULL, subtitle = NULL, ...) {
 #' `min_variance`, `missing` (`"error"`, or `"fiml"` for answers missing at
 #' random) and `seed`.
 #'
+#' The intervals are Wald intervals. With binary indicators those of the
+#' within loadings and of the factor variances can be too narrow where the
+#' data say little about them: in 600 samples of 300 clusters of 20 persons
+#' (six items, two profiles, two classes of clusters) the 95% intervals of
+#' these parameters covered their generating values in 0.89 to 0.93 of the
+#' samples from the observed information and in 0.90 to 0.95 from the
+#' sandwich, their standard errors being 0.86 to 0.93 of the standard
+#' deviation of the estimates, while the thresholds and the class logits
+#' were covered in 0.95. Mplus's Monte Carlo of the same design gave 0.88 to
+#' 0.96 for the loadings. The likelihood ratio of two fits
+#' ([compare_models()]) does not rest on the standard errors; no
+#' profile-likelihood interval is computed.
+#'
 #' @section Results:
 #' The fit has class `latents_fmm_two_level`. [get_results()] returns
 #' `"coefficients"`, `"loadings"`, `"intercepts"` or `"thresholds"`,

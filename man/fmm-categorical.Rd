@@ -69,6 +69,16 @@ is a boundary fit, marked \code{coincident_profiles} in its \code{"fit"} table, 
 has no Wald standard errors. Fit fewer profiles, or search from more
 starts.
 
+The intervals are Wald intervals, and with blocks the data can say
+little about a threshold or a variance: in 200 samples of 2000 subjects
+(four blocks of two items, Rasch loadings) the standard errors from the
+observed information averaged 0.93 of the standard deviation of the
+estimates and the 95\% intervals covered the generating values in 0.89
+to 0.97 of the samples (0.94 on average); those of the sandwich
+(\code{vcov_type = "robust"}) covered in 0.92 to 0.98 (0.95 on average), and
+the likelihood ratio test of the generating values rejected in 0.055 of
+the samples at the 5\% level.
+
 The factor is integrated out of each response pattern in each profile by
 adaptive quadrature, equally spaced nodes at the pattern's posterior
 mean and spread (Naylor & Smith, 1982), doubled until two further

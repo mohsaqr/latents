@@ -427,7 +427,8 @@ best finished by Newton steps (\code{tol}, default \code{1e-8}). A variance at
 matrix that does not identify the parameters raises a warning and
 withholds the standard errors. Standard errors come from the observed
 information or, with \code{vcov_type = "robust"}, the sandwich with the rows as
-units.
+units. This sandwich is Mplus's MLR exactly; that of the other kinds of fit
+is multiplied by \code{n / (n - 1)}.
 }
 
 \section{Factor scores and standardized estimates}{
