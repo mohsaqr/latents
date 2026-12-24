@@ -137,56 +137,78 @@
   }
   fixed <- matrix(fixed, n_items, q, dimnames = list(items, factors$names))
   owner <- function(shared) if (shared) rep("shared", n_profiles) else profiles
-  loading_labels <- array(NA_character_, c(n_profiles, n_items, q))
+  # Each label is written twice from one template: with the names of the
+  # indicator and the factors, which is the parameter's name, and with their
+  # positions, which is its key. A parameter is told from another by its key:
+  # names with a dot in them can paste to the same text for two parameters
+  # (indicator "a.b" on factor "c", indicator "a" on factor "b.c").
+  both <- function(template, who, ..., positions) {
+    list(label = do.call(sprintf, c(list(template, who), list(...))),
+         key = do.call(sprintf, c(list(template, who), lapply(positions, as.character))))
+  }
+  loading_labels <- loading_keys <- array(NA_character_, c(n_profiles, n_items, q))
   free <- which(is.na(fixed), arr.ind = TRUE)
   who <- owner(identical(loadings, "equal"))
-  loading_labels[cbind(rep(seq_len(n_profiles), times = nrow(free)),
-                       rep(free[, 1L], each = n_profiles),
-                       rep(free[, 2L], each = n_profiles))] <-
-    sprintf("loading.%s.%s.%s", rep(who, times = nrow(free)),
-            rep(items[free[, 1L]], each = n_profiles),
-            rep(factors$names[free[, 2L]], each = n_profiles))
-  mean_labels <- matrix(NA_character_, n_profiles, q)
+  free_item <- rep(free[, 1L], each = n_profiles)
+  free_factor <- rep(free[, 2L], each = n_profiles)
+  free_cells <- cbind(rep(seq_len(n_profiles), times = nrow(free)), free_item, free_factor)
+  written <- both("loading.%s.%s.%s", rep(who, times = nrow(free)), items[free_item],
+                  factors$names[free_factor], positions = list(free_item, free_factor))
+  loading_labels[free_cells] <- written$label
+  loading_keys[free_cells] <- written$key
+  mean_labels <- mean_keys <- matrix(NA_character_, n_profiles, q)
   if (identical(intercepts, "equal") && n_profiles > 1L) {
-    mean_labels[-1L, ] <- outer(profiles[-1L], factors$names,
-                                function(profile, factor) {
-                                  sprintf("factor_mean.%s.%s", profile, factor)
-                                })
+    mean_factor <- rep(seq_len(q), each = n_profiles - 1L)
+    written <- both("factor_mean.%s.%s", rep(profiles[-1L], times = q),
+                    factors$names[mean_factor], positions = list(mean_factor))
+    mean_labels[-1L, ] <- written$label
+    mean_keys[-1L, ] <- written$key
   }
   kind <- if (rasch || varying) "free" else
     if (confirmatory && q > 1L && !uncorrelated) "correlation" else "identity"
   holder <- owner(!varying)
   cells <- .fmq_lower_cells(q)
-  variance_labels <- lapply(holder, function(name) {
-    if (identical(kind, "free")) sprintf("log_factor_variance.%s.%s", name, factors$names)
-  })
-  covariance_labels <- lapply(holder, function(name) {
-    if (!identical(kind, "identity") && nrow(cells) > 0L) {
-      sprintf("factor_covariance.%s.%s.%s", name, factors$names[cells[, 1L]],
-              factors$names[cells[, 2L]])
+  variances <- lapply(holder, function(name) {
+    if (identical(kind, "free")) {
+      both("log_factor_variance.%s.%s", name, factors$names, positions = list(seq_len(q)))
     }
   })
+  covariances <- lapply(holder, function(name) {
+    if (!identical(kind, "identity") && nrow(cells) > 0L) {
+      both("factor_covariance.%s.%s.%s", name, factors$names[cells[, 1L]],
+           factors$names[cells[, 2L]], positions = list(cells[, 1L], cells[, 2L]))
+    }
+  })
+  variance_keys <- lapply(variances, `[[`, "key")
+  covariance_keys <- lapply(covariances, `[[`, "key")
   ordered <- c(as.vector(loading_labels), as.vector(t(mean_labels)),
-               unlist(variance_labels), unlist(covariance_labels))
-  added <- unique(ordered[!is.na(ordered)])
-  names <- c(base$names[head], added)
+               unlist(lapply(variances, `[[`, "label")),
+               unlist(lapply(covariances, `[[`, "label")))
+  keys <- c(as.vector(loading_keys), as.vector(t(mean_keys)), unlist(variance_keys),
+            unlist(covariance_keys))
+  first <- !is.na(keys) & !duplicated(keys)
+  added_keys <- keys[first]
+  # Two parameters whose names paste to the same text: the later ones are
+  # numbered.
+  names <- make.unique(c(base$names[head], ordered[first]), sep = ".")
+  added <- names[-seq_len(sum(head))]
   stopifnot("every parameter must have its own name" = !anyDuplicated(names))
-  position <- function(labels) {
-    index <- match(labels, names)
-    if (is.null(dim(labels))) index else array(index, dim(labels))
+  position <- function(keys) {
+    index <- sum(head) + match(keys, added_keys)
+    if (is.null(dim(keys))) index else array(index, dim(keys))
   }
   block <- c(loading = "loading", factor_mean = "factor_mean",
              log_factor_variance = "factor_variance",
-             factor_covariance = "factor_covariance")[sub("\\..*$", "", added)]
+             factor_covariance = "factor_covariance")[sub("\\..*$", "", added_keys)]
   stopifnot("every parameter belongs to one block" = !anyNA(block))
   spec <- base
   spec$factor_variances <- factor_variances
   spec$names <- names
   spec$n <- length(names)
   spec$block <- c(base$block[head], unname(block))
-  spec$loading_index <- position(loading_labels)
+  spec$loading_index <- position(loading_keys)
   spec$loading_fixed <- fixed
-  spec$mean_index <- position(mean_labels)
+  spec$mean_index <- position(mean_keys)
   spec$variance_index <- NULL
   spec$reference <- varying && !rasch
   spec$multi <- TRUE
@@ -194,8 +216,8 @@
   spec$factor_names <- factors$names
   spec$sets <- factors$sets
   spec$covariance <- lapply(seq_len(n_profiles), function(profile) {
-    list(kind = kind, variance = position(variance_labels[[profile]]),
-         covariance = position(covariance_labels[[profile]]))
+    list(kind = kind, variance = position(variance_keys[[profile]]),
+         covariance = position(covariance_keys[[profile]]))
   })
   spec
 }

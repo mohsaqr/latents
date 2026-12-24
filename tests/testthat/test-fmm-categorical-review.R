@@ -1,0 +1,71 @@
+# Factor mixture models of categorical indicators: the faults a review of the
+# engines found (2026-12-24), each with the smallest case that showed it.
+
+# Six binary items in two factors of three, two profiles.
+fmr_sample <- function(n = 200, seed = 21) {
+  old <- if (exists(".Random.seed", globalenv())) get(".Random.seed", globalenv())
+  on.exit(if (!is.null(old)) assign(".Random.seed", old, globalenv()), add = TRUE)
+  set.seed(seed)
+  profile <- rbinom(n, 1, 0.5) + 1L
+  first <- rnorm(n)
+  f <- cbind(first, 0.4 * first + sqrt(1 - 0.16) * rnorm(n))
+  thresholds <- rbind(c(-1.2, -0.8, -1, 1.1, 0.9, 1.3), c(1.2, 0.8, 1, -1.1, -0.9, -1.3))
+  loadings <- c(1.2, 1, 1.4, 1.1, 1.3, 0.9)
+  values <- vapply(1:6, function(item) {
+    rbinom(n, 1, plogis(loadings[item] * f[, (item > 3) + 1L] - thresholds[profile, item]))
+  }, numeric(n))
+  frame <- as.data.frame(values)
+  names(frame) <- paste0("u", 1:6)
+  frame
+}
+fmr_sets <- list(verbal = c("u1", "u2", "u3"), spatial = c("u4", "u5", "u6"))
+# A specification of binary items.
+fmr_spec <- function(vars, n_factors, loadings = "equal", intercepts = "varying",
+                     factor_variances = "equal", n_profiles = 2L) {
+  .fmq_spec(vars, rep("binary", length(vars)), rep(2L, length(vars)), n_profiles, loadings,
+            intercepts, factor_variances, "adjacent", .latents_fmm_factors(n_factors, vars))
+}
+# A point of a specification with no two values alike.
+fmr_point <- function(spec) {
+  wave <- function(size, shift) sin(seq_len(size) + shift)
+  q <- spec$n_factors
+  k <- spec$n_profiles
+  lower <- .fmq_lower_cells(q)
+  .fmq_pack(spec, list(
+    pi = (2 + wave(k, 0.5)) / sum(2 + wave(k, 0.5)),
+    thresholds = lapply(seq_len(spec$n_items), function(item) {
+      matrix(0.7 * wave(k, 3 * item), k, 1L)
+    }),
+    loadings = array(1 + 0.4 * wave(k * spec$n_items * q, 11), c(k, spec$n_items, q)),
+    means = rbind(0, matrix(0.8 * wave((k - 1L) * q, 17), k - 1L, q)),
+    covariances = lapply(seq_len(k), function(profile) {
+      correlation <- diag(q)
+      values <- 0.3 * wave(nrow(lower), 29 + 5 * profile)
+      correlation[lower] <- values
+      correlation[lower[, 2:1, drop = FALSE]] <- values
+      correlation
+    })))
+}
+# A fit that is evaluated at its start: what the verbs read is all there.
+fmr_fit <- function(data = fmr_sample(), n_factors = fmr_sets, ...) {
+  suppressWarnings(fmm(data, names(data), n_profiles = 2, n_factors = n_factors,
+                       categorical = names(data), n_starts = 1, n_screen = 1, seed = 5,
+                       max_iter = 0, ...))
+}
+
+test_that("names that paste to the same text are still two loadings", {
+  # Indicator "a.b" on factor "c" and indicator "a" on factor "b.c" are both
+  # "loading.shared.a.b.c".
+  vars <- c("a.b", "u2", "u3", "a", "u5", "u6")
+  spec <- fmr_spec(vars, list(c = c("a.b", "u2", "u3"), b.c = c("a", "u5", "u6")))
+  plain <- fmr_spec(paste0("u", 1:6), fmr_sets)
+  expect_identical(spec$n, plain$n)
+  expect_identical(sum(spec$block == "loading"), 6L)
+  expect_identical(length(unique(stats::na.omit(as.vector(spec$loading_index)))), 6L)
+  expect_false(anyDuplicated(spec$names) > 0L)
+  # Names without a clash are what they were.
+  expect_true(all(c("loading.shared.u5.spatial", "factor_covariance.shared.spatial.verbal") %in%
+                    plain$names))
+  expect_identical(plain$names[plain$block == "loading"],
+                   sprintf("loading.shared.u%d.%s", 1:6, rep(c("verbal", "spatial"), each = 3)))
+})
