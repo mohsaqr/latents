@@ -234,12 +234,34 @@ test_that("Vuong's tests report the regime and only its p-values (F5)", {
   expect_identical(is.na(pair$vuong_p), identical(pair$vuong_regime, "overlapping"))
   expect_identical(pair$vuong_regime,
                    if (pair$omega2_p < 0.05) "non_nested" else "overlapping")
-  # A factor mixture model's nesting is not charted: the test decides.
-  factor <- suppressWarnings(suppressMessages(fmm(review_data, review_scores, n_profiles = 2,
-                                                  n_factors = 1, n_starts = 2, seed = 1)))
-  mixed <- suppressWarnings(as.data.frame(compare_models(vvi = vvi, factor = factor,
-                                                         test = "vuong")))
+  # A factor mixture model's nesting is not charted: the test decides. The
+  # scores have a common factor inside each profile: in `review_data` they are
+  # independent there, the one-factor mixture's maximum has a unique variance
+  # at its floor (log likelihood -1956.590; the search stopped short of it,
+  # at -1956.599, until every start was finished at its maximum), and a
+  # bound-active fit has no Vuong test.
+  factor_data <- withr::with_seed(11, {
+    n <- 400
+    class <- stats::rbinom(n, 1, 0.45)
+    common <- stats::rnorm(n)
+    as.data.frame(vapply(1:4, function(j) {
+      c(0, 0.5, -0.5, 0.25)[[j]] + 2.5 * class + 0.8 * common + stats::rnorm(n, 0, 0.6)
+    }, numeric(n)))
+  })
+  names(factor_data) <- paste0("y", 1:4)
+  diagonal <- suppressMessages(lpa(factor_data, names(factor_data), 2, model = "VVI",
+                                   n_starts = 3, seed = 1, tol = 1e-10))
+  factor <- suppressMessages(fmm(factor_data, names(factor_data), n_profiles = 2,
+                                 n_factors = 1, n_starts = 2, seed = 1))
+  expect_false(isTRUE(factor$boundary))
+  mixed <- as.data.frame(compare_models(vvi = diagonal, factor = factor, test = "vuong"))
   expect_true(mixed$vuong_regime[[2L]] %in% c("overlapping", "non_nested"))
+  # The refusal of the bound-active fit is the fit's own.
+  bound <- suppressWarnings(suppressMessages(fmm(review_data, review_scores, n_profiles = 2,
+                                                 n_factors = 1, n_starts = 2, seed = 1)))
+  skip_if_not(isTRUE(bound$boundary))
+  expect_error(suppressWarnings(compare_models(vvi = vvi, factor = bound, test = "vuong")),
+               class = "latents_boundary_fit")
 })
 
 # F7 ---------------------------------------------------------------------------
