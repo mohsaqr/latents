@@ -235,3 +235,31 @@ test_that("profiles of several factors coincide by log variances and correlation
   one$variances <- c(1000, 1000.5)
   expect_identical(nrow(.fmc_coincident(one)), 1L)
 })
+
+test_that("a profile that is another with its factors turned round coincides with it", {
+  correlated <- matrix(c(1, 0.4, 0.4, 1), 2, 2)
+  base <- fmr_twins(correlated, correlated)
+  expect_identical(nrow(.fmc_coincident(base)), 1L)
+  # Every loading of the second profile with the opposite sign, the means
+  # zero and the correlation shared: the same distribution of responses.
+  reflected <- base
+  reflected$loadings[2, , ] <- -reflected$loadings[2, , ]
+  expect_identical(.fmc_coincident(reflected), matrix(1:2, 1, 2))
+  # One factor turned alone changes the sign of its correlation with the
+  # other: the same profile only where that is turned too.
+  half <- base
+  half$loadings[2, , 2] <- -half$loadings[2, , 2]
+  expect_identical(nrow(.fmc_coincident(half)), 0L)
+  half$covariances[[2]] <- matrix(c(1, -0.4, -0.4, 1), 2, 2)
+  expect_identical(nrow(.fmc_coincident(half)), 1L)
+  # A factor mean turns with its factor.
+  shifted <- reflected
+  shifted$means <- rbind(c(0.5, -0.2), c(-0.5, 0.2))
+  expect_identical(nrow(.fmc_coincident(shifted)), 1L)
+  shifted$means <- rbind(c(0.5, -0.2), c(0.5, -0.2))
+  expect_identical(nrow(.fmc_coincident(shifted)), 0L)
+  # Profiles that differ are not brought together by a turn.
+  other <- base
+  other$loadings[2, 1, 1] <- 0.2
+  expect_identical(nrow(.fmc_coincident(other)), 0L)
+})

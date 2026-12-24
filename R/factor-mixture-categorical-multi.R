@@ -1231,6 +1231,15 @@
 #' neither of which changes with the scale of a factor. Compared entry by
 #' entry, variances of 0.001 and 0.0019 are within a tolerance of 0.001 and
 #' variances of 1000 and 1000.5 are not.
+#'
+#' A factor turned round (its loadings, its mean and its correlations with
+#' the other factors with the opposite sign) is the same factor. Where each
+#' profile has its own loadings and the profiles share the correlations, the
+#' sign of a factor is settled for the profiles together
+#' (`.fmq_canonical_sign()`), and a profile can be another with every
+#' factor turned: the same responses under parameters that differ. Two
+#' profiles are therefore compared after each factor of the second is
+#' turned the way that brings it nearest the first.
 #' @param parameters Result of `.fmq_unpack()`.
 #' @param tolerance The largest absolute difference of a threshold, a
 #'   loading, a factor mean, a log variance or a correlation between two
@@ -1256,9 +1265,24 @@
   apart <- function(first, second) {
     max(abs(unlist(first) - unlist(second)))
   }
+  # The second profile with each factor turned the way that brings its
+  # loadings and its mean nearest the first's.
+  turned <- function(first, second) {
+    sign <- vapply(seq_len(q), function(a) {
+      column <- function(profile, by) c(by * matrix(profile$loadings, ncol = q)[, a],
+                                         by * profile$means[a])
+      if (apart(column(first, 1), column(second, -1)) <
+          apart(column(first, 1), column(second, 1))) -1 else 1
+    }, numeric(1))
+    second$loadings <- sweep(matrix(second$loadings, ncol = q), 2L, sign, `*`)
+    second$means <- sign * second$means
+    second$correlation <- sign[cells[, 1L]] * sign[cells[, 2L]] * second$correlation
+    second
+  }
   pairs <- t(utils::combn(n_profiles, 2L))
   same <- vapply(seq_len(nrow(pairs)), function(row) {
-    isTRUE(apart(of(pairs[row, 1L]), of(pairs[row, 2L])) <= tolerance)
+    first <- of(pairs[row, 1L])
+    isTRUE(apart(first, turned(first, of(pairs[row, 2L]))) <= tolerance)
   }, logical(1))
   pairs[same, , drop = FALSE]
 }
