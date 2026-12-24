@@ -119,6 +119,8 @@ designs; under
 membership-covariate and transition fits,
 \code{latents_unsupported_weights}, \code{latents_unsupported_prior} and the
 noise refusal for fits Vuong's references do not cover,
+\code{latents_boundary_fit} for a fit with an estimate at the edge of its
+range,
 \code{latents_no_converge} for an unconverged fit and
 \code{latents_incomparable_models} for fits to different units.
 \link{latents-conditions} describes each class. The

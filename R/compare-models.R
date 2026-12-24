@@ -113,6 +113,8 @@ utils::globalVariables(c("model", "criterion", "value"))
 #'   membership-covariate and transition fits,
 #'   `latents_unsupported_weights`, `latents_unsupported_prior` and the
 #'   noise refusal for fits Vuong's references do not cover,
+#'   `latents_boundary_fit` for a fit with an estimate at the edge of its
+#'   range,
 #'   `latents_no_converge` for an unconverged fit and
 #'   `latents_incomparable_models` for fits to different units.
 #'   [latents-conditions] describes each class. The

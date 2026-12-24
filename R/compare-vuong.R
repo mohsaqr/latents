@@ -54,6 +54,21 @@
         class = "latents_unsupported_prior", call = NULL))
     }
   }))
+  # Vuong's reference distributions assume every parameter inside its range;
+  # a factor mixture with an estimate held at its edge has standard errors
+  # conditional on it, but no Vuong test.
+  # A variance the user held fixed is a constant, not an estimate at its edge.
+  bounded <- vapply(models, function(fit) {
+    isTRUE(fit$boundary) && !("variances" %in% (fit$fixed %||% character()))
+  }, logical(1))
+  if (any(bounded)) {
+    stop(errorCondition(sprintf(paste(
+      "%s %s an estimate at the edge of its range (such as a unique variance",
+      "of zero), where Vuong's reference distributions do not hold. Compare",
+      "with bootstrap_lrt(), or refit without that edge."),
+      paste(labels[bounded], collapse = ", "), if (sum(bounded) > 1L) "have" else "has"),
+      class = "latents_boundary_fit", call = NULL))
+  }
   converged <- vapply(models, function(fit) isTRUE(fit$converged), logical(1))
   if (!all(converged)) {
     stop(errorCondition(sprintf(paste(
