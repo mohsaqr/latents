@@ -441,7 +441,7 @@ test_that("the one-factor fit is what it was before several factors were taken",
                    c("n_profiles", "loadings", "intercepts", "factor_variances",
                      "log_likelihood", "n_parameters", "aic", "bic", "sabic",
                      "n_observations", "converged", "boundary", "n_best_replicated",
-                     "n_nodes", "quadrature_error", "max_score"))
+                     "n_nodes", "quadrature_error", "max_score", "coincident_profiles"))
   expect_output(print(fit), "one factor")
   expect_output(print(fit), "quadrature nodes")
   if (requireNamespace("ggplot2", quietly = TRUE)) {
@@ -820,7 +820,7 @@ test_that("continuous and categorical indicators count the factor correlations a
                        factor_variances = value, n_starts = 2, seed = 1, ...))
     attr(logLik(fit), "df")
   }
-  pairs <- 1L  # two factors
+  pairs <- 1  # two factors; the degrees of freedom are doubles
   gain <- c(continuous = df(continuous, "equal") - df(continuous, "uncorrelated"),
             categorical = df(binary, "equal", categorical = names(binary), n_screen = 4) -
               df(binary, "uncorrelated", categorical = names(binary), n_screen = 4))
