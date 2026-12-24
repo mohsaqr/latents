@@ -162,8 +162,8 @@ fit <- lpa(scores, c("y1", "y2", "y3"), n_profiles = 2, model = "VVI",
 score_tests(fit)
 
 # Does a covariate shift a score beyond what the profile explains?
-scores$g <- stats::rbinom(300, 1, 0.5)
-scores$y2 <- scores$y2 + 0.6 * scores$g
+scores <- transform(scores, g = stats::rbinom(300, 1, 0.5))
+scores <- transform(scores, y2 = y2 + 0.6 * g)
 shifted <- lpa(scores, c("y1", "y2", "y3"), n_profiles = 2, model = "VVI",
                n_starts = 2, seed = 1)
 score_tests(shifted, covariates = "g")

@@ -34,7 +34,11 @@ gauss_hermite_frozen_values <- function() {
       n_classes = n_classes, family = family, id = "id", class_level = "group",
       common = ~ x, random = random, n_starts = 2, seed = 1, vcov_type = "none", ...)
     list(log_likelihood = found$log_likelihood,
-         estimates = unlist(found$params, use.names = FALSE),
+         # membership_separation is a flag (added after the values were
+         # stored), not an estimate.
+         estimates = unlist(found$params[setdiff(names(found$params),
+                                                 "membership_separation")],
+                            use.names = FALSE),
          quadrature_change = found$quadrature_change,
          posterior = found$evaluation$posterior,
          integration_points = found$spec$integration_points,

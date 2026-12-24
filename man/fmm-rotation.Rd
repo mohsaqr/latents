@@ -385,10 +385,11 @@ get_results(aimed, "loadings")
 
 # Factors regressed on a covariate: the regressions are those of the
 # rotated factors
-tests$age <- rnorm(rows)
-tests$reading <- tests$reading + 0.3 * tests$age
-tests$writing <- tests$writing + 0.3 * tests$age
-explained <- fmm(tests, names(tests)[1:6], n_profiles = 1, n_factors = 2,
+tests <- transform(tests, age = rnorm(rows))
+tests <- transform(tests, reading = reading + 0.3 * age,
+                   writing = writing + 0.3 * age)
+explained <- fmm(tests, setdiff(names(tests), "age"), n_profiles = 1,
+                 n_factors = 2,
                  factor_regressions = c("factor_1 ~ age", "factor_2 ~ age"),
                  rotation = "geomin", seed = 1)
 get_results(explained, "factor_regressions")
