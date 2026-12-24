@@ -947,7 +947,9 @@
 #' factor and loadings between -1 and 1.5 on the others, so the factors do
 #' not start as one. Free covariance matrices start with variances between
 #' 0.5 and 2 and correlations between -0.2 and 0.5; free factor means are
-#' standard normal.
+#' standard normal. With two or more profiles, half of the starts read the
+#' thresholds off a latent class solution in place of the random partition
+#' (`.fmq_class_shares()`).
 #' @param spec,design As for `.fmc_start()`.
 #' @return A named packed vector.
 #' @noRd
@@ -957,6 +959,13 @@
   shares <- matrix(stats::rexp(design$n_patterns * n_profiles)^2,
                    design$n_patterns, n_profiles)
   shares <- shares / rowSums(shares)
+  # Half of the starts take their profiles from a latent class solution
+  # (`.fmq_class_shares()`), the other half from the random shares: with
+  # every start from the classes the search no longer reaches the maxima of
+  # the other kind, which are now and then the higher ones.
+  if (n_profiles > 1L && stats::runif(1L) < 0.5) {
+    shares <- .fmq_class_shares(spec, design, shares)
+  }
   weighted <- design$weights * shares
   sizes <- colSums(weighted)
   cells_per_factor <- n_profiles * spec$n_items
@@ -981,6 +990,58 @@
     loadings = array(c(first, others), c(n_profiles, spec$n_items, q)),
     means = rbind(0, matrix(stats::rnorm((n_profiles - 1L) * q), n_profiles - 1L, q)),
     covariances = covariances))
+}
+
+#' Profile shares from a latent class solution
+#'
+#' A factor mixture has two kinds of maxima where the profiles differ in
+#' their thresholds: one in which the profiles carry the differences between
+#' groups of respondents and the factors what is left within them, and one
+#' in which the factors carry those differences (two groups high on
+#' different sets of items are also a negative factor correlation). Random
+#' shares give profiles that start alike, so the factors take the
+#' differences first and the search often ends at the second kind where
+#' the first is higher: with two factors of three binary items it missed the
+#' highest known log likelihood in 5 to 7 of 20 simulated samples, the factor
+#' correlation then negative where the true one is 0.4. EM steps of the
+#' latent class model, the indicators independent within a profile, move the
+#' shares to the first kind before any factor is fitted. With half of the
+#' starts from them the search reached the highest known log likelihood in
+#' all 20 samples of 5000 rows, and in 17 of 20 of 1500 rows, less than 1.5
+#' below it in the other three.
+#' @param spec,design As for `.fmq_start()`.
+#' @param shares Patterns by profiles: the shares to start from.
+#' @param iterations Number of EM steps.
+#' @return Patterns by profiles: the posterior shares.
+#' @noRd
+.fmq_class_shares <- function(spec, design, shares, iterations = 50L) {
+  values <- design$values
+  profiles <- seq_len(spec$n_profiles)
+  step <- function(shares) {
+    weighted <- design$weights * shares
+    per_item <- lapply(seq_len(spec$n_items), function(item) {
+      response <- values[, item]
+      observed <- !is.na(response)
+      seen <- response[observed]
+      vapply(profiles, function(profile) {
+        weight <- weighted[observed, profile]
+        density <- numeric(length(response))
+        density[observed] <- if (identical(spec$family[item], "count")) {
+          stats::dpois(seen, max(sum(weight * seen) / max(sum(weight), 1e-8), 0.05), log = TRUE)
+        } else {
+          counts <- vapply(seq_len(spec$n_categories[item]), function(category) {
+            sum(weight[seen == category])
+          }, numeric(1)) + 0.5
+          log(counts / sum(counts))[seen]
+        }
+        density
+      }, numeric(nrow(values)))
+    })
+    sizes <- colSums(weighted) + 1e-8
+    joint <- sweep(Reduce(`+`, per_item), 2L, log(sizes / sum(sizes)), `+`)
+    exp(joint - .latents_log_sum_exp(joint))
+  }
+  Reduce(function(current, index) step(current), seq_len(iterations), shares)
 }
 
 #' Turn each factor's free sign so that its loadings sum to a positive number
