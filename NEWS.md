@@ -23,6 +23,14 @@ New
   (TYPE = MIXTURE EFA, one and two classes, binary and ordinal items) to the
   three decimals it prints. Two-level models, latent class factor analysis
   and confirmatory models are still not rotated.
+* `fmm()` with binary, ordinal or count indicators and several factors: half
+  of the starts now begin from a latent class solution. With few indicators
+  per factor the search used to end, in about a third of simulated samples,
+  at a maximum where the factors carry the differences between the groups and
+  the factor correlation has the wrong sign; it now reaches the highest known
+  log likelihood in nearly all of them, in no more time. Seeded fits of such
+  models follow another random stream. Fits with one factor, and fits with
+  continuous indicators, are unchanged.
 * A recovery study of `fmm()` by simulation (21 designs: mixtures of factor
   analysers, the models of Clark et al., covariates and regressions, binary
   and ordinal items, two levels) found the standard errors of the observed
