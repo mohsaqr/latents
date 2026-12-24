@@ -961,7 +961,7 @@
 #' (`.fmq_check_points()`), and the changes of the patterns' log likelihoods
 #' are added. A Monte Carlo rule: the Monte Carlo standard error of the log
 #' likelihood, from an independent rule of the same number of draws (the
-#' next seed) at the same placement; a pattern's draws serve every row that
+#' next seed; the one before for the largest seed) at the same placement; a pattern's draws serve every row that
 #' gave it, so its squared difference is weighted by the square of their
 #' number (`.gi_monte_carlo_se()`).
 #' @param at,theta,spec,design,rule As for `.fmc_quadrature_error()`.
@@ -971,7 +971,11 @@
 .fmq_quadrature_error <- function(at, theta, spec, design, rule) {
   monte_carlo <- identical(rule$method, "montecarlo")
   other <- if (monte_carlo) {
-    .agh_rule_monte_carlo(rule$n_points, rule$n_random, rule$seed + 1L,
+    # The next seed; the largest whole number a seed can be has none, and
+    # takes the one before it.
+    last <- rule$seed >= .Machine$integer.max
+    .agh_rule_monte_carlo(rule$n_points, rule$n_random,
+                          if (last) rule$seed - 1L else rule$seed + 1L,
                           n_sets = design$n_patterns, sequence = rule$sequence)
   } else .agh_rule(.fmq_check_points(rule), rule$n_random)
   grid <- list(location = at$grid$location, rule = other, n_nodes = nrow(other$nodes))

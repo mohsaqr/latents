@@ -130,3 +130,18 @@ test_that("the error of a product rule is read on a rule that exists, from 67 po
   # The finest rule is read against a coarser one, not against itself.
   expect_identical(.fmq_check_points(list(n_points = 100L)), 67L)
 })
+
+test_that("the largest seed has a Monte Carlo standard error too", {
+  monte_carlo <- function(seed) {
+    function(design) {
+      .fmq_rule(list(method = "montecarlo", points = 100L), 2L, seed, design$n_patterns)
+    }
+  }
+  # As an integer the next seed overflows; as a double it is one set.seed()
+  # does not take.
+  largest <- fmr_error(monte_carlo(.Machine$integer.max))
+  expect_true(is.finite(largest) && largest > 0)
+  expect_true(is.finite(fmr_error(monte_carlo(as.numeric(.Machine$integer.max)))))
+  # Any other seed is checked against the next one, as before.
+  expect_identical(fmr_error(monte_carlo(7L)), fmr_error(monte_carlo(7L)))
+})
