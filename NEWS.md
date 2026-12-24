@@ -31,6 +31,13 @@ New
   log likelihood in nearly all of them, in no more time. Seeded fits of such
   models follow another random stream. Fits with one factor, and fits with
   continuous indicators, are unchanged.
+* The help of `fmm()` with blocks of repeated items states how well its Wald
+  intervals cover by sample size: in 1000 simulated samples each, standard
+  errors from the observed information were 6% too small with 2000 subjects
+  and 1% with 32000 (coverage 0.935 and 0.948), while the robust intervals
+  covered in 0.95 throughout. The standard errors agree with Mplus, randomLCA
+  and an independent computation on the same data, which a new declared
+  comparison checks.
 * A recovery study of `fmm()` by simulation (21 designs: mixtures of factor
   analysers, the models of Clark et al., covariates and regressions, binary
   and ordinal items, two levels) found the standard errors of the observed
