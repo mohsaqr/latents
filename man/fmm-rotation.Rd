@@ -364,8 +364,11 @@ the only rotation at that minimum; \code{iterations}, \code{n_starts},
 search.
 \item \code{"standardized"}, \code{"factor_scores"} and \code{"class_factor_scores"}: as
 without a rotation, for the rotated factors. A standardized loading is
-the rotated loading divided by the standard deviation the model gives
-the indicator.
+the rotated loading times the standard deviation of its rotated factor
+in the profile, divided by the standard deviation the model gives the
+indicator. The factor's standard deviation is one in a mixture of
+factor analysers and in the reference profile; in a model of Clark et
+al. or with covariates it is the profile's own.
 \item \code{"factor_means"}, \code{"factor_covariances"}, \code{"factor_regressions"} and
 the factors' rows of \code{"r_squared"}, for a model of Clark et al. or with
 covariates: as without a rotation, for the rotated factors.
