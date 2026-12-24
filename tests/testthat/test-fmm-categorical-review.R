@@ -209,3 +209,29 @@ test_that("a model of four factors is judged by its response table, and one not 
                               n_screen = 1, seed = 5, max_iter = 0))
   expect_false(fit$identification_checked)
 })
+
+# Two profiles of six binary items in two factors with the same thresholds,
+# loadings and factor means, and the covariance matrices given.
+fmr_twins <- function(first, second, loadings = NULL) {
+  shared <- matrix(c(1.2, 1, 1.4, 0, 0, 0, 0, 0, 0, 1.1, 1.3, 0.9), 6, 2)
+  loadings <- loadings %||% aperm(array(shared, c(6, 2, 2)), c(3, 1, 2))
+  list(thresholds = lapply(1:6, function(item) matrix(0.3 * item, 2, 1)),
+       loadings = loadings, means = matrix(0, 2, 2), covariances = list(first, second))
+}
+
+test_that("profiles of several factors coincide by log variances and correlations, as with one", {
+  # Variances of 0.001 and 0.0019 are 0.64 apart in logs: not the same.
+  expect_identical(nrow(.fmc_coincident(fmr_twins(diag(0.001, 2), diag(0.0019, 2)))), 0L)
+  # Variances of 1000 and 1000.5 are 0.0005 apart in logs: the same.
+  expect_identical(.fmc_coincident(fmr_twins(diag(1000, 2), diag(1000.5, 2))),
+                   matrix(1:2, 1, 2))
+  correlated <- function(r) matrix(c(1, r, r, 1), 2, 2)
+  expect_identical(nrow(.fmc_coincident(fmr_twins(correlated(0.4), correlated(0.4)))), 1L)
+  expect_identical(nrow(.fmc_coincident(fmr_twins(correlated(0.4), correlated(0.41)))), 0L)
+  # One factor is compared as it was.
+  one <- list(thresholds = lapply(1:3, function(item) matrix(0.3 * item, 2, 1)),
+              loadings = matrix(1, 2, 3), means = c(0, 0), variances = c(0.001, 0.0019))
+  expect_identical(nrow(.fmc_coincident(one)), 0L)
+  one$variances <- c(1000, 1000.5)
+  expect_identical(nrow(.fmc_coincident(one)), 1L)
+})

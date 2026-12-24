@@ -1992,15 +1992,14 @@
 .fmc_coincident <- function(parameters, tolerance = .fmc_coincidence) {
   stopifnot("`tolerance` must be a single positive number" =
               is.numeric(tolerance) && length(tolerance) == 1L && tolerance > 0)
+  # Several factors have a covariance matrix in place of the variance.
+  if (!is.null(parameters$covariances)) return(.fmq_coincident(parameters, tolerance))
   # Profiles by profile-specific values; a shared parameter has the same
   # value in every row and decides nothing.
   n_profiles <- nrow(parameters$thresholds[[1L]])
   by_profile <- function(block) if (!is.null(block)) matrix(block, n_profiles)
-  # Several factors have a covariance matrix in place of the variance.
-  spread <- if (is.null(parameters$covariances)) log(parameters$variances) else
-    do.call(rbind, lapply(parameters$covariances, as.vector))
   values <- cbind(do.call(cbind, parameters$thresholds), by_profile(parameters$loadings),
-                  by_profile(parameters$means), spread)
+                  by_profile(parameters$means), log(parameters$variances))
   none <- matrix(integer(), 0L, 2L)
   if (n_profiles < 2L) return(none)
   pairs <- t(utils::combn(n_profiles, 2L))

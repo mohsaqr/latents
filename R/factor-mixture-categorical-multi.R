@@ -1224,6 +1224,45 @@
   }, logical(1)))
 }
 
+#' The pairs of profiles of several factors whose parameters are the same
+#'
+#' As `.fmc_coincident()`, the two covariance matrices compared as the one
+#' variance is: by the logs of their variances and by their correlations,
+#' neither of which changes with the scale of a factor. Compared entry by
+#' entry, variances of 0.001 and 0.0019 are within a tolerance of 0.001 and
+#' variances of 1000 and 1000.5 are not.
+#' @param parameters Result of `.fmq_unpack()`.
+#' @param tolerance The largest absolute difference of a threshold, a
+#'   loading, a factor mean, a log variance or a correlation between two
+#'   profiles that are the same.
+#' @return A two-column integer matrix, as `.fmc_coincident()`.
+#' @noRd
+.fmq_coincident <- function(parameters, tolerance) {
+  n_profiles <- nrow(parameters$thresholds[[1L]])
+  none <- matrix(integer(), 0L, 2L)
+  if (n_profiles < 2L) return(none)
+  q <- ncol(parameters$means)
+  cells <- .fmq_lower_cells(q)
+  thresholds <- do.call(cbind, parameters$thresholds)
+  loadings <- array(parameters$loadings,
+                    c(n_profiles, length(parameters$loadings) %/% (n_profiles * q), q))
+  of <- function(profile) {
+    covariance <- parameters$covariances[[profile]]
+    spread <- sqrt(diag(covariance))
+    list(thresholds = thresholds[profile, ], loadings = loadings[profile, , ],
+         means = parameters$means[profile, ], log_variance = 2 * log(spread),
+         correlation = (covariance / tcrossprod(spread))[cells])
+  }
+  apart <- function(first, second) {
+    max(abs(unlist(first) - unlist(second)))
+  }
+  pairs <- t(utils::combn(n_profiles, 2L))
+  same <- vapply(seq_len(nrow(pairs)), function(row) {
+    isTRUE(apart(of(pairs[row, 1L]), of(pairs[row, 2L])) <= tolerance)
+  }, logical(1))
+  pairs[same, , drop = FALSE]
+}
+
 #' The mean and variance of each indicator's linear predictor in each profile
 #' @param parameters Unpacked parameters of a model of several factors.
 #' @param spec Result of `.fmq_spec()`.

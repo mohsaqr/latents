@@ -1875,7 +1875,8 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
 #'   profile fewer, and the likelihood does not change with how people are
 #'   split between the two, so a search can stop there. A search that ends
 #'   with every threshold, loading, factor mean and log factor variance of two
-#'   profiles within `1e-3` of each other is reported with a warning: the fit
+#'   profiles within `1e-3` of each other (with several factors, their factor
+#'   correlations too) is reported with a warning: the fit
 #'   is a boundary fit, marked `coincident_profiles` in its `"fit"` table, and
 #'   has no Wald standard errors. Fit fewer profiles, or search from more
 #'   starts.
