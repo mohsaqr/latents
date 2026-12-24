@@ -484,3 +484,81 @@ test_that("Mplus: the unique variance fixed at the bound the fit holds it at", {
   fb_expect_mplus(rows_of, as.numeric(logLik(fit)), case, "a unique variance held at 1e-6",
                   c("fmm()", "get_results.multilpa()"), first)
 })
+
+test_that("a middle answer nobody in a profile gives: both thresholds have one error", {
+  skip_if_not_installed("numDeriv")
+  data <- fb_read("middle")
+  vars <- names(data)
+  fit <- fb_fit(data, vars, n_profiles = 2, ordinal = "o", categorical = vars[-1L],
+                ordinal_model = "cumulative", n_starts = 6)
+  thresholds <- as.data.frame(get_results(fit, "thresholds"))
+  met <- thresholds$profile[thresholds$boundary]
+  expect_identical(thresholds$indicator[thresholds$boundary], "o")
+  expect_identical(thresholds$cut[thresholds$boundary], 2L)
+  # The profile that never gives the answer is Mplus's class 1.
+  place <- \(rows) sprintf("place.%d.%s%s", ifelse(rows$profile == met, 1L, 2L), rows$indicator,
+                          ifelse(rows$indicator == "o", paste0(".", rows$cut), ""))
+  measured <- function(type) {
+    thresholds <- as.data.frame(get_results(fit, "thresholds", vcov_type = type))
+    loadings <- as.data.frame(get_results(fit, "loadings", vcov_type = type))
+    loadings <- loadings[loadings$profile == 1L, ]
+    data.frame(name = c(paste0("loading.", loadings$indicator), place(thresholds)),
+               estimate = c(loadings$loading, thresholds$threshold),
+               error = c(loadings$standard_error, thresholds$standard_error))
+  }
+  rows <- measured("observed")
+  # The likelihood in which that profile's middle and upper answers are one
+  # category, with one threshold.
+  rule <- fmr_gauss_hermite(61L)
+  y <- as.matrix(data)
+  merged <- c(paste0("loading.", vars), "place.1.o.1", paste0("place.1.", vars[-1L]),
+              "place.2.o.1", "place.2.o.2", paste0("place.2.", vars[-1L]))
+  total <- function(theta) {
+    names(theta) <- c(merged, "logit")
+    linear <- outer(rule$nodes, theta[paste0("loading.", vars)])
+    terms <- vapply(1:2, function(k) {
+      above <- \(place) stats::plogis(linear[, 1L] - theta[[place]])
+      ordinal <- if (k == 1L) {
+        cbind(1 - above("place.1.o.1"), 0, above("place.1.o.1"))
+      } else cbind(1 - above("place.2.o.1"), above("place.2.o.1") - above("place.2.o.2"),
+                   above("place.2.o.2"))
+      binary <- sweep(linear[, -1L], 2L, theta[paste0("place.", k, ".", vars[-1L])])
+      at_nodes <- t(log(ordinal))[y[, 1L], ] +
+        y[, -1L] %*% t(stats::plogis(binary, log.p = TRUE)) +
+        (1 - y[, -1L]) %*% t(stats::plogis(-binary, log.p = TRUE))
+      # A class that cannot give the answer has no share of the person.
+      at_nodes[!is.finite(at_nodes)] <- -1e6
+      fmr_log_sum_exp(sweep(at_nodes, 2L, log(rule$weights), "+"))
+    }, numeric(nrow(y)))
+    fb_mixture(terms, theta[["logit"]])
+  }
+  share <- as.data.frame(get_results(fit, "profile_probabilities"))$probability
+  start <- c(rows$estimate[match(merged, rows$name)], log(share[-met] / share[met]))
+  settled <- stats::optim(start, total, method = "BFGS",
+                          control = list(fnscale = -1, reltol = 1e-15, maxit = 500))
+  reference <- fb_numeric(total, settled$par)
+  expect_reference(as.numeric(logLik(fit)), reference$value,
+                   reference = "independent: Gauss-Hermite sum over the factor",
+                   covers = fb_covers, tolerance = 1e-3,
+                   quantity = "log likelihood, two answers merged in a profile")
+  theirs <- stats::setNames(reference$errors, c(merged, "logit"))
+  theirs <- c(theirs, place.1.o.2 = theirs[["place.1.o.1"]])
+  expect_reference(rows$error, unname(theirs[rows$name]),
+                   reference = "independent: Hessian of a Gauss-Hermite sum (numDeriv)",
+                   covers = fb_covers, tolerance = 1e-4, key = rows$name,
+                   quantity = "standard errors, two answers merged in a profile")
+  case <- fb_mplus[["middle"]]
+  expect_reference(as.numeric(logLik(fit)), case$ml$log_likelihood, reference = "Mplus",
+                   covers = fb_covers, tolerance = 1e-3,
+                   quantity = "log likelihood, a middle answer nobody gives")
+  invisible(lapply(c(ml = "observed", mlr = "robust"), function(type) {
+    theirs <- case[[if (type == "observed") "ml" else "mlr"]]
+    rows <- measured(type)
+    expect_reference(rows$estimate, unname(unlist(theirs$estimates)[rows$name]),
+                     reference = "Mplus", covers = fb_covers, tolerance = 2e-3, key = rows$name,
+                     quantity = sprintf("estimates, a middle answer nobody gives (%s)", type))
+    expect_reference(rows$error, unname(unlist(theirs$standard_errors)[rows$name]),
+                     reference = "Mplus", covers = fb_covers, tolerance = 2e-3, key = rows$name,
+                     quantity = sprintf("%s standard errors, a middle answer nobody gives", type))
+  }))
+})

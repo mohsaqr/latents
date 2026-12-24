@@ -55,12 +55,13 @@ test_that("a cumulative item with an unobserved interior category keeps its thre
   expect_lt(subset(probabilities, category == "mid")$probability, 1e-6)
   expect_true(fit$boundary)
   expect_true(fit$threshold_boundary)
-  # The threshold above the empty category is held on the one below it; the
-  # other parameters have their conditional errors.
+  # The threshold above the empty category is held on the one below it and
+  # has its standard error; the other parameters have their conditional errors.
   coefficients <- get_results(fit, "coefficients")
-  expect_identical(is.na(coefficients$standard_error), coefficients$boundary)
   expect_identical(coefficients$parameter[coefficients$boundary],
                    "threshold.profile_1.o.2")
+  expect_true(all(is.finite(coefficients$standard_error)))
+  expect_equal(cuts$standard_error[2L], cuts$standard_error[1L], tolerance = 1e-12)
 })
 
 test_that("the working scale of ordered thresholds is a chart of the same likelihood", {

@@ -475,9 +475,17 @@ test_that("a threshold a held gap above another is not taken as fixed in the cat
     expect_false(anyNA(cell$std_error[cell$cut != 2]))
     expect_equal(cell$std_error[cell$cut == 3], cell$std_error[cell$cut == 1], tolerance = 1e-3)
   }))
+  # The two thresholds that meet have one error; the upper one is marked.
+  cuts <- .ftl_inference(fit, 0.95, "observed")
+  cuts <- cuts[cuts$block == "threshold" & cuts$indicator == "o", ]
+  met <- which(cuts$boundary & cuts$cut == 2 & !is.na(cuts$std_error))
+  expect_identical(length(met), sum(fit$edge$tied))
+  expect_gt(length(met), 0)
+  expect_equal(cuts$std_error[met], cuts$std_error[met - 1L], tolerance = 1e-6)
+  expect_true(all(is.finite(diag(vcov(fit))[fit$edge$tied])))
   # What a covariance of zero for the held threshold gives: another number.
-  fixed <- .ftl_vcov(fit)
-  fixed[is.na(fixed)] <- 0
+  fixed <- .ftl_vcov(fit, held = FALSE)
+  fixed[fit$held, ] <- fixed[, fit$held] <- 0
   slopes <- .inference_numeric_jacobian(function(theta) .ftl_natural(fit, theta)$estimate,
                                         unname(fit$coefficients))
   wrong <- sqrt(rowSums((slopes %*% fixed) * slopes))[.ftl_natural(fit)$block == "ordinal"]
@@ -530,4 +538,46 @@ test_that("the starts are counted against the maximum that is reported", {
   # The last climb took start 1 to the maximum of start 3, or to one of its own.
   expect_identical(.ftl_replicated(values, completed, 1L, -90, 1e-3), 2L)
   expect_identical(.ftl_replicated(values, completed, 1L, -80, 1e-3), 1L)
+})
+
+test_that("a chain of closed gaps is tied to a free threshold, not to one at infinity", {
+  spec <- .ftl_spec(c("o", "p", "q"), "items", 1L, 2L, "varying", "equal",
+                    kind = rep("ordinal", 3), n_categories = rep(4L, 3), cumulative = TRUE)
+  bounds <- .ftl_bounds(spec, 1e-4)
+  at <- spec$index
+  closed <- at$cut[1, 1, 1:2]
+  theta <- replace(numeric(spec$n), closed, log(1e-4))
+  expect_identical(which(.ftl_edge(spec, theta, bounds)$tied), as.integer(closed))
+  theta[at$nu[1, 1, 1]] <- -15
+  expect_false(any(.ftl_edge(spec, theta, bounds)$tied))
+})
+
+test_that("a start the finer grid takes to a bound gives way to one that stays inside", {
+  ends <- list(c(out = TRUE), c(out = TRUE), c(out = FALSE), c(out = FALSE))
+  asked <- integer()
+  refine <- function(start) {
+    asked <<- c(asked, start)
+    c(ends[[start]], start = start)
+  }
+  outside <- function(found) found[["out"]] == 1
+  expect_identical(.ftl_first_inside(c(1L, 2L, 3L, 4L), refine, outside)[["start"]], 3L)
+  expect_identical(asked, 1:3)
+  expect_identical(.ftl_first_inside(c(4L, 1L), refine, outside)[["start"]], 4L)
+  expect_identical(.ftl_first_inside(c(1L, 2L), refine, outside)[["start"]], 1L)
+})
+
+test_that("a comparison sees an answer that is missing in one of the fits", {
+  spec <- .ftl_spec(c("a", "b"), "items", 1L, 2L, "varying", "equal",
+                    kind = c("ordinal", "binary"), n_categories = c(3L, 2L))
+  # The middle answer of the first person, given and missing.
+  given <- cbind(a = c(1, 0, 2, 0), b = c(0, 1, 1, 0))
+  fit_of <- function(values) {
+    data <- .ftl_data(values, c(1L, 1L, 2L, 2L), spec)
+    list(vars = spec$vars, spec = spec, cluster = "g", cluster_values = 1:2, data = data)
+  }
+  complete <- fit_of(given)
+  missing <- fit_of(replace(given, 1L, NA))
+  expect_identical(complete$data$y, missing$data$y)
+  expect_error(.ftl_compare(list(complete, missing), c("one", "two"), "none"),
+               class = "latents_incomparable_models")
 })

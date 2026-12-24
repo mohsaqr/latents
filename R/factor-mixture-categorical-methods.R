@@ -179,6 +179,8 @@ utils::globalVariables(c("indicator", "loading", "profile"))
 .fmc_inference <- function(fit, level, vcov_type) {
   theta <- fit$coefficients
   at_edge <- fit$edge$named %||% rep(FALSE, length(theta))
+  # A threshold at its least distance from the one before it has its error.
+  marked <- at_edge | (fit$edge$tied %||% rep(FALSE, length(theta)))
   available <- !is.null(fit$information) && fit$max_iter > 0L && isTRUE(fit$converged) &&
     (!isTRUE(fit$boundary) || !is.null(fit$edge$covariance))
   covariance <- if (available) .fmc_vcov(fit, vcov_type, held = 0)
@@ -214,7 +216,7 @@ utils::globalVariables(c("indicator", "loading", "profile"))
                conf_low = bounds$low, conf_high = bounds$high)
   }
   list(coefficients = cbind(wald(theta, standard_error, rep("real", length(theta))),
-                            boundary = at_edge),
+                            boundary = marked),
        derived = cbind(layout, wald(values, derived_error, layout$scale),
                        boundary = derived_edge))
 }

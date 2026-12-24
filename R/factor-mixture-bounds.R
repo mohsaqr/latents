@@ -986,7 +986,9 @@
 #' sum.
 #' @param probability The probability of each category.
 #' @param cumulative Whether the thresholds are cumulative.
-#' @return A list of cuts: `held`, and `named`, those reported at the edge.
+#' @return A list of cuts: `held`; `named`, those at an infinity, without a
+#'   standard error; and `tied`, those that meet the one before them, whose
+#'   standard error is that one's.
 #' @noRd
 .fmc_dead_cuts <- function(probability, cumulative) {
   n <- length(probability)
@@ -999,11 +1001,12 @@
     to <- last[run]
     if (from == 1L) return(list(held = from:to, named = from:to))
     if (to == n) return(list(held = (from:to) - 1L, named = (from:to) - 1L))
-    if (cumulative) list(held = from:to, named = from:to) else
+    if (cumulative) list(held = from:to, tied = from:to) else
       list(held = (from:to) - 1L, named = (from - 1L):to)
   })
   list(held = unlist(lapply(pieces, `[[`, "held")) %||% integer(),
-       named = unlist(lapply(pieces, `[[`, "named")) %||% integer())
+       named = unlist(lapply(pieces, `[[`, "named")) %||% integer(),
+       tied = unlist(lapply(pieces, `[[`, "tied")) %||% integer())
 }
 
 #' The edge of the covariance matrices of several factors
@@ -1098,11 +1101,12 @@
 #' @param spec Result of `.fmc_spec()`.
 #' @param min_variance The factor variance's lower bound.
 #' @return A list of one logical per coordinate each, `held` (constants of
-#'   the conditional likelihood) and `named` (parameters without a standard
-#'   error), and `rows` (`.latents_bound_rows()`).
+#'   the conditional likelihood), `named` (parameters without a standard
+#'   error) and `tied` (cumulative thresholds that meet the one before them
+#'   and have its standard error), and `rows` (`.latents_bound_rows()`).
 #' @noRd
 .fmc_edge <- function(theta, spec, min_variance) {
-  held <- named <- logical(spec$n)
+  held <- named <- tied <- logical(spec$n)
   rows <- list()
   note <- function(...) rows[[length(rows) + 1L]] <<- .latents_bound_rows(...)
   hold <- function(at, also = at) {
@@ -1197,10 +1201,16 @@
       matrix(FALSE, k, spec$n_thresholds[item])
     closed <- gaps & matrix(theta[index] <= .ordinal_min_log_gap + 0.01, k)
     chosen <- everywhere(index, wanted | closed)
-    seen <- everywhere(index, marked("named") | closed)
-    if (length(chosen) > 0L) hold(chosen, seen)
+    # A threshold a held gap above the one before it moves with that one.
+    together <- everywhere(index, marked("tied") | (closed & !marked("named")))
+    tied[together] <<- TRUE
+    seen <- union(everywhere(index, marked("named")), together)
+    if (length(chosen) > 0L) {
+      hold(setdiff(chosen, together), setdiff(seen, together))
+      held[together] <<- TRUE
+    }
     flat[, item] <<- rowSums(marked("held")) == spec$n_thresholds[item]
-    lapply(intersect(sort(seen), which(named)), function(coordinate) {
+    lapply(intersect(sort(seen), which(named | tied)), function(coordinate) {
       cut <- col(index)[match(coordinate, index)]
       profile <- row(index)[match(coordinate, index)]
       note(if (spec$n_thresholds[item] == 1L) "threshold" else sprintf("threshold (cut %d)", cut),
@@ -1268,7 +1278,7 @@
            layout$indicator[own], estimate = value[own], edge = FALSE)
     }
   }
-  list(held = held, named = named,
+  list(held = held, named = named, tied = tied & !named,
        rows = do.call(rbind, c(list(.latents_bound_rows()), rows)))
 }
 
@@ -1317,9 +1327,11 @@
 #' Where a two-level factor mixture is at the edge
 #' @param spec,theta The model and its estimates, standardized.
 #' @param bounds Result of `.ftl_bounds()`.
-#' @return A list of two logical vectors over the coordinates: `edge`, those
-#'   at the edge of their range, and `idle`, those without information
-#'   because of one that is.
+#' @return A list of logical vectors over the coordinates: `edge`, those
+#'   at the edge of their range, `idle`, those without information because of
+#'   one that is, and `tied`, the cumulative thresholds of `edge` that meet the
+#'   one before them, which is free or tied itself: they have its standard
+#'   error.
 #' @noRd
 .ftl_edge <- function(spec, theta, bounds) {
   at <- spec$index
@@ -1357,7 +1369,21 @@
            if (all(on(at$psi)) && length(at$beta) == 0L) at$within,
            if (all(on(at$sd)) && all(is.na(at$alpha)) && length(at$kappa) == 0L) at$between)
   idle[own[!is.na(own)]] <- TRUE
-  list(edge = edge & !idle, idle = idle)
+  edge <- edge & !idle
+  tied <- logical(spec$n)
+  if (spec$cumulative) {
+    # In the order of the cuts: a tied one carries the next.
+    invisible(lapply(seq_along(spec$cut_item), function(cut) {
+      item <- spec$cut_item[[cut]]
+      after <- cut > 1L && spec$cut_item[[cut - 1L]] == item
+      here <- as.vector(at$cut[, , cut])
+      before <- as.vector(if (after) at$cut[, , cut - 1L] else at$nu[, , item])
+      meets <- edge[here] & theta[here] <= bounds$lower[here] + 1e-3 &
+        ((!edge[before] & !idle[before]) | tied[before])
+      tied[here[meets]] <<- TRUE
+    }))
+  }
+  list(edge = edge, idle = idle, tied = tied)
 }
 
 #' Take estimates to a bound where the likelihood does not fall on the way

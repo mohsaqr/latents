@@ -433,6 +433,9 @@ profile without members. Every kind of
 errors of the other parameters are computed with it fixed there, as Mplus
 computes them after it fixes such a parameter. They are too small if the
 estimate is at the edge only by chance.
+\item Two thresholds of a cumulative model meet when nobody in a profile gives
+the answer between them. The upper one is marked, and has the standard error
+of the lower one, with which it moves.
 \item The fit names it, by indicator and profile, when printed and in a
 warning of class \code{latents_boundary}. The tables of estimates have one
 more column, \code{boundary}, \code{TRUE} in its row.

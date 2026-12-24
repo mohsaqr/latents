@@ -11,6 +11,9 @@
 #   heywood-fixed  five continuous indicators, two classes: the unique variance
 #                  of y1 fixed at 0.000001 (free, Mplus lets it go to -0.131:
 #                  heywood.inp)
+#   middle         an ordinal item (cumulative) whose middle answer nobody in a
+#                  class gives, and four binary items: its two thresholds
+#                  meet, with one standard error
 # The parameters are in the order of TECH1: by class, the loadings and the
 # places (intercepts or thresholds) and unique variances, then the logit of
 # class 1.
@@ -26,7 +29,9 @@ layouts <- list(
   "count-zero" = c(paste0("place.1.c", 1:4), paste0("loading.c", 1:4), paste0("place.2.c", 1:4),
                    "logit.1"),
   "heywood-fixed" = c(paste0("place.1.y", 1:5), paste0("loading.y", 1:5),
-                      paste0("unique.y", 2:5), paste0("place.2.y", 1:5), "logit.1"))
+                      paste0("unique.y", 2:5), paste0("place.2.y", 1:5), "logit.1"),
+  "middle" = c("loading.o", paste0("loading.u", 1:4), paste0("place.1.", c("o.1", "o.2", paste0("u", 1:4))),
+               paste0("place.2.", c("o.1", "o.2", paste0("u", 1:4))), "logit.1"))
 read_case <- function(name) {
   layout <- layouts[[name]]
   one <- function(file) {
@@ -42,7 +47,7 @@ read_case <- function(name) {
   list(n_parameters = length(layout), ml = one(name), mlr = one(paste0(name, "-robust")))
 }
 data_paths <- file.path("tests", "equivalence", "data",
-                        sprintf("fmm-bounds-%s.csv", c("threshold", "count-zero", "heywood")))
+                        sprintf("fmm-bounds-%s.csv", c("threshold", "count-zero", "heywood", "middle")))
 jsonlite::write_json(list(
   provenance = list(
     program = "Mplus", version = "9.1.1 (Mac)",

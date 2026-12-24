@@ -854,6 +854,23 @@
   if (again$value >= finished$value) again else finished
 }
 
+#' The best start that the finer grid leaves inside the bounds
+#' @param starts The candidates, the best one first.
+#' @param refine A function of a start: its refined result.
+#' @param outside A function of a result: whether it went to a bound where the
+#'   likelihood has no maximum.
+#' @return The first result that did not, or that of the first start.
+#' @noRd
+.ftl_first_inside <- function(starts, refine, outside) {
+  first <- refine(starts[[1L]])
+  if (!outside(first)) return(first)
+  Reduce(function(found, start) {
+    if (!outside(found)) return(found)
+    another <- refine(start)
+    if (outside(another)) found else another
+  }, starts[-1L], first)
+}
+
 #' How many starts reached the reported maximum
 #' @param values,completed The starts' log likelihoods, and which were run to
 #'   the end.
@@ -1004,14 +1021,23 @@
     counts[coarse_rules] <- 2L * counts[coarse_rules] - 1L
     settle(climbed$theta, counts, remaining - 1L)
   }
-  settled <- settle(results[[best]]$theta, if (nested) {
-    c(person = 29L, factor = 29L, logit = 29L)
-  } else c(person = 57L, factor = 57L, logit = 29L), 4L)
-  # A fit started from estimates keeps the order of their classes.
-  theta <- .ftl_relabel(spec, settled$theta, .ftl_evaluate(spec, settled$theta, data,
-                                                           settled$rules, posterior = TRUE),
-                        keep_order = !is.null(warm))
-  finished <- .ftl_finish(spec, data, settled$rules, bounds, theta, controls)
+  refine <- function(start) {
+    settled <- settle(results[[start]]$theta, if (nested) {
+      c(person = 29L, factor = 29L, logit = 29L)
+    } else c(person = 57L, factor = 57L, logit = 29L), 4L)
+    # A fit started from estimates keeps the order of their classes.
+    theta <- .ftl_relabel(spec, settled$theta, .ftl_evaluate(spec, settled$theta, data,
+                                                             settled$rules, posterior = TRUE),
+                          keep_order = !is.null(warm))
+    list(start = start, settled = settled,
+         finished = .ftl_finish(spec, data, settled$rules, bounds, theta, controls))
+  }
+  others <- setdiff(which(candidates & inside), best)
+  refined <- .ftl_first_inside(c(best, others[order(-values[others])]), refine,
+                               function(found) degenerate(found$finished))
+  best <- refined$start
+  settled <- refined$settled
+  finished <- refined$finished
   finished$edge <- .ftl_edge(spec, finished$theta, bounds)
   # The maximum is reached where the score is zero, whatever the search's own
   # rule said of its last step.
@@ -1339,7 +1365,8 @@
 #' @param held Whether the rows of the estimates on a boundary are `NA`;
 #'   otherwise they are as they follow from the others (a threshold a held gap
 #'   above another moves with it).
-#' @return A named matrix, `NA` for an estimate on a boundary. Raises
+#' @return A named matrix, `NA` for an estimate on a boundary, except a
+#'   threshold that meets the one before it: that one's covariances. Raises
 #'   `latents_no_converge` for a fit that did not converge.
 #' @noRd
 .ftl_vcov <- function(fit, type = "observed", held = TRUE) {
@@ -1364,8 +1391,9 @@
   jacobian <- fit$jacobian[, free, drop = FALSE]
   covariance[] <- tcrossprod(jacobian %*% covariance[free, free, drop = FALSE], jacobian)
   if (held) {
-    covariance[fit$held, ] <- NA_real_
-    covariance[, fit$held] <- NA_real_
+    without <- fit$held & !fit$edge$tied
+    covariance[without, ] <- NA_real_
+    covariance[, without] <- NA_real_
   }
   covariance
 }
@@ -1533,7 +1561,10 @@
     .inference_delta_se(jacobian, covariance, "rowsums")
   }
   table$boundary <- .ftl_edge_rows(fit, table, jacobian)
-  error[!table$free | table$boundary | error <= 0] <- NA_real_
+  # A threshold that meets the one before it is at its edge and has that one's.
+  tied <- table$block == "threshold" &
+    rowSums(abs(jacobian[, fit$edge$tied, drop = FALSE])) > 1e-8
+  error[!table$free | (table$boundary & !tied) | error <= 0] <- NA_real_
   bounds <- .multilpa_wald_bounds(table$estimate, error, table$kind,
                                   .inference_critical(level))
   table$std_error <- error
@@ -1678,7 +1709,9 @@
 .ftl_compare <- function(fits, labels, test) {
   signatures <- lapply(fits, function(fit) {
     list(fit$vars, fit$spec$kind, fit$cluster, fit$cluster_values, fit$data$cluster,
-         fit$data$y, fit$data$pattern, fit$data$centre, fit$data$scale)
+         fit$data$y, fit$data$pattern, fit$data$centre, fit$data$scale,
+         # Which answers are missing: `y` has a middle value in their place.
+         fit$data$masks, fit$data$answers, fit$data$counted)
   })
   .latents_compare_by_criteria(fits, labels, test, signatures, "Profiles", function(fit) {
     row <- .ftl_table(fit, "fit")
@@ -1977,8 +2010,9 @@ plot.latents_fmm_two_level <- function(x, main = NULL, subtitle = NULL, ...) {
 #' two classes of clusters), the 95% intervals of the loadings and of the factor
 #' variances held the true value in 89% to 93% of the samples, and in 90% to 95%
 #' with robust standard errors. Those of the thresholds and logits held it in
-#' 95%. A likelihood ratio test of two fits ([compare_models()]) does not depend
-#' on the standard errors.
+#' 95%. [compare_models()] compares two fits on their information criteria,
+#' which do not depend on the standard errors; it has no likelihood ratio test
+#' for these models.
 #'
 #' An estimate at the edge of its range has no standard error, and the standard
 #' errors of the others take it as fixed. It can be a variance of zero, or a

@@ -3,7 +3,7 @@
     "program": "Mplus",
     "version": "9.1.1 (Mac)",
     "generated_by": "tests/equivalence/fixtures/make-fmm-bounds-mplus.R",
-    "generated_at": "2026-12-24T03:38:27+0200",
+    "generated_at": "2026-12-24T11:14:16+0200",
     "data": [
       {
         "path": "tests/equivalence/data/fmm-bounds-threshold.csv",
@@ -16,6 +16,10 @@
       {
         "path": "tests/equivalence/data/fmm-bounds-heywood.csv",
         "sha256": "9d5858c25fd300047932bfd856fb541e3883a9f1fe89ed6f0f93844ea8084f42"
+      },
+      {
+        "path": "tests/equivalence/data/fmm-bounds-middle.csv",
+        "sha256": "a512f853b65512099d0b9e447d4defdc51fd39061bd476c0e14a1af2c4b18c7f"
       }
     ],
     "source": "equivalence/fmm-bounds/mplus/<case>.inp, .out and .res"
@@ -266,6 +270,95 @@
           "logit.1": 0.100005
         },
         "log_likelihood": -2509.6729
+      }
+    },
+    "middle": {
+      "n_parameters": 18,
+      "ml": {
+        "estimates": {
+          "loading.o": 0.90517043,
+          "loading.u1": 1.4559446,
+          "loading.u2": 1.172794,
+          "loading.u3": 0.82000955,
+          "loading.u4": 0.9921388,
+          "place.1.o.1": -0.23637425,
+          "place.1.o.2": -0.23637425,
+          "place.1.u1": 2.0387453,
+          "place.1.u2": 1.5733798,
+          "place.1.u3": -1.4502278,
+          "place.1.u4": 1.7738497,
+          "place.2.o.1": -0.98385067,
+          "place.2.o.2": 1.2435361,
+          "place.2.u1": -1.9057729,
+          "place.2.u2": -1.6653742,
+          "place.2.u3": 1.9041132,
+          "place.2.u4": -1.4376635,
+          "logit.1": 0.32387324
+        },
+        "standard_errors": {
+          "loading.o": 0.16647143,
+          "loading.u1": 0.28262583,
+          "loading.u2": 0.21403326,
+          "loading.u3": 0.29593027,
+          "loading.u4": 0.20223318,
+          "place.1.o.1": 0.10902699,
+          "place.1.o.2": 0.10902699,
+          "place.1.u1": 0.21246166,
+          "place.1.u2": 0.15389451,
+          "place.1.u3": 0.18905146,
+          "place.1.u4": 0.15152488,
+          "place.2.o.1": 0.13952925,
+          "place.2.o.2": 0.19145081,
+          "place.2.u1": 0.2237455,
+          "place.2.u2": 0.17857207,
+          "place.2.u3": 0.22942978,
+          "place.2.u4": 0.15408454,
+          "logit.1": 0.077737357
+        },
+        "log_likelihood": -3941.0644
+      },
+      "mlr": {
+        "estimates": {
+          "loading.o": 0.90517043,
+          "loading.u1": 1.4559446,
+          "loading.u2": 1.172794,
+          "loading.u3": 0.82000955,
+          "loading.u4": 0.9921388,
+          "place.1.o.1": -0.23637425,
+          "place.1.o.2": -0.23637425,
+          "place.1.u1": 2.0387453,
+          "place.1.u2": 1.5733798,
+          "place.1.u3": -1.4502278,
+          "place.1.u4": 1.7738497,
+          "place.2.o.1": -0.98385067,
+          "place.2.o.2": 1.2435361,
+          "place.2.u1": -1.9057729,
+          "place.2.u2": -1.6653742,
+          "place.2.u3": 1.9041132,
+          "place.2.u4": -1.4376635,
+          "logit.1": 0.32387324
+        },
+        "standard_errors": {
+          "loading.o": 0.17259327,
+          "loading.u1": 0.29643203,
+          "loading.u2": 0.21053767,
+          "loading.u3": 0.32398757,
+          "loading.u4": 0.21511625,
+          "place.1.o.1": 0.11198493,
+          "place.1.o.2": 0.11198493,
+          "place.1.u1": 0.20748845,
+          "place.1.u2": 0.15653628,
+          "place.1.u3": 0.20128613,
+          "place.1.u4": 0.15430064,
+          "place.2.o.1": 0.14073056,
+          "place.2.o.2": 0.20496406,
+          "place.2.u1": 0.23123508,
+          "place.2.u2": 0.17599225,
+          "place.2.u3": 0.23406858,
+          "place.2.u4": 0.15313126,
+          "logit.1": 0.080598277
+        },
+        "log_likelihood": -3941.0644
       }
     }
   }

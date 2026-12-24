@@ -151,8 +151,9 @@ With binary indicators they can be too narrow with many clusters as well. In
 two classes of clusters), the 95\% intervals of the loadings and of the factor
 variances held the true value in 89\% to 93\% of the samples, and in 90\% to 95\%
 with robust standard errors. Those of the thresholds and logits held it in
-95\%. A likelihood ratio test of two fits (\code{\link[=compare_models]{compare_models()}}) does not depend
-on the standard errors.
+95\%. \code{\link[=compare_models]{compare_models()}} compares two fits on their information criteria,
+which do not depend on the standard errors; it has no likelihood ratio test
+for these models.
 
 An estimate at the edge of its range has no standard error, and the standard
 errors of the others take it as fixed. It can be a variance of zero, or a

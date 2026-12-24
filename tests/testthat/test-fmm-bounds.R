@@ -95,11 +95,14 @@ test_that("the thresholds beside empty categories are found", {
   expect_identical(.fmc_dead_cuts(c(0, 0.4, 0.6), TRUE)$held, 1L)
   expect_identical(.fmc_dead_cuts(c(0.4, 0.6, 0), TRUE)$held, 2L)
   expect_identical(.fmc_dead_cuts(c(0.4, 0.6, 0, 0), TRUE)$held, 2:3)
-  # One inside: the upper of the two that meet; both in the adjacent model.
-  expect_identical(.fmc_dead_cuts(c(0.4, 0, 0.6), TRUE), list(held = 2L, named = 2L))
-  expect_identical(.fmc_dead_cuts(c(0.4, 0, 0.6), FALSE), list(held = 1L, named = 1:2))
+  # One inside: the upper of the two that meet, tied to the lower; in the
+  # adjacent model both are at an infinity.
+  expect_identical(.fmc_dead_cuts(c(0.4, 0, 0.6), TRUE),
+                   list(held = 2L, named = integer(), tied = 2L))
+  expect_identical(.fmc_dead_cuts(c(0.4, 0, 0.6), FALSE),
+                   list(held = 1L, named = 1:2, tied = integer()))
   expect_identical(.fmc_dead_cuts(c(0.4, 0.2, 0.4), TRUE),
-                   list(held = integer(), named = integer()))
+                   list(held = integer(), named = integer(), tied = integer()))
 })
 
 test_that("continuous: a unique variance at zero is held, the others keep their errors", {
@@ -384,4 +387,37 @@ test_that("two factors of binary items that are one: one factor's errors", {
   first <- which(rows$block == "factor_variance" & rows$factor == "f")
   expect_equal(rows$standard_error[first], 2 * single$standard_error[1L] / single$loading[1L],
                tolerance = 1e-3)
+})
+
+test_that("a threshold that meets the one before it has that one's standard error", {
+  # Profile 1 never gives the middle answer of `o`.
+  data <- withr::with_seed(4, {
+    n <- 800L
+    first <- stats::rbinom(n, 1, 0.5) == 1
+    f <- stats::rnorm(n)
+    item <- function(shift) as.integer(f + ifelse(first, shift, -shift) + stats::rlogis(n) > 0)
+    data.frame(o = ifelse(first, 1L + 2L * item(0.3), 1L + item(-0.4) + item(0.6)),
+               u1 = item(1.8), u2 = item(1.7), u3 = item(-1.8), u4 = item(1.6))
+  })
+  found <- bounds_caught(fmm(data, names(data), n_profiles = 2, ordinal = "o",
+                             categorical = names(data)[-1L], ordinal_model = "cumulative",
+                             n_starts = 4, seed = 1))
+  expect_true(found$fit$converged)
+  rows <- get_results(found$fit, "thresholds")
+  rows <- rows[rows$indicator == "o", ]
+  met <- rows$profile[rows$boundary]
+  expect_length(met, 1L)
+  pair <- rows[rows$profile == met, ]
+  expect_identical(pair$boundary, c(FALSE, TRUE))
+  expect_true(all(is.finite(pair$standard_error)))
+  expect_equal(pair$standard_error[2L], pair$standard_error[1L], tolerance = 1e-6)
+  variances <- diag(vcov(found$fit))
+  expect_false(anyNA(variances))
+  # The middle and the upper answers merged in that profile: a binary item is
+  # the same model there, so its threshold and error are the same.
+  spec <- found$fit$spec
+  index <- spec$threshold_index[[1L]][met, ]
+  covariance <- vcov(found$fit)
+  expect_equal(covariance[index[2L], ], covariance[index[1L], ], tolerance = 1e-6)
+  expect_length(bounds_of_class(found, "latents_boundary"), 1L)
 })
