@@ -162,7 +162,13 @@ in a profile) and a factor variance on \code{min_variance}
 are at the edge of their range: they are held there without a standard error,
 and the other parameters have theirs conditional on that
 (\code{\link[=fmm]{fmm()}}, section Estimates at the edge of their range). A
-count mean of zero in a profile is treated in the same way.
+count mean of zero in a profile is treated in the same way. With several
+factors that have their own variances, \code{min_variance} is the least
+variance of each factor on its own, in whichever order the factors are
+given. Two factors correlated at one are at the edge as well: a factor
+counts as explained by the others when they leave it less than the share
+\code{min_variance} of its variance. The correlation is then held, and the
+variances of the factors keep their standard errors.
 A
 model of categorical and ordinal indicators whose parameters the
 response table cannot tell apart is refused with an error
@@ -178,7 +184,7 @@ with several factors and with blocks; \code{0} evaluates the starts and moves
 nothing), \code{tol}
 (the largest score per observed value at a maximum, default \code{1e-8}: the
 Newton steps stop below it), \code{min_variance}
-(the factor variance's lower bound, default \code{1e-4}), \code{missing}
+(the lower bound of each factor's variance, default \code{1e-4}), \code{missing}
 (\code{"fiml"} integrates missing responses out), \code{ordinal_model} and
 \code{select_start}; with several factors also \code{integration_points}. The
 fit, of class \code{latents_fmm_categorical}, has
