@@ -900,3 +900,36 @@ test_that("half of the starts take their profiles from a latent class solution",
   expect_gt(sum(gaps > 2), 8)
   expect_gt(sum(gaps < 1), 8)
 })
+
+test_that("with shared thresholds no start is taken from a latent class solution", {
+  # The shares of a start set the thresholds of each profile. With thresholds
+  # shared by the profiles (`intercepts = "equal"`) they set the profile
+  # sizes only, and a latent class solution says nothing the start uses
+  # about the factor means: such starts lost the maximum of a model whose
+  # profiles differ in their factor means (test-fmm-rotation-categorical.R).
+  set.seed(32)
+  n <- 400
+  group <- rbinom(n, 1, 0.45)
+  values <- vapply(1:6, function(item) {
+    rbinom(n, 1, plogis(rnorm(n) + ifelse(group == 1, 1.5, -1) * c(1, -1)[item %% 2 + 1])) + 1
+  }, numeric(n))
+  design <- .fmc_design(values)
+  vars <- paste0("u", 1:6)
+  spec_of <- function(intercepts) {
+    .fmc_working(.fmq_spec(vars, rep("binary", 6), rep(2L, 6), 2L, "equal", intercepts,
+                           "equal", "adjacent", .latents_fmm_factors(2, vars)))
+  }
+  used <- 0L
+  local_mocked_bindings(.fmq_class_shares = function(spec, design, shares, ...) {
+    used <<- used + 1L
+    shares
+  })
+  set.seed(5)
+  shared <- lapply(1:30, function(start) .fmq_start(spec_of("equal"), design))
+  expect_identical(used, 0L)
+  expect_false(anyNA(unlist(shared)))
+  # Thresholds in each profile: about half of the starts are.
+  for (start in 1:30) .fmq_start(spec_of("varying"), design)
+  expect_gt(used, 5L)
+  expect_lt(used, 25L)
+})

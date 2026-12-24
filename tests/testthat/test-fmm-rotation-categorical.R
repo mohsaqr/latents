@@ -70,6 +70,17 @@ rotcat_varying <- once(function() {
   rotcat_fit(rotcat_two(), 2, intercepts = "equal", factor_variances = "varying",
              max_iter = 0)
 })
+
+test_that("the search of the model with factor means ends at its interior maximum", {
+  # Two starts kept of four. With half of the starts of shared thresholds
+  # taken from a latent class solution the search ended 8.29 below, at
+  # -6870.84, with a second profile of 2% and factor means running off.
+  fit <- rotcat_means()
+  expect_equal(fit$log_likelihood, -6862.55374401, tolerance = 1e-6)
+  expect_false(isTRUE(fit$boundary))
+  expect_gt(min(fit$profile_probabilities), 0.4)
+})
+
 # A fit rotated after the fact, as fmm() rotates it.
 rotcat_rotate <- function(fit, rotation, k = fit$n_profiles) {
   spec <- .rotation_categorical_spec(
