@@ -164,8 +164,8 @@ and the other parameters have theirs conditional on that
 count mean of zero in a profile is treated in the same way.
 A
 model of categorical and ordinal indicators whose parameters the
-response table cannot tell apart is refused (\code{latents_not_identified};
-tables of up to 4096 cells are judged, by the rank of the Jacobian of
+response table cannot tell apart is refused with an error
+(tables of up to 4096 cells are judged, by the rank of the Jacobian of
 their probabilities). The controls in \code{...} are \code{n_starts} (default 4)
 and \code{n_screen} (default \code{5 * n_starts}) random starts screened by
 \code{screen_iter} (default 10) EM iterations, Mplus's \verb{STARTS = 20 4} and

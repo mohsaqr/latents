@@ -995,21 +995,27 @@
 #'   Mplus computes them after it fixes such a parameter. They are too
 #'   small if the estimate is at the edge only by chance.
 #' * Two thresholds of a cumulative model meet when nobody in a profile gives
-#'   the answer between them. The upper one is marked, and has the standard error
-#'   of the lower one, with which it moves.
-#' * The fit names it, by indicator and profile, when printed and in a
-#'   warning of class `latents_boundary`. The tables of estimates have one
-#'   more column, `boundary`, `TRUE` in its row.
+#'   the answer between them. It is their distance that is at its least value.
+#'   The upper threshold is marked for it, but it is a finite number with a
+#'   standard error, the one of the lower threshold.
+#' * A warning names it, by indicator and profile, and so does the printed fit.
+#'   The tables of estimates have a column `boundary`, which is `TRUE` in its
+#'   row.
 #' * Parameters that lose their meaning with it, such as the means of a
 #'   profile without members, are held as well.
+#' * With `intercepts = "equal"` a factor mean can go to infinity, when a
+#'   profile always gives the same answers. Then the fit has no standard errors
+#'   at all, and a warning says so.
 #' * `converged` says only whether the maximum was reached; a fit can be
 #'   converged and have an estimate at the edge.
 #'
 #' Such an estimate often means that the model asks for more than the data
 #' hold: fewer profiles or factors, or a constraint across profiles
-#' (`variance_model`, `loadings`), may remove it. A start that did not
-#' converge but ended at a higher log likelihood than the reported one is
-#' named by `latents_no_converge`; raise `max_iter`.
+#' (`variance_model`, `loadings`), may remove it.
+#'
+#' A warning also says when a start that did not converge ended at a higher
+#' log likelihood than the reported one. The reported fit is then perhaps not
+#' the best one: fit the model again with a larger `max_iter`.
 #'
 #' @section Covariates and structural regressions:
 #' Covariates enter in three places. `profile_covariates` predict which
@@ -1047,8 +1053,8 @@
 #' (default 30). The full model then has `ceiling(n_starts / 3)` starts,
 #' each improved by a quasi-Newton method (`max_iter`, default 2000) and the
 #' best finished by Newton steps (`tol`, default `1e-8`). A variance at
-#' `min_variance` and a membership logit heading to infinity
-#' (`latents_extreme_coefficients`) are held where they are (*Estimates at the
+#' `min_variance` and a membership logit heading to infinity are held where
+#' they are, and a warning names them (*Estimates at the
 #' edge of their range*). An information matrix that does not identify the
 #' parameters raises a warning and withholds the standard errors. Standard errors come from the observed
 #' information or, with `vcov_type = "robust"`, the sandwich with the rows as
@@ -1977,8 +1983,8 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
 #' profile is treated in the same way.
 #' A
 #'   model of categorical and ordinal indicators whose parameters the
-#'   response table cannot tell apart is refused (`latents_not_identified`;
-#'   tables of up to 4096 cells are judged, by the rank of the Jacobian of
+#'   response table cannot tell apart is refused with an error
+#'   (tables of up to 4096 cells are judged, by the rank of the Jacobian of
 #'   their probabilities). The controls in `...` are `n_starts` (default 4)
 #'   and `n_screen` (default `5 * n_starts`) random starts screened by
 #'   `screen_iter` (default 10) EM iterations, Mplus's `STARTS = 20 4` and

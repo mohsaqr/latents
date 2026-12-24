@@ -434,22 +434,28 @@ errors of the other parameters are computed with it fixed there, as Mplus
 computes them after it fixes such a parameter. They are too small if the
 estimate is at the edge only by chance.
 \item Two thresholds of a cumulative model meet when nobody in a profile gives
-the answer between them. The upper one is marked, and has the standard error
-of the lower one, with which it moves.
-\item The fit names it, by indicator and profile, when printed and in a
-warning of class \code{latents_boundary}. The tables of estimates have one
-more column, \code{boundary}, \code{TRUE} in its row.
+the answer between them. It is their distance that is at its least value.
+The upper threshold is marked for it, but it is a finite number with a
+standard error, the one of the lower threshold.
+\item A warning names it, by indicator and profile, and so does the printed fit.
+The tables of estimates have a column \code{boundary}, which is \code{TRUE} in its
+row.
 \item Parameters that lose their meaning with it, such as the means of a
 profile without members, are held as well.
+\item With \code{intercepts = "equal"} a factor mean can go to infinity, when a
+profile always gives the same answers. Then the fit has no standard errors
+at all, and a warning says so.
 \item \code{converged} says only whether the maximum was reached; a fit can be
 converged and have an estimate at the edge.
 }
 
 Such an estimate often means that the model asks for more than the data hold:
 fewer profiles or factors, or a constraint across profiles
-(\code{variance_model}, \code{loadings}), may remove it. A start that did not
-converge but ended at a higher log likelihood than the reported one is named
-by \code{latents_no_converge}; raise \code{max_iter}.
+(\code{variance_model}, \code{loadings}), may remove it.
+
+A warning also says when a start that did not converge ended at a higher
+log likelihood than the reported one. The reported fit is then perhaps not
+the best one: fit the model again with a larger \code{max_iter}.
 }
 
 \section{Covariates and structural regressions}{
@@ -489,8 +495,8 @@ The model without covariates is searched first, with \code{n_starts} starts
 (default 30). The full model then has \code{ceiling(n_starts / 3)} starts,
 each improved by a quasi-Newton method (\code{max_iter}, default 2000) and the
 best finished by Newton steps (\code{tol}, default \code{1e-8}). A variance at
-\code{min_variance} and a membership logit heading to infinity
-(\code{latents_extreme_coefficients}) are held where they are (\emph{Estimates at the
+\code{min_variance} and a membership logit heading to infinity are held where
+they are, and a warning names them (\emph{Estimates at the
 edge of their range}). An information matrix that does not identify the
 parameters raises a warning and withholds the standard errors. Standard errors
 come from the observed

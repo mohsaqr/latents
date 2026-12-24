@@ -2030,19 +2030,23 @@ plot.latents_fmm_two_level <- function(x, main = NULL, subtitle = NULL, ...) {
 #' which do not depend on the standard errors; it has no likelihood ratio test
 #' for these models.
 #'
-#' An estimate at the edge of its range has no standard error, and the standard
-#' errors of the others take it as fixed. It can be a variance of zero, or a
-#' threshold of 15 or -15 for an answer that nobody in a profile gives. The
-#' warning `latents_boundary` and the print name it, and the column `boundary`
-#' of the tables marks it. `converged` is `TRUE` where the derivatives of the
-#' log likelihood are zero (`max_score` in the `"fit"` table). A fit that did not
-#' reach that point (`latents_unconverged`) has no standard errors.
+#' An estimate can be at the edge of its range: a variance of zero, or a
+#' threshold of 15 or -15 for an answer that nobody in a profile gives. It has no
+#' standard error, and the standard errors of the others take it as fixed. A
+#' warning and the printed fit name it, and the column `boundary` of the tables
+#' marks it. Of two thresholds of an ordinal indicator that meet, the upper one
+#' is marked and has the standard error of the lower one.
 #'
-#' Where the estimates leave a parameter undetermined, no standard error is given:
-#' two profiles that coincide do so, whatever their proportions. The tables then
-#' have `NA` and the message `latents_no_standard_errors`, and [vcov()] raises
-#' `latents_singular_information`. Of two thresholds of an ordinal indicator that
-#' meet, the upper one is marked and has the standard error of the lower one.
+#' `converged` is `TRUE` where the derivatives of the log likelihood are zero
+#' (`max_score` in the `"fit"` table). A fit that did not reach that point gives
+#' a warning and has no standard errors: raise `max_iter` or `n_starts`.
+#'
+#' A fit has no standard errors either when the data do not determine one of its
+#' parameters. This happens when two profiles coincide, because the likelihood is
+#' then the same for any split of the people between them. The tables give the
+#' estimates with `NA` as standard errors and a message that says why, and
+#' [vcov()] stops with an error. Fit fewer profiles or classes of clusters, or
+#' search from more starts.
 #'
 #' `missing = "fiml"` uses the people with some indicators missing, under the
 #' assumption that they are missing at random; covariates must be complete.

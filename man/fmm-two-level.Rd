@@ -155,19 +155,23 @@ with robust standard errors. Those of the thresholds and logits held it in
 which do not depend on the standard errors; it has no likelihood ratio test
 for these models.
 
-An estimate at the edge of its range has no standard error, and the standard
-errors of the others take it as fixed. It can be a variance of zero, or a
-threshold of 15 or -15 for an answer that nobody in a profile gives. The
-warning \code{latents_boundary} and the print name it, and the column \code{boundary}
-of the tables marks it. \code{converged} is \code{TRUE} where the derivatives of the
-log likelihood are zero (\code{max_score} in the \code{"fit"} table). A fit that did not
-reach that point (\code{latents_unconverged}) has no standard errors.
+An estimate can be at the edge of its range: a variance of zero, or a
+threshold of 15 or -15 for an answer that nobody in a profile gives. It has no
+standard error, and the standard errors of the others take it as fixed. A
+warning and the printed fit name it, and the column \code{boundary} of the tables
+marks it. Of two thresholds of an ordinal indicator that meet, the upper one
+is marked and has the standard error of the lower one.
 
-Where the estimates leave a parameter undetermined, no standard error is given:
-two profiles that coincide do so, whatever their proportions. The tables then
-have \code{NA} and the message \code{latents_no_standard_errors}, and \code{\link[=vcov]{vcov()}} raises
-\code{latents_singular_information}. Of two thresholds of an ordinal indicator that
-meet, the upper one is marked and has the standard error of the lower one.
+\code{converged} is \code{TRUE} where the derivatives of the log likelihood are zero
+(\code{max_score} in the \code{"fit"} table). A fit that did not reach that point gives
+a warning and has no standard errors: raise \code{max_iter} or \code{n_starts}.
+
+A fit has no standard errors either when the data do not determine one of its
+parameters. This happens when two profiles coincide, because the likelihood is
+then the same for any split of the people between them. The tables give the
+estimates with \code{NA} as standard errors and a message that says why, and
+\code{\link[=vcov]{vcov()}} stops with an error. Fit fewer profiles or classes of clusters, or
+search from more starts.
 
 \code{missing = "fiml"} uses the people with some indicators missing, under the
 assumption that they are missing at random; covariates must be complete.
