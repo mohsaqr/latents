@@ -1391,7 +1391,8 @@
   jacobian <- fit$jacobian[, free, drop = FALSE]
   covariance[] <- tcrossprod(jacobian %*% covariance[free, free, drop = FALSE], jacobian)
   if (held) {
-    without <- fit$held & !fit$edge$tied
+    # A fit of an earlier version does not say which thresholds are tied.
+    without <- fit$held & !(fit$edge$tied %||% rep(FALSE, fit$spec$n))
     covariance[without, ] <- NA_real_
     covariance[, without] <- NA_real_
   }

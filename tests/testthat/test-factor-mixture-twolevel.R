@@ -582,6 +582,15 @@ test_that("a comparison sees an answer that is missing in one of the fits", {
                class = "latents_incomparable_models")
 })
 
+test_that("a fit that does not say which thresholds are tied has its covariance", {
+  # As fits saved by an earlier version.
+  earlier <- by_factor
+  earlier$edge <- NULL
+  expect_identical(vcov(earlier), vcov(by_factor))
+  expect_equal(get_results(earlier, "loadings")$std_error,
+               get_results(by_factor, "loadings")$std_error)
+})
+
 test_that("a fit with a singular information gives its tables without standard errors", {
   # Two profiles that coincide leave their logit undetermined: no curvature in
   # it (found by the recovery study of equivalence/fmm-recovery, 50 clusters).
