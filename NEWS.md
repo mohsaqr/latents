@@ -39,15 +39,17 @@ New
   loadings divided by the standard deviation of the latent response, the
   loadings Mplus prints for these models. The results agree with Mplus 9.1.1
   (TYPE = MIXTURE EFA, one and two classes, binary and ordinal items) to the
-  three decimals it prints. Two-level models, latent class factor analysis
-  and confirmatory models are still not rotated.
-* `fmm()` with binary, ordinal or count indicators and several factors: half
-  of the starts now begin from a latent class solution. With few indicators
+  three decimals it prints. Latent class factor analysis and confirmatory
+  models are still not rotated.
+* `fmm()` with binary, ordinal or count indicators and several factors: when
+  the thresholds differ by profile, half of the starts now begin from a
+  latent class solution. With few indicators
   per factor the search used to end, in about a third of simulated samples,
   at a maximum where the factors carry the differences between the groups and
   the factor correlation has the wrong sign; it now reaches the highest known
   log likelihood in nearly all of them, in no more time. Seeded fits of such
-  models follow another random stream. Fits with one factor, and fits with
+  models follow another random stream. With `intercepts = "equal"` the
+  starts are the random ones, as before. Fits with one factor, and fits with
   continuous indicators, are unchanged.
 * The help of `fmm()` with blocks of repeated items states how well its Wald
   intervals cover by sample size: in 1000 simulated samples each, standard
