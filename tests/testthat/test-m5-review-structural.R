@@ -248,11 +248,11 @@ test_that("5: a profile separated by a membership covariate is a boundary with i
     class = "latents_extreme_coefficients")
   expect_true(fit$boundary)
   expect_true(fit$extreme_logits)
-  expect_false(fit$converged)
-  expect_null(fit$information)
-  expect_true(all(is.na(get_results(fit, "coefficients")$standard_error)))
-  expect_true(all(is.na(get_results(fit, "standardized")$standard_error)))
-  expect_error(vcov(fit), class = "latents_boundary_fit")
+  # The other parameters are at their maximum, and have their errors.
+  expect_true(fit$converged)
+  coefficients <- get_results(fit, "coefficients")
+  expect_identical(is.na(coefficients$standard_error), coefficients$boundary)
+  expect_true(all(startsWith(coefficients$parameter[coefficients$boundary], "logit")))
   expect_identical(nrow(get_results(fit, "factor_scores")), 400L)
 })
 

@@ -414,7 +414,11 @@ test_that("a climb that ends where two profiles are the same is reported, not pa
                thresholds$threshold[thresholds$profile == 2], tolerance = 1e-4)
   # No Wald inference: the proportions of the two are not determined.
   expect_error(vcov(fit), class = "latents_boundary_fit")
-  expect_true(all(is.na(get_results(fit, "coefficients")$standard_error)))
+  coefficients <- get_results(fit, "coefficients")
+  expect_true(all(is.na(coefficients$standard_error)))
+  # No parameter is at the edge of its range: the two profiles are the same.
+  expect_false(any(coefficients$boundary))
+  expect_output(print(fit), "Profiles 1 and 2 have the same parameters")
 })
 
 test_that("a fit with distinct profiles is not flagged", {

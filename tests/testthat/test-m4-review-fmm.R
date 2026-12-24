@@ -55,8 +55,12 @@ test_that("a cumulative item with an unobserved interior category keeps its thre
   expect_lt(subset(probabilities, category == "mid")$probability, 1e-6)
   expect_true(fit$boundary)
   expect_true(fit$threshold_boundary)
-  expect_true(all(is.na(get_results(fit, "coefficients")$standard_error)))
-  expect_error(vcov(fit), class = "latents_boundary_fit")
+  # The threshold above the empty category is held on the one below it; the
+  # other parameters have their conditional errors.
+  coefficients <- get_results(fit, "coefficients")
+  expect_identical(is.na(coefficients$standard_error), coefficients$boundary)
+  expect_identical(coefficients$parameter[coefficients$boundary],
+                   "threshold.profile_1.o.2")
 })
 
 test_that("the working scale of ordered thresholds is a chart of the same likelihood", {
@@ -127,7 +131,8 @@ test_that("the Newton steps keep a factor variance at or above min_variance", {
   expect_equal(get_results(default, "factor_covariances")$covariance, 1e-4, tolerance = 1e-12)
   expect_true(default$boundary)
   expect_true(is.na(get_results(default, "factor_covariances")$standard_error))
-  expect_error(vcov(default), class = "latents_boundary_fit")
+  errors <- sqrt(diag(vcov(default)))
+  expect_identical(unname(is.na(errors)), startsWith(names(errors), "log_factor_variance"))
   expect_warning(fmm(data, c("a", "b", "c"), n_profiles = 1, loadings = "rasch",
                      categorical = c("a", "b", "c"), n_starts = 1, seed = 1),
                  class = "latents_boundary")

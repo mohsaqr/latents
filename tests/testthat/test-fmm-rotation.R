@@ -214,7 +214,7 @@ test_that("the rotated tables are tidy and consistent with one another", {
   fit <- rotation_fit("geomin")
   loadings <- get_results(fit, "loadings")
   expect_identical(names(loadings),
-                   c("profile", "indicator", "factor", "loading", "standard_error"))
+                   c("profile", "indicator", "factor", "loading", "standard_error", "boundary"))
   expect_identical(nrow(loadings), 12L)
   expect_true(all(is.finite(loadings$standard_error) & loadings$standard_error > 0))
   correlation <- get_results(fit, "factor_correlations")

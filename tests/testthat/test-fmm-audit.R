@@ -322,12 +322,14 @@ test_that("binary indicators held as factors are fitted in a two-level model", {
                u3 = answer(f - 2 * kind + 1), u4 = answer(f + 2 * kind - 1))
   })
   items <- paste0("u", 1:4)
+  # One start stops short of a maximum, a little higher, and the fit says so.
+  expected <- c(.multilpa_expected_warnings, "latents_no_converge")
   numbers <- quietly(fmm(binary, items, categorical = items, cluster = "school",
-                         n_group_classes = 2, n_starts = 2, seed = 1))
+                         n_group_classes = 2, n_starts = 2, seed = 1), expected)
   as_factor <- binary
   as_factor[items] <- lapply(binary[items], \(x) factor(x, levels = 0:1, labels = c("no", "yes")))
   factors <- quietly(fmm(as_factor, items, categorical = items, cluster = "school",
-                         n_group_classes = 2, n_starts = 2, seed = 1))
+                         n_group_classes = 2, n_starts = 2, seed = 1), expected)
   expect_s3_class(factors, "latents_fmm_two_level")
   expect_equal(factors$log_likelihood, numbers$log_likelihood)
   expect_identical(unname(factors$response), rep("yes", 4L))

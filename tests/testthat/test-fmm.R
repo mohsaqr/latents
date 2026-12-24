@@ -117,7 +117,7 @@ test_that("the implied covariance is the loadings and unique variances", {
   unique_variances <- get_results(fit, "unique_variances")
   expect_identical(nrow(loadings), 2L * 6L * 2L)
   expect_identical(names(loadings),
-                   c("profile", "indicator", "factor", "loading", "standard_error"))
+                   c("profile", "indicator", "factor", "loading", "standard_error", "boundary"))
   rebuilt <- lapply(1:2, function(k) {
     block <- matrix(subset(loadings, profile == k)$loading, 6L, 2L)
     tcrossprod(block) + diag(subset(unique_variances, profile == k)$unique_variance)
@@ -329,9 +329,10 @@ test_that("the Clark tables rebuild the profile means and covariances", {
   factor_means <- get_results(fit, "factor_means")
   covariances <- get_results(fit, "factor_covariances")
   unique_variances <- get_results(fit, "unique_variances")
-  expect_identical(names(factor_means), c("profile", "factor", "mean", "standard_error"))
+  expect_identical(names(factor_means),
+                   c("profile", "factor", "mean", "standard_error", "boundary"))
   expect_identical(names(covariances),
-                   c("profile", "factor", "with", "covariance", "standard_error"))
+                   c("profile", "factor", "with", "covariance", "standard_error", "boundary"))
   # The reference indicator and the first profile's factor mean are fixed.
   expect_identical(subset(loadings, indicator == "y1")$loading, c(1, 1))
   expect_true(all(is.na(subset(loadings, indicator == "y1")$standard_error)))

@@ -239,7 +239,7 @@ test_that("missing responses, and a whole block missing, are integrated out", {
   expect_equal(as.numeric(logLik(fit)), fmb_check(fit, holed), tolerance = 1e-9)
 })
 
-test_that("a block variance of zero is held at its bound, flagged and has no Wald inference", {
+test_that("a block variance of zero is held at its bound, flagged and has no error of its own", {
   flat <- fmb_sample(n = 500, seed = 2, n_blocks = 3, omega = 0)
   fit <- NULL
   expect_warning(fit <- fmm(flat, unname(fmb_blocks(flat, 3)), n_profiles = 2,
@@ -248,8 +248,13 @@ test_that("a block variance of zero is held at its bound, flagged and has no Wal
   expect_true(fit$boundary)
   expect_true(fit$block_variance_boundary)
   expect_equal(get_results(fit, "factor_covariances")$covariance[3], 1e-4)
-  expect_error(vcov(fit), class = "latents_boundary_fit")
-  expect_true(all(is.na(get_results(fit, "coefficients")$standard_error)))
+  coefficients <- get_results(fit, "coefficients")
+  # No member of profile 2 answers 0 to either item of the first wave: their
+  # thresholds are at the edge as well.
+  expect_identical(coefficients$parameter[coefficients$boundary],
+                   c("threshold.profile_2.t1_i1.1", "threshold.profile_2.t1_i2.1",
+                     "log_block_variance.shared"))
+  expect_identical(is.na(coefficients$standard_error), coefficients$boundary)
 })
 
 test_that("blocks that do not define the model are refused by class", {

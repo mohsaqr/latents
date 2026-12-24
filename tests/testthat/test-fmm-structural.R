@@ -154,7 +154,7 @@ test_that("rescaling a covariate rescales its effects and nothing else", {
 test_that("the coefficient table follows lpa()'s covariate table", {
   table <- get_results(fms_fit, "coefficients")
   expect_named(table, c("level", "outcome", "term", "parameter", "estimate", "standard_error",
-                        "statistic", "p_value", "conf_low", "conf_high"))
+                        "statistic", "p_value", "conf_low", "conf_high", "boundary"))
   expect_identical(nrow(table), 20L)
   logit <- subset(table, parameter == "logit")
   expect_identical(logit$level, c("profile", "profile"))
@@ -176,11 +176,11 @@ test_that("every table is a data frame with its documented columns", {
   tables <- get_results(fms_fit, "all")
   expect_true(all(vapply(tables, is.data.frame, logical(1))))
   expect_named(tables$factor_regressions, c("profile", "factor", "predictor", "estimate",
-                                            "standard_error", "conf_low", "conf_high"))
+                                            "standard_error", "conf_low", "conf_high", "boundary"))
   expect_named(tables$direct_effects, c("profile", "indicator", "covariate", "estimate",
-                                        "standard_error", "conf_low", "conf_high"))
+                                        "standard_error", "conf_low", "conf_high", "boundary"))
   expect_named(tables$loadings, c("profile", "indicator", "factor", "loading",
-                                  "standard_error", "conf_low", "conf_high"))
+                                  "standard_error", "conf_low", "conf_high", "boundary"))
   # A reference loading and the first profile's factor mean are fixed.
   expect_true(all(is.na(subset(tables$loadings, indicator == "y1")$standard_error)))
   expect_true(is.na(tables$factor_means$standard_error[1L]))
@@ -234,7 +234,7 @@ test_that("standardized estimates and R-square follow their definitions", {
   r_squared <- get_results(fms_fit, "r_squared")
   expect_named(standardized, c("profile", "parameter", "outcome", "term", "standardization",
                                "unstandardized", "estimate", "standard_error", "statistic",
-                               "p_value", "conf_low", "conf_high"))
+                               "p_value", "conf_low", "conf_high", "boundary"))
   part <- .fms_unpack(coef(fms_fit), fms_fit$spec)$profiles[[2L]]
   s <- fms_fit$covariate_moments$profiles[[2L]][1L, 1L]
   factor_variance <- part$gamma[1L, 1L]^2 * s + part$psi[1L, 1L]
@@ -351,12 +351,7 @@ test_that("arguments that define no model are refused by class", {
   expect_error(get_results(fms_fit, "nothing"), class = "latents_bad_argument")
 })
 
-test_that("a fit at a boundary or short of a maximum has no Wald covariance", {
-  bound <- fms_fit
-  bound$boundary <- TRUE
-  expect_error(vcov(bound), class = "latents_boundary_fit")
-  expect_true(all(is.na(get_results(bound, "coefficients")$standard_error)))
-  expect_warning(.fms_warn(bound), class = "latents_boundary")
+test_that("a fit short of a maximum, or without an information, has no Wald covariance", {
   short <- fms_fit
   short$converged <- FALSE
   expect_error(vcov(short), class = "latents_no_converge")
