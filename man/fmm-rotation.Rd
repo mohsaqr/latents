@@ -350,7 +350,8 @@ more loadings in the target, or choose another criterion.
 
 \itemize{
 \item \code{"loadings"}: the rotated loadings, one row per profile, indicator and
-factor (\code{profile}, \code{indicator}, \code{factor}, \code{loading}, \code{standard_error}),
+factor (\code{profile}, \code{indicator}, \code{factor}, \code{loading}, \code{standard_error},
+\code{boundary}),
 in the units of the indicators.
 \item \code{"factor_correlations"}: one row per profile and pair of factors
 (\code{profile}, \code{factor}, \code{with}, \code{correlation}, \code{standard_error}).

@@ -72,7 +72,9 @@ test_that("the tables of a rotated model of Clark et al. are those of its rotate
   fit <- models_fit("FMM2-2", "geomin")
   summary <- .rotation_model_summary(fit)
   loadings <- get_results(fit, "loadings")
-  expect_named(loadings, c("profile", "indicator", "factor", "loading", "standard_error"))
+  expect_named(loadings, c("profile", "indicator", "factor", "loading", "standard_error",
+                           "boundary"))
+  expect_false(any(loadings$boundary))
   expect_equal(loadings$loading, c(as.vector(summary[[1]]$loadings),
                                    as.vector(summary[[2]]$loadings)), tolerance = 1e-12)
   # Loadings equal across profiles are one matrix.

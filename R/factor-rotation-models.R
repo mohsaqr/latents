@@ -537,7 +537,7 @@
 .rotation_model_loadings_frame <- function(x, data = NULL, vcov_type = NULL) {
   rows <- .rotation_model_rows(.rotation_model_table(x, data, vcov_type), "loadings")
   data.frame(profile = rows$profile, indicator = rows$first, factor = rows$second,
-             loading = rows$estimate, standard_error = rows$standard_error,
+             loading = rows$estimate, standard_error = rows$standard_error, boundary = FALSE,
              stringsAsFactors = FALSE)
 }
 
@@ -561,7 +561,7 @@
 .rotation_model_mean_frame <- function(x, data = NULL, vcov_type = NULL) {
   rows <- .rotation_model_rows(.rotation_model_table(x, data, vcov_type), "factor_means")
   data.frame(profile = rows$profile, factor = rows$first, mean = rows$estimate,
-             standard_error = rows$standard_error, stringsAsFactors = FALSE)
+             standard_error = rows$standard_error, boundary = FALSE, stringsAsFactors = FALSE)
 }
 
 #' The factor covariances of a rotated model of Clark et al.
@@ -574,20 +574,22 @@
                                "factor_covariances")
   data.frame(profile = rows$profile, factor = rows$first, with = rows$second,
              covariance = rows$estimate, standard_error = rows$standard_error,
-             stringsAsFactors = FALSE)
+             boundary = FALSE, stringsAsFactors = FALSE)
 }
 
 #' Wald columns of the rotated rows
 #' @param rows Rows with `estimate` and `standard_error`.
 #' @param level The level of the interval.
 #' @return A data frame: `estimate`, `standard_error`, `statistic`, `p_value`,
-#'   `conf_low`, `conf_high`.
+#'   `conf_low`, `conf_high`, `boundary` (`FALSE`).
 #' @noRd
 .rotation_model_wald <- function(rows, level) {
   found <- .inference_wald(rows$estimate, rows$standard_error, level)
   data.frame(estimate = found$estimate, standard_error = found$std_error,
              statistic = found$statistic, p_value = found$p_value,
-             conf_low = found$conf_low, conf_high = found$conf_high)
+             conf_low = found$conf_low, conf_high = found$conf_high,
+             # A rotated value is a function of several estimates.
+             boundary = FALSE)
 }
 
 #' The rotated rows of a standardized table
@@ -684,7 +686,7 @@
   if (identical(what, "rotation")) return(.latents_rotation_frame(fit))
   table <- .rotation_model_table(fit, NULL, vcov_type)
   model <- .rotation_model(fit)
-  measured <- c("standard_error", "conf_low", "conf_high")
+  measured <- c("standard_error", "conf_low", "conf_high", "boundary")
   pick <- function(name, columns, value) {
     rows <- .rotation_model_rows(table, name)
     frame <- data.frame(profile = rows$profile, rows[c("first", "second")[seq_along(columns)]],

@@ -134,7 +134,7 @@ test_that("one class with covariates: the rotated solution and its errors are Mp
                   nrow(standardized) == nrow(table))
       value <- setdiff(names(table), c("profile", "indicator", "factor", "predictor",
                                        "covariate", "with", "standard_error", "conf_low",
-                                       "conf_high"))
+                                       "conf_high", "boundary"))
       key <- paste(case, quantity, ours_key(table))
       list(ours = data.frame(key = key, estimate = table[[value]],
                              standard_error = table$standard_error * scale,

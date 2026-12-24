@@ -1321,6 +1321,7 @@
     factor = .latents_display_factor(
       rep(rep(.latents_factor_names(q), each = d), times = x$n_profiles), x),
     loading = flat(rotated, "loadings"), standard_error = flat(errors, "loadings"),
+    boundary = FALSE,
     stringsAsFactors = FALSE)
 }
 
@@ -1427,7 +1428,9 @@
     found <- .inference_wald(estimate, error, level)
     data.frame(estimate = found$estimate, standard_error = found$std_error,
                statistic = found$statistic, p_value = found$p_value,
-               conf_low = found$conf_low, conf_high = found$conf_high)
+               conf_low = found$conf_low, conf_high = found$conf_high,
+               # A rotated value is a function of several estimates.
+               boundary = FALSE)
   }
   rows <- function(kind, profile) {
     found <- rotated[[profile]]
@@ -1807,7 +1810,8 @@
 #' [get_results()] gives these tables for a rotated fit.
 #'
 #' - `"loadings"`: the rotated loadings, one row per profile, indicator and
-#'   factor (`profile`, `indicator`, `factor`, `loading`, `standard_error`),
+#'   factor (`profile`, `indicator`, `factor`, `loading`, `standard_error`,
+#'   `boundary`),
 #'   in the units of the indicators.
 #' - `"factor_correlations"`: one row per profile and pair of factors
 #'   (`profile`, `factor`, `with`, `correlation`, `standard_error`).
