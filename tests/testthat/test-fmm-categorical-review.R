@@ -91,3 +91,15 @@ test_that("predict() classifies new rows under several factors as it did the fit
   expect_equal(predict(listed, newdata = data, type = "posterior"),
                predict(listed, type = "posterior"), tolerance = 1e-8)
 })
+
+test_that("simulate() draws from a model whose factors are a list of one", {
+  data <- fmr_sample()
+  listed <- fmr_fit(data, n_factors = list(f = names(data)))
+  drawn <- simulate(listed, seed = 4, n = 60)
+  expect_identical(names(drawn), c("sim", names(data), "true_class"))
+  expect_identical(nrow(drawn), 60L)
+  expect_false(anyNA(drawn[names(data)]))
+  expect_identical(simulate(listed, seed = 4, n = 60), drawn)
+  # Two factors draw what they drew.
+  expect_identical(nrow(simulate(fmr_fit(data), seed = 4, n = 60)), 60L)
+})

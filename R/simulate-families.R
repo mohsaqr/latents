@@ -98,10 +98,11 @@
   # Several factors: f = alpha_k + L_k u, one row of standard normal u each.
   f <- if (multi) {
     u <- matrix(stats::rnorm(n * spec$n_factors), n, spec$n_factors)
+    # Rows by factors, with one factor too (a list of one in `n_factors`).
     parameters$means[profile, , drop = FALSE] +
-      t(vapply(seq_len(n), function(row) {
+      t(matrix(vapply(seq_len(n), function(row) {
         drop(parameters$chol[[profile[row]]] %*% u[row, ])
-      }, numeric(spec$n_factors)))
+      }, numeric(spec$n_factors)), spec$n_factors, n))
   } else stats::rnorm(n, parameters$means[profile], sqrt(parameters$variances[profile]))
   # With blocks of repeated items, a row has a block factor for each block
   # beside its own factor, and an item responds to their sum.
