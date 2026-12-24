@@ -273,3 +273,119 @@ test_that("fmm() screens the second pool with three profiles by default, and onl
   given <- quietly(do.call(fmm, c(arguments, list(n_starts = 4))))
   expect_identical(nrow(get_results(given, "starts")), 20L)
 })
+
+# ---- a finished start with a variance all but on its bound -----------------
+
+bound_parameters <- function(unique, phi = NULL) {
+  loadings <- array(c(1, 0.8, 0.7, 0.9, 1, 0.5, 0.6, 0.4), c(4L, 1L, 2L))
+  factors <- if (is.null(phi)) NULL else array(phi, c(1L, 1L, 2L))
+  covariances <- array(vapply(1:2, \(k) {
+    scale <- if (is.null(phi)) 1 else phi[k]
+    tcrossprod(loadings[, , k]) * scale + diag(unique[k, ])
+  }, matrix(0, 4L, 4L)), c(4L, 4L, 2L))
+  c(list(means = matrix(0, 2L, 4L),
+         variances = t(vapply(1:2, \(k) diag(covariances[, , k]), numeric(4))),
+         covariances = covariances, loadings = loadings,
+         profile_probabilities = matrix(c(0.5, 0.5), 1L), group_probabilities = 1),
+    if (!is.null(factors)) list(factor_covariances = factors))
+}
+
+test_that("a variance near its bound is put on the bound, and nothing else moves", {
+  bound <- 1e-6
+  unique <- rbind(c(0.3, 2e-5, 0.4, 0.5), c(0.2, 0.3, 0.4, 0.5))
+  parameters <- bound_parameters(unique)
+  lowered <- .latents_fmm_on_bound(parameters, bound)
+  after <- .latents_factor_uniquenesses(lowered$covariances, lowered$loadings)
+  expected <- unique
+  expected[1L, 2L] <- bound
+  expect_equal(after, expected, tolerance = 1e-12)
+  expect_true(.multilpa_covariance_boundary(lowered, bound))
+  expect_identical(lowered$loadings, parameters$loadings)
+  expect_identical(lowered$means, parameters$means)
+  expect_equal(lowered$variances[1L, ], diag(lowered$covariances[, , 1L]), tolerance = 1e-14)
+  expect_equal(lowered$covariances[, , 2L], parameters$covariances[, , 2L], tolerance = 1e-14)
+  # No variance within a thousand bounds: nothing to do.
+  expect_null(.latents_fmm_on_bound(bound_parameters(pmax(unique, 0.0011)), bound))
+  # A variance already on the bound is not near it: `boundary` sees it as it is.
+  on_it <- unique
+  on_it[1L, 2L] <- bound
+  expect_null(.latents_fmm_on_bound(bound_parameters(on_it), bound))
+})
+
+test_that("a factor variance near zero is put on the bound of the common covariance", {
+  bound <- 1e-6
+  unique <- matrix(c(0.3, 0.2, 0.4, 0.5), 2L, 4L, byrow = TRUE)
+  parameters <- bound_parameters(unique, phi = c(4e-6, 0.7))
+  lowered <- .latents_fmm_on_bound(parameters, bound)
+  common <- vapply(1:2, \(k) {
+    .latents_factor_common(matrix(lowered$factor_covariances[, , k], 1L),
+                           matrix(lowered$loadings[, , k], 4L))$values
+  }, numeric(1))
+  expect_equal(common[1L], bound, tolerance = 1e-10)
+  expect_equal(lowered$factor_covariances[, , 2L], 0.7)
+  expect_true(.multilpa_covariance_boundary(lowered, bound))
+  # The unique variances are the ones it had.
+  expect_equal(.latents_factor_uniquenesses(lowered$covariances, lowered$loadings,
+                                            lowered$factor_covariances), unique,
+               tolerance = 1e-12)
+  # Factor variances the structure fixes at zero are no bound.
+  zero <- bound_parameters(unique, phi = c(0, 0))
+  zero$factor_variances_zero <- TRUE
+  expect_null(.latents_fmm_on_bound(zero, bound))
+})
+
+test_that("a start is settled on the bound only where the bound keeps its log likelihood", {
+  bound <- 1e-6
+  unique <- rbind(c(0.3, 2e-5, 0.4, 0.5), c(0.2, 0.3, 0.4, 0.5))
+  attempt <- list(parameters = bound_parameters(unique), expectation = list(log_likelihood = -100),
+                  converged = TRUE, iterations = 10L, history = c(-101, -100),
+                  finish = list(status = "maximum", gain = 0.5, em_converged = TRUE))
+  context <- list(min_variance = bound, max_iter = 100L)
+  at <- function(value) function(parameters) list(log_likelihood = value)
+  continued_at <- function(value) {
+    function(attempt, context) {
+      attempt$expectation$log_likelihood <- value
+      attempt$converged <- TRUE
+      attempt
+    }
+  }
+  settle <- function(on_bound) {
+    .latents_fmm_settle(attempt, context, before = -100.5, threshold = 1e-3,
+                        expectation = at(on_bound))
+  }
+  # EM from the bound ends as high: the start is that boundary solution.
+  local_mocked_bindings(.latents_fmm_continue = continued_at(-99.9999))
+  settled <- settle(-100.0002)
+  expect_identical(settled$finish$status, "bound")
+  expect_equal(settled$finish$gain, 0.5001, tolerance = 1e-12)
+  expect_true(settled$finish$em_converged)
+  expect_true(settled$converged)
+  expect_identical(settled$expectation$log_likelihood, -99.9999)
+  expect_identical(settled$history, c(-101, -100, -99.9999))
+  expect_true(.multilpa_covariance_boundary(settled$parameters, bound))
+  # The bound loses likelihood, at the point and after EM: the small variance
+  # is a maximum of its own.
+  local_mocked_bindings(.latents_fmm_continue = continued_at(-100.5))
+  expect_identical(settle(-100.6), attempt)
+  # EM leaves the bound again, and the point on the bound is as high as the
+  # search's: the start is that point, a boundary solution not converged.
+  local_mocked_bindings(.latents_fmm_continue = function(attempt, context) {
+    attempt$parameters <- bound_parameters(pmax(unique, 0.01))
+    attempt$expectation$log_likelihood <- -99
+    attempt$converged <- TRUE
+    attempt
+  })
+  on_point <- settle(-100.0002)
+  expect_identical(on_point$finish$status, "bound")
+  expect_false(on_point$converged)
+  expect_identical(on_point$expectation$log_likelihood, -100.0002)
+  expect_true(.multilpa_covariance_boundary(on_point$parameters, bound))
+  # EM leaves the bound and the point on it is lower: the search's point.
+  expect_identical(settle(-100.6), attempt)
+  # No variance near a bound: nothing is evaluated.
+  local_mocked_bindings(.latents_fmm_continue = function(attempt, context) stop("not called"))
+  far <- attempt
+  far$parameters <- bound_parameters(pmax(unique, 0.01))
+  expect_identical(.latents_fmm_settle(far, context, -100.5, 1e-3,
+                                       function(parameters) stop("not called")), far)
+})
