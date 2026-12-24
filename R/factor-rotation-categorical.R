@@ -52,10 +52,10 @@
       })
     },
     moments = rep(list(matrix(0, 0L, 0L)), k),
+    # With an estimate at the edge of its range: given that estimate, as in
+    # the other tables.
     covariance = function(data = NULL, vcov_type = NULL) {
-      available <- !isTRUE(x$boundary) && !is.null(x$information) && x$max_iter > 0L &&
-        isTRUE(x$converged)
-      if (available) .fmc_vcov(x, vcov_type %||% "observed")
+      .fmc_covariance(x, vcov_type %||% "observed")
     })
 }
 

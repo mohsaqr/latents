@@ -165,6 +165,18 @@ utils::globalVariables(c("indicator", "loading", "profile"))
   list(layout = layout, transform = transform)
 }
 
+#' The covariance the tables' standard errors come from
+#' @param fit A `latents_fmm_categorical` fit.
+#' @param vcov_type `"observed"` or `"robust"`.
+#' @return The covariance of the parameters given those held at the edge of
+#'   their range (zero in their rows), or `NULL` for a fit without one.
+#' @noRd
+.fmc_covariance <- function(fit, vcov_type) {
+  available <- !is.null(fit$information) && fit$max_iter > 0L && isTRUE(fit$converged) &&
+    (!isTRUE(fit$boundary) || !is.null(fit$edge$covariance))
+  if (available) .fmc_vcov(fit, vcov_type, held = 0)
+}
+
 #' Estimates, standard errors and intervals of the parameters and derived
 #' quantities
 #' @param fit A `latents_fmm_categorical` fit.
@@ -181,9 +193,8 @@ utils::globalVariables(c("indicator", "loading", "profile"))
   at_edge <- fit$edge$named %||% rep(FALSE, length(theta))
   # A threshold at its least distance from the one before it has its error.
   marked <- at_edge | (fit$edge$tied %||% rep(FALSE, length(theta)))
-  available <- !is.null(fit$information) && fit$max_iter > 0L && isTRUE(fit$converged) &&
-    (!isTRUE(fit$boundary) || !is.null(fit$edge$covariance))
-  covariance <- if (available) .fmc_vcov(fit, vcov_type, held = 0)
+  covariance <- .fmc_covariance(fit, vcov_type)
+  available <- !is.null(covariance)
   standard_error <- if (available) .latents_errors_of(diag(covariance)) else
     rep(NA_real_, length(theta))
   derived <- .fmc_derived(fit)

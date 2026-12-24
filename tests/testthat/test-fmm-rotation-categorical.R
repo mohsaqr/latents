@@ -417,3 +417,45 @@ test_that("the rotation leaves the caller's random stream alone", {
   rotcat_rotate(fit, "geomin")
   expect_identical(runif(3), expected)
 })
+
+test_that("beside an estimate at its edge the rotated values have errors given that estimate", {
+  # Everybody in the second profile gives u6: its threshold there has no
+  # finite value.
+  data <- withr::with_seed(35, {
+    n <- 1500L
+    second <- rbinom(n, 1, 0.5) == 1
+    first <- rnorm(n)
+    f <- cbind(first, 0.3 * first + sqrt(1 - 0.09) * rnorm(n))
+    loadings <- rbind(c(1.6, 0), c(1.4, 0.3), c(1.5, 0), c(0, 1.6), c(0.3, 1.5), c(0, 1.4))
+    # In both directions, so that no factor takes up the profiles' difference.
+    cuts <- outer(ifelse(second, -1.5, 1.5), c(1, -1, 1, 1, -1, 1))
+    linear <- f %*% t(loadings) - cuts
+    values <- matrix(as.integer(linear > rlogis(length(linear))), n)
+    values[second, 6L] <- 1L
+    stats::setNames(as.data.frame(values), rotcat_vars)
+  })
+  fit <- rotcat_fit(data, 2, "geomin")
+  expect_true(fit$converged)
+  thresholds <- get_results(fit, "thresholds")
+  held <- thresholds[thresholds$boundary, ]
+  expect_identical(held$indicator, "u6")
+  expect_true(is.na(held$standard_error))
+  loadings <- get_results(fit, "loadings")
+  expect_true(all(is.finite(loadings$standard_error)))
+  expect_false(any(loadings$boundary))
+  # The rotation searched for again at moved coordinates; the held one stays.
+  mapped <- .rotation_model_values(.rotation_model(fit), fit$rotation)
+  anew <- rotcat_anew(fit, "geomin")
+  covariance <- vcov(fit)
+  free <- which(!is.na(diag(covariance)))
+  expect_length(free, length(mapped$point) - 1L)
+  covariance <- covariance[free, free]
+  step <- 1e-3 * sqrt(diag(covariance))
+  jacobian <- vapply(seq_along(free), function(index) {
+    shift <- replace(numeric(length(mapped$point)), free[index], step[index])
+    (anew(mapped$point + shift) - anew(mapped$point - shift)) / (2 * step[index])
+  }, numeric(nrow(mapped$layout)))
+  numerical <- sqrt(pmax(rowSums((jacobian %*% covariance) * jacobian), 0))
+  expect_equal(loadings$standard_error, numerical[mapped$layout$table == "loadings"],
+               tolerance = 1e-4)
+})
