@@ -133,7 +133,9 @@ closed form are integrated numerically, on a grid that is refined until the
 log likelihood no longer changes; \code{quadrature_error} in
 \code{get_results(fit, "fit")} is the change left. The default integration of Mplus
 can differ from this log likelihood by a few hundredths. The two programs
-agree when Mplus uses \code{INTEGRATION = GAUSSHERMITE(30)}.
+agree when Mplus uses \code{INTEGRATION = GAUSSHERMITE(30)}. With far fewer
+points, such as 10, its estimates and standard errors can be clearly off,
+above all for counts.
 
 With \code{variance_model = "varying"} the likelihood grows without bound as the
 unique variance of a small profile goes to zero. The reported solution is the

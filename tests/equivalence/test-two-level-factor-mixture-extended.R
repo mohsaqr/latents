@@ -13,8 +13,15 @@ testthat::local_edition(3)
 #
 # * With a cluster factor and binary, ordinal or count indicators Mplus does not
 #   finish within ten minutes under a fine rule. Those designs are compared
-#   under one coarse Gauss-Hermite rule in both programs (tlx_refit()); the
-#   fine rule of fmm() is checked against the independent likelihood below.
+#   under one coarse Gauss-Hermite rule of 10 nodes in both programs
+#   (tlx_refit()); the fine rule of fmm() is checked against the independent
+#   likelihood below. That comparison shows equal computing, not good results.
+#   Against the rule of fmm() (29 to 57 nodes, quadrature error at most 1e-6),
+#   10 nodes move, at most, in binary_factor, ordinal_factor and count_factor:
+#   the log likelihood by 0.08, 0.25 and 0.42; an estimate by 0.07, 0.09 and
+#   0.34 standard errors; a standard error by 4%, 7% and 46%; a robust one by
+#   11%, 9% and 140%. 30 nodes move the log likelihood by 0.002, an estimate by
+#   0.004 standard errors and a standard error by 0.7%.
 # * Mplus 9.1.1 (fixtures/make-two-level-factor-mixture-extended.R), started
 #   at the rounded estimates of fmm() and left to iterate to its own maximum.
 #   It prints three decimals. Tolerances, fixed before the comparison: 2e-3
