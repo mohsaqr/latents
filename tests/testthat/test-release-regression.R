@@ -249,7 +249,7 @@ test_that("API-2: a data error shared by every cell is raised; partial failures 
   grid <- release_quiet(enumerate_regressions(score ~ hours, small, n_classes = c(1, 5),
                                               n_starts = 0, seed = 1))
   expect_identical(sum(!is.na(as.data.frame(grid)$note)), 1L)
-  expect_output(print(grid), "1 model\\(s\\) could not be fitted")
+  expect_output(print(grid), "1 model could not be fitted")
 })
 
 test_that("API-4: regression, growth and additive verbs refuse arguments they do not use", {
