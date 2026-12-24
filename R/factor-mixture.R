@@ -1717,7 +1717,8 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
 #'   confirmatory model they share one correlation matrix across profiles,
 #'   and in an exploratory model they are uncorrelated. With `"varying"` each
 #'   profile has its own factor covariance matrix, and the first indicator of
-#'   each factor has a loading of one. `loadings = "rasch"` needs the list.
+#'   each factor has a loading of one. `"uncorrelated"` fixes the correlations
+#'   of a confirmatory model at zero. `loadings = "rasch"` needs the list.
 #'   `intercepts = "equal"` frees the factor means in every profile but the
 #'   first. [get_results()] gives the factor variances and covariances as
 #'   `"factor_covariances"`, and the loadings, factor means and factor scores

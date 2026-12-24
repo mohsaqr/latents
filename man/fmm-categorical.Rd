@@ -44,7 +44,8 @@ that name it: \verb{n_factors = list(f1 = c("u1", "u2", "u3"), f2 = c("u4", "u5"
 confirmatory model they share one correlation matrix across profiles,
 and in an exploratory model they are uncorrelated. With \code{"varying"} each
 profile has its own factor covariance matrix, and the first indicator of
-each factor has a loading of one. \code{loadings = "rasch"} needs the list.
+each factor has a loading of one. \code{"uncorrelated"} fixes the correlations
+of a confirmatory model at zero. \code{loadings = "rasch"} needs the list.
 \code{intercepts = "equal"} frees the factor means in every profile but the
 first. \code{\link[=get_results]{get_results()}} gives the factor variances and covariances as
 \code{"factor_covariances"}, and the loadings, factor means and factor scores

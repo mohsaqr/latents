@@ -85,6 +85,8 @@
 #'   profile and fixes the scale by reference indicators: the first of each
 #'   factor's set at one (confirmatory), or the first q indicators, each
 #'   loading one on its own factor and zero on the others (exploratory);
+#' * `factor_variances = "uncorrelated"` (confirmatory, free loadings) gives
+#'   every profile unit variances and correlations of zero;
 #' * `factor_variances = "equal"` gives every profile the same covariance
 #'   matrix with unit variances: a free correlation matrix (confirmatory), or
 #'   the identity with the loading of indicator j on factor a zero for a > j
@@ -102,8 +104,11 @@
 #' @noRd
 .fmq_spec <- function(items, family, n_categories, n_profiles, loadings, intercepts,
                       factor_variances, ordinal_model, factors) {
+  uncorrelated <- identical(factor_variances, "uncorrelated")
+  # The thresholds and logits of uncorrelated factors are those of "equal".
   base <- .fmc_spec(items, family, n_categories, n_profiles, loadings = loadings,
-                    intercepts = intercepts, factor_variances = factor_variances,
+                    intercepts = intercepts,
+                    factor_variances = if (uncorrelated) "equal" else factor_variances,
                     ordinal_model = ordinal_model)
   head <- base$block %in% c("logit", "threshold")
   stopifnot("the logits and thresholds must be packed first" =
@@ -115,7 +120,10 @@
   rasch <- base$rasch
   varying <- identical(factor_variances, "varying")
   confirmatory <- !is.null(factors$sets)
-  stopifnot("Rasch loadings need the indicators of each factor" = !rasch || confirmatory)
+  stopifnot(
+    "Rasch loadings need the indicators of each factor" = !rasch || confirmatory,
+    "uncorrelated factors are those of a confirmatory model with free loadings" =
+      !uncorrelated || (confirmatory && !rasch && q > 1L))
   # Indicators by factors: the value of a fixed loading, `NA` where free.
   fixed <- if (confirmatory) {
     pattern <- vapply(factors$sets, function(set) seq_len(n_items) %in% set, logical(n_items))
@@ -145,8 +153,8 @@
                                   sprintf("factor_mean.%s.%s", profile, factor)
                                 })
   }
-  kind <- if (rasch || varying) "free" else if (confirmatory && q > 1L) "correlation" else
-    "identity"
+  kind <- if (rasch || varying) "free" else
+    if (confirmatory && q > 1L && !uncorrelated) "correlation" else "identity"
   holder <- owner(!varying)
   cells <- .fmq_lower_cells(q)
   variance_labels <- lapply(holder, function(name) {
@@ -172,6 +180,7 @@
              factor_covariance = "factor_covariance")[sub("\\..*$", "", added)]
   stopifnot("every parameter belongs to one block" = !anyNA(block))
   spec <- base
+  spec$factor_variances <- factor_variances
   spec$names <- names
   spec$n <- length(names)
   spec$block <- c(base$block[head], unname(block))

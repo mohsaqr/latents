@@ -2226,6 +2226,13 @@
 #'   identify no model.
 #' @noRd
 .fmc_factors <- function(n_factors, vars, blocks, switches) {
+  if (identical(switches$factor_variances, "uncorrelated")) {
+    .latents_require(
+      "`factor_variances = \"uncorrelated\"` belongs to a confirmatory model with two or more factors: name the indicators of each in `n_factors`, a list. A single factor has no correlations, and those of an exploratory model depend on its rotation." =
+        is.list(n_factors) && length(n_factors) >= 2L,
+      "`factor_variances = \"uncorrelated\"` frees the loadings; Rasch loadings take \"equal\" or \"varying\"" =
+        !identical(switches$loadings, "rasch"))
+  }
   if (!is.list(n_factors) && is.numeric(n_factors) && length(n_factors) == 1L &&
       isTRUE(n_factors == 1)) {
     return(NULL)
