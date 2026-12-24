@@ -151,7 +151,20 @@ test_that("transition probabilities over several gaps are exp(Q t), delta-method
                rep(1, 9L), tolerance = 1e-12)
   # Each block is the table of its gap asked for alone; the default is gap 1.
   alone <- lapply(gaps, function(gap) get_results(ctq_fit, "transitions", interval = gap))
-  expect_equal(table, do.call(rbind, alone), tolerance = 1e-12)
+  # The probabilities to rounding. The standard errors come from a central
+  # difference of the probabilities by the estimates (a step of 1e-5 of a
+  # standard error, about 5e-7 here): several gaps share one series, as long
+  # as the longest needs, and one matrix product, so a probability can differ
+  # from the gap's own in its last bit (1e-16) under a BLAS whose product
+  # depends on the number of rows (OpenBLAS; not R's own), and the difference
+  # divides that by the step: 4e-10 of a standard error on GitHub's Ubuntu,
+  # none on macOS. 1e-8 is a hundredth of the 1e-6 they are checked to above.
+  exact <- c("from", "to", "interval", "probability")
+  together <- do.call(rbind, alone)
+  expect_identical(names(table), names(together))
+  expect_equal(table[exact], together[exact], tolerance = 1e-12)
+  expect_equal(table[setdiff(names(table), exact)],
+               together[setdiff(names(table), exact)], tolerance = 1e-8)
   expect_identical(get_results(ctq_fit, "transitions"),
                    get_results(ctq_fit, "transitions", interval = 1))
   expect_equal(get_results(ctq_fit, "transitions")$probability,
