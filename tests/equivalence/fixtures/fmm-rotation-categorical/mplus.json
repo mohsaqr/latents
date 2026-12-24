@@ -1,0 +1,1645 @@
+{
+  "results": [
+    {
+      "case": "one-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u1",
+      "factor": "factor_1",
+      "estimate": 0.807,
+      "standard_error": 0.061
+    },
+    {
+      "case": "one-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u2",
+      "factor": "factor_1",
+      "estimate": 0.58,
+      "standard_error": 0.062
+    },
+    {
+      "case": "one-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u3",
+      "factor": "factor_1",
+      "estimate": 0.433,
+      "standard_error": 0.051
+    },
+    {
+      "case": "one-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u4",
+      "factor": "factor_1",
+      "estimate": 0.007,
+      "standard_error": 0.031
+    },
+    {
+      "case": "one-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u5",
+      "factor": "factor_1",
+      "estimate": 0.154,
+      "standard_error": 0.048
+    },
+    {
+      "case": "one-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u6",
+      "factor": "factor_1",
+      "estimate": -0.011,
+      "standard_error": 0.032
+    },
+    {
+      "case": "one-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u1",
+      "factor": "factor_2",
+      "estimate": -0.011,
+      "standard_error": 0.008
+    },
+    {
+      "case": "one-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u2",
+      "factor": "factor_2",
+      "estimate": 0.128,
+      "standard_error": 0.058
+    },
+    {
+      "case": "one-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u3",
+      "factor": "factor_2",
+      "estimate": 0.099,
+      "standard_error": 0.053
+    },
+    {
+      "case": "one-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u4",
+      "factor": "factor_2",
+      "estimate": 0.658,
+      "standard_error": 0.047
+    },
+    {
+      "case": "one-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u5",
+      "factor": "factor_2",
+      "estimate": 0.555,
+      "standard_error": 0.047
+    },
+    {
+      "case": "one-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u6",
+      "factor": "factor_2",
+      "estimate": 0.826,
+      "standard_error": 0.051
+    },
+    {
+      "case": "one-geomin",
+      "class": 1,
+      "quantity": "factor_correlation",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.324,
+      "standard_error": 0.059
+    },
+    {
+      "case": "one-geomin",
+      "class": 1,
+      "quantity": "proportion",
+      "indicator": null,
+      "factor": null,
+      "estimate": 1,
+      "standard_error": null
+    },
+    {
+      "case": "one-geomin",
+      "class": 1,
+      "quantity": "criterion",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.23497,
+      "standard_error": null
+    },
+    {
+      "case": "one-geomin",
+      "class": null,
+      "quantity": "log_likelihood",
+      "indicator": null,
+      "factor": null,
+      "estimate": -5650.454,
+      "standard_error": null
+    },
+    {
+      "case": "one-geomin",
+      "class": null,
+      "quantity": "n_parameters",
+      "indicator": null,
+      "factor": null,
+      "estimate": 17,
+      "standard_error": null
+    },
+    {
+      "case": "one-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u1",
+      "factor": "factor_1",
+      "estimate": 0.819,
+      "standard_error": 0.061
+    },
+    {
+      "case": "one-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u2",
+      "factor": "factor_1",
+      "estimate": 0.585,
+      "standard_error": 0.064
+    },
+    {
+      "case": "one-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u3",
+      "factor": "factor_1",
+      "estimate": 0.437,
+      "standard_error": 0.052
+    },
+    {
+      "case": "one-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u4",
+      "factor": "factor_1",
+      "estimate": -0.009,
+      "standard_error": 0.043
+    },
+    {
+      "case": "one-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u5",
+      "factor": "factor_1",
+      "estimate": 0.144,
+      "standard_error": 0.048
+    },
+    {
+      "case": "one-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u6",
+      "factor": "factor_1",
+      "estimate": -0.03,
+      "standard_error": 0.021
+    },
+    {
+      "case": "one-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u1",
+      "factor": "factor_2",
+      "estimate": -0.044,
+      "standard_error": 0.011
+    },
+    {
+      "case": "one-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u2",
+      "factor": "factor_2",
+      "estimate": 0.105,
+      "standard_error": 0.055
+    },
+    {
+      "case": "one-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u3",
+      "factor": "factor_2",
+      "estimate": 0.082,
+      "standard_error": 0.052
+    },
+    {
+      "case": "one-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u4",
+      "factor": "factor_2",
+      "estimate": 0.663,
+      "standard_error": 0.051
+    },
+    {
+      "case": "one-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u5",
+      "factor": "factor_2",
+      "estimate": 0.554,
+      "standard_error": 0.049
+    },
+    {
+      "case": "one-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u6",
+      "factor": "factor_2",
+      "estimate": 0.834,
+      "standard_error": 0.049
+    },
+    {
+      "case": "one-oblimin",
+      "class": 1,
+      "quantity": "factor_correlation",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.381,
+      "standard_error": 0.055
+    },
+    {
+      "case": "one-oblimin",
+      "class": 1,
+      "quantity": "proportion",
+      "indicator": null,
+      "factor": null,
+      "estimate": 1,
+      "standard_error": null
+    },
+    {
+      "case": "one-oblimin",
+      "class": 1,
+      "quantity": "criterion",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.00668,
+      "standard_error": null
+    },
+    {
+      "case": "one-oblimin",
+      "class": null,
+      "quantity": "log_likelihood",
+      "indicator": null,
+      "factor": null,
+      "estimate": -5650.454,
+      "standard_error": null
+    },
+    {
+      "case": "one-oblimin",
+      "class": null,
+      "quantity": "n_parameters",
+      "indicator": null,
+      "factor": null,
+      "estimate": 17,
+      "standard_error": null
+    },
+    {
+      "case": "one-varimax",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u1",
+      "factor": "factor_1",
+      "estimate": 0.794,
+      "standard_error": 0.066
+    },
+    {
+      "case": "one-varimax",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u2",
+      "factor": "factor_1",
+      "estimate": 0.593,
+      "standard_error": 0.053
+    },
+    {
+      "case": "one-varimax",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u3",
+      "factor": "factor_1",
+      "estimate": 0.444,
+      "standard_error": 0.044
+    },
+    {
+      "case": "one-varimax",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u4",
+      "factor": "factor_1",
+      "estimate": 0.116,
+      "standard_error": 0.035
+    },
+    {
+      "case": "one-varimax",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u5",
+      "factor": "factor_1",
+      "estimate": 0.245,
+      "standard_error": 0.039
+    },
+    {
+      "case": "one-varimax",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u6",
+      "factor": "factor_1",
+      "estimate": 0.127,
+      "standard_error": 0.03
+    },
+    {
+      "case": "one-varimax",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u1",
+      "factor": "factor_2",
+      "estimate": 0.12,
+      "standard_error": 0.028
+    },
+    {
+      "case": "one-varimax",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u2",
+      "factor": "factor_2",
+      "estimate": 0.22,
+      "standard_error": 0.036
+    },
+    {
+      "case": "one-varimax",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u3",
+      "factor": "factor_2",
+      "estimate": 0.168,
+      "standard_error": 0.039
+    },
+    {
+      "case": "one-varimax",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u4",
+      "factor": "factor_2",
+      "estimate": 0.649,
+      "standard_error": 0.044
+    },
+    {
+      "case": "one-varimax",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u5",
+      "factor": "factor_2",
+      "estimate": 0.573,
+      "standard_error": 0.04
+    },
+    {
+      "case": "one-varimax",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u6",
+      "factor": "factor_2",
+      "estimate": 0.813,
+      "standard_error": 0.048
+    },
+    {
+      "case": "one-varimax",
+      "class": 1,
+      "quantity": "proportion",
+      "indicator": null,
+      "factor": null,
+      "estimate": 1,
+      "standard_error": null
+    },
+    {
+      "case": "one-varimax",
+      "class": 1,
+      "quantity": "criterion",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.13559,
+      "standard_error": null
+    },
+    {
+      "case": "one-varimax",
+      "class": null,
+      "quantity": "log_likelihood",
+      "indicator": null,
+      "factor": null,
+      "estimate": -5650.454,
+      "standard_error": null
+    },
+    {
+      "case": "one-varimax",
+      "class": null,
+      "quantity": "n_parameters",
+      "indicator": null,
+      "factor": null,
+      "estimate": 17,
+      "standard_error": null
+    },
+    {
+      "case": "ord-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u1",
+      "factor": "factor_1",
+      "estimate": 0.745,
+      "standard_error": 0.046
+    },
+    {
+      "case": "ord-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u2",
+      "factor": "factor_1",
+      "estimate": 0.64,
+      "standard_error": 0.044
+    },
+    {
+      "case": "ord-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u3",
+      "factor": "factor_1",
+      "estimate": 0.546,
+      "standard_error": 0.039
+    },
+    {
+      "case": "ord-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u4",
+      "factor": "factor_1",
+      "estimate": 0.007,
+      "standard_error": 0.004
+    },
+    {
+      "case": "ord-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u5",
+      "factor": "factor_1",
+      "estimate": 0.107,
+      "standard_error": 0.048
+    },
+    {
+      "case": "ord-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u6",
+      "factor": "factor_1",
+      "estimate": -0.049,
+      "standard_error": 0.051
+    },
+    {
+      "case": "ord-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u1",
+      "factor": "factor_2",
+      "estimate": -0.01,
+      "standard_error": 0.03
+    },
+    {
+      "case": "ord-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u2",
+      "factor": "factor_2",
+      "estimate": 0.125,
+      "standard_error": 0.042
+    },
+    {
+      "case": "ord-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u3",
+      "factor": "factor_2",
+      "estimate": 0.001,
+      "standard_error": 0.022
+    },
+    {
+      "case": "ord-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u4",
+      "factor": "factor_2",
+      "estimate": 0.682,
+      "standard_error": 0.036
+    },
+    {
+      "case": "ord-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u5",
+      "factor": "factor_2",
+      "estimate": 0.615,
+      "standard_error": 0.037
+    },
+    {
+      "case": "ord-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u6",
+      "factor": "factor_2",
+      "estimate": 0.782,
+      "standard_error": 0.043
+    },
+    {
+      "case": "ord-geomin",
+      "class": 1,
+      "quantity": "factor_correlation",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.268,
+      "standard_error": 0.061
+    },
+    {
+      "case": "ord-geomin",
+      "class": 1,
+      "quantity": "proportion",
+      "indicator": null,
+      "factor": null,
+      "estimate": 1,
+      "standard_error": null
+    },
+    {
+      "case": "ord-geomin",
+      "class": 1,
+      "quantity": "criterion",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.20944,
+      "standard_error": null
+    },
+    {
+      "case": "ord-geomin",
+      "class": null,
+      "quantity": "log_likelihood",
+      "indicator": null,
+      "factor": null,
+      "estimate": -7149.796,
+      "standard_error": null
+    },
+    {
+      "case": "ord-geomin",
+      "class": null,
+      "quantity": "n_parameters",
+      "indicator": null,
+      "factor": null,
+      "estimate": 23,
+      "standard_error": null
+    },
+    {
+      "case": "ord-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u1",
+      "factor": "factor_1",
+      "estimate": 0.755,
+      "standard_error": 0.044
+    },
+    {
+      "case": "ord-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u2",
+      "factor": "factor_1",
+      "estimate": 0.649,
+      "standard_error": 0.044
+    },
+    {
+      "case": "ord-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u3",
+      "factor": "factor_1",
+      "estimate": 0.554,
+      "standard_error": 0.041
+    },
+    {
+      "case": "ord-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u4",
+      "factor": "factor_1",
+      "estimate": 0.007,
+      "standard_error": 0.034
+    },
+    {
+      "case": "ord-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u5",
+      "factor": "factor_1",
+      "estimate": 0.109,
+      "standard_error": 0.038
+    },
+    {
+      "case": "ord-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u6",
+      "factor": "factor_1",
+      "estimate": -0.05,
+      "standard_error": 0.02
+    },
+    {
+      "case": "ord-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u1",
+      "factor": "factor_2",
+      "estimate": -0.044,
+      "standard_error": 0.018
+    },
+    {
+      "case": "ord-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u2",
+      "factor": "factor_2",
+      "estimate": 0.095,
+      "standard_error": 0.036
+    },
+    {
+      "case": "ord-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u3",
+      "factor": "factor_2",
+      "estimate": -0.025,
+      "standard_error": 0.035
+    },
+    {
+      "case": "ord-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u4",
+      "factor": "factor_2",
+      "estimate": 0.682,
+      "standard_error": 0.04
+    },
+    {
+      "case": "ord-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u5",
+      "factor": "factor_2",
+      "estimate": 0.61,
+      "standard_error": 0.039
+    },
+    {
+      "case": "ord-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u6",
+      "factor": "factor_2",
+      "estimate": 0.784,
+      "standard_error": 0.039
+    },
+    {
+      "case": "ord-oblimin",
+      "class": 1,
+      "quantity": "factor_correlation",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.31,
+      "standard_error": 0.045
+    },
+    {
+      "case": "ord-oblimin",
+      "class": 1,
+      "quantity": "proportion",
+      "indicator": null,
+      "factor": null,
+      "estimate": 1,
+      "standard_error": null
+    },
+    {
+      "case": "ord-oblimin",
+      "class": 1,
+      "quantity": "criterion",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.00551,
+      "standard_error": null
+    },
+    {
+      "case": "ord-oblimin",
+      "class": null,
+      "quantity": "log_likelihood",
+      "indicator": null,
+      "factor": null,
+      "estimate": -7149.796,
+      "standard_error": null
+    },
+    {
+      "case": "ord-oblimin",
+      "class": null,
+      "quantity": "n_parameters",
+      "indicator": null,
+      "factor": null,
+      "estimate": 23,
+      "standard_error": null
+    },
+    {
+      "case": "two-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u1",
+      "factor": "factor_1",
+      "estimate": 0.564,
+      "standard_error": 0.066
+    },
+    {
+      "case": "two-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u2",
+      "factor": "factor_1",
+      "estimate": 0.621,
+      "standard_error": 0.062
+    },
+    {
+      "case": "two-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u3",
+      "factor": "factor_1",
+      "estimate": 0.581,
+      "standard_error": 0.076
+    },
+    {
+      "case": "two-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u4",
+      "factor": "factor_1",
+      "estimate": 0.655,
+      "standard_error": 0.073
+    },
+    {
+      "case": "two-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u5",
+      "factor": "factor_1",
+      "estimate": 0.733,
+      "standard_error": 0.056
+    },
+    {
+      "case": "two-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u6",
+      "factor": "factor_1",
+      "estimate": -0.034,
+      "standard_error": 0.085
+    },
+    {
+      "case": "two-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u7",
+      "factor": "factor_1",
+      "estimate": 0.01,
+      "standard_error": 0.015
+    },
+    {
+      "case": "two-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u8",
+      "factor": "factor_1",
+      "estimate": 0.204,
+      "standard_error": 0.07
+    },
+    {
+      "case": "two-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u9",
+      "factor": "factor_1",
+      "estimate": -0.033,
+      "standard_error": 0.079
+    },
+    {
+      "case": "two-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u10",
+      "factor": "factor_1",
+      "estimate": 0.054,
+      "standard_error": 0.072
+    },
+    {
+      "case": "two-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u1",
+      "factor": "factor_2",
+      "estimate": 0.235,
+      "standard_error": 0.073
+    },
+    {
+      "case": "two-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u2",
+      "factor": "factor_2",
+      "estimate": 0.014,
+      "standard_error": 0.027
+    },
+    {
+      "case": "two-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u3",
+      "factor": "factor_2",
+      "estimate": -0.097,
+      "standard_error": 0.103
+    },
+    {
+      "case": "two-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u4",
+      "factor": "factor_2",
+      "estimate": 0.084,
+      "standard_error": 0.08
+    },
+    {
+      "case": "two-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u5",
+      "factor": "factor_2",
+      "estimate": -0.076,
+      "standard_error": 0.086
+    },
+    {
+      "case": "two-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u6",
+      "factor": "factor_2",
+      "estimate": 0.585,
+      "standard_error": 0.063
+    },
+    {
+      "case": "two-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u7",
+      "factor": "factor_2",
+      "estimate": 0.717,
+      "standard_error": 0.039
+    },
+    {
+      "case": "two-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u8",
+      "factor": "factor_2",
+      "estimate": 0.522,
+      "standard_error": 0.055
+    },
+    {
+      "case": "two-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u9",
+      "factor": "factor_2",
+      "estimate": 0.713,
+      "standard_error": 0.06
+    },
+    {
+      "case": "two-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u10",
+      "factor": "factor_2",
+      "estimate": 0.615,
+      "standard_error": 0.057
+    },
+    {
+      "case": "two-geomin",
+      "class": 1,
+      "quantity": "factor_correlation",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.463,
+      "standard_error": 0.122
+    },
+    {
+      "case": "two-geomin",
+      "class": 1,
+      "quantity": "proportion",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.4747,
+      "standard_error": null
+    },
+    {
+      "case": "two-geomin",
+      "class": 1,
+      "quantity": "criterion",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.50665,
+      "standard_error": null
+    },
+    {
+      "case": "two-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u1",
+      "factor": "factor_1",
+      "estimate": 0.62,
+      "standard_error": 0.049
+    },
+    {
+      "case": "two-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u2",
+      "factor": "factor_1",
+      "estimate": 0.614,
+      "standard_error": 0.051
+    },
+    {
+      "case": "two-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u3",
+      "factor": "factor_1",
+      "estimate": 0.551,
+      "standard_error": 0.054
+    },
+    {
+      "case": "two-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u4",
+      "factor": "factor_1",
+      "estimate": 0.569,
+      "standard_error": 0.055
+    },
+    {
+      "case": "two-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u5",
+      "factor": "factor_1",
+      "estimate": 0.625,
+      "standard_error": 0.052
+    },
+    {
+      "case": "two-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u6",
+      "factor": "factor_1",
+      "estimate": -0.095,
+      "standard_error": 0.136
+    },
+    {
+      "case": "two-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u7",
+      "factor": "factor_1",
+      "estimate": 0.196,
+      "standard_error": 0.057
+    },
+    {
+      "case": "two-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u8",
+      "factor": "factor_1",
+      "estimate": 0.003,
+      "standard_error": 0.023
+    },
+    {
+      "case": "two-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u9",
+      "factor": "factor_1",
+      "estimate": -0.047,
+      "standard_error": 0.069
+    },
+    {
+      "case": "two-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u10",
+      "factor": "factor_1",
+      "estimate": 0.006,
+      "standard_error": 0.049
+    },
+    {
+      "case": "two-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u1",
+      "factor": "factor_2",
+      "estimate": -0.004,
+      "standard_error": 0.027
+    },
+    {
+      "case": "two-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u2",
+      "factor": "factor_2",
+      "estimate": -0.007,
+      "standard_error": 0.043
+    },
+    {
+      "case": "two-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u3",
+      "factor": "factor_2",
+      "estimate": 0.121,
+      "standard_error": 0.075
+    },
+    {
+      "case": "two-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u4",
+      "factor": "factor_2",
+      "estimate": -0.041,
+      "standard_error": 0.068
+    },
+    {
+      "case": "two-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u5",
+      "factor": "factor_2",
+      "estimate": 0.127,
+      "standard_error": 0.071
+    },
+    {
+      "case": "two-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u6",
+      "factor": "factor_2",
+      "estimate": 0.656,
+      "standard_error": 0.044
+    },
+    {
+      "case": "two-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u7",
+      "factor": "factor_2",
+      "estimate": 0.61,
+      "standard_error": 0.041
+    },
+    {
+      "case": "two-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u8",
+      "factor": "factor_2",
+      "estimate": 0.746,
+      "standard_error": 0.037
+    },
+    {
+      "case": "two-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u9",
+      "factor": "factor_2",
+      "estimate": 0.488,
+      "standard_error": 0.059
+    },
+    {
+      "case": "two-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u10",
+      "factor": "factor_2",
+      "estimate": 0.589,
+      "standard_error": 0.04
+    },
+    {
+      "case": "two-geomin",
+      "class": 2,
+      "quantity": "factor_correlation",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.152,
+      "standard_error": 0.115
+    },
+    {
+      "case": "two-geomin",
+      "class": 2,
+      "quantity": "proportion",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.5253,
+      "standard_error": null
+    },
+    {
+      "case": "two-geomin",
+      "class": 2,
+      "quantity": "criterion",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.40496,
+      "standard_error": null
+    },
+    {
+      "case": "two-geomin",
+      "class": null,
+      "quantity": "log_likelihood",
+      "indicator": null,
+      "factor": null,
+      "estimate": -25939.98,
+      "standard_error": null
+    },
+    {
+      "case": "two-geomin",
+      "class": null,
+      "quantity": "n_parameters",
+      "indicator": null,
+      "factor": null,
+      "estimate": 59,
+      "standard_error": null
+    },
+    {
+      "case": "two-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u1",
+      "factor": "factor_1",
+      "estimate": 0.561,
+      "standard_error": 0.067
+    },
+    {
+      "case": "two-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u2",
+      "factor": "factor_1",
+      "estimate": 0.622,
+      "standard_error": 0.067
+    },
+    {
+      "case": "two-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u3",
+      "factor": "factor_1",
+      "estimate": 0.584,
+      "standard_error": 0.069
+    },
+    {
+      "case": "two-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u4",
+      "factor": "factor_1",
+      "estimate": 0.655,
+      "standard_error": 0.068
+    },
+    {
+      "case": "two-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u5",
+      "factor": "factor_1",
+      "estimate": 0.736,
+      "standard_error": 0.049
+    },
+    {
+      "case": "two-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u6",
+      "factor": "factor_1",
+      "estimate": -0.043,
+      "standard_error": 0.073
+    },
+    {
+      "case": "two-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u7",
+      "factor": "factor_1",
+      "estimate": -0.002,
+      "standard_error": 0.054
+    },
+    {
+      "case": "two-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u8",
+      "factor": "factor_1",
+      "estimate": 0.196,
+      "standard_error": 0.059
+    },
+    {
+      "case": "two-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u9",
+      "factor": "factor_1",
+      "estimate": -0.045,
+      "standard_error": 0.048
+    },
+    {
+      "case": "two-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u10",
+      "factor": "factor_1",
+      "estimate": 0.044,
+      "standard_error": 0.052
+    },
+    {
+      "case": "two-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u1",
+      "factor": "factor_2",
+      "estimate": 0.234,
+      "standard_error": 0.063
+    },
+    {
+      "case": "two-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u2",
+      "factor": "factor_2",
+      "estimate": 0.011,
+      "standard_error": 0.067
+    },
+    {
+      "case": "two-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u3",
+      "factor": "factor_2",
+      "estimate": -0.1,
+      "standard_error": 0.073
+    },
+    {
+      "case": "two-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u4",
+      "factor": "factor_2",
+      "estimate": 0.081,
+      "standard_error": 0.052
+    },
+    {
+      "case": "two-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u5",
+      "factor": "factor_2",
+      "estimate": -0.08,
+      "standard_error": 0.043
+    },
+    {
+      "case": "two-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u6",
+      "factor": "factor_2",
+      "estimate": 0.59,
+      "standard_error": 0.06
+    },
+    {
+      "case": "two-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u7",
+      "factor": "factor_2",
+      "estimate": 0.723,
+      "standard_error": 0.046
+    },
+    {
+      "case": "two-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u8",
+      "factor": "factor_2",
+      "estimate": 0.525,
+      "standard_error": 0.049
+    },
+    {
+      "case": "two-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u9",
+      "factor": "factor_2",
+      "estimate": 0.719,
+      "standard_error": 0.05
+    },
+    {
+      "case": "two-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "u10",
+      "factor": "factor_2",
+      "estimate": 0.619,
+      "standard_error": 0.05
+    },
+    {
+      "case": "two-oblimin",
+      "class": 1,
+      "quantity": "factor_correlation",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.479,
+      "standard_error": 0.091
+    },
+    {
+      "case": "two-oblimin",
+      "class": 1,
+      "quantity": "proportion",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.4747,
+      "standard_error": null
+    },
+    {
+      "case": "two-oblimin",
+      "class": 1,
+      "quantity": "criterion",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.02003,
+      "standard_error": null
+    },
+    {
+      "case": "two-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u1",
+      "factor": "factor_1",
+      "estimate": 0.627,
+      "standard_error": 0.049
+    },
+    {
+      "case": "two-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u2",
+      "factor": "factor_1",
+      "estimate": 0.621,
+      "standard_error": 0.051
+    },
+    {
+      "case": "two-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u3",
+      "factor": "factor_1",
+      "estimate": 0.557,
+      "standard_error": 0.055
+    },
+    {
+      "case": "two-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u4",
+      "factor": "factor_1",
+      "estimate": 0.576,
+      "standard_error": 0.056
+    },
+    {
+      "case": "two-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u5",
+      "factor": "factor_1",
+      "estimate": 0.631,
+      "standard_error": 0.053
+    },
+    {
+      "case": "two-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u6",
+      "factor": "factor_1",
+      "estimate": -0.101,
+      "standard_error": 0.109
+    },
+    {
+      "case": "two-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u7",
+      "factor": "factor_1",
+      "estimate": 0.194,
+      "standard_error": 0.065
+    },
+    {
+      "case": "two-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u8",
+      "factor": "factor_1",
+      "estimate": -0.003,
+      "standard_error": 0.043
+    },
+    {
+      "case": "two-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u9",
+      "factor": "factor_1",
+      "estimate": -0.051,
+      "standard_error": 0.064
+    },
+    {
+      "case": "two-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u10",
+      "factor": "factor_1",
+      "estimate": 0.001,
+      "standard_error": 0.06
+    },
+    {
+      "case": "two-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u1",
+      "factor": "factor_2",
+      "estimate": -0.041,
+      "standard_error": 0.047
+    },
+    {
+      "case": "two-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u2",
+      "factor": "factor_2",
+      "estimate": -0.044,
+      "standard_error": 0.051
+    },
+    {
+      "case": "two-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u3",
+      "factor": "factor_2",
+      "estimate": 0.087,
+      "standard_error": 0.057
+    },
+    {
+      "case": "two-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u4",
+      "factor": "factor_2",
+      "estimate": -0.076,
+      "standard_error": 0.053
+    },
+    {
+      "case": "two-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u5",
+      "factor": "factor_2",
+      "estimate": 0.089,
+      "standard_error": 0.047
+    },
+    {
+      "case": "two-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u6",
+      "factor": "factor_2",
+      "estimate": 0.662,
+      "standard_error": 0.043
+    },
+    {
+      "case": "two-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u7",
+      "factor": "factor_2",
+      "estimate": 0.599,
+      "standard_error": 0.04
+    },
+    {
+      "case": "two-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u8",
+      "factor": "factor_2",
+      "estimate": 0.747,
+      "standard_error": 0.039
+    },
+    {
+      "case": "two-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u9",
+      "factor": "factor_2",
+      "estimate": 0.492,
+      "standard_error": 0.061
+    },
+    {
+      "case": "two-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "u10",
+      "factor": "factor_2",
+      "estimate": 0.59,
+      "standard_error": 0.042
+    },
+    {
+      "case": "two-oblimin",
+      "class": 2,
+      "quantity": "factor_correlation",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.217,
+      "standard_error": 0.114
+    },
+    {
+      "case": "two-oblimin",
+      "class": 2,
+      "quantity": "proportion",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.5253,
+      "standard_error": null
+    },
+    {
+      "case": "two-oblimin",
+      "class": 2,
+      "quantity": "criterion",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.01373,
+      "standard_error": null
+    },
+    {
+      "case": "two-oblimin",
+      "class": null,
+      "quantity": "log_likelihood",
+      "indicator": null,
+      "factor": null,
+      "estimate": -25939.98,
+      "standard_error": null
+    },
+    {
+      "case": "two-oblimin",
+      "class": null,
+      "quantity": "n_parameters",
+      "indicator": null,
+      "factor": null,
+      "estimate": 59,
+      "standard_error": null
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-fmm-rotation-categorical.R",
+    "generated_at": "2026-12-24T11:34:39+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/fmm-rotation-categorical-one.csv",
+        "sha256": "7194a31d4971a0e2ffb9c28efe33789f0499141ff4d413c6deed32a4f26cf0f1"
+      },
+      {
+        "path": "tests/equivalence/data/fmm-rotation-categorical-ord.csv",
+        "sha256": "d2199b7c5b4e2d160c3f4a9c20e2486e4ab03e2e90d2bf8738730ca502652119"
+      },
+      {
+        "path": "tests/equivalence/data/fmm-rotation-categorical-two.csv",
+        "sha256": "04393828cf009d656c59d5e2989849ab088e166a7b884fbdfaee0db201437df3"
+      }
+    ],
+    "source": "equivalence/fmm-rotation-categorical/mplus/*.inp, one Mplus job at a time (copied to tests/equivalence/fixtures/fmm-rotation-categorical/); the printed output of TYPE = MIXTURE EFA 2 2 (MLR, 40 Gauss-Hermite points a factor, not adaptive; correlation metric), three decimals"
+  }
+}

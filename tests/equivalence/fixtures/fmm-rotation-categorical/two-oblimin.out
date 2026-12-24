@@ -1,0 +1,613 @@
+Mplus VERSION 9.1.1 (Mac)
+MUTHEN & MUTHEN
+12/24/2026  11:33 AM
+
+INPUT INSTRUCTIONS
+
+  TITLE: two-oblimin
+  DATA: FILE = rc-two.dat;
+  VARIABLE: NAMES = u1-u10; CATEGORICAL = u1-u10; CLASSES = c(2);
+  ANALYSIS: TYPE = MIXTURE EFA 2 2; ESTIMATOR = MLR; ROTATION = OBLIMIN;
+    ALGORITHM = INTEGRATION; INTEGRATION = GAUSSHERMITE(40); ADAPTIVE = OFF;
+    OPTSEED = 260601;
+    MCONVERGENCE = 0.000001; LOGCRITERION = 0.00000001;
+    RLOGCRITERION = 0.0000000001; MITERATIONS = 5000;
+
+
+
+INPUT READING TERMINATED NORMALLY
+
+
+
+two-oblimin
+
+SUMMARY OF ANALYSIS
+
+Number of groups                                                 1
+Number of observations                                        6000
+
+Number of dependent variables                                   10
+Number of independent variables                                  0
+Number of continuous latent variables                            0
+Number of categorical latent variables                           1
+
+Observed dependent variables
+
+  Binary and ordered categorical (ordinal)
+   U1          U2          U3          U4          U5          U6
+   U7          U8          U9          U10
+
+Categorical latent variables
+   C
+
+
+Estimator                                                      MLR
+Rotation                                                   OBLIMIN
+Row standardization                                    CORRELATION
+Type of rotation                                           OBLIQUE
+Gamma value                                              0.000D+00
+Information matrix                                        OBSERVED
+Optimization Specifications for the Quasi-Newton Algorithm for
+Continuous Outcomes
+  Maximum number of iterations                                 100
+  Convergence criterion                                  0.100D-05
+Optimization Specifications for the EM Algorithm
+  Maximum number of iterations                                5000
+  Convergence criteria
+    Loglikelihood change                                 0.100D-07
+    Relative loglikelihood change                        0.100D-09
+    Derivative                                           0.100D-05
+Optimization Specifications for the M step of the EM Algorithm for
+Categorical Latent Variables
+  Number of M step iterations                                    1
+  M step convergence criterion                           0.100D-02
+  Basis for M step termination                           ITERATION
+Optimization Specifications for the M step of the EM Algorithm for
+Censored, Binary or Ordered Categorical (Ordinal), Unordered
+Categorical (Nominal) and Count Outcomes
+  Number of M step iterations                                    1
+  M step convergence criterion                           0.100D-02
+  Basis for M step termination                           ITERATION
+  Maximum value for logit thresholds                            15
+  Minimum value for logit thresholds                           -15
+  Minimum expected cell size for chi-square              0.100D-01
+Optimization Specifications for the Exploratory Factor Analysis
+Rotation Algorithm
+  Number of random starts                                       30
+  Maximum number of iterations                               10000
+  Derivative convergence criterion                       0.100D-04
+Optimization algorithm                                         EMA
+Integration Specifications
+  Type                                                GAUSSHERMITE
+  Number of integration points                                  40
+  Dimensions of numerical integration                            2
+  Adaptive quadrature                                          OFF
+Random Starts Specifications
+  Random seed for analysis                                  260601
+Link                                                         LOGIT
+Cholesky                                                        ON
+
+Input data file(s)
+  rc-two.dat
+Input data format  FREE
+
+
+UNIVARIATE PROPORTIONS AND COUNTS FOR CATEGORICAL VARIABLES
+
+    U1
+      Category 1    0.481         2885.000
+      Category 2    0.519         3115.000
+    U2
+      Category 1    0.470         2823.000
+      Category 2    0.529         3177.000
+    U3
+      Category 1    0.487         2922.000
+      Category 2    0.513         3078.000
+    U4
+      Category 1    0.448         2689.000
+      Category 2    0.552         3311.000
+    U5
+      Category 1    0.476         2855.000
+      Category 2    0.524         3145.000
+    U6
+      Category 1    0.485         2913.000
+      Category 2    0.514         3087.000
+    U7
+      Category 1    0.464         2783.000
+      Category 2    0.536         3217.000
+    U8
+      Category 1    0.477         2861.000
+      Category 2    0.523         3139.000
+    U9
+      Category 1    0.454         2723.000
+      Category 2    0.546         3277.000
+    U10
+      Category 1    0.465         2789.000
+      Category 2    0.535         3211.000
+
+
+
+RESULTS FOR EXPLORATORY FACTOR ANALYSIS
+
+
+EXPLORATORY FACTOR ANALYSIS WITH 2 FACTOR(S):
+
+
+MODEL FIT INFORMATION
+
+Number of Free Parameters                       59
+
+Loglikelihood
+
+          H0 Value                      -25939.980
+          H0 Scaling Correction Factor      1.0441
+            for MLR
+
+Information Criteria
+
+          Akaike (AIC)                   51997.960
+          Bayesian (BIC)                 52393.231
+          Sample-Size Adjusted BIC       52205.746
+            (n* = (n + 2) / 24)
+
+Chi-Square Test of Model Fit for the Binary and Ordered Categorical
+     (Ordinal) Outcomes
+
+          Pearson Chi-Square
+
+          Value                            945.568
+          Degrees of Freedom                   964
+          P-Value                            0.658
+
+          Likelihood Ratio Chi-Square
+
+          Value                           1000.947
+          Degrees of Freedom                   964
+          P-Value                            0.199
+
+
+
+FINAL CLASS COUNTS AND PROPORTIONS FOR THE LATENT CLASSES
+BASED ON THE ESTIMATED MODEL
+
+    Latent
+   Classes
+
+       1       2848.18644          0.47470
+       2       3151.81356          0.52530
+
+
+CLASSIFICATION QUALITY
+
+     Entropy                         0.861
+
+
+
+CLASSIFICATION OF INDIVIDUALS BASED ON THEIR MOST LIKELY
+LATENT CLASS MEMBERSHIP
+
+Class Counts and Proportions
+
+    Latent
+   Classes
+
+       1             2822          0.47033
+       2             3178          0.52967
+
+
+Average Latent Class Probabilities for Most Likely Latent Class Membership (Row)
+by Latent Class (Column)
+
+          1        2
+
+   1   0.967    0.033
+   2   0.038    0.962
+
+
+
+MINIMUM ROTATION FUNCTION VALUE       0.02003
+
+
+
+RESULTS FOR CLASS 1
+
+
+
+           OBLIMIN ROTATED LOADINGS (* significant at 5% level)
+                  1             2
+              ________      ________
+ U1             0.561*        0.234*
+ U2             0.622*        0.011
+ U3             0.584*       -0.100
+ U4             0.655*        0.081
+ U5             0.736*       -0.080
+ U6            -0.043         0.590*
+ U7            -0.002         0.723*
+ U8             0.196*        0.525*
+ U9            -0.045         0.719*
+ U10            0.044         0.619*
+
+
+           OBLIMIN FACTOR CORRELATIONS (* significant at 5% level)
+                  1             2
+              ________      ________
+      1         1.000
+      2         0.479*        1.000
+
+
+           ESTIMATED RESIDUAL VARIANCES
+              U1            U2            U3            U4            U5
+              ________      ________      ________      ________      ________
+                0.504         0.606         0.705         0.513         0.509
+
+
+           ESTIMATED RESIDUAL VARIANCES
+              U6            U7            U8            U9            U10
+              ________      ________      ________      ________      ________
+                0.675         0.479         0.587         0.512         0.589
+
+
+           S.E. OBLIMIN ROTATED LOADINGS
+                  1             2
+              ________      ________
+ U1             0.067         0.063
+ U2             0.067         0.067
+ U3             0.069         0.073
+ U4             0.068         0.052
+ U5             0.049         0.043
+ U6             0.073         0.060
+ U7             0.054         0.046
+ U8             0.059         0.049
+ U9             0.048         0.050
+ U10            0.052         0.050
+
+
+           S.E. OBLIMIN FACTOR CORRELATIONS
+                  1             2
+              ________      ________
+      1         0.000
+      2         0.091         0.000
+
+
+           S.E. ESTIMATED RESIDUAL VARIANCES
+              U1            U2            U3            U4            U5
+              ________      ________      ________      ________      ________
+                0.080         0.075         0.069         0.081         0.065
+
+
+           S.E. ESTIMATED RESIDUAL VARIANCES
+              U6            U7            U8            U9            U10
+              ________      ________      ________      ________      ________
+                0.055         0.056         0.046         0.058         0.060
+
+
+           Est./S.E. OBLIMIN ROTATED LOADINGS
+                  1             2
+              ________      ________
+ U1             8.386         3.709
+ U2             9.289         0.168
+ U3             8.453        -1.371
+ U4             9.655         1.574
+ U5            14.960        -1.836
+ U6            -0.597         9.823
+ U7            -0.036        15.552
+ U8             3.310        10.606
+ U9            -0.924        14.300
+ U10            0.838        12.377
+
+
+           Est./S.E. OBLIMIN FACTOR CORRELATIONS
+                  1             2
+              ________      ________
+      1         0.000
+      2         5.257         0.000
+
+
+           Est./S.E. ESTIMATED RESIDUAL VARIANCES
+              U1            U2            U3            U4            U5
+              ________      ________      ________      ________      ________
+                6.329         8.134        10.232         6.352         7.883
+
+
+           Est./S.E. ESTIMATED RESIDUAL VARIANCES
+              U6            U7            U8            U9            U10
+              ________      ________      ________      ________      ________
+               12.213         8.617        12.783         8.816         9.742
+
+
+           FACTOR STRUCTURE
+                  1             2
+              ________      ________
+ U1             0.673         0.503
+ U2             0.627         0.309
+ U3             0.536         0.180
+ U4             0.694         0.395
+ U5             0.697         0.273
+ U6             0.239         0.569
+ U7             0.344         0.722
+ U8             0.448         0.619
+ U9             0.300         0.697
+ U10            0.341         0.640
+
+
+           ESTIMATED THRESHOLDS
+              U1$1          U2$1          U3$1          U4$1          U5$1
+              ________      ________      ________      ________      ________
+                2.891         2.582         2.610         2.387         2.582
+
+
+           ESTIMATED THRESHOLDS
+              U6$1          U7$1          U8$1          U9$1          U10$1
+              ________      ________      ________      ________      ________
+                2.543         2.294         2.122         2.284         2.039
+
+
+           ESTIMATED STANDARDIZED THRESHOLDS
+              U1$1          U2$1          U3$1          U4$1          U5$1
+              ________      ________      ________      ________      ________
+                1.132         1.109         1.208         0.943         1.015
+
+
+           ESTIMATED STANDARDIZED THRESHOLDS
+              U6$1          U7$1          U8$1          U9$1          U10$1
+              ________      ________      ________      ________      ________
+                1.152         0.876         0.896         0.901         0.863
+
+
+           ESTIMATED PROBABILITIES
+
+
+           U1
+           Category 1                     0.871
+           Category 2                     0.129
+
+           U2
+           Category 1                     0.866
+           Category 2                     0.134
+
+           U3
+           Category 1                     0.887
+           Category 2                     0.113
+
+           U4
+           Category 1                     0.827
+           Category 2                     0.173
+
+           U5
+           Category 1                     0.845
+           Category 2                     0.155
+
+           U6
+           Category 1                     0.875
+           Category 2                     0.125
+
+           U7
+           Category 1                     0.809
+           Category 2                     0.191
+
+           U8
+           Category 1                     0.815
+           Category 2                     0.185
+
+           U9
+           Category 1                     0.816
+           Category 2                     0.184
+
+           U10
+           Category 1                     0.806
+           Category 2                     0.194
+
+
+EXPLORATORY FACTOR ANALYSIS WITH 2 FACTOR(S):
+
+
+
+MINIMUM ROTATION FUNCTION VALUE       0.01373
+
+
+
+RESULTS FOR CLASS 2
+
+
+
+           OBLIMIN ROTATED LOADINGS (* significant at 5% level)
+                  1             2
+              ________      ________
+ U1             0.627*       -0.041
+ U2             0.621*       -0.044
+ U3             0.557*        0.087
+ U4             0.576*       -0.076
+ U5             0.631*        0.089
+ U6            -0.101         0.662*
+ U7             0.194*        0.599*
+ U8            -0.003         0.747*
+ U9            -0.051         0.492*
+ U10            0.001         0.590*
+
+
+           OBLIMIN FACTOR CORRELATIONS (* significant at 5% level)
+                  1             2
+              ________      ________
+      1         1.000
+      2         0.217         1.000
+
+
+           ESTIMATED RESIDUAL VARIANCES
+              U1            U2            U3            U4            U5
+              ________      ________      ________      ________      ________
+                0.616         0.624         0.661         0.682         0.569
+
+
+           ESTIMATED RESIDUAL VARIANCES
+              U6            U7            U8            U9            U10
+              ________      ________      ________      ________      ________
+                0.580         0.553         0.443         0.767         0.652
+
+
+           S.E. OBLIMIN ROTATED LOADINGS
+                  1             2
+              ________      ________
+ U1             0.049         0.047
+ U2             0.051         0.051
+ U3             0.055         0.057
+ U4             0.056         0.053
+ U5             0.053         0.047
+ U6             0.109         0.043
+ U7             0.065         0.040
+ U8             0.043         0.039
+ U9             0.064         0.061
+ U10            0.060         0.042
+
+
+           S.E. OBLIMIN FACTOR CORRELATIONS
+                  1             2
+              ________      ________
+      1         0.000
+      2         0.114         0.000
+
+
+           S.E. ESTIMATED RESIDUAL VARIANCES
+              U1            U2            U3            U4            U5
+              ________      ________      ________      ________      ________
+                0.060         0.062         0.064         0.060         0.072
+
+
+           S.E. ESTIMATED RESIDUAL VARIANCES
+              U6            U7            U8            U9            U10
+              ________      ________      ________      ________      ________
+                0.054         0.055         0.055         0.055         0.046
+
+
+           Est./S.E. OBLIMIN ROTATED LOADINGS
+                  1             2
+              ________      ________
+ U1            12.759        -0.873
+ U2            12.089        -0.871
+ U3            10.131         1.535
+ U4            10.243        -1.433
+ U5            11.930         1.906
+ U6            -0.929        15.444
+ U7             2.975        14.884
+ U8            -0.067        19.010
+ U9            -0.798         8.098
+ U10            0.024        14.060
+
+
+           Est./S.E. OBLIMIN FACTOR CORRELATIONS
+                  1             2
+              ________      ________
+      1         0.000
+      2         1.906         0.000
+
+
+           Est./S.E. ESTIMATED RESIDUAL VARIANCES
+              U1            U2            U3            U4            U5
+              ________      ________      ________      ________      ________
+               10.206        10.139        10.254        11.387         7.886
+
+
+           Est./S.E. ESTIMATED RESIDUAL VARIANCES
+              U6            U7            U8            U9            U10
+              ________      ________      ________      ________      ________
+               10.756        10.136         7.981        13.993        14.197
+
+
+           FACTOR STRUCTURE
+                  1             2
+              ________      ________
+ U1             0.618         0.095
+ U2             0.611         0.090
+ U3             0.576         0.208
+ U4             0.559         0.049
+ U5             0.650         0.226
+ U6             0.043         0.641
+ U7             0.324         0.641
+ U8             0.159         0.747
+ U9             0.056         0.480
+ U10            0.129         0.590
+
+
+           ESTIMATED THRESHOLDS
+              U1$1          U2$1          U3$1          U4$1          U5$1
+              ________      ________      ________      ________      ________
+               -2.596        -2.781        -2.549        -2.728        -2.559
+
+
+           ESTIMATED THRESHOLDS
+              U6$1          U7$1          U8$1          U9$1          U10$1
+              ________      ________      ________      ________      ________
+               -2.654        -2.498        -2.616        -2.324        -2.251
+
+
+           ESTIMATED STANDARDIZED THRESHOLDS
+              U1$1          U2$1          U3$1          U4$1          U5$1
+              ________      ________      ________      ________      ________
+               -1.124        -1.211        -1.143        -1.242        -1.064
+
+
+           ESTIMATED STANDARDIZED THRESHOLDS
+              U6$1          U7$1          U8$1          U9$1          U10$1
+              ________      ________      ________      ________      ________
+               -1.115        -1.024        -0.959        -1.122        -1.002
+
+
+           ESTIMATED PROBABILITIES
+
+
+           U1
+           Category 1                     0.131
+           Category 2                     0.869
+
+           U2
+           Category 1                     0.113
+           Category 2                     0.887
+
+           U3
+           Category 1                     0.127
+           Category 2                     0.873
+
+           U4
+           Category 1                     0.107
+           Category 2                     0.893
+
+           U5
+           Category 1                     0.144
+           Category 2                     0.856
+
+           U6
+           Category 1                     0.133
+           Category 2                     0.867
+
+           U7
+           Category 1                     0.153
+           Category 2                     0.847
+
+           U8
+           Category 1                     0.169
+           Category 2                     0.831
+
+           U9
+           Category 1                     0.131
+           Category 2                     0.869
+
+           U10
+           Category 1                     0.158
+           Category 2                     0.842
+
+
+     Beginning Time:  11:33:01
+        Ending Time:  11:34:26
+       Elapsed Time:  00:01:25
+
+
+
+MUTHEN & MUTHEN
+3463 Stoner Ave.
+Los Angeles, CA  90066
+
+Tel: (310) 391-9971
+Fax: (310) 391-8971
+Web: www.StatModel.com
+Support: Support@StatModel.com
+
+Copyright (c) 1998-2026 Muthen & Muthen
