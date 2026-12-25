@@ -30,7 +30,8 @@ fmm(
   subpopulation = NULL,
   replicate_weights = NULL,
   replicate_scale = NULL,
-  group_covariates = character()
+  group_covariates = character(),
+  distribution = c("normal", "t", "skew_normal", "skew_t")
 )
 }
 \arguments{
@@ -168,7 +169,11 @@ best converged start with no variance at its lower bound. Before
 reporting a model, refit it with more starts, such as \code{n_starts = 100},
 and check in \code{get_results(fit, "starts")} that several starts reach the
 best log likelihood. Binary, ordinal and count indicators take the
-controls listed in \link{fmm-categorical}.}
+controls listed in \link{fmm-categorical}. A \code{distribution} other than
+\code{"normal"} also takes \code{df} and \code{skew} (\link{fmm-distribution}) and, of the
+controls above, \code{n_starts}, \code{seed}, \code{max_iter},
+\code{tol}, \code{min_variance}, \code{missing}, \code{search}, \code{n_screen}, \code{screen_iter},
+\code{select_start}, \code{boundary}, \code{acceleration} and \code{cores}.}
 
 \item{categorical, ordinal, count}{Indicators that are binary (two
 categories, of any type), ordinal (an ordered factor or whole numbers) or
@@ -245,6 +250,26 @@ warning and kept.}
 the names of numeric columns that predict the class of each cluster
 through a multinomial logit, such as the size of a school. Each must have
 one value per cluster, because it describes the cluster.}
+
+\item{distribution}{The distribution of the factors and residuals within a
+profile, with the names \code{\link[=lpa]{lpa()}} uses:
+\itemize{
+\item \code{"normal"} (default): the models described above;
+\item \code{"t"}: heavy tails. Each profile has degrees of freedom, and rows far
+from its centre count less in its estimates. Choose it when a few
+extreme rows would otherwise be given a small profile of their own;
+\item \code{"skew_normal"}: a skew, a longer tail on one side, with tails as
+light as the normal ones;
+\item \code{"skew_t"}: a skew and heavy tails.
+}
+
+A profile that is skewed or has heavy tails is often fitted by two or
+more normal profiles, so these distributions can give fewer profiles;
+compare the BIC of the fits (\code{get_results(fit, "information_criteria")}).
+The fit needs continuous indicators of one level and takes
+\code{profile_covariates}; it takes no other covariates, \code{rotation}, sampling
+design or restricted \code{variance_model}. \link{fmm-distribution} describes the
+model, the two controls \code{df} and \code{skew}, and how to read the estimates.}
 }
 \value{
 A fitted model. For continuous indicators without covariates it
@@ -287,6 +312,9 @@ interval, the membership logits as for \code{\link[=lpa]{lpa()}}. It also has th
 tables above, \code{"factor_regressions"}, \code{"direct_effects"},
 \code{"profile_probabilities"}, \code{"assignments"}, \code{"posteriors"},
 \code{"entropy"}, \code{"information_criteria"}, \code{"fit"} and \code{"starts"}.
+
+A fit with a \code{distribution} other than \code{"normal"} is of this kind, with
+or without covariates; \link{fmm-distribution} lists its tables.
 
 Fits of binary, ordinal or count indicators have class
 \code{latents_fmm_categorical} (\link{fmm-categorical}), and two-level fits class
@@ -340,7 +368,9 @@ factor analysis (one profile) and with latent profile models, as
 The same function fits factor mixtures of binary, ordinal and count
 indicators (\link{fmm-categorical}), two-level models of people in clusters
 (\link{fmm-two-level}), and models with covariates (\emph{Covariates and structural
-regressions}).
+regressions}). With \code{distribution}, the factors and residuals of continuous
+indicators have heavy tails, a skew or both instead of being normal
+(\link{fmm-distribution}).
 }
 \section{Models}{
 

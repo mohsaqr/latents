@@ -301,6 +301,9 @@
          mu = nu + drop(g %*% alpha), slopes = kappa + g %*% gamma,
          sigma = g %*% psi %*% t(g) + diag(unique, spec$d))
   })
+  # The skews and degrees of freedom of fmm(distribution = )
+  # (R/factor-mixture-distribution.R).
+  if (!is.null(spec$distribution)) profiles <- .fmd_unpack(profiles, theta, spec)
   list(profiles = profiles, logit = .fms_fill(spec$logit, theta))
 }
 
@@ -494,6 +497,9 @@
 #'   and, when asked, `gradient` and `scores`.
 #' @noRd
 .fms_evaluate <- function(theta, spec, data, gradient = TRUE, scores = FALSE) {
+  if (!is.null(spec$distribution)) {
+    return(.fmd_evaluate(theta, spec, data, gradient = gradient, scores = scores))
+  }
   parts <- .fms_unpack(theta, spec)
   k <- spec$k
   d <- spec$d
@@ -627,8 +633,11 @@
     theta
   }, rev(seq_len(spec$k)), theta)
   theta <- put(theta, spec$logit, logit)
+  if (!is.null(spec$distribution)) theta <- .fmd_pack(theta, parts, spec)
   names(theta) <- spec$names
-  if (clip) pmax(theta, spec$lower) else theta
+  if (!clip) return(theta)
+  theta <- pmax(theta, spec$lower)
+  if (is.null(spec$upper)) theta else pmin(theta, spec$upper)
 }
 
 #' The matrices of a fitted factor mixture, as the structural engine reads them
@@ -857,13 +866,17 @@
   centre <- ifelse(.fms_origin_free(spec), mean, 0)
   logit <- sort(unique(spec$logit[spec$logit > 0L]))
   lower <- spec$lower
-  upper <- rep(Inf, spec$n)
+  upper <- spec$upper %||% rep(Inf, spec$n)
   lower[logit] <- -limit
   upper[logit] <- limit
   frame$x <- sweep(sweep(frame$x, 2L, centre), 2L, scale, "/")
   frame$z1 <- t(backsolve(basis, t(frame$z1), transpose = TRUE))
   list(spec = spec, frame = frame, centre = centre, scale = scale, basis = basis,
-       lower = lower, upper = upper, variance = which(is.finite(spec$lower)), logit = logit)
+       lower = lower, upper = upper,
+       # The degrees of freedom of fmm(distribution = ) are bounded too, and
+       # are not variances: a profile without heavy tails has them on their
+       # upper bound.
+       variance = setdiff(which(is.finite(spec$lower)), spec$df), logit = logit)
 }
 
 #' The packed vector of a point in the search coordinates
@@ -1257,6 +1270,20 @@
   max(spread) >= 1e3
 }
 
+#' Whether the degrees of freedom of a profile are on a bound
+#'
+#' Only a fit of `fmm(distribution = )` has them
+#' (R/factor-mixture-distribution.R). They are held there as a variance on
+#' its bound is, but a start that ends there is not set aside: a profile
+#' without heavy tails has them on their upper bound.
+#' @param phi The search coordinates.
+#' @param problem From `.fms_problem()`.
+#' @return A single logical.
+#' @noRd
+.fms_df_bound <- function(phi, problem) {
+  !is.null(problem$spec$distribution) && any(.fmd_df_edge(phi, problem))
+}
+
 #' Whether a membership coefficient is heading to infinity
 #'
 #' The rule of [lpa()]'s covariates (`.multilpa_cov_extreme()`): in the
@@ -1515,7 +1542,9 @@
   parts <- .fms_unpack(theta, spec)
   lower <- lower.tri(diag(spec$d), diag = TRUE)
   c(unlist(lapply(parts$profiles, function(part) {
-    c(part$mu, part$slopes, part$sigma[lower])
+    c(part$mu, part$slopes, part$sigma[lower],
+      # A profile that is not normal also has its skew and degrees of freedom.
+      if (!is.null(spec$distribution)) c(part$skew, if (is.finite(part$df)) log(part$df)))
   }), use.names = FALSE), parts$logit[spec$logit > 0L])
 }
 
@@ -1582,11 +1611,14 @@
 #' @noRd
 .fms_entry <- function(data, vars, n_profiles, n_factors, switches, profile_covariates,
                        factor_regressions, direct_effects, controls, call,
-                       rotation = "none") {
+                       rotation = "none", distribution = "normal") {
   # A data.table or a tibble selects columns by its own rules; the model reads
   # the columns of a plain data frame.
   data <- as.data.frame(data)
-  allowed <- .fms_controls()
+  # A distribution that is not normal (R/factor-mixture-distribution.R) has
+  # two controls of its own.
+  normal <- identical(distribution, "normal")
+  allowed <- c(.fms_controls(), if (!normal) c("df", "skew"))
   refuse <- function(text) {
     stop(errorCondition(text, class = "latents_bad_argument", call = NULL))
   }
@@ -1597,8 +1629,9 @@
   refused <- setdiff(names(controls), allowed)
   if (length(refused) > 0L) {
     refuse(sprintf(paste(
-      "`fmm()` with `profile_covariates`, `factor_regressions` or",
-      "`direct_effects` does not take %s. Its controls are %s."),
+      "`fmm()` with %s does not take %s. Its controls are %s."),
+      if (normal) "`profile_covariates`, `factor_regressions` or `direct_effects`" else
+        sprintf("`distribution = \"%s\"`", distribution),
       paste(sprintf("`%s`", refused), collapse = ", "),
       paste(sprintf("`%s`", allowed), collapse = ", ")))
   }
@@ -1634,8 +1667,14 @@
                                      c("converged", "likelihood"), "select_start")
   boundary <- .latents_match_arg(controls$boundary %||% "exclude", c("exclude", "allow"),
                                  "boundary")
+  design <- if (!normal) .fmd_design(distribution, controls)
   model <- .latents_fmm_structure(data, vars, n_profiles, n_factors, switches)
   factor <- .latents_factor_structure(model$structure)
+  if (identical(design$skew, "factor") && identical(factor$factor_variances, "zero")) {
+    refuse(paste(
+      "With `factor_variances = \"zero\"` the factors do not vary within a profile, so",
+      "they have no skew; give `skew = \"indicators\"` for skewed residuals."))
+  }
   regressions <- .fms_parse_terms(factor_regressions, "factor_regressions")
   direct <- .fms_parse_terms(direct_effects, "direct_effects")
   .fms_check_terms(regressions, direct, factor, vars, model$names, is.list(n_factors))
@@ -1655,7 +1694,7 @@
   base <- withCallingHandlers(
     do.call(fmm, c(list(data = data, vars = vars, n_profiles = n_profiles,
                         n_factors = n_factors), switches,
-                   controls[setdiff(names(controls), c("tol", "max_iter"))])),
+                   controls[setdiff(names(controls), c("tol", "max_iter", "df", "skew"))])),
     warning = function(condition) {
       if (inherits(condition, base_estimation)) invokeRestart("muffleWarning")
     })
@@ -1669,6 +1708,7 @@
   frame <- .fms_data(y, as.matrix(data[covariates]), as.matrix(data[profile_covariates]))
   spec <- .fms_spec(factor, vars, model$names, n_profiles, covariates, profile_covariates,
                     regressions, direct, base$min_variance)
+  if (!normal) spec <- .fmd_spec(spec, design)
   .fms_check_identified(spec)
   # The rotation of an exploratory model (R/factor-rotation-models.R), read
   # before the search so that a request the model does not have fails first.
@@ -1686,14 +1726,16 @@
   # Carlo draw) has one start, the fit's estimates (R/replicate-weights.R);
   # its profiles keep the numbers of the fit's.
   warm <- .fms_replicate_start(problem, max_iter)
-  begun <- if (!is.null(warm)) list(kinds = "estimates") else
-    .fms_starts(.fms_base_parts(base), shares, problem, n_structural, spread)
+  begun <- if (!is.null(warm)) list(kinds = "estimates") else if (!normal) {
+    .fmd_starts(.fms_base_parts(base), shares, problem, n_structural, spread)
+  } else .fms_starts(.fms_base_parts(base), shares, problem, n_structural, spread)
   attempts <- if (!is.null(warm)) list(warm) else
     lapply(begun$starts, .fms_search, problem = problem, max_iter = max_iter)
   fit <- .fms_assemble(attempts, begun$kinds, problem, frame, data, base, call, list(
     tol = tol, max_iter = as.integer(max_iter), n_starts = as.integer(n_starts),
     select_start = select_start, boundary = boundary,
-    missing = controls$missing %||% "error", switches = switches, n_factors = n_factors))
+    missing = controls$missing %||% "error", switches = switches, n_factors = n_factors,
+    distribution = if (!normal) distribution))
   .latents_rotate_model(fit, rotation)
 }
 
@@ -1745,8 +1787,12 @@
 .fms_polish <- function(attempt, problem, tol) {
   if (attempt$boundary || attempt$extreme) return(.fms_polish_edge(attempt, problem, tol))
   oriented <- .fms_phi(.fms_orient(.fms_theta(attempt$phi, problem), problem$spec), problem)
+  if (.fms_df_bound(oriented, problem)) {
+    return(.fms_polish_edge(list(phi = oriented), problem, tol))
+  }
   polished <- .fms_newton(oriented, problem, tol)
-  polished$edge <- .fms_at_bound(polished$phi, problem) || .fms_extreme(polished$phi, problem)
+  polished$edge <- .fms_at_bound(polished$phi, problem) ||
+    .fms_extreme(polished$phi, problem) || .fms_df_bound(polished$phi, problem)
   # Newton's steps can end on a bound the search had not reached.
   if (polished$edge) .fms_polish_edge(polished, problem, tol) else polished
 }
@@ -1771,9 +1817,11 @@
     phi <- polished$phi
     if (!any(.fms_edge(phi, problem)$held & !held)) break
   }
-  bounded <- intersect(which(held), problem$variance)
+  bounded <- intersect(which(held), c(problem$variance, problem$spec$df))
+  # Degrees of freedom on their upper bound move inward by falling.
   inward <- if (length(bounded) == 0L) FALSE else
-    any(.fms_at(phi, problem)$gradient[bounded] > 1e-3)
+    any(ifelse(phi[bounded] >= problem$upper[bounded] - 1e-8, -1, 1) *
+          .fms_at(phi, problem)$gradient[bounded] > 1e-3)
   polished$converged <- polished$converged && !inward
   polished$edge <- TRUE
   polished
@@ -1855,7 +1903,7 @@
     error = vapply(attempts, function(attempt) attempt$error %||% NA_character_,
                    character(1)), stringsAsFactors = FALSE)
   extreme <- .fms_extreme(phi, problem)
-  boundary <- .fms_at_bound(phi, problem) || extreme
+  boundary <- .fms_at_bound(phi, problem) || extreme || .fms_df_bound(phi, problem)
   identified <- isTRUE(polished$identified)
   # A candidate finished higher without converging is passed over.
   settings$passed <- values[!accepted]
@@ -1885,6 +1933,8 @@
     select_start = settings$select_start, boundary_policy = settings$boundary,
     missing = settings$missing, switches = settings$switches,
     n_factors = settings$n_factors), class = "latents_fmm_structural")
+  # Named only for a fit that is not normal, as in the specification.
+  fit$distribution <- settings$distribution
   .fms_warn(fit)
   fit$passed_over <- .latents_passed_over(
     settings$passed, rep(FALSE, length(settings$passed)),
@@ -1913,6 +1963,7 @@
     part$gamma <- part$gamma * signs
     part$beta <- part$beta * tcrossprod(signs)
     part$psi <- part$psi * tcrossprod(signs)
+    if (!is.null(part$skew_factor)) part$skew_factor <- part$skew_factor * signs
     part
   })
   .fms_pack(flipped, parts$logit, spec)

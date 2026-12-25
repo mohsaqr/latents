@@ -658,7 +658,9 @@
 #' The same function fits factor mixtures of binary, ordinal and count
 #' indicators ([fmm-categorical]), two-level models of people in clusters
 #' ([fmm-two-level]), and models with covariates (*Covariates and structural
-#' regressions*).
+#' regressions*). With `distribution`, the factors and residuals of continuous
+#' indicators have heavy tails, a skew or both instead of being normal
+#' ([fmm-distribution]).
 #'
 #' @param data A data frame with one row per observation, holding the
 #'   indicators and any covariate, cluster, weight or design columns.
@@ -779,7 +781,11 @@
 #'   reporting a model, refit it with more starts, such as `n_starts = 100`,
 #'   and check in `get_results(fit, "starts")` that several starts reach the
 #'   best log likelihood. Binary, ordinal and count indicators take the
-#'   controls listed in [fmm-categorical].
+#'   controls listed in [fmm-categorical]. A `distribution` other than
+#'   `"normal"` also takes `df` and `skew` ([fmm-distribution]) and, of the
+#'   controls above, `n_starts`, `seed`, `max_iter`,
+#'   `tol`, `min_variance`, `missing`, `search`, `n_screen`, `screen_iter`,
+#'   `select_start`, `boundary`, `acceleration` and `cores`.
 #' @param categorical,ordinal,count Indicators that are binary (two
 #'   categories, of any type), ordinal (an ordered factor or whole numbers) or
 #'   counts. Naming any of them fits a factor mixture of such indicators
@@ -846,6 +852,23 @@
 #'   the names of numeric columns that predict the class of each cluster
 #'   through a multinomial logit, such as the size of a school. Each must have
 #'   one value per cluster, because it describes the cluster.
+#' @param distribution The distribution of the factors and residuals within a
+#'   profile, with the names [lpa()] uses:
+#'   * `"normal"` (default): the models described above;
+#'   * `"t"`: heavy tails. Each profile has degrees of freedom, and rows far
+#'     from its centre count less in its estimates. Choose it when a few
+#'     extreme rows would otherwise be given a small profile of their own;
+#'   * `"skew_normal"`: a skew, a longer tail on one side, with tails as
+#'     light as the normal ones;
+#'   * `"skew_t"`: a skew and heavy tails.
+#'
+#'   A profile that is skewed or has heavy tails is often fitted by two or
+#'   more normal profiles, so these distributions can give fewer profiles;
+#'   compare the BIC of the fits (`get_results(fit, "information_criteria")`).
+#'   The fit needs continuous indicators of one level and takes
+#'   `profile_covariates`; it takes no other covariates, `rotation`, sampling
+#'   design or restricted `variance_model`. [fmm-distribution] describes the
+#'   model, the two controls `df` and `skew`, and how to read the estimates.
 #'
 #' @return A fitted model. For continuous indicators without covariates it
 #'   has class `multilpa`, which every verb for an [lpa()] fit takes. Printing it shows the log likelihood, convergence, profile
@@ -885,6 +908,9 @@
 #'   tables above, `"factor_regressions"`, `"direct_effects"`,
 #'   `"profile_probabilities"`, `"assignments"`, `"posteriors"`,
 #'   `"entropy"`, `"information_criteria"`, `"fit"` and `"starts"`.
+#'
+#'   A fit with a `distribution` other than `"normal"` is of this kind, with
+#'   or without covariates; [fmm-distribution] lists its tables.
 #'
 #'   Fits of binary, ordinal or count indicators have class
 #'   `latents_fmm_categorical` ([fmm-categorical]), and two-level fits class
@@ -1194,12 +1220,29 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
                 rotation = "none", cluster = NULL, n_group_classes = 1,
                 strata = NULL, fpc = NULL, subpopulation = NULL,
                 replicate_weights = NULL, replicate_scale = NULL,
-                group_covariates = character()) {
+                group_covariates = character(),
+                distribution = c("normal", "t", "skew_normal", "skew_t")) {
   # R's own "argument is missing, with no default" names no verb and has no
   # class a caller can catch.
   .latents_require(
     "`fmm()` needs `data`, the data frame of the observations" = !missing(data),
     "`fmm()` needs `vars`, the names of the indicator columns" = !missing(vars))
+  # Factors and residuals that are not normal (R/factor-mixture-distribution.R):
+  # a model of continuous indicators of one level, refused beside the rest
+  # before any of it is read.
+  distribution <- .latents_match_arg(distribution, .lpa_distribution_choices(), "distribution")
+  if (!identical(distribution, "normal")) {
+    .fmd_refuse(distribution, c(
+      "a sampling design (`strata`, `fpc`, `subpopulation`, `replicate_weights` or `replicate_scale`)" =
+        !is.null(strata) || !is.null(fpc) || !is.null(subpopulation) ||
+        !is.null(replicate_weights) || !is.null(replicate_scale),
+      "`cluster` (a two-level factor mixture)" = !is.null(cluster),
+      "`categorical`, `ordinal` or `count` indicators" =
+        length(c(categorical, ordinal, count)) > 0L || is.list(vars),
+      "`factor_regressions` or `direct_effects`" =
+        length(factor_regressions) > 0L || length(direct_effects) > 0L,
+      "`rotation`" = .latents_rotation_requested(rotation)))
+  }
   # A sampling design (R/survey-design.R) changes the variance only: the
   # model is fitted without it, to the rows of the subpopulation when one is
   # named, and its sandwich is then the design's. Under replicate weights
@@ -1285,6 +1328,7 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
     c("`categorical`, `ordinal` or `count` indicators" =
         length(c(categorical, ordinal, count)) > 0L,
       "`profile_covariates`, `factor_regressions` or `direct_effects`" = structural,
+      "a `distribution` other than \"normal\"" = !identical(distribution, "normal"),
       "`intercepts = \"equal\"`" = identical(intercepts, "equal"),
       "`factor_variances` other than \"equal\" or \"uncorrelated\"" =
         !factor_variances %in% c("equal", "uncorrelated"),
@@ -1313,7 +1357,14 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
                       list(loadings = loadings, variance_model = variance_model,
                            intercepts = intercepts, factor_variances = factor_variances),
                       profile_covariates, factor_regressions, direct_effects,
-                      controls, call, rotation = rotation))
+                      controls, call, rotation = rotation, distribution = distribution))
+  }
+  if (!identical(distribution, "normal")) {
+    return(.fms_entry(data, vars, n_profiles, n_factors,
+                      list(loadings = loadings, variance_model = variance_model,
+                           intercepts = intercepts, factor_variances = factor_variances),
+                      character(), character(), character(), controls, call,
+                      distribution = distribution))
   }
   allowed <- .latents_factor_controls()
   if (length(controls) > 0L &&

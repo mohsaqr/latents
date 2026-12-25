@@ -2,6 +2,21 @@
 
 New
 
+* `fmm()` has a new last argument, `distribution`, with the values of
+  `lpa()`: `"t"`, `"skew_normal"` and `"skew_t"` give the factors and
+  residuals of each profile heavy tails, a skew or both (the restricted
+  multivariate skew-t distribution of Asparouhov and Muthén, 2016; Mplus
+  `DISTRIBUTION = TDISTRIBUTION`, `SKEWNORMAL`, `SKEWT`), for continuous
+  indicators of one level with or without `profile_covariates`. `skew` in
+  `...` puts the skews on the factors (default) or on the residuals, and `df`
+  estimates the degrees of freedom of each profile, one value for all, or
+  fixes them. The skews and degrees of freedom are in `coef()`, `vcov()`,
+  `get_results(fit, "coefficients")`, `"skews"` and `"degrees_of_freedom"`,
+  and `simulate()` draws from the fitted distribution; the help page is
+  `?"fmm-distribution"`. Compared with Mplus 9.1.1 on 10 models: log
+  likelihoods within 4.8e-5, estimates within 1.1e-4, ML standard errors
+  within 4.7e-5 and MLR standard errors within 1.7e-4. `distribution =
+  "normal"`, the default, is the fit `fmm()` gave before.
 * `fmm(cluster = )` takes `n_factors` of 2 or more for continuous indicators:
   every person has that many factors, with loadings on all of them and factor
   covariances that are the same in every profile or of each profile; the

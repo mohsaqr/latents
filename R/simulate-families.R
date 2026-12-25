@@ -187,6 +187,11 @@
     m <- length(members)
     if (m == 0L) return(NULL)
     part <- parts$profiles[[k]]
+    # Factors and residuals that are not normal (R/factor-mixture-distribution.R).
+    if (!is.null(spec$distribution)) {
+      y[members, ] <<- .fmd_draw(part, spec, m)
+      return(NULL)
+    }
     covariates <- x[members, , drop = FALSE]
     zeta <- matrix(stats::rnorm(m * spec$q), m, spec$q) %*% t(.latents_psd_root(part$psi))
     structural <- sweep(covariates %*% t(matrix(part$gamma, spec$q, spec$px)) + zeta,

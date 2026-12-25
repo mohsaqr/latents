@@ -784,6 +784,13 @@
   }
   empty <- .fms_hold_membership(phi, problem, note)
   held <- held | empty
+  # The degrees of freedom of fmm(distribution = ) on a bound
+  # (R/factor-mixture-distribution.R).
+  if (!is.null(spec$distribution)) {
+    tails <- .fmd_edge(phi, problem)
+    held <- held | tails$held
+    rows <- c(rows, list(tails$rows))
+  }
   list(held = held, rows = do.call(rbind, c(list(.latents_bound_rows()), rows)))
 }
 

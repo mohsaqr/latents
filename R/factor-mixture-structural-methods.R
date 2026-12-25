@@ -7,6 +7,18 @@
 #' @return A character vector; the first is the primary table.
 #' @noRd
 .fms_tables <- function(fit = NULL) {
+  # A fit of fmm(distribution = ) has its skews and degrees of freedom. Its
+  # factors are not normal given the indicators, and their variances are not
+  # the scale parameters, so it has no factor scores and no standardized
+  # estimates.
+  if (!is.null(fit[["distribution"]])) {
+    return(c("coefficients", "loadings", "intercepts", "unique_variances", "factor_means",
+             "factor_covariances",
+             if (!identical(fit$spec$skew_on, "none")) "skews",
+             if (is.finite(fit$spec$df_value) || any(fit$spec$df > 0L)) "degrees_of_freedom",
+             "profile_probabilities", "assignments", "posteriors", "entropy",
+             "information_criteria", "fit", "starts", if (!is.null(fit[["data"]])) "data"))
+  }
   c("coefficients", "loadings", "intercepts", "unique_variances", "factor_means",
     "factor_covariances", "factor_regressions", "direct_effects", "standardized",
     "r_squared", "profile_probabilities", "assignments", "posteriors", "factor_scores",
@@ -65,7 +77,18 @@
               isTRUE(factor$correlated)),
       block("factor_regressions", profile, c(gamma$first, beta$first),
             c(gamma$second, beta$second), TRUE, c(gamma$shared, beta$shared)),
-      block("direct_effects", profile, kappa$first, kappa$second, TRUE, kappa$shared))
+      block("direct_effects", profile, kappa$first, kappa$second, TRUE, kappa$shared),
+      # The skews and degrees of freedom of fmm(distribution = ).
+      if (identical(spec$skew_on, "factor")) {
+        block("skews", profile, factors, NA_character_, TRUE, FALSE)
+      },
+      if (identical(spec$skew_on, "indicators")) {
+        block("skews", profile, vars, NA_character_, TRUE, FALSE)
+      },
+      if (!is.null(spec$distribution) && (spec$df[[profile]] > 0L || is.finite(spec$df_value))) {
+        block("degrees_of_freedom", profile, "df", NA_character_, spec$df[[profile]] > 0L,
+              spec$k > 1L && length(unique(spec$df)) == 1L && spec$df[[1L]] > 0L)
+      })
   })
   terms <- c("(Intercept)", spec$membership)
   logits <- do.call(rbind, lapply(seq_len(spec$k - 1L), function(profile) {
@@ -90,7 +113,10 @@
     part <- parts$profiles[[profile]]
     c(part$nu, as.vector(part$lambda), part$theta, part$alpha, part$psi[pairs],
       part$gamma[spec$gamma[[profile]] > 0L], part$beta[spec$beta[[profile]] > 0L],
-      part$kappa[spec$kappa[[profile]] > 0L])
+      part$kappa[spec$kappa[[profile]] > 0L],
+      if (identical(spec$skew_on, "factor")) part$skew_factor,
+      if (identical(spec$skew_on, "indicators")) part$skew_indicator,
+      if (!is.null(spec$distribution) && is.finite(part$df)) part$df)
   })
   c(unlist(per_profile, use.names = FALSE),
     as.vector(t(parts$logit[seq_len(spec$k - 1L), , drop = FALSE])))
@@ -598,7 +624,7 @@
   n <- fit$n_observations
   parameter_tables <- c("coefficients", "loadings", "intercepts", "unique_variances",
                         "factor_means", "factor_covariances", "factor_regressions",
-                        "direct_effects")
+                        "direct_effects", "skews", "degrees_of_freedom")
   if (what %in% parameter_tables) {
     layout <- .fms_layout(spec)
     at_edge <- .fms_held_rows(fit, layout)
@@ -622,7 +648,9 @@
         data.frame(
           level = ifelse(membership, "profile",
                          ifelse(rows$table %in% c("intercepts", "loadings", "unique_variances"),
-                                "measurement", "structural")),
+                                "measurement",
+                                ifelse(rows$table %in% c("skews", "degrees_of_freedom"),
+                                       "distribution", "structural"))),
           outcome = ifelse(membership, rows$first,
                            ifelse(rows$shared, "shared", paste0("profile_", rows$profile))),
           term = ifelse(membership, rows$second,
@@ -632,7 +660,8 @@
                         unique_variances = "unique_variance", factor_means = "factor_mean",
                         factor_covariances = "factor_covariance",
                         factor_regressions = "factor_regression",
-                        direct_effects = "direct_effect")[rows$table],
+                        direct_effects = "direct_effect", skews = "skew",
+                        degrees_of_freedom = "df")[rows$table],
           rows[c("estimate", "standard_error", "statistic", "p_value", "conf_low",
                  "conf_high", "boundary")], row.names = NULL, stringsAsFactors = FALSE)
       },
@@ -642,7 +671,16 @@
       factor_means = pick("factor_means", "factor", "mean"),
       factor_covariances = pick("factor_covariances", c("factor", "with"), "covariance"),
       factor_regressions = pick("factor_regressions", c("factor", "predictor"), "estimate"),
-      direct_effects = pick("direct_effects", c("indicator", "covariate"), "estimate")))
+      direct_effects = pick("direct_effects", c("indicator", "covariate"), "estimate"),
+      # The columns of lpa(distribution = )'s tables: `skew`, `df`, `estimated`
+      # and `at_bound`.
+      skews = pick("skews", "variable", "skew"),
+      degrees_of_freedom = {
+        rows <- cells[cells$table == "degrees_of_freedom", , drop = FALSE]
+        data.frame(profile = rows$profile, df = rows$estimate,
+                   rows[c("standard_error", "conf_low", "conf_high")],
+                   estimated = rows$free, at_bound = rows$boundary, row.names = NULL)
+      }))
   }
   profiles <- seq_len(k)
   switch(what,
@@ -717,7 +755,12 @@ as.data.frame.latents_fmm_structural <- function(x, row.names = NULL, optional =
 #' @return A single string.
 #' @noRd
 .fms_model_name <- function(x) {
-  parts <- c(if (length(x$profile_covariates) > 0L) "membership covariates",
+  parts <- c(if (!is.null(x$distribution)) switch(
+               x$skew_on %||% "none",
+               factor = sprintf("%s factors", .fmd_title(x$distribution)),
+               indicators = sprintf("%s residuals", .fmd_title(x$distribution)),
+               sprintf("%s factors and residuals", .fmd_title(x$distribution))),
+             if (length(x$profile_covariates) > 0L) "membership covariates",
              if (nrow(x$regressions) > 0L) "factor regressions",
              if (nrow(x$direct) > 0L) "direct effects")
   sprintf("Factor mixture model (%s) with %s: %d profile%s, %d factor%s",
@@ -729,7 +772,8 @@ as.data.frame.latents_fmm_structural <- function(x, row.names = NULL, optional =
 #' @noRd
 #' @export
 print.latents_fmm_structural <- function(x, ...) {
-  cat(.fms_model_name(c(unclass(x), x$spec[c("regressions", "direct")])), "\n", sep = "")
+  cat(.fms_model_name(c(unclass(x), x$spec[c("regressions", "direct", "skew_on")])), "\n",
+      sep = "")
   cat(sprintf(paste0(
     "%d observations; log-likelihood %.3f, %d parameters, BIC %.3f\n",
     "converged: %s; at a boundary: %s%s\n"),
@@ -741,6 +785,22 @@ print.latents_fmm_structural <- function(x, ...) {
   .latents_print_rotation(x)
   cat("Profile proportions:",
       paste(sprintf("%.3f", x$profile_probabilities), collapse = " "), "\n")
+  if (!is.null(x$distribution)) {
+    df <- vapply(.fms_unpack(x$coefficients, x$spec)$profiles, `[[`, numeric(1), "df")
+    if (all(is.finite(df))) {
+      cat(sprintf("Degrees of freedom: %s (%s)\n",
+                  paste(formatC(df, format = "f", digits = 2), collapse = ", "),
+                  if (is.finite(x$spec$df_value)) "fixed" else
+                    if (length(unique(x$spec$df)) == 1L && x$n_profiles > 1L) "equal" else
+                      "varying"))
+    }
+    cat("Tables by name: get_results(x, \"coefficients\"); also \"loadings\",",
+        paste0(c(if (!identical(x$spec$skew_on, "none")) "\"skews\"",
+                 if (all(is.finite(df))) "\"degrees_of_freedom\""), collapse = ", "),
+        "and the others of a factor mixture.",
+        "Every table: get_results(x, \"all\"); summary(x).\n")
+    return(invisible(x))
+  }
   cat("Tables by name: get_results(x, \"coefficients\"); also \"loadings\",",
       "\"factor_regressions\", \"standardized\", \"factor_scores\".",
       "Every table: get_results(x, \"all\"); summary(x).\n")
@@ -760,7 +820,7 @@ summary.latents_fmm_structural <- function(object, ...) {
   tables <- stats::setNames(lapply(shown, function(name) {
     do.call(get_results.latents_fmm_structural, c(list(object, name), extra))
   }), shown)
-  structure(list(
+  result <- structure(list(
     n_profiles = object$n_profiles, covariance_structure = object$covariance_structure,
     factor_names = object$factor_names, profile_covariates = object$profile_covariates,
     regressions = object$spec$regressions, direct = object$spec$direct,
@@ -771,6 +831,10 @@ summary.latents_fmm_structural <- function(object, ...) {
     n_best_replicated = object$n_best_replicated, bounds = .fms_bounds(object),
     tables = Filter(function(table) nrow(table) > 0L, tables)),
     class = "summary_latents_fmm_structural")
+  # Present only for a fit of fmm(distribution = ).
+  result$distribution <- object$distribution
+  result$skew_on <- object$spec$skew_on
+  result
 }
 
 #' @noRd
