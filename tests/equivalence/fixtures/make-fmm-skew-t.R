@@ -43,7 +43,7 @@ cases <- list(
     model = "mixture of factor analysers UUU (loadings and residual variances differ), t, df per class",
     arguments = list(loadings = "varying", variance_model = "varying", distribution = "t")),
   "c5-st-cuu-factor" = list(
-    data = "a", vcov_type = "observed",
+    data = "g", vcov_type = "observed",
     model = "mixture of factor analysers CUU, skew-t, skew of the factor, one df",
     arguments = list(variance_model = "varying", distribution = "skew_t", df = "equal")),
   "c6-sn-ccu-residual-covariate" = list(
@@ -56,7 +56,7 @@ cases <- list(
     model = "Mplus's default factor mixture (FMM-2E), t, 12% of the values missing",
     arguments = list(intercepts = "equal", distribution = "t", missing = "fiml")),
   "c8-st-fmm3-fixed-df" = list(
-    data = "a", vcov_type = "observed",
+    data = "g", vcov_type = "observed",
     model = "FMM-3 (intercepts and factor variances differ), skew-t, skew of the factor, df fixed at 6",
     arguments = list(intercepts = "varying", factor_variances = "varying",
                      distribution = "skew_t", df = 6)),
