@@ -4,58 +4,62 @@
 \alias{fmm-covariates}
 \alias{fmm_covariates}
 \title{Covariates and structural regressions in a factor mixture model}
+\value{
+Fitted covariate models support the same verbs and result tables documented
+under the return value of \code{\link[=fmm]{fmm()}}.
+}
 \description{
-\code{\link[=fmm]{fmm()}} takes covariates in three places. \code{profile_covariates} predict which
-profile a person belongs to. \code{factor_regressions} regress a factor on
-covariates, a MIMIC model (Jöreskog and Goldberger, 1975), or on another
-factor, a structural regression within each profile (Jedidi et al., 1997;
-Arminger et al., 1999). \code{direct_effects} let a covariate affect an
-indicator directly, beside its effect through the factor. The measurement
-part is the model \code{loadings}, \code{intercepts}, \code{variance_model} and
-\code{factor_variances} describe, with the same meaning as without covariates.
-Once a factor is regressed, its factor means become intercepts.
-
-A fit with covariates has the verbs and tables listed under the value of
-\code{\link[=fmm]{fmm()}}.
+\code{\link[=fmm]{fmm()}} incorporates covariates in three roles: \code{profile_covariates} predict
+profile membership; \code{factor_regressions} regress factors on observed
+covariates (a MIMIC specification; Jöreskog & Goldberger, 1975) or on other
+factors (within-profile structural regressions; Jedidi et al., 1997; Arminger
+et al., 1999); and \code{direct_effects} specify direct covariate paths to
+indicators alongside factor-mediated paths. Measurement parameters, governed
+by \code{loadings}, \code{intercepts}, \code{variance_model}, and \code{factor_variances}, retain
+their unconditional definitions. Regressing a factor reparameterizes its
+factor means as structural intercepts.
 }
 \section{Regressions among factors}{
 
-A factor regressed on another factor has a residual, uncorrelated with the
-other factors. Its variance is estimated in a model of Clark et al., and
-fixed at one with the default \code{intercepts} and \code{factor_variances}, where
-the loadings carry the scale. The other factors covary freely, as in
-Mplus, unless \code{factor_variances = "uncorrelated"}. Mplus uses equal
-intercepts by default with covariates; its User's Guide example 7.20 is
-\code{n_factors = list(f1 = ..., f2 = ...)} with
+Regressing one factor on another introduces a structural residual
+uncorrelated with other factors. Its residual variance is freely estimated in
+the parameterization of Clark et al., and fixed to 1 under the default
+\code{intercepts} and \code{factor_variances} settings where loadings carry the factor
+scale. Exogenous factors covary freely (matching Mplus) unless
+\code{factor_variances = "uncorrelated"}. Mplus defaults to profile-equal
+intercepts when covariates are present; its User's Guide Example 7.20
+corresponds to \code{n_factors = list(f1 = ..., f2 = ...)} with
 \code{factor_regressions = list("f2 ~ f1" = "varying")}.
 }
 
 \section{What the data must identify}{
 
-Regressions among factors need factors named by their indicators
-(\code{n_factors} a list) and may not form a loop. A model that no data could
-identify is refused, such as a covariate's effect on a factor together
-with direct effects on every indicator of that factor. Covariates must be
-complete and not collinear. Intercepts and factor means are values at
-covariate zero, so with equal intercepts and a direct effect that differs
-across profiles, the equality holds at zero and the model changes with the
-covariate's origin; centre the covariate to state it at the mean. Missing
-indicators are handled with \code{missing = "fiml"}; \code{weights} are not taken.
+Factor-on-factor regressions require named indicator-to-factor mappings
+(\code{n_factors} supplied as a list) and must be acyclic. Structurally
+unidentified specifications, such as regressing a factor on a covariate while
+simultaneously allowing direct effects from that covariate to all of the
+factor's indicators, are rejected. Covariates must have no missing values and
+must not be collinear. Because intercepts and factor means are evaluated at
+covariate zero, combining \code{intercepts = "equal"} with profile-varying direct
+effects enforces intercept equality only at zero, making the model sensitive
+to covariate scaling; center covariates to impose equality at the sample
+mean. Missing indicator values are accommodated via \code{missing = "fiml"};
+\code{weights} are not supported.
 }
 
 \section{Estimation}{
 
-The model without covariates is searched first, with \code{n_starts} starts
-(default 30). The full model then has \code{ceiling(n_starts / 3)} starts, each
-improved by a quasi-Newton method (\code{max_iter}, default 2000), and the best
-is finished by Newton steps (\code{tol}, default \code{1e-8}). A variance at
-\code{min_variance} and a membership logit heading to infinity are held where
-they are, as \link{fmm-boundary} describes. An
-information matrix that does not identify the parameters raises a warning
-and withholds the standard errors. Standard errors come from the observed
-information or, with \code{vcov_type = "robust"}, the sandwich with the rows as
-units. This sandwich is Mplus's MLR exactly; that of the other kinds of
-fit is multiplied by \code{n / (n - 1)}.
+Estimation begins by fitting the unconditional model across \code{n_starts} starts
+(default 30). The full covariate model is then initialized from
+\code{ceiling(n_starts / 3)} starts, optimized via quasi-Newton iterations
+(\code{max_iter}, default 2000), and polished on the best solution using Newton
+steps (\code{tol}, default \code{1e-8}). Variances reaching \code{min_variance} and
+membership logits diverging toward infinity are fixed at their bounds (see
+\link{fmm-boundary}). A singular or non-identifying information matrix triggers a
+warning and suppresses standard errors. Standard errors come from the
+observed information matrix or, under \code{vcov_type = "robust"}, the row-level
+sandwich estimator. For covariate models, this sandwich estimator matches
+Mplus's MLR exactly, whereas other model types scale it by \code{n / (n - 1)}.
 }
 
 \examples{
@@ -82,15 +86,15 @@ get_results(mimic, "factor_regressions")
 Arminger, G., Stein, P., & Wittenberg, J. (1999). Mixtures of conditional
 mean- and covariance-structure models. \emph{Psychometrika, 64}, 475-494.
 
-Jedidi, K., Jagpal, H. S., & DeSarbo, W. S. (1997). Finite-mixture
-structural equation models for response-based segmentation and unobserved
-heterogeneity. \emph{Marketing Science, 16}, 39-59.
+Jedidi, K., Jagpal, H. S., & DeSarbo, W. S. (1997). Finite-mixture structural
+equation models for response-based segmentation and unobserved heterogeneity.
+\emph{Marketing Science, 16}, 39-59.
 
 Jöreskog, K. G., & Goldberger, A. S. (1975). Estimation of a model with
-multiple indicators and multiple causes of a single latent variable.
-\emph{Journal of the American Statistical Association, 70}, 631-639.
+multiple indicators and multiple causes of a single latent variable. \emph{Journal
+of the American Statistical Association, 70}, 631-639.
 }
 \seealso{
-\code{\link[=fmm]{fmm()}} for the model and its other arguments; \link{fmm-boundary} for
-estimates held at the edge of their range.
+\code{\link[=fmm]{fmm()}} for general model specification and arguments;
+\link{fmm-boundary} for boundary constraints on parameter estimates.
 }

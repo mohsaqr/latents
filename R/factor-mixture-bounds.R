@@ -1614,43 +1614,45 @@
                        fit$log_likelihood, fit$replication_tolerance %||% 1e-3)
 }
 
-#' Estimates of a factor mixture model at the edge of their range
+#' Factor mixture parameter estimates at the boundary of the parameter space
 #'
 #' @description
-#' Some estimates have no maximum inside their range: a unique or factor
-#' variance that goes to zero, a threshold or logit that goes to infinity
-#' because a profile never (or always) gives an answer, a count that is zero
-#' throughout a profile, a correlation of one between two factors, and a
-#' profile without members. Every kind of `fmm()` fit treats them alike:
-#' * the estimate stays where it is and has no standard error. The standard
-#'   errors of the other parameters are computed with it fixed there, as
-#'   Mplus computes them; they are too small if the estimate is at the edge
-#'   only by chance;
-#' * two thresholds of a cumulative model meet when nobody in a profile gives
-#'   the answer between them. Their distance is at its least value; the upper
-#'   threshold is marked, but it is a finite number with the standard error
-#'   of the lower one;
-#' * a warning names the estimate, by indicator and profile, and so does the
-#'   printed fit; the tables of estimates have a column `boundary`, `TRUE` in
-#'   its row;
-#' * parameters that lose their meaning with it, such as the means of a
-#'   profile without members, are held as well;
-#' * with `intercepts = "equal"` a factor mean can go to infinity, when a
-#'   profile always gives the same answers. Then the fit has no standard
-#'   errors at all, and a warning says so;
-#' * `converged` says only whether the maximum was reached: a fit can be
-#'   converged and have an estimate at the edge.
+#' Certain parameters lack an interior likelihood maximum: unique or factor
+#' variances approaching zero, thresholds or membership logits diverging to
+#' infinity when a response category is never (or always) observed in a profile,
+#' zero-valued count rates across an entire profile, unit factor correlations,
+#' and empty profiles. All [fmm()] specifications handle boundary estimates
+#' uniformly:
+#' * The parameter is held at its boundary without a standard error. Standard
+#'   errors for remaining parameters are computed treating the boundary
+#'   parameter as fixed (matching Mplus); these standard errors understate
+#'   sampling uncertainty if the boundary was reached purely by sampling
+#'   variation.
+#' * Adjacent cumulative thresholds collide when an intermediate category is
+#'   unobserved within a profile. Their separation is held at its minimum
+#'   bound; the upper threshold is flagged at the boundary but remains finite
+#'   and inherits the lower threshold's standard error.
+#' * Warnings and the printed fit identify boundary parameters by indicator and
+#'   profile, and parameter tables flag them with `boundary = TRUE`.
+#' * Dependent parameters rendered unidentifiable by a boundary solution, such
+#'   as means within an empty profile, are held as well.
+#' * Under `intercepts = "equal"`, constant responses within a profile can drive
+#'   a factor mean to infinity; when this occurs, all standard errors are
+#'   omitted with a warning.
+#' * `converged` reflects optimization convergence to a maximum rather than an
+#'   interior solution; a converged model may still contain boundary estimates.
 #'
-#' Such an estimate often means that the model asks for more than the data
-#' hold: fewer profiles or factors, or a constraint across profiles
-#' (`variance_model`, `loadings`), may remove it. A warning also says when a
-#' start that did not converge ended at a higher log likelihood than the
-#' reported one; the reported fit is then perhaps not the best one, so fit
-#' the model again with a larger `max_iter`.
+#' Boundary solutions frequently indicate overparameterization relative to the
+#' data; reducing the number of profiles or factors, or imposing cross-profile
+#' equality constraints (`variance_model`, `loadings`), often resolves them. A
+#' separate warning alerts when an unconverged start attains a higher
+#' log-likelihood than the reported converged solution, indicating that the
+#' reported fit may be suboptimal and should be re-estimated with a larger
+#' `max_iter`.
 #'
-#' @seealso [fmm()], [fmm-categorical] and [fmm-two-level] for the models;
-#'   `min_variance` and `boundary` in [fmm()]'s `...` for the bound of the
-#'   variances and the starts that end on it.
+#' @seealso [fmm()], [fmm-categorical], and [fmm-two-level] for model
+#'   specifications; `min_variance` and `boundary` in [fmm()]'s `...` to
+#'   control variance lower bounds and boundary-start handling.
 #' @examples
 #' scores <- c("cognitive_strategies", "intrinsic_value", "self_efficacy",
 #'             "self_regulation", "test_anxiety")

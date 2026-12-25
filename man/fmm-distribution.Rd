@@ -3,129 +3,132 @@
 \name{fmm-distribution}
 \alias{fmm-distribution}
 \alias{fmm_distribution}
-\title{Fit factor mixtures whose factors and residuals have heavy tails or a skew}
+\title{Fit factor mixtures with heavy-tailed or skewed factors and residuals}
+\value{
+\code{fmm()} returns a fitted model whose primary table, \code{"coefficients"}, gives
+every free parameter, including skews and degrees of freedom, with its
+estimate, standard error, test statistic, and confidence interval.
+\code{get_results()} also extracts:
+\itemize{
+\item \code{"loadings"}, \code{"intercepts"}, \code{"unique_variances"}, \code{"factor_means"}, and
+}
+\code{"factor_covariances"}, as documented in \code{\link[=fmm]{fmm()}}. Intercepts and factor
+means represent locations, and variances represent scale parameters (see
+\emph{Reading the estimates}).
+\itemize{
+\item \code{"skews"}: one row per profile and skewed factor or indicator (identified
+}
+in \code{variable}), containing \code{skew}, \code{standard_error}, \code{conf_low},
+\code{conf_high}, and \code{boundary} (\code{TRUE} when the skew is held at its range
+limit, e.g., in an empty profile; see \link{fmm-boundary}).
+\itemize{
+\item \code{"degrees_of_freedom"}: one row per profile, containing \code{df}, its standard
+}
+error and confidence interval, \code{estimated} (\code{FALSE} if \code{df} was fixed
+numerically), and \code{at_bound} (\code{TRUE} if the estimate hit the bounds of 1
+or 200, where it is fixed without a standard error).
+\itemize{
+\item \code{"profile_probabilities"}, \code{"assignments"}, \code{"posteriors"}, \code{"entropy"},
+}
+\code{"information_criteria"}, \code{"fit"}, and \code{"starts"}, as in \code{\link[=fmm]{fmm()}}.
+
+Factor scores and standardized estimates are omitted: conditional on the
+indicators, factors are non-normal, and scale parameters do not equal
+variances, so neither quantity retains its normal-theory meaning.
+}
 \description{
-The \code{distribution} argument of \code{\link[=fmm]{fmm()}} replaces the normal distribution of
-the factors and residuals within a profile by a t distribution (\code{"t"},
-heavy tails), a skew-normal distribution (\code{"skew_normal"}, a longer tail on
-one side) or a skew-t distribution (\code{"skew_t"}, both). It is available for
+In \code{fmm()}, \code{distribution} replaces the within-profile normal distribution
+of factors and residuals with a \emph{t} distribution (\code{"t"}, heavy tails), a
+skew-normal distribution (\code{"skew_normal"}, asymmetry on one side), or a
+skew-\emph{t} distribution (\code{"skew_t"}, both). These distributions apply to
 continuous indicators without \code{cluster}, with or without
 \code{profile_covariates}.
 
-A normal mixture needs extra profiles to describe a group whose scores are
-skewed or have a few extreme rows: it fits the tail by a profile of its
-own. These distributions can describe such a group by one profile, so the
-shape of the distribution is less likely to add profiles. They
-do not show that the profiles are distinct groups: a single skewed
-population is also fitted well by one skewed profile, so compare the fits
-with one profile and with more (\code{get_results(fit, "information_criteria")}).
-}
-\value{
-\code{\link[=fmm]{fmm()}} with these distributions returns a fitted model whose main
-table, \code{"coefficients"}, lists every free parameter, the skews and
-degrees of freedom included, with its estimate, standard error, test and
-confidence interval. \code{\link[=get_results]{get_results()}} also returns:
-\itemize{
-\item \code{"loadings"}, \code{"intercepts"}, \code{"unique_variances"}, \code{"factor_means"}
-and \code{"factor_covariances"}, as described under the value of \code{\link[=fmm]{fmm()}}.
-The intercepts and factor means are locations and the variances are
-scale parameters (\emph{Reading the estimates});
-\item \code{"skews"}: one row per profile and skewed factor or indicator (named in
-\code{variable}), with the \code{skew}, its \code{standard_error}, its confidence
-interval (\code{conf_low}, \code{conf_high}) and \code{boundary} (\code{TRUE} when the skew
-is held at the edge of its range (\link{fmm-boundary}), for example in a
-profile without members);
-\item \code{"degrees_of_freedom"}: one row per profile, with \code{df}, its standard
-error and confidence interval, \code{estimated} (\code{FALSE} when \code{df} was given
-as a number) and \code{at_bound} (\code{TRUE} when the estimate reached 1 or 200,
-the ends of its range; it is then held there and has no standard
-error);
-\item \code{"profile_probabilities"}, \code{"assignments"}, \code{"posteriors"},
-\code{"entropy"}, \code{"information_criteria"}, \code{"fit"} and \code{"starts"}, as for
-\code{\link[=fmm]{fmm()}}.
-}
-
-There are no factor scores and no standardized estimates: given the
-indicators the factors are not normal, and the variance parameters are
-not the variances, so neither would mean what it means in a normal
-model.
+Normal mixtures require extra profiles to accommodate skewness or extreme
+observations, fitting a separate profile to the tail. Non-normal
+distributions accommodate asymmetry and heavy tails within a single profile,
+making distributional shape less likely to inflate the profile count. A good
+fit does not establish distinct groups: a single skewed population is also
+well fitted by one skewed profile, so single-profile and multi-profile fits
+should be compared via \code{get_results(fit, "information_criteria")}.
 }
 \section{The model}{
 
-With \code{distribution = "t"}, \code{"skew_normal"} or \code{"skew_t"} the factors and
-residuals of a profile follow one multivariate skew-t distribution
-(Azzalini and Capitanio, 2003, in the restricted form of Lee and McLachlan,
-2013), the model of Asparouhov and Muthén (2016) that Mplus fits with
-\code{DISTRIBUTION = TDISTRIBUTION}, \code{SKEWNORMAL} and \code{SKEWT}. A row's factors
-and residuals are normal variables plus \code{skew * |u|}, with \code{u} one standard
-normal variable shared by them all, and the sum is divided by the square
-root of one gamma variable with mean one that depends on the degrees of
-freedom. Without skews this is the multivariate t distribution; without the
-gamma variable it is the skew-normal.
+Under \code{distribution = "t"}, \code{"skew_normal"}, or \code{"skew_t"}, within-profile
+factors and residuals follow a joint multivariate skew-\emph{t} distribution
+(Azzalini & Capitanio, 2003, in the restricted parameterization of Lee &
+McLachlan, 2013). This matches the Asparouhov and Muthén (2016) specification
+implemented in Mplus under \code{DISTRIBUTION = TDISTRIBUTION}, \code{SKEWNORMAL}, and
+\code{SKEWT}. For each observation, factors and residuals equal normal variables
+plus \code{skew * |u|}, where \code{u} is a shared standard normal variable, all
+divided by the square root of a unit-mean gamma variable governed by the
+degrees of freedom. Setting skews to zero yields the multivariate \emph{t}
+distribution; omitting the gamma divisor yields the skew-normal distribution.
 }
 
 \section{Skew}{
 
-A skew of zero gives a symmetric distribution. A positive skew
-gives a longer upper tail and a negative one a longer lower tail, in the
-units of the factor or indicator; its size is read against the standard
-deviation the variance parameter gives. \code{skew} in \code{...} says which part of
-the model is skewed:
+Zero skew yields symmetry. Positive and negative skews produce longer upper
+and lower tails, respectively, in the units of the factor or indicator and
+scaled relative to the square root of the scale parameter. Pass \code{skew} via
+\code{...} to specify the locus of asymmetry:
 \itemize{
-\item \code{"factor"} (default, as in Mplus): each factor has a skew in each
-profile, and the indicators are skewed through their loadings. Choose it
-when the trait itself is skewed, as a symptom count is;
-\item \code{"indicators"}: each residual has a skew in each profile and the factors
-are symmetric. Choose it when single indicators are skewed, by a floor
-or ceiling for example.
+\item \code{"factor"} (default, matching Mplus): each factor has a profile-specific
+skew, inducing indicator skewness through the loadings. Use this when the
+latent trait itself is asymmetric, such as a symptom count.
+\item \code{"indicators"}: each residual has a profile-specific skew while factors
+remain symmetric. Use this when asymmetry arises in individual indicators,
+such as from floor or ceiling effects.
 }
 
-The indicators cannot tell a model with both apart from one with fewer
-skews, so only one of the two is fitted. With \code{factor_variances = "zero"}
-the factors do not vary and only \code{"indicators"} is available.
+Because observed indicators cannot empirically distinguish simultaneous
+factor and residual skewness from a more parsimonious specification, only
+one source is estimated. When \code{factor_variances = "zero"}, factors do not
+vary and only \code{"indicators"} is permitted.
 }
 
 \section{Degrees of freedom}{
 
-Small degrees of freedom give heavy tails; as they
-grow the distribution approaches the normal (or skew-normal) one, and above
-about 30 the two are hard to tell apart. \code{df} in \code{...} is \code{"varying"}
-(default, as in Mplus: each profile has its own), \code{"equal"} (one value for
-all profiles) or a number at which they are fixed. They are estimated
-between 1 and 200. An estimate of 200 means that the profile has no heavy
-tails: it is held there, a warning names it, and \code{distribution = "normal"}
-or \code{"skew_normal"} fits as well with fewer parameters.
+Smaller degrees of freedom produce heavier tails. As degrees of freedom
+increase, the distribution converges to normal (or skew-normal) and becomes
+nearly indistinguishable above roughly 30. Pass \code{df} via \code{...} as
+\code{"varying"} (default, matching Mplus; profile-specific values), \code{"equal"}
+(shared across profiles), or a fixed numeric value. Estimated values are
+bounded between 1 and 200. Reaching 200 indicates negligible tail weight:
+the parameter is fixed at 200 with a warning naming the profile, and
+\code{distribution = "normal"} or \code{"skew_normal"} provides an equivalent fit with
+fewer parameters.
 }
 
 \section{Reading the estimates}{
 
-The intercepts and factor means are locations
-and the variances are scale parameters. They are the means and variances
-only when the skew is zero and the degrees of freedom are large: a skewed
-factor has its mean above (positive skew) or below its location, and heavy
-tails make the variance larger than the scale parameter (by \code{df / (df - 2)}
-without skew; the variance does not exist with 2 degrees of freedom or
-fewer, nor the mean at 1). Loadings mean what they mean in a normal
-model.
+Intercepts and factor means are location parameters; variances are scale
+parameters. They coincide with means and variances only at zero skew and
+infinite degrees of freedom. Positive (negative) skew shifts a factor's mean
+above (below) its location. Heavy tails inflate the variance above the scale
+parameter (by a factor of \code{df / (df - 2)} under zero skew; the variance is
+undefined for \code{df} \eqn{\le} 2, and the mean is undefined at \code{df} = 1).
+Factor loadings retain their normal-model interpretation.
 }
 
 \section{Estimation}{
 
-The log likelihood is maximized directly, as for models
-with covariates. The normal model is fitted first with \code{n_starts} starts
-(default 30), and the model itself has \code{ceiling(n_starts / 3)} starts, of
-four kinds named in \code{get_results(fit, "starts")}: the profiles of the normal
-fit with skews in the direction of each profile's skewness (\code{"fmm"}), the
-same with the skews of some profiles reversed (\code{"reversed"}), profiles made
-by cutting the rows along their first principal component (\code{"split"}), and
-random perturbations (\code{"perturbed"}). The splits are there because a
-normal mixture gives rows far from the rest a small profile of their own,
-where these distributions keep them in the tail of a larger profile. The
-likelihood has more local maxima than that of the normal model, so check
-that several starts reach the best log likelihood, and raise \code{n_starts}
-when they do not. Rows with missing indicators are used with
-\code{missing = "fiml"}. Standard errors come from the observed information or,
-with \code{vcov_type = "robust"}, the sandwich. \code{\link[=simulate]{simulate()}} draws data from the
+Parameters are estimated via direct log-likelihood maximization, matching
+covariate models. First, a normal mixture is fitted using \code{n_starts} starts
+(default 30). The non-normal model is then initialized from
+\code{ceiling(n_starts / 3)} starts across four strategies recorded in
+\code{get_results(fit, "starts")}: normal-fit profiles initialized with skews
+matching each profile's empirical skewness (\code{"fmm"}), the same with selected
+profile skews negated (\code{"reversed"}), partitions cut along the first
+principal component (\code{"split"}), and random perturbations (\code{"perturbed"}).
+Principal-component splits counteract the tendency of normal mixtures to
+isolate outlying observations into small profiles rather than absorbing them
+into the tail of a larger profile. Because non-normal likelihoods exhibit
+more local maxima than normal mixtures, verify that multiple starts replicate
+the highest log-likelihood and increase \code{n_starts} if they do not. Partially
+observed rows are included under \code{missing = "fiml"}. Standard errors derive
+from the observed information matrix, or from the Huber-White sandwich
+estimator when \code{vcov_type = "robust"}. \code{simulate()} generates draws from the
 fitted model.
 }
 
@@ -152,17 +155,17 @@ Asparouhov, T., & Muthén, B. (2016). Structural equation models and mixture
 models with continuous nonnormal skewed distributions. \emph{Structural Equation
 Modeling, 23}(1), 1-19. \doi{10.1080/10705511.2014.947375}
 
-Azzalini, A., & Capitanio, A. (2003). Distributions generated by
-perturbation of symmetry with emphasis on a multivariate skew t
-distribution. \emph{Journal of the Royal Statistical Society: Series B, 65}(2),
-367-389. \doi{10.1111/1467-9868.00391}
+Azzalini, A., & Capitanio, A. (2003). Distributions generated by perturbation
+of symmetry with emphasis on a multivariate skew t distribution. \emph{Journal of
+the Royal Statistical Society: Series B, 65}(2), 367-389.
+\doi{10.1111/1467-9868.00391}
 
 Lee, S. X., & McLachlan, G. J. (2013). On mixtures of skew normal and skew
 t-distributions. \emph{Advances in Data Analysis and Classification, 7}(3),
 241-266. \doi{10.1007/s11634-013-0132-8}
 }
 \seealso{
-\code{\link[=fmm]{fmm()}} to fit the model and for its other arguments; \code{\link[=lpa]{lpa()}} for
-profiles without factors under the same distributions; \code{\link[=get_results]{get_results()}}
-for the tables of a fit.
+\code{\link[=fmm]{fmm()}} for model fitting and general arguments; \code{\link[=lpa]{lpa()}} for
+latent profile models without factors under the same distributions;
+\code{\link[=get_results]{get_results()}} to extract result tables.
 }
