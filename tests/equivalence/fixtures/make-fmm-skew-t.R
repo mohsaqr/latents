@@ -111,8 +111,11 @@ read_case <- function(name) {
   cells <- read_specification(out)
   n_free <- max(cells$number)
   saved <- scan(file.path(kit, "mplus", paste0(name, "-results.dat")), quiet = TRUE)
-  stopifnot("the saved results hold the estimates, the errors and seven statistics" =
-              length(saved) == 2L * n_free + 7L, saved[[2L * n_free + 1L]] == n_free)
+  # MLR saves an eighth statistic, the scaling correction factor, after the
+  # log likelihood.
+  stopifnot("the saved results hold the estimates, the errors and seven or eight statistics" =
+              length(saved) - 2L * n_free == (if (identical(case$vcov_type, "robust")) 8L else 7L),
+            saved[[2L * n_free + 1L]] == n_free)
   cells$estimate <- saved[cells$number]
   cells$se <- saved[n_free + cells$number]
   # The final-stage log likelihoods, best first.

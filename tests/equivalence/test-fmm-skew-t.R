@@ -399,7 +399,7 @@ test_that("fmm(distribution = \"skew_t\") recovers the parameters that generated
              log_df = log(fst_truth$df))
   invisible(lapply(c(701L, 702L, 703L), \(seed) {
     fit <- quietly(fmm(fst_draw(seed, n), fst_vars, n_profiles = 2, intercepts = "equal",
-                       distribution = "skew_t", n_starts = 12, seed = 1))
+                       distribution = "skew_t", seed = 1))
     expect_true(isTRUE(fit$converged))
     wald <- latents:::.fms_wald(\(theta) fst_recovered(theta, fit$spec), fit,
                                 latents:::.fms_covariance(fit, "observed"), 0.95)

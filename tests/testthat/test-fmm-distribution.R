@@ -28,7 +28,8 @@ test_that("`distribution` is the last argument and \"normal\" is the fit without
                distribution = "normal")
   expect_identical(class(named), class(plain))
   expect_identical(logLik(named), logLik(plain))
-  expect_identical(get_results(named, "coefficients"), get_results(plain, "coefficients"))
+  expect_identical(get_results(named, "loadings"), get_results(plain, "loadings"))
+  expect_identical(get_results(named, "unique_variances"), get_results(plain, "unique_variances"))
   expect_identical(named$subject_posteriors, plain$subject_posteriors)
   with_covariate <- fmm(fmd_data, fmd_vars, n_profiles = 2, intercepts = "equal",
                         profile_covariates = "x", n_starts = 3, seed = 1)
