@@ -2105,8 +2105,8 @@
 #' factor's indicators, are rejected. Covariates must have no missing values and
 #' must not be collinear. Because intercepts and factor means are evaluated at
 #' covariate zero, combining `intercepts = "equal"` with profile-varying direct
-#' effects enforces intercept equality only at zero, making the model sensitive
-#' to covariate scaling; center covariates to impose equality at the sample
+#' effects enforces intercept equality only at zero, so the model changes with
+#' the covariate's origin; center covariates to impose equality at the sample
 #' mean. Missing indicator values are accommodated via `missing = "fiml"`;
 #' `weights` are not supported.
 #'
@@ -2116,7 +2116,7 @@
 #' `ceiling(n_starts / 3)` starts, optimized via quasi-Newton iterations
 #' (`max_iter`, default 2000), and polished on the best solution using Newton
 #' steps (`tol`, default `1e-8`). Variances reaching `min_variance` and
-#' membership logits diverging toward infinity are fixed at their bounds (see
+#' membership logits diverging toward infinity are held where they are (see
 #' [fmm-boundary]). A singular or non-identifying information matrix triggers a
 #' warning and suppresses standard errors. Standard errors come from the
 #' observed information matrix or, under `vcov_type = "robust"`, the row-level

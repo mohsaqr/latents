@@ -41,8 +41,8 @@ simultaneously allowing direct effects from that covariate to all of the
 factor's indicators, are rejected. Covariates must have no missing values and
 must not be collinear. Because intercepts and factor means are evaluated at
 covariate zero, combining \code{intercepts = "equal"} with profile-varying direct
-effects enforces intercept equality only at zero, making the model sensitive
-to covariate scaling; center covariates to impose equality at the sample
+effects enforces intercept equality only at zero, so the model changes with
+the covariate's origin; center covariates to impose equality at the sample
 mean. Missing indicator values are accommodated via \code{missing = "fiml"};
 \code{weights} are not supported.
 }
@@ -54,7 +54,7 @@ Estimation begins by fitting the unconditional model across \code{n_starts} star
 \code{ceiling(n_starts / 3)} starts, optimized via quasi-Newton iterations
 (\code{max_iter}, default 2000), and polished on the best solution using Newton
 steps (\code{tol}, default \code{1e-8}). Variances reaching \code{min_variance} and
-membership logits diverging toward infinity are fixed at their bounds (see
+membership logits diverging toward infinity are held where they are (see
 \link{fmm-boundary}). A singular or non-identifying information matrix triggers a
 warning and suppresses standard errors. Standard errors come from the
 observed information matrix or, under \code{vcov_type = "robust"}, the row-level

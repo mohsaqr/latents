@@ -1644,7 +1644,7 @@
 #'
 #' Boundary solutions frequently indicate overparameterization relative to the
 #' data; reducing the number of profiles or factors, or imposing cross-profile
-#' equality constraints (`variance_model`, `loadings`), often resolves them. A
+#' equality constraints (`variance_model`, `loadings`), may resolve them. A
 #' separate warning alerts when an unconverged start attains a higher
 #' log-likelihood than the reported converged solution, indicating that the
 #' reported fit may be suboptimal and should be re-estimated with a larger

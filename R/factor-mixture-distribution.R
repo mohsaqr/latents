@@ -847,8 +847,8 @@
 #' (shared across profiles), or a fixed numeric value. Estimated values are
 #' bounded between 1 and 200. Reaching 200 indicates negligible tail weight:
 #' the parameter is fixed at 200 with a warning naming the profile, and
-#' `distribution = "normal"` or `"skew_normal"` provides an equivalent fit with
-#' fewer parameters.
+#' `distribution = "normal"` or `"skew_normal"` fits as well with fewer
+#' parameters.
 #'
 #' @section Reading the estimates:
 #' Intercepts and factor means are location parameters; variances are scale
@@ -864,8 +864,8 @@
 #' covariate models. First, a normal mixture is fitted using `n_starts` starts
 #' (default 30). The non-normal model is then initialized from
 #' `ceiling(n_starts / 3)` starts across four strategies recorded in
-#' `get_results(fit, "starts")`: normal-fit profiles initialized with skews
-#' matching each profile's empirical skewness (`"fmm"`), the same with selected
+#' `get_results(fit, "starts")`: normal-fit profiles initialized with skews in
+#' the direction of each profile's skewness (`"fmm"`), the same with selected
 #' profile skews negated (`"reversed"`), partitions cut along the first
 #' principal component (`"split"`), and random perturbations (`"perturbed"`).
 #' Principal-component splits counteract the tendency of normal mixtures to

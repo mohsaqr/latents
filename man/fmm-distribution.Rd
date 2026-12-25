@@ -96,8 +96,8 @@ nearly indistinguishable above roughly 30. Pass \code{df} via \code{...} as
 (shared across profiles), or a fixed numeric value. Estimated values are
 bounded between 1 and 200. Reaching 200 indicates negligible tail weight:
 the parameter is fixed at 200 with a warning naming the profile, and
-\code{distribution = "normal"} or \code{"skew_normal"} provides an equivalent fit with
-fewer parameters.
+\code{distribution = "normal"} or \code{"skew_normal"} fits as well with fewer
+parameters.
 }
 
 \section{Reading the estimates}{
@@ -117,8 +117,8 @@ Parameters are estimated via direct log-likelihood maximization, matching
 covariate models. First, a normal mixture is fitted using \code{n_starts} starts
 (default 30). The non-normal model is then initialized from
 \code{ceiling(n_starts / 3)} starts across four strategies recorded in
-\code{get_results(fit, "starts")}: normal-fit profiles initialized with skews
-matching each profile's empirical skewness (\code{"fmm"}), the same with selected
+\code{get_results(fit, "starts")}: normal-fit profiles initialized with skews in
+the direction of each profile's skewness (\code{"fmm"}), the same with selected
 profile skews negated (\code{"reversed"}), partitions cut along the first
 principal component (\code{"split"}), and random perturbations (\code{"perturbed"}).
 Principal-component splits counteract the tendency of normal mixtures to
