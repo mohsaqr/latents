@@ -183,3 +183,29 @@ test_that("`df` and `skew` are checked", {
   # `df` and `skew` belong to these distributions only.
   bad(df = 5)
 })
+
+test_that("the verbs of a factor mixture read a fit with a distribution", {
+  posterior <- predict(fmd_fit, type = "posterior")
+  expect_identical(nrow(posterior), 400L)
+  again <- predict(fmd_fit, newdata = fmd_data[1:25, ], type = "posterior")
+  expect_equal(as.matrix(again[grep("profile", names(again))]),
+               as.matrix(posterior[1:25, grep("profile", names(posterior))]),
+               tolerance = 1e-8, ignore_attr = TRUE)
+  expect_identical(nrow(confint(fmd_fit)), 18L)
+  inference <- parameter_inference(fmd_fit)
+  expect_true(all(c("skew", "df") %in% inference$parameter))
+  expect_identical(as.data.frame(fmd_fit, what = "skews"),
+                   as.data.frame(get_results(fmd_fit, "skews")))
+  robust <- get_results(fmd_fit, "degrees_of_freedom", vcov_type = "robust")
+  expect_true(all(is.finite(robust$standard_error)))
+  # The profiles renumbered: the same model, its skews and degrees of freedom
+  # with their profiles.
+  turned <- .fms_relabel(fmd_fit, 2:1)
+  expect_equal(.fms_evaluate(turned$coefficients, turned$spec, turned$frame,
+                             gradient = FALSE)$log_likelihood, fmd_fit$log_likelihood,
+               tolerance = 1e-10)
+  expect_equal(.fms_table(turned, "degrees_of_freedom")$df,
+               rev(get_results(fmd_fit, "degrees_of_freedom")$df), tolerance = 1e-8)
+  skip_if_not_installed("ggplot2")
+  expect_s3_class(plot(fmd_fit), "ggplot")
+})
