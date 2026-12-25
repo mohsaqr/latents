@@ -773,13 +773,14 @@
 #' The `distribution` argument of [fmm()] replaces the normal distribution of
 #' the factors and residuals within a profile by a t distribution (`"t"`,
 #' heavy tails), a skew-normal distribution (`"skew_normal"`, a longer tail on
-#' one side) or a skew-t distribution (`"skew_t"`, both), for continuous
-#' indicators of one level, with or without `profile_covariates`.
+#' one side) or a skew-t distribution (`"skew_t"`, both). It is available for
+#' continuous indicators without `cluster`, with or without
+#' `profile_covariates`.
 #'
 #' A normal mixture needs extra profiles to describe a group whose scores are
 #' skewed or have a few extreme rows: it fits the tail by a profile of its
-#' own. These distributions describe such a group by one profile, so the
-#' number of profiles is not inflated by the shape of the distribution. They
+#' own. These distributions can describe such a group by one profile, so the
+#' shape of the distribution is less likely to add profiles. They
 #' do not show that the profiles are distinct groups: a single skewed
 #' population is also fitted well by one skewed profile, so compare the fits
 #' with one profile and with more (`get_results(fit, "information_criteria")`).
@@ -851,17 +852,32 @@
 #' with `vcov_type = "robust"`, the sandwich. [simulate()] draws data from the
 #' fitted model.
 #'
-#' @return Nothing; this page documents [fmm()]. A fit has the tables of a
-#'   model with covariates (see the value of [fmm()]), without factor scores
-#'   and standardized estimates. Its `"coefficients"` include the skews and
-#'   degrees of freedom, and [get_results()] gives two more tables:
-#'   * `"skews"`: one row per profile and skewed factor or indicator
-#'     (`variable`), with the `skew`, its standard error and confidence
-#'     interval;
+#' @return [fmm()] with these distributions returns a fitted model whose main
+#'   table, `"coefficients"`, lists every free parameter, the skews and
+#'   degrees of freedom included, with its estimate, standard error, test and
+#'   confidence interval. [get_results()] also returns:
+#'   * `"loadings"`, `"intercepts"`, `"unique_variances"`, `"factor_means"`
+#'     and `"factor_covariances"`, as described under the value of [fmm()].
+#'     The intercepts and factor means are locations and the variances are
+#'     scale parameters (*Reading the estimates*);
+#'   * `"skews"`: one row per profile and skewed factor or indicator (named in
+#'     `variable`), with the `skew`, its `standard_error`, its confidence
+#'     interval (`conf_low`, `conf_high`) and `boundary` (`TRUE` when the skew
+#'     is held, as described under *Estimates at the edge of their range* in
+#'     [fmm()], for example in a profile without members);
 #'   * `"degrees_of_freedom"`: one row per profile, with `df`, its standard
-#'     error and confidence interval, `estimated` (`FALSE` for a fixed value)
-#'     and `at_bound` (`TRUE` when the estimate is 1 or 200, the ends of its
-#'     range; it then has no standard error).
+#'     error and confidence interval, `estimated` (`FALSE` when `df` was given
+#'     as a number) and `at_bound` (`TRUE` when the estimate reached 1 or 200,
+#'     the ends of its range; it is then held there and has no standard
+#'     error);
+#'   * `"profile_probabilities"`, `"assignments"`, `"posteriors"`,
+#'     `"entropy"`, `"information_criteria"`, `"fit"` and `"starts"`, as for
+#'     [fmm()].
+#'
+#'   There are no factor scores and no standardized estimates: given the
+#'   indicators the factors are not normal, and the variance parameters are
+#'   not the variances, so neither would mean what it means in a normal
+#'   model.
 #' @references
 #' Asparouhov, T., & Muthén, B. (2016). Structural equation models and mixture
 #' models with continuous nonnormal skewed distributions. *Structural Equation

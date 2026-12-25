@@ -8,31 +8,47 @@
 The \code{distribution} argument of \code{\link[=fmm]{fmm()}} replaces the normal distribution of
 the factors and residuals within a profile by a t distribution (\code{"t"},
 heavy tails), a skew-normal distribution (\code{"skew_normal"}, a longer tail on
-one side) or a skew-t distribution (\code{"skew_t"}, both), for continuous
-indicators of one level, with or without \code{profile_covariates}.
+one side) or a skew-t distribution (\code{"skew_t"}, both). It is available for
+continuous indicators without \code{cluster}, with or without
+\code{profile_covariates}.
 
 A normal mixture needs extra profiles to describe a group whose scores are
 skewed or have a few extreme rows: it fits the tail by a profile of its
-own. These distributions describe such a group by one profile, so the
-number of profiles is not inflated by the shape of the distribution. They
+own. These distributions can describe such a group by one profile, so the
+shape of the distribution is less likely to add profiles. They
 do not show that the profiles are distinct groups: a single skewed
 population is also fitted well by one skewed profile, so compare the fits
 with one profile and with more (\code{get_results(fit, "information_criteria")}).
 }
 \value{
-Nothing; this page documents \code{\link[=fmm]{fmm()}}. A fit has the tables of a
-model with covariates (see the value of \code{\link[=fmm]{fmm()}}), without factor scores
-and standardized estimates. Its \code{"coefficients"} include the skews and
-degrees of freedom, and \code{\link[=get_results]{get_results()}} gives two more tables:
+\code{\link[=fmm]{fmm()}} with these distributions returns a fitted model whose main
+table, \code{"coefficients"}, lists every free parameter, the skews and
+degrees of freedom included, with its estimate, standard error, test and
+confidence interval. \code{\link[=get_results]{get_results()}} also returns:
 \itemize{
-\item \code{"skews"}: one row per profile and skewed factor or indicator
-(\code{variable}), with the \code{skew}, its standard error and confidence
-interval;
+\item \code{"loadings"}, \code{"intercepts"}, \code{"unique_variances"}, \code{"factor_means"}
+and \code{"factor_covariances"}, as described under the value of \code{\link[=fmm]{fmm()}}.
+The intercepts and factor means are locations and the variances are
+scale parameters (\emph{Reading the estimates});
+\item \code{"skews"}: one row per profile and skewed factor or indicator (named in
+\code{variable}), with the \code{skew}, its \code{standard_error}, its confidence
+interval (\code{conf_low}, \code{conf_high}) and \code{boundary} (\code{TRUE} when the skew
+is held, as described under \emph{Estimates at the edge of their range} in
+\code{\link[=fmm]{fmm()}}, for example in a profile without members);
 \item \code{"degrees_of_freedom"}: one row per profile, with \code{df}, its standard
-error and confidence interval, \code{estimated} (\code{FALSE} for a fixed value)
-and \code{at_bound} (\code{TRUE} when the estimate is 1 or 200, the ends of its
-range; it then has no standard error).
+error and confidence interval, \code{estimated} (\code{FALSE} when \code{df} was given
+as a number) and \code{at_bound} (\code{TRUE} when the estimate reached 1 or 200,
+the ends of its range; it is then held there and has no standard
+error);
+\item \code{"profile_probabilities"}, \code{"assignments"}, \code{"posteriors"},
+\code{"entropy"}, \code{"information_criteria"}, \code{"fit"} and \code{"starts"}, as for
+\code{\link[=fmm]{fmm()}}.
 }
+
+There are no factor scores and no standardized estimates: given the
+indicators the factors are not normal, and the variance parameters are
+not the variances, so neither would mean what it means in a normal
+model.
 }
 \section{The model}{
 
