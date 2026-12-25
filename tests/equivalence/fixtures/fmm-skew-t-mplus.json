@@ -2,7 +2,7 @@
   "program": "Mplus",
   "version": "9.1.1 (Demo)",
   "generated_by": "tests/equivalence/fixtures/make-fmm-skew-t.R",
-  "generated_at": "2026-12-25T20:06:36+0200",
+  "generated_at": "2026-12-25T20:23:49+0200",
   "data": [
     {
       "path": "tests/equivalence/data/fmm-skew-t-a.csv",
@@ -1165,6 +1165,24 @@
           "number": 27,
           "estimate": 0.13056696,
           "se": 0.17605699
+        },
+        {
+          "matrix": "DF",
+          "class": 1,
+          "row": "",
+          "col": "DF",
+          "number": 13,
+          "estimate": 3.9129499,
+          "se": 0.60421899
+        },
+        {
+          "matrix": "DF",
+          "class": 2,
+          "row": "",
+          "col": "DF",
+          "number": 26,
+          "estimate": 5.8917001,
+          "se": 1.6018192
         }
       ]
     },
@@ -2020,6 +2038,24 @@
           "number": 16,
           "estimate": 0.055469447,
           "se": 0.13095709
+        },
+        {
+          "matrix": "DF",
+          "class": 1,
+          "row": "",
+          "col": "DF",
+          "number": 14,
+          "estimate": 4.4309404,
+          "se": 1.0463903
+        },
+        {
+          "matrix": "DF",
+          "class": 2,
+          "row": "",
+          "col": "DF",
+          "number": 15,
+          "estimate": 4.1156079,
+          "se": 0.90926261
         }
       ]
     },

@@ -362,9 +362,12 @@ test_that("the skews and degrees of freedom of get_results() are the coefficient
 # ---- recovery ------------------------------------------------------------------
 
 # Two classes, one factor, four indicators; the factor of each class is
-# skew-t: location `alpha`, scale 1, skew `skew`, `df` degrees of freedom.
+# skew-t: location `alpha`, scale 1, skew `skew`, `df` degrees of freedom. The
+# skews point away from the other class: two classes skewed towards each other
+# are also fitted by other pairs of skewed classes, and the parameters that
+# generated them are then not the only maximum to recover.
 fst_truth <- list(share = c(0.45, 0.55), nu = c(0, 0.5, -0.5, 1), lambda = c(1, 0.8, 0.7, 0.9),
-                  theta = c(0.5, 0.4, 0.6, 0.5), alpha = c(0, 3.5), skew = c(1.5, -1.2),
+                  theta = c(0.5, 0.4, 0.6, 0.5), alpha = c(0, 3.5), skew = c(-1.5, 1.2),
                   df = c(5, 12))
 fst_draw <- function(seed, n = 3000) {
   set.seed(seed)
@@ -401,6 +404,7 @@ test_that("fmm(distribution = \"skew_t\") recovers the parameters that generated
     fit <- quietly(fmm(fst_draw(seed, n), fst_vars, n_profiles = 2, intercepts = "equal",
                        distribution = "skew_t", seed = 1))
     expect_true(isTRUE(fit$converged))
+    expect_false(isTRUE(fit$boundary))
     wald <- latents:::.fms_wald(\(theta) fst_recovered(theta, fit$spec), fit,
                                 latents:::.fms_covariance(fit, "observed"), 0.95)
     invisible(lapply(seq_along(truth), \(i) {

@@ -92,6 +92,14 @@ read_specification <- function(lines) {
       next
     }
     columns <- strsplit(trimws(lines[[at + 1L]]), "\\s+")[[1L]]
+    # TDISTRIBUTION prints the number of DF under the title, with no column name.
+    if (identical(name, "SKEW") && length(columns) == 1L && grepl("^[0-9]+$", columns)) {
+      records[[length(records) + 1L]] <- data.frame(
+        matrix = "DF", class = class, row = "", col = "DF", number = as.integer(columns),
+        stringsAsFactors = FALSE)
+      at <- at + 2L
+      next
+    }
     at <- at + 3L
     while (at <= length(lines) && nzchar(trimws(lines[[at]]))) {
       tokens <- strsplit(trimws(lines[[at]]), "\\s+")[[1L]]
@@ -120,6 +128,7 @@ read_case <- function(name) {
   stopifnot("the saved results hold the estimates, the errors and seven or eight statistics" =
               length(saved) - 2L * n_free == (if (identical(case$vcov_type, "robust")) 8L else 7L),
             saved[[2L * n_free + 1L]] == n_free)
+  stopifnot("TECH1 places every free parameter" = setequal(cells$number, seq_len(n_free)))
   cells$estimate <- saved[cells$number]
   cells$se <- saved[n_free + cells$number]
   # The final-stage log likelihoods, best first.
