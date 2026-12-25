@@ -658,7 +658,9 @@
 #' The same function fits factor mixtures of binary, ordinal and count
 #' indicators ([fmm-categorical]), two-level models of people in clusters
 #' ([fmm-two-level]), and models with covariates (*Covariates and structural
-#' regressions*).
+#' regressions*). With `distribution`, the factors and residuals of continuous
+#' indicators have heavy tails, a skew or both instead of being normal
+#' (*Distributions that are not normal*).
 #'
 #' @param data A data frame with one row per observation, holding the
 #'   indicators and any covariate, cluster, weight or design columns.
@@ -779,7 +781,11 @@
 #'   reporting a model, refit it with more starts, such as `n_starts = 100`,
 #'   and check in `get_results(fit, "starts")` that several starts reach the
 #'   best log likelihood. Binary, ordinal and count indicators take the
-#'   controls listed in [fmm-categorical].
+#'   controls listed in [fmm-categorical]. A `distribution` other than
+#'   `"normal"` also takes `df` and `skew` (*Distributions that are not
+#'   normal*) and, of the controls above, `n_starts`, `seed`, `max_iter`,
+#'   `tol`, `min_variance`, `missing`, `search`, `n_screen`, `screen_iter`,
+#'   `select_start`, `boundary`, `acceleration` and `cores`.
 #' @param categorical,ordinal,count Indicators that are binary (two
 #'   categories, of any type), ordinal (an ordered factor or whole numbers) or
 #'   counts. Naming any of them fits a factor mixture of such indicators
@@ -846,6 +852,24 @@
 #'   the names of numeric columns that predict the class of each cluster
 #'   through a multinomial logit, such as the size of a school. Each must have
 #'   one value per cluster, because it describes the cluster.
+#' @param distribution The distribution of the factors and residuals within a
+#'   profile, with the names [lpa()] uses:
+#'   * `"normal"` (default): the models described above;
+#'   * `"t"`: heavy tails. Each profile has degrees of freedom, and rows far
+#'     from its centre count less in its estimates. Choose it when a few
+#'     extreme rows would otherwise be given a small profile of their own;
+#'   * `"skew_normal"`: a skew, a longer tail on one side, with tails as
+#'     light as the normal ones;
+#'   * `"skew_t"`: a skew and heavy tails.
+#'
+#'   A profile that is skewed or has heavy tails is often fitted by two or
+#'   more normal profiles, so these distributions can give fewer profiles;
+#'   compare the BIC of the fits (`get_results(fit, "information_criteria")`).
+#'   The fit needs continuous indicators of one level and takes
+#'   `profile_covariates`; it takes no other covariates, `rotation`, sampling
+#'   design or restricted `variance_model`. *Distributions that are not
+#'   normal* describes the model, the two controls `df` and `skew`, and how to
+#'   read the estimates.
 #'
 #' @return A fitted model. For continuous indicators without covariates it
 #'   has class `multilpa`, which every verb for an [lpa()] fit takes. Printing it shows the log likelihood, convergence, profile
@@ -885,6 +909,15 @@
 #'   tables above, `"factor_regressions"`, `"direct_effects"`,
 #'   `"profile_probabilities"`, `"assignments"`, `"posteriors"`,
 #'   `"entropy"`, `"information_criteria"`, `"fit"` and `"starts"`.
+#'
+#'   A fit with a `distribution` other than `"normal"` is of this kind, with
+#'   or without covariates. Its `"coefficients"` include the skews and degrees
+#'   of freedom, and it has two more tables: `"skews"`, one row per profile
+#'   and skewed factor or indicator (`variable`) with the `skew` and its
+#'   standard error, and `"degrees_of_freedom"`, one row per profile with
+#'   `df`, its standard error, `estimated` (`FALSE` for a fixed value) and
+#'   `at_bound` (`TRUE` when the estimate is 1 or 200, the ends of its range).
+#'   It has no factor scores and no standardized estimates.
 #'
 #'   Fits of binary, ordinal or count indicators have class
 #'   `latents_fmm_categorical` ([fmm-categorical]), and two-level fits class
@@ -1071,6 +1104,64 @@
 #' units. This sandwich is Mplus's MLR exactly; that of the other kinds of fit
 #' is multiplied by `n / (n - 1)`.
 #'
+#' @section Distributions that are not normal:
+#' With `distribution = "t"`, `"skew_normal"` or `"skew_t"` the factors and
+#' residuals of a profile follow one multivariate skew-t distribution
+#' (Azzalini and Capitanio, 2003, in the restricted form of Lee and McLachlan,
+#' 2013), the model of Asparouhov and Muthén (2016) that Mplus fits with
+#' `DISTRIBUTION = TDISTRIBUTION`, `SKEWNORMAL` and `SKEWT`. A row's factors
+#' and residuals are normal variables plus `skew * |u|`, with `u` one standard
+#' normal variable shared by them all, and the sum is divided by the square
+#' root of one gamma variable with mean one that depends on the degrees of
+#' freedom. Without skews this is the multivariate t distribution; without the
+#' gamma variable it is the skew-normal.
+#'
+#' **Skew.** A skew of zero gives a symmetric distribution. A positive skew
+#' gives a longer upper tail and a negative one a longer lower tail, in the
+#' units of the factor or indicator; its size is read against the standard
+#' deviation the variance parameter gives. `skew` in `...` says which part of
+#' the model is skewed:
+#' * `"factor"` (default, as in Mplus): each factor has a skew in each
+#'   profile, and the indicators are skewed through their loadings. Choose it
+#'   when the trait itself is skewed, as a symptom count is;
+#' * `"indicators"`: each residual has a skew in each profile and the factors
+#'   are symmetric. Choose it when single indicators are skewed, by a floor
+#'   or ceiling for example.
+#'
+#' The indicators cannot tell a model with both apart from one with fewer
+#' skews, so only one of the two is fitted. With `factor_variances = "zero"`
+#' the factors do not vary and only `"indicators"` is available.
+#'
+#' **Degrees of freedom.** Small degrees of freedom give heavy tails; as they
+#' grow the distribution approaches the normal (or skew-normal) one, and above
+#' about 30 the two are hard to tell apart. `df` in `...` is `"varying"`
+#' (default, as in Mplus: each profile has its own), `"equal"` (one value for
+#' all profiles) or a number at which they are fixed. They are estimated
+#' between 1 and 200. An estimate of 200 means that the profile has no heavy
+#' tails: it is held there, a warning names it, and `distribution = "normal"`
+#' or `"skew_normal"` fits as well with fewer parameters.
+#'
+#' **Reading the estimates.** The intercepts and factor means are locations
+#' and the variances are scale parameters. They are the means and variances
+#' only when the skew is zero and the degrees of freedom are large: a skewed
+#' factor has its mean above (positive skew) or below its location, and heavy
+#' tails make the variance larger than the scale parameter (by `df / (df - 2)`
+#' without skew; the variance does not exist with 2 degrees of freedom or
+#' fewer, nor the mean with 1). Loadings mean what they mean in a normal
+#' model.
+#'
+#' **Estimation.** The log likelihood is maximized directly, as for models
+#' with covariates. The normal model is fitted first with `n_starts` starts
+#' (default 30), and the model itself has `ceiling(n_starts / 3)` starts from
+#' it: the skews in the direction of the skewness of each profile, the same
+#' with the skews of some profiles reversed, and random perturbations. The
+#' likelihood of these models has more local maxima than the normal one, so
+#' check in `get_results(fit, "starts")` that several starts reach the best log
+#' likelihood, and raise `n_starts` when they do not. Rows with missing
+#' indicators are used with `missing = "fiml"`. Standard errors come from the
+#' observed information or, with `vcov_type = "robust"`, the sandwich.
+#' [simulate()] draws data from the fitted model.
+#'
 #' @section Factor scores and standardized estimates:
 #' A factor score is the expected value of a factor given the row's
 #' indicators and covariates within a profile, the regression method
@@ -1095,6 +1186,15 @@
 #' Arminger, G., Stein, P., & Wittenberg, J. (1999). Mixtures of conditional
 #' mean- and covariance-structure models. *Psychometrika, 64*, 475-494.
 #'
+#' Asparouhov, T., & Muthén, B. (2016). Structural equation models and mixture
+#' models with continuous nonnormal skewed distributions. *Structural Equation
+#' Modeling, 23*(1), 1-19. \doi{10.1080/10705511.2014.947375}
+#'
+#' Azzalini, A., & Capitanio, A. (2003). Distributions generated by
+#' perturbation of symmetry with emphasis on a multivariate skew t
+#' distribution. *Journal of the Royal Statistical Society: Series B, 65*(2),
+#' 367-389. \doi{10.1111/1467-9868.00391}
+#'
 #' Bauer, D. J., & Curran, P. J. (2004). The integration of continuous and
 #' discrete latent variable models: Potential problems and promising
 #' opportunities. *Psychological Methods, 9*(1), 3-29.
@@ -1115,6 +1215,10 @@
 #' Jöreskog, K. G., & Goldberger, A. S. (1975). Estimation of a model with
 #' multiple indicators and multiple causes of a single latent variable.
 #' *Journal of the American Statistical Association, 70*, 631-639.
+#'
+#' Lee, S. X., & McLachlan, G. J. (2013). On mixtures of skew normal and skew
+#' t-distributions. *Advances in Data Analysis and Classification, 7*(3),
+#' 241-266. \doi{10.1007/s11634-013-0132-8}
 #'
 #' Liu, C., Rubin, D. B., & Wu, Y. N. (1998). Parameter expansion to
 #' accelerate EM: The PX-EM algorithm. *Biometrika, 85*(4), 755-770.
@@ -1179,6 +1283,20 @@
 #'              intercepts = "equal", profile_covariates = "age",
 #'              factor_regressions = "factor_1 ~ support", n_starts = 6, seed = 1)
 #' get_results(mimic, "coefficients")
+#'
+#' # A skewed factor with heavy tails in each profile (simulated data). Six
+#' # starts keep the example short.
+#' set.seed(3)
+#' group <- rbinom(rows, 1, 0.5)
+#' trait <- 3 * group + (1.5 * abs(rnorm(rows)) + rnorm(rows)) /
+#'   sqrt(rgamma(rows, 3, 3))
+#' skewed <- data.frame(
+#'   s1 = trait + rnorm(rows, sd = 0.7), s2 = 0.8 * trait + rnorm(rows, sd = 0.7),
+#'   s3 = 0.7 * trait + rnorm(rows, sd = 0.7), s4 = 0.9 * trait + rnorm(rows, sd = 0.7))
+#' heavy <- fmm(skewed, c("s1", "s2", "s3", "s4"), n_profiles = 2,
+#'              intercepts = "equal", distribution = "skew_t", n_starts = 6, seed = 1)
+#' get_results(heavy, "skews")
+#' get_results(heavy, "degrees_of_freedom")
 #' }
 #' @export
 fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
@@ -1194,12 +1312,29 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
                 rotation = "none", cluster = NULL, n_group_classes = 1,
                 strata = NULL, fpc = NULL, subpopulation = NULL,
                 replicate_weights = NULL, replicate_scale = NULL,
-                group_covariates = character()) {
+                group_covariates = character(),
+                distribution = c("normal", "t", "skew_normal", "skew_t")) {
   # R's own "argument is missing, with no default" names no verb and has no
   # class a caller can catch.
   .latents_require(
     "`fmm()` needs `data`, the data frame of the observations" = !missing(data),
     "`fmm()` needs `vars`, the names of the indicator columns" = !missing(vars))
+  # Factors and residuals that are not normal (R/factor-mixture-distribution.R):
+  # a model of continuous indicators of one level, refused beside the rest
+  # before any of it is read.
+  distribution <- .latents_match_arg(distribution, .lpa_distribution_choices(), "distribution")
+  if (!identical(distribution, "normal")) {
+    .fmd_refuse(distribution, c(
+      "a sampling design (`strata`, `fpc`, `subpopulation`, `replicate_weights` or `replicate_scale`)" =
+        !is.null(strata) || !is.null(fpc) || !is.null(subpopulation) ||
+        !is.null(replicate_weights) || !is.null(replicate_scale),
+      "`cluster` (a two-level factor mixture)" = !is.null(cluster),
+      "`categorical`, `ordinal` or `count` indicators" =
+        length(c(categorical, ordinal, count)) > 0L || is.list(vars),
+      "`factor_regressions` or `direct_effects`" =
+        length(factor_regressions) > 0L || length(direct_effects) > 0L,
+      "`rotation`" = .latents_rotation_requested(rotation)))
+  }
   # A sampling design (R/survey-design.R) changes the variance only: the
   # model is fitted without it, to the rows of the subpopulation when one is
   # named, and its sandwich is then the design's. Under replicate weights
@@ -1285,6 +1420,7 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
     c("`categorical`, `ordinal` or `count` indicators" =
         length(c(categorical, ordinal, count)) > 0L,
       "`profile_covariates`, `factor_regressions` or `direct_effects`" = structural,
+      "a `distribution` other than \"normal\"" = !identical(distribution, "normal"),
       "`intercepts = \"equal\"`" = identical(intercepts, "equal"),
       "`factor_variances` other than \"equal\" or \"uncorrelated\"" =
         !factor_variances %in% c("equal", "uncorrelated"),
@@ -1313,7 +1449,14 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
                       list(loadings = loadings, variance_model = variance_model,
                            intercepts = intercepts, factor_variances = factor_variances),
                       profile_covariates, factor_regressions, direct_effects,
-                      controls, call, rotation = rotation))
+                      controls, call, rotation = rotation, distribution = distribution))
+  }
+  if (!identical(distribution, "normal")) {
+    return(.fms_entry(data, vars, n_profiles, n_factors,
+                      list(loadings = loadings, variance_model = variance_model,
+                           intercepts = intercepts, factor_variances = factor_variances),
+                      character(), character(), character(), controls, call,
+                      distribution = distribution))
   }
   allowed <- .latents_factor_controls()
   if (length(controls) > 0L &&
