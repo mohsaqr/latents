@@ -148,4 +148,5 @@ jobs:
           name: results-all
           path: |
             results/all.csv
+            results/tests.csv
             results/failures.txt
