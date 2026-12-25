@@ -3,7 +3,7 @@
 # Within profile k the factors and the residuals follow one restricted
 # multivariate skew-t distribution (Azzalini & Capitanio, 2003; Lee &
 # McLachlan, 2013), as in Asparouhov & Muthen (2016) and Mplus's
-# `DISTRIBUTION = T / SKEWNORMAL / SKEWT` under `TYPE = MIXTURE`:
+# `DISTRIBUTION = TDISTRIBUTION / SKEWNORMAL / SKEWT` under `TYPE = MIXTURE`:
 #
 #   y   = nu_k + Lambda_k eta + epsilon
 #   eta = alpha_k + zeta

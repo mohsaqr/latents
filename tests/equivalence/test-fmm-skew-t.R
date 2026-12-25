@@ -16,6 +16,11 @@ testthat::local_edition(3)
 #   c7  FMM-2E, t, 12% of the values missing
 #   c8  FMM-3, skew-t, skew of the factor, df fixed at 6
 #   c9  c2 with the sandwich errors of MLR
+#   c10 c1 on a data set whose classes are skewed away from each other
+#
+# The classes of c1's data are skewed towards each other: its best solutions
+# are one class of most rows and a small one, which no start from the normal
+# fit's profiles reaches (the starts from splits of the rows do).
 #
 # Mplus's model (TECH1): within class c the indicators follow the restricted
 # multivariate skew-t distribution with location NU + LAMBDA ALPHA, scale
