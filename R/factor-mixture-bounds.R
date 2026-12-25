@@ -1613,3 +1613,52 @@
   .latents_passed_over(starts$log_likelihood, starts$converged %in% TRUE, eligible %in% TRUE,
                        fit$log_likelihood, fit$replication_tolerance %||% 1e-3)
 }
+
+#' Estimates of a factor mixture model at the edge of their range
+#'
+#' @description
+#' Some estimates have no maximum inside their range: a unique or factor
+#' variance that goes to zero, a threshold or logit that goes to infinity
+#' because a profile never (or always) gives an answer, a count that is zero
+#' throughout a profile, a correlation of one between two factors, and a
+#' profile without members. Every kind of `fmm()` fit treats them alike:
+#' * the estimate stays where it is and has no standard error. The standard
+#'   errors of the other parameters are computed with it fixed there, as
+#'   Mplus computes them; they are too small if the estimate is at the edge
+#'   only by chance;
+#' * two thresholds of a cumulative model meet when nobody in a profile gives
+#'   the answer between them. Their distance is at its least value; the upper
+#'   threshold is marked, but it is a finite number with the standard error
+#'   of the lower one;
+#' * a warning names the estimate, by indicator and profile, and so does the
+#'   printed fit; the tables of estimates have a column `boundary`, `TRUE` in
+#'   its row;
+#' * parameters that lose their meaning with it, such as the means of a
+#'   profile without members, are held as well;
+#' * with `intercepts = "equal"` a factor mean can go to infinity, when a
+#'   profile always gives the same answers. Then the fit has no standard
+#'   errors at all, and a warning says so;
+#' * `converged` says only whether the maximum was reached: a fit can be
+#'   converged and have an estimate at the edge.
+#'
+#' Such an estimate often means that the model asks for more than the data
+#' hold: fewer profiles or factors, or a constraint across profiles
+#' (`variance_model`, `loadings`), may remove it. A warning also says when a
+#' start that did not converge ended at a higher log likelihood than the
+#' reported one; the reported fit is then perhaps not the best one, so fit
+#' the model again with a larger `max_iter`.
+#'
+#' @seealso [fmm()], [fmm-categorical] and [fmm-two-level] for the models;
+#'   `min_variance` and `boundary` in [fmm()]'s `...` for the bound of the
+#'   variances and the starts that end on it.
+#' @examples
+#' scores <- c("cognitive_strategies", "intrinsic_value", "self_efficacy",
+#'             "self_regulation", "test_anxiety")
+#' # The column `boundary` marks an estimate held at the edge of its range.
+#' # Two starts keep the example short.
+#' fit <- fmm(srl, scores, n_profiles = 2, variance_model = "varying",
+#'            n_starts = 2, seed = 1)
+#' get_results(fit, "unique_variances")
+#' @name fmm-boundary
+#' @aliases fmm_boundary
+NULL

@@ -33,8 +33,8 @@ scale parameters (\emph{Reading the estimates});
 \item \code{"skews"}: one row per profile and skewed factor or indicator (named in
 \code{variable}), with the \code{skew}, its \code{standard_error}, its confidence
 interval (\code{conf_low}, \code{conf_high}) and \code{boundary} (\code{TRUE} when the skew
-is held, as described under \emph{Estimates at the edge of their range} in
-\code{\link[=fmm]{fmm()}}, for example in a profile without members);
+is held at the edge of its range (\link{fmm-boundary}), for example in a
+profile without members);
 \item \code{"degrees_of_freedom"}: one row per profile, with \code{df}, its standard
 error and confidence interval, \code{estimated} (\code{FALSE} when \code{df} was given
 as a number) and \code{at_bound} (\code{TRUE} when the estimate reached 1 or 200,

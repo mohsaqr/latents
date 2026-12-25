@@ -48,23 +48,28 @@ each block (\link{fmm-categorical}).}
 \item{n_profiles}{Number of profiles (default 2). One profile gives the
 factor analysis model, as \code{\link[stats:factanal]{stats::factanal()}} fits it.}
 
-\item{n_factors}{Number of factors within each profile (default 1). A
-number gives an exploratory model, in which every indicator loads on
-every factor; \code{d} indicators identify \code{q} such factors when
-\code{(d - q)^2 >= d + q}. Latent class
-factor analysis (FMM-1) is identified by the differences between the
-profiles instead, and needs at least \code{q + 1} profiles in an exploratory
-model; factors named by their indicators need two profiles when each
-indicator has one factor. A named list gives
-a confirmatory model: each element names the indicators of one factor, as
-in \code{list(cognition = c("a", "b", "c"), motivation = c("d", "e", "f"))},
-and the other loadings are zero. The factors of a list are correlated
-(\code{factor_variances}). An indicator may belong to more than one factor. In
-an exploratory model of Clark et al. with two or more factors,
-the first indicators in \code{vars} set the scale of the factors, so put an
-indicator of each factor first; when they measure the same factor, the
-factors are nearly identical and the fit may not converge. Binary,
-ordinal and count indicators take both forms (\link{fmm-categorical}).}
+\item{n_factors}{Number of factors within each profile (default 1), in one
+of two forms:
+\itemize{
+\item a number gives an exploratory model, in which every indicator loads on
+every factor. \code{d} indicators identify \code{q} such factors when
+\code{(d - q)^2 >= d + q}. Latent class factor analysis (FMM-1) is
+identified by the differences between the profiles instead, and needs
+at least \code{q + 1} profiles. In an exploratory model of Clark et al. with
+two or more factors, the first indicators in \code{vars} set the scale of the
+factors, so put an indicator of each factor first: when they measure the
+same factor, the factors are nearly identical and the fit may not
+converge;
+\item a named list gives a confirmatory model: each element names the
+indicators of one factor, as in
+\code{list(cognition = c("a", "b", "c"), motivation = c("d", "e", "f"))}, and
+the other loadings are zero. An indicator may belong to more than one
+factor. The factors are correlated (\code{factor_variances}). Latent class
+factor analysis with such factors needs two profiles when each
+indicator has one factor.
+}
+
+Binary, ordinal and count indicators take both forms (\link{fmm-categorical}).}
 
 \item{loadings}{Whether the loadings differ across profiles:
 \itemize{
@@ -77,17 +82,17 @@ one, which gives a Rasch model in each profile.
 
 \item{variance_model}{Whether the unique variances differ across profiles:
 \code{"equal"} (default), the same in every profile, or \code{"varying"}, each
-profile its own. A mixture of factor analysers (the default
-\code{intercepts}, \code{factor_variances} \code{"equal"} or \code{"uncorrelated"},
-continuous indicators, no covariates and no rotation) also takes four
-more restricted structures
-(McNicholas and Murphy, 2010), useful with many indicators:
+profile its own. A mixture of factor analysers (the default \code{intercepts},
+\code{factor_variances} \code{"equal"} or \code{"uncorrelated"}, continuous indicators,
+no covariates and no rotation) also takes four more restricted
+structures (McNicholas and Murphy, 2010), which save parameters when
+there are many indicators:
 \itemize{
 \item \code{"isotropic"}: one unique variance for every indicator and profile;
 \item \code{"isotropic_varying"}: one unique variance per profile, shared by its
 indicators;
-\item \code{"proportional"}: each profile's unique variances are a multiple of
-one common set;
+\item \code{"proportional"}: each profile's unique variances are a multiple of one
+common set;
 \item \code{"equal_volume"}: each profile has its own unique variances, with the
 same product in every profile.
 }
@@ -99,38 +104,38 @@ UUU, UCC, UUC, UCUU and UUCU with varying loadings.}
 \item{intercepts}{Whether the profiles differ in their indicator means or
 in their factor means:
 \itemize{
-\item \code{"varying"} (default): each profile has its own indicator means, and
-its factors have mean zero, as in a mixture of factor analysers;
+\item \code{"varying"} (default): each profile has its own indicator means, and its
+factors have mean zero, as in a mixture of factor analysers;
 \item \code{"equal"}: the profiles share the intercepts and differ in their factor
-means, the first profile's being zero. This needs \code{loadings = "equal"}, because factor means can be compared only on one scale.
+means, the first profile's being zero. This needs \code{loadings = "equal"},
+because factor means can be compared only on one scale.
 }}
 
 \item{factor_variances}{Whether the variances and covariances of the
 factors differ across profiles:
 \itemize{
-\item \code{"equal"} (default): the same in every profile. The factors of a list
-in \code{n_factors} are correlated, with the same correlations in every
-profile;
+\item \code{"equal"} (default): the same in every profile. The factors of a list in
+\code{n_factors} are correlated, with the same correlations in every profile;
 \item \code{"varying"}: each profile has its own variances and covariances;
-\item \code{"zero"}: the factors have no variance within a profile, so the
-profiles are points on the factors (latent class factor analysis).
-This needs \code{intercepts = "equal"};
+\item \code{"zero"}: the factors have no variance within a profile, so the profiles
+are points on the factors (latent class factor analysis). This needs
+\code{intercepts = "equal"};
 \item \code{"uncorrelated"}: factors with variance one and correlations of zero in
 every profile. This needs a list of two or more factors in \code{n_factors}
-and \code{intercepts = "varying"}. A factor of two indicators is then
-refused when each indicator has its own unique variance: its two
-loadings are told apart from the unique variances only through its
-correlation with another factor. Give such a factor a third indicator.
+and \code{intercepts = "varying"}. A factor of two indicators is then refused
+when each indicator has its own unique variance: its two loadings are
+told apart from the unique variances only through its correlation with
+another factor, which is now zero. Give such a factor a third indicator.
 }
 
-With \code{intercepts = "varying"}, \code{"equal"} fixes the factor variances at
-one and estimates every loading; \code{"varying"} fixes the first loading of
-each factor at one and estimates the variances. When \code{loadings = "varying"}
-as well, each profile's loadings carry the scale of its factors, so for
-one factor, or for exploratory factors, the two give the same model in two
-parameterizations. For a list of two or more factors they do not:
-\code{"equal"} keeps one set of correlations for all profiles, and
-\code{"varying"} gives each profile its own.}
+With \code{intercepts = "varying"}, \code{"equal"} fixes the factor variances at one
+and estimates every loading; \code{"varying"} fixes the first loading of each
+factor at one and estimates the variances. When \code{loadings = "varying"} as
+well, each profile's loadings carry the scale of its factors, so for one
+factor, or for exploratory factors, the two are the same model in two
+parameterizations. For a list of two or more factors they are not:
+\code{"equal"} keeps one set of correlations for all profiles, and \code{"varying"}
+gives each profile its own.}
 
 \item{...}{Controls of the search, shared with \code{\link[=lpa]{lpa()}} and described in
 \code{\link[=multilpa]{multilpa()}}: \code{n_starts} (default 30), \code{seed}, \code{max_iter}, \code{tol},
@@ -138,44 +143,42 @@ parameterizations. For a list of two or more factors they do not:
 \code{missing} (\code{"fiml"} uses the rows with missing indicators), \code{weights},
 \code{search} (default \code{"emEM"}), \code{n_screen}, \code{screen_iter}, \code{select_start}
 (default \code{"converged"}), \code{boundary} (default \code{"exclude"}),
-\code{acceleration}, \code{cores} and \code{finish} (default \code{TRUE}). The likelihood of
-a factor mixture model has many local maxima, and when variances differ
-across profiles it grows without bound as a profile of a few rows
-shrinks a variance to zero. EM stops a little short of a maximum, so
-with \code{finish = TRUE} each start that is run to the end is carried on to
-its maximum by a quasi-Newton search on the likelihood, and the
-reported start by Newton steps until the scores vanish; \code{converged} is
-that search's verdict, and \code{finish = FALSE} reports where EM stopped.
-A variance the search leaves all but on its bound, where the likelihood
-no longer changes, is put on the bound (a Heywood case: a unique or
-factor variance of zero), and EM is continued from there. A start that
-EM takes from the bound to a higher maximum away from it is reported at
-that maximum. A start that stays on the bound is set aside under the
-default \code{boundary = "exclude"}: in these models such maxima are usually
-a profile of a few rows whose variance has shrunk to zero, not a
-solution to interpret. With \code{boundary = "allow"} it remains a candidate,
-as in Mplus, and a fit that reports it names the variance (\emph{Estimates at
-the edge of their range}). When every start ends on a bound, the best of
-them is reported with a warning.
-With three or more profiles, and neither \code{n_starts} nor \code{n_screen}
-given, a second pool of 350 random starts is screened and its best 20
-are run to the end beside the first 30. A start is a division of the
-rows into profiles, from which its loadings and variances follow; so
-that starts with the same division are not the same start, every
-other start of the second pool, and with one profile every start after
-the first, also moves the loadings and variances at random. The
-reported solution is the
-best converged start with no variance at its lower bound. Before
-reporting a model, refit it with more starts, such as \code{n_starts = 100},
-and check in \code{get_results(fit, "starts")} that several starts reach the
-best log likelihood. Binary, ordinal and count indicators take the
-controls listed in \link{fmm-categorical}. A \code{distribution} other than
-\code{"normal"} also takes \code{df} and \code{skew} (\link{fmm-distribution}) and, of the
-controls above, \code{n_starts}, \code{seed}, \code{max_iter},
-\code{tol}, \code{min_variance}, \code{missing}, \code{search}, \code{n_screen}, \code{screen_iter},
-\code{select_start}, \code{boundary}, \code{acceleration} and \code{cores}.}
+\code{acceleration}, \code{cores} and \code{finish} (default \code{TRUE}).
 
-\item{categorical, ordinal, count}{Indicators that are binary (two
+The likelihood of a factor mixture model has many local maxima, and when
+variances differ across profiles it grows without bound as a profile of
+a few rows shrinks a variance to zero. EM stops a little short of a
+maximum, so with \code{finish = TRUE} each start that is run to the end is
+carried on to its maximum by a quasi-Newton search, and the reported
+start by Newton steps until the scores vanish; \code{converged} is that
+search's verdict, and \code{finish = FALSE} reports where EM stopped. A
+variance that the search leaves all but on its bound is put on the bound
+(a Heywood case: a unique or factor variance of zero; \link{fmm-boundary})
+and EM continues from there; a start that EM then takes to a higher maximum away from the
+bound is reported at that maximum. A start that stays on the bound is set
+aside under the default \code{boundary = "exclude"}, because in these models
+such a maximum is usually a profile of a few rows whose variance has
+shrunk to zero, not a solution to interpret. With \code{boundary = "allow"} it
+remains a candidate, as in Mplus. When every start ends on a bound, the
+best of them is reported with a warning.
+
+With three or more profiles, and neither \code{n_starts} nor \code{n_screen} given,
+a second pool of 350 random starts is screened and its best 20 are run to
+the end beside the first 30. A start is a division of the rows into
+profiles; so that starts with the same division differ, every other
+start of the second pool, and with one profile every start after the
+first, also moves the loadings and variances at random. The reported
+solution is the best converged start with no variance at its bound.
+Before reporting a model, refit it with more starts, such as
+\code{n_starts = 100}, and check in \code{get_results(fit, "starts")} that several
+starts reach the best log likelihood.
+
+Binary, ordinal and count indicators take the controls listed in
+\link{fmm-categorical}. A \code{distribution} other than \code{"normal"} takes \code{df} and
+\code{skew} (\link{fmm-distribution}) and every control above but \code{weights} and
+\code{finish}.}
+
+\item{categorical,ordinal,count}{Indicators that are binary (two
 categories, of any type), ordinal (an ordered factor or whole numbers) or
 counts. Naming any of them fits a factor mixture of such indicators
 (\link{fmm-categorical}), and every indicator must then be named in one of
@@ -190,11 +193,10 @@ as in \code{\link[=lpa]{lpa()}}. Continuous indicators only.}
 \code{"factor ~ predictor + predictor"}. A predictor is a numeric column of
 \code{data} without missing values (a MIMIC model) or another factor (a
 structural regression among factors). A character vector gives effects
-equal across profiles. A list named by the terms, with values \code{"equal"}
+equal across profiles; a list named by the terms, with values \code{"equal"}
 or \code{"varying"}, lets the \code{"varying"} ones differ across profiles, as in
 \code{list("f2 ~ f1" = "varying")}. Factors are called by the names in
-\code{n_factors}, or \code{factor_1}, \code{factor_2}, ... when \code{n_factors} is a
-number.}
+\code{n_factors}, or \code{factor_1}, \code{factor_2}, ... when \code{n_factors} is a number.}
 
 \item{direct_effects}{Effects of covariates on indicators that do not pass
 through a factor, each written \code{"indicator ~ covariate"}, equal across
@@ -203,98 +205,114 @@ profiles or, in a list, \code{"varying"}, as in \code{factor_regressions}.}
 \item{rotation}{The rotation of an exploratory solution with two or more
 factors: \code{"none"} (default, the form in which the model is estimated),
 \code{"geomin"}, \code{"oblimin"}, \code{"varimax"} or \code{"target"}, or a list with the
-\code{method} and its settings. The loadings are then reported rotated, with
-standard errors, and the fit gains the tables \code{"factor_correlations"}
-and \code{"rotation"}. A model with binary, ordinal or count indicators is
-rotated in the same way and also gains the table \code{"standardized"}.
-\link{fmm-rotation} describes the forms and criteria. With \code{cluster} the
-factors of the person are rotated (\link{fmm-two-level}). Not available for
-latent class factor analysis (\code{factor_variances = "zero"}).}
+\code{method} and its settings (\link{fmm-rotation}). The loadings are then
+reported rotated, with standard errors, and the fit gains the tables
+\code{"factor_correlations"} and \code{"rotation"}; a fit of binary, ordinal or
+count indicators also gains \code{"standardized"}. With \code{cluster} the factors
+of the person are rotated (\link{fmm-two-level}). Not available for latent
+class factor analysis (\code{factor_variances = "zero"}).}
 
 \item{cluster}{\code{NULL} (default), or the column of \code{data} that names the
 cluster of every observation, such as the school of each student, for a
-two-level factor mixture (\link{fmm-two-level}). This is a model of the
-differences between clusters, with parameters of its own; it does not add
+two-level factor mixture (\link{fmm-two-level}). This models the differences
+between clusters, with parameters of its own; it does not add
 cluster-robust standard errors to the one-level model.}
 
 \item{n_group_classes}{With \code{cluster}, the number of classes of clusters.
 The default, 1, gives the clusters a continuous factor instead.}
 
-\item{strata, fpc, subpopulation}{A complex sampling design, as in
+\item{strata,fpc,subpopulation}{A complex sampling design, as in
 \code{\link[=multilpa]{multilpa()}}. \code{strata} names the column of each row's stratum, \code{fpc} the
 column of each stratum's finite population correction (sampling
 fractions when all are at most 1, otherwise population sizes) and
-\code{subpopulation} the column marking the rows of the subpopulation to
-analyse (\code{TRUE} or 1). The model is estimated from those rows while every
-sampled row stays in the design. The estimates are those of the fit
-without the design, and the standard errors are design-based (robust
-only). Not available with \code{cluster} or the bootstrap. The standard
-errors of a \code{rotation} are design-based too.}
+\code{subpopulation} the column marking the rows to analyse (\code{TRUE} or 1). The
+model is estimated from those rows while every sampled row stays in the
+design. The estimates are those of the fit without the design, and the
+standard errors are design-based (robust only), those of a \code{rotation}
+included. Not available with \code{cluster} or the bootstrap.}
 
-\item{replicate_weights, replicate_scale}{Replicate weights of a complex
+\item{replicate_weights,replicate_scale}{Replicate weights of a complex
 sample. \code{replicate_weights} names the columns holding one set of
 sampling weights per replicate, beside the full-sample \code{weights}, which
 are then required; \code{\link[=multilpa]{multilpa()}} describes \code{replicate_scale} for each
 replication method. The model is refitted under each set of weights,
 starting from the estimates, and the standard errors come from the
-spread of the refits (\code{vcov_type = "replicate"} in \code{\link[=vcov]{vcov()}}, \code{\link[=confint]{confint()}}
-and \code{\link[=parameter_inference]{parameter_inference()}}). Continuous indicators only, without
-covariates or \code{cluster}, and without \code{strata} or \code{fpc}
-(\code{subpopulation} is allowed). The standard errors of a \code{rotation} come
-from the replicate refits. A refit that fails stops the fit. Refits
-whose profiles overlap the fit's by less than 0.85 on average, because
-they reached another maximum or switched the profiles, are counted in a
-warning and kept.}
+spread of the refits (\code{vcov_type = "replicate"}). Continuous indicators
+only, without covariates, \code{cluster}, \code{strata} or \code{fpc} (\code{subpopulation}
+is allowed). A refit that fails stops the fit. Refits whose profiles
+overlap the fit's by less than 0.85 on average, because they reached
+another maximum or switched the profiles, are kept and counted in a
+warning.}
 
 \item{group_covariates}{With \code{cluster} and \code{n_group_classes} of 2 or more,
-the names of numeric columns that predict the class of each cluster
-through a multinomial logit, such as the size of a school. Each must have
-one value per cluster, because it describes the cluster.}
+numeric columns that predict the class of each cluster through a
+multinomial logit, such as the size of a school. Each must have one value
+per cluster, because it describes the cluster.}
 
 \item{distribution}{The distribution of the factors and residuals within a
 profile, with the names \code{\link[=lpa]{lpa()}} uses:
 \itemize{
-\item \code{"normal"} (default): the models described above;
-\item \code{"t"}: heavy tails. Each profile has degrees of freedom, and rows far
-from its centre count less in its estimates. Choose it when a few
-extreme rows would otherwise be given a small profile of their own;
-\item \code{"skew_normal"}: a skew, a longer tail on one side, with tails as
-light as the normal ones;
+\item \code{"normal"} (default): the models described here;
+\item \code{"t"}: heavy tails. Each profile has its own degrees of freedom, and
+rows far from its centre count less in its estimates. Choose it when a
+few extreme rows would otherwise be given a small profile of their own;
+\item \code{"skew_normal"}: a skew, a longer tail on one side, with tails as light
+as the normal ones;
 \item \code{"skew_t"}: a skew and heavy tails.
 }
 
-A profile that is skewed or has heavy tails is often fitted by two or
-more normal profiles, so these distributions can give fewer profiles;
-compare the BIC of the fits (\code{get_results(fit, "information_criteria")}).
-The fit needs continuous indicators of one level and takes
-\code{profile_covariates}; it takes no other covariates, \code{rotation}, sampling
-design or restricted \code{variance_model}. \link{fmm-distribution} describes the
-model, the two controls \code{df} and \code{skew}, and how to read the estimates.}
+A skewed or heavy-tailed profile is often fitted by two or more normal
+profiles, so these distributions can need fewer profiles; compare the
+BIC of the fits (\code{get_results(fit, "information_criteria")}). They need
+continuous indicators without \code{cluster} and take \code{profile_covariates},
+but no other covariates, \code{rotation}, sampling design or restricted
+\code{variance_model}. \link{fmm-distribution} describes the model, its controls
+and how to read the estimates.}
 }
 \value{
-A fitted model. For continuous indicators without covariates it
-has class \code{multilpa}, which every verb for an \code{\link[=lpa]{lpa()}} fit takes. Printing it shows the log likelihood, convergence, profile
-sizes and profile means. \code{\link[=get_results]{get_results()}} returns the tables of an
-\code{\link[=lpa]{lpa()}} fit and these:
+A fitted model. What it takes depends on the model:
+\itemize{
+\item continuous indicators without covariates: every verb of an \code{\link[=lpa]{lpa()}} fit,
+the bootstrap, \code{\link[=bootstrap_lrt]{bootstrap_lrt()}} and \code{\link[=sensitivity]{sensitivity()}} included. Printing
+it shows the log likelihood, convergence, profile sizes and profile
+means;
+\item \code{profile_covariates}, \code{factor_regressions}, \code{direct_effects} or a
+\code{distribution} other than \code{"normal"}: \code{\link[=print]{print()}}, \code{\link[=summary]{summary()}}, \code{\link[=coef]{coef()}},
+\code{\link[=vcov]{vcov()}}, \code{\link[=logLik]{logLik()}}, \code{\link[=nobs]{nobs()}}, \code{\link[=plot]{plot()}} (the loadings) and
+\code{\link[=as.data.frame]{as.data.frame()}}. Its main table, \code{"coefficients"}, lists every free
+parameter with its estimate, standard error, test and confidence
+interval, the membership logits as for \code{\link[=lpa]{lpa()}};
+\item binary, ordinal or count indicators, and two-level models: the verbs
+that \link{fmm-categorical} and \link{fmm-two-level} describe.
+}
+
+The last two kinds take \code{\link[=predict]{predict()}} (posterior probabilities and the
+most likely profile of each row, for new data too except in two-level
+models), \code{\link[=confint]{confint()}} and \code{\link[=parameter_inference]{parameter_inference()}} (Wald intervals from
+the observed or robust standard errors), and \code{\link[=compare_models]{compare_models()}}, which
+compares two fits of the same kind on their information criteria. The
+bootstrap and the verbs that refit \code{\link[=lpa]{lpa()}} fits do not take them.
+
+\code{\link[=get_results]{get_results()}} returns the tables of an \code{\link[=lpa]{lpa()}} fit and these:
 \itemize{
 \item \code{"loadings"}: one row per profile, indicator and factor, with the
 \code{loading} and its \code{standard_error}, in the form \emph{Rotation} describes;
 \item \code{"unique_variances"}: one row per profile and indicator, with the
 \code{unique_variance} and its \code{standard_error};
 \item for the models of Clark et al., \code{"intercepts"} (one row per profile and
-  indicator) and \code{"factor_means"} (one row per profile and factor), each
-  with its standard error;
-\item for those models and for correlated factors, \code{"factor_covariances"}
-  (one row per profile and pair of factors, a variance where \code{factor} and
-  \code{with} are the same), with its standard error. Where the factor
-  variances are fixed at one, the covariances are correlations;
-\item \code{"profiles"} and \code{"covariances"}: the profile means and the
-covariances the model implies;
-\item \code{"factor_scores"} and \code{"class_factor_scores"}: the factor scores of
-every row, described under \emph{Factor scores and standardized estimates};
-\item \code{"standardized"} and \code{"r_squared"}: the standardized estimates and the
-explained variance of each indicator and regressed factor, by profile,
-with standard errors and confidence intervals.
+indicator) and \code{"factor_means"} (one row per profile and factor), each
+with its standard error;
+\item for those models and for correlated factors, \code{"factor_covariances"}:
+one row per profile and pair of factors, a variance where \code{factor} and
+\code{with} are the same, with its standard error. Where the factor variances
+are fixed at one, the covariances are correlations;
+\item without covariates, \code{"profiles"} and \code{"covariances"}: the profile means
+and the covariances the model implies;
+\item \code{"factor_scores"}, \code{"class_factor_scores"}, \code{"standardized"} and
+\code{"r_squared"}: described under \emph{Factor scores and standardized
+estimates}. A \code{distribution} other than \code{"normal"} has none of them
+(\link{fmm-distribution});
+\item with covariates, also \code{"factor_regressions"} and \code{"direct_effects"}.
 }
 
 A value that is fixed, such as a reference loading or the first
@@ -303,99 +321,78 @@ profile's factor means, has no standard error. The factor tables take
 information, or \code{"robust"} for sandwich errors (Mplus's MLR); a fit with
 \code{weights} uses \code{"robust"} by default.
 
-With \code{profile_covariates}, \code{factor_regressions} or \code{direct_effects}, the
-fit has class \code{latents_fmm_structural}, with \code{\link[=print]{print()}}, \code{\link[=summary]{summary()}},
-\code{\link[=coef]{coef()}}, \code{\link[=vcov]{vcov()}}, \code{\link[=logLik]{logLik()}}, \code{\link[=nobs]{nobs()}}, \code{\link[=plot]{plot()}} (the loadings) and
-\code{\link[=as.data.frame]{as.data.frame()}}. Its main table is \code{"coefficients"}: every free
-parameter with its estimate, standard error, test and confidence
-interval, the membership logits as for \code{\link[=lpa]{lpa()}}. It also has the factor
-tables above, \code{"factor_regressions"}, \code{"direct_effects"},
-\code{"profile_probabilities"}, \code{"assignments"}, \code{"posteriors"},
-\code{"entropy"}, \code{"information_criteria"}, \code{"fit"} and \code{"starts"}.
-
-A fit with a \code{distribution} other than \code{"normal"} is of this kind, with
-or without covariates; \link{fmm-distribution} lists its tables.
-
-Fits of binary, ordinal or count indicators have class
-\code{latents_fmm_categorical} (\link{fmm-categorical}), and two-level fits class
-\code{latents_fmm_two_level} (\link{fmm-two-level}). These and the structural fits
-take \code{\link[=predict]{predict()}} (posterior probabilities and the most likely profile of
-each row, for new data too except in two-level fits), \code{\link[=confint]{confint()}} and
-\code{\link[=parameter_inference]{parameter_inference()}} (Wald intervals from the observed or robust
-standard errors), and \code{\link[=compare_models]{compare_models()}}, which compares two fits of one
-class on their information criteria. The bootstrap and the verbs that
-refit \code{\link[=lpa]{lpa()}} fits do not take them.
-
 The fit records its structure as a code followed by the number of
 factors. A mixture of factor analysers has the pgmm code of its loadings
 and unique variances, so \code{"CUU-2"} has equal loadings, unique variances
-that differ across profiles, and two factors. \code{cor} follows the letters
+that differ across profiles, and two factors; \code{cor} follows the letters
 when the factors of a list are correlated, and the indicators of each
 factor follow in parentheses, by their position in \code{vars}:
-\code{"CCUcor-2(1,2,3|4,5,6)"}. A model of Clark et al. has
+\code{"CCUcor-2(1,2,3|4,5,6)"}. It counts its parameters as McNicholas and
+Murphy (2008) do: each loading matrix has \verb{d q - q (q - 1) / 2} free
+values, because the factors can be rotated. A model of Clark et al. has
 its number, with \code{R} when the unique variances differ across profiles,
-as in \code{"FMM2-1"}, \code{"FMM2E-1"} and \code{"FMM4R-2"}. A mixture of factor
-analysers counts its parameters as McNicholas and Murphy (2008) do: each
-loading matrix has \verb{d q - q (q - 1) / 2} free values, because the
-factors can be rotated. A model of Clark et al. counts its free
+as in \code{"FMM2-1"}, \code{"FMM2E-1"} and \code{"FMM4R-2"}, and counts its free
 loadings, intercepts, factor means and factor covariances as Mplus does.
 }
 \description{
-\code{fmm()} fits a factor mixture model to continuous indicators. It is a latent
-profile model in which, within each profile, the indicators are explained
-by a few continuous common factors and a unique variance for each
-indicator. The profiles describe differences in kind between people, and
-the factors differences in degree within a profile. The model lies between
-latent profile analysis (\code{\link[=lpa]{lpa()}}), which has profiles and no factors, and
-factor analysis, which has factors and a single profile (Lubke and Muthén,
-2005).
+\code{fmm()} fits a factor mixture model to continuous, binary, ordinal or count
+indicators. It is a latent profile model in which, within each profile, the
+indicators are explained by one or more continuous common factors and a
+unique variance for each indicator. The profiles describe differences in
+kind between people, and the factors differences in degree within a
+profile. The model lies between latent profile analysis (\code{\link[=lpa]{lpa()}}), which
+has profiles and no factors, and factor analysis, which has factors and a
+single profile (Lubke and Muthén, 2005).
 
-Two families of models are fitted, both described under \emph{Models}. In a
-mixture of factor analysers (McNicholas and Murphy, 2008), the default,
-each profile has its own means and the factors describe how the indicators
-correlate within it; this models correlated indicators within profiles
-with few parameters. In the factor mixture models of Clark et al. (2013),
-the profiles differ in the means and variances of the factors; in the more
-restricted of them the profiles share one measurement model, so they can be
-compared on the factor scale.
-
-A better fit with more profiles does not show that distinct groups exist.
-Profiles can also reproduce a factor whose distribution is skewed or
-otherwise not normal (Bauer and Curran, 2004). Compare the model with
-factor analysis (one profile) and with latent profile models, as
-\code{\link[=enumerate_fmm]{enumerate_fmm()}} and \code{\link[=enumerate_lpa]{enumerate_lpa()}} do.
+Two families of models are fitted, both described under \emph{Models}:
+\itemize{
+\item a mixture of factor analysers (McNicholas and Murphy, 2008), the default,
+in which each profile has its own indicator means and the factors
+describe, with few parameters, how the indicators correlate within it;
+\item the factor mixture models of Clark et al. (2013), in which the profiles
+differ in the means and variances of the factors. In the more restricted
+of them the profiles share one measurement model, so they can be
+compared on one factor scale.
+}
 
 The same function fits factor mixtures of binary, ordinal and count
 indicators (\link{fmm-categorical}), two-level models of people in clusters
-(\link{fmm-two-level}), and models with covariates (\emph{Covariates and structural
-regressions}). With \code{distribution}, the factors and residuals of continuous
-indicators have heavy tails, a skew or both instead of being normal
-(\link{fmm-distribution}).
+(\link{fmm-two-level}), models with covariates (\link{fmm-covariates}), and factors
+and residuals with heavy tails or a skew (\link{fmm-distribution}). Estimates
+at the edge of their range, such as a variance of zero, are treated alike
+in all of them (\link{fmm-boundary}).
+
+A better fit with more profiles does not show that distinct groups exist:
+profiles can also reproduce a single factor whose distribution is skewed or
+otherwise not normal (Bauer and Curran, 2004). Compare the model with
+factor analysis (one profile) and with latent profile models, as
+\code{\link[=enumerate_fmm]{enumerate_fmm()}} and \code{\link[=enumerate_lpa]{enumerate_lpa()}} do.
 }
 \section{Models}{
 
-Within profile \code{k}, the indicators are normal with mean \code{mu_k} and
-covariance \verb{Lambda_k Phi_k Lambda_k' + Psi_k}, where \code{Lambda_k} holds the
-loadings, \code{Phi_k} the factor covariances and \code{Psi_k} the unique variances
-on its diagonal. In a mixture of factor analysers the factors have mean
-zero and variance one, and every profile has its own means \code{mu_k}. The
-factors of a confirmatory model (a list in \code{n_factors}) are correlated:
-\code{Phi_k} is one correlation matrix, the same in every profile. With equal
-loadings this is the usual confirmatory model, one factor covariance matrix
-for all profiles, with the scale of each factor set by its variance and not
-by a reference loading. \code{factor_variances = "uncorrelated"} sets the
-correlations to zero. Exploratory factors need no correlations, because a
-rotation of the loadings gives the same covariances. With no
+Within profile \eqn{k}, the continuous indicators are normal with mean
+\eqn{\mu_k} and covariance
+\deqn{\Sigma_k = \Lambda_k \Phi_k \Lambda_k^\top + \Psi_k,}{Sigma_k = Lambda_k Phi_k Lambda_k' + Psi_k,}
+where \eqn{\Lambda_k} holds the loadings, \eqn{\Phi_k} the factor
+covariances and \eqn{\Psi_k} the unique variances on its diagonal.
+
+In a mixture of factor analysers the factors have mean zero and variance
+one, and every profile has its own means \eqn{\mu_k}. The factors of a
+confirmatory model are correlated: \eqn{\Phi_k} is one correlation matrix,
+the same in every profile. With equal loadings this is the usual
+confirmatory model, with the scale of each factor set by its variance and
+not by a reference loading. Exploratory factors need no correlations,
+because a rotation of the loadings gives the same covariances. With no
 factors this is the latent profile model of \code{\link[=lpa]{lpa()}} with a diagonal
 covariance.
 
-In the models of Clark et al. (2013), the means are
-\verb{mu_k = nu_k + Lambda_k alpha_k}, with intercepts \code{nu_k} and factor means
-\code{alpha_k}. Their four models run from latent class factor analysis to
-measurement that differs across profiles. FMM-2E is their FMM-2 with
-factor covariances equal across profiles, a model they describe without
-numbering it. Each model has unique variances equal across profiles;
-\code{variance_model = "varying"} lets them differ and adds \code{R} to the code.\tabular{lllll}{
+In the models of Clark et al. (2013) the means are
+\eqn{\mu_k = \nu_k + \Lambda_k \alpha_k}{mu_k = nu_k + Lambda_k alpha_k},
+with intercepts \eqn{\nu_k} and factor means \eqn{\alpha_k}. Their models
+run from latent class factor analysis to measurement that differs across
+profiles:
+
+\tabular{lllll}{
    Model \tab \code{intercepts} \tab \code{factor_variances} \tab \code{loadings} \tab Factor means \cr
    FMM-1 \tab \code{"equal"} \tab \code{"zero"} \tab \code{"equal"} \tab differ \cr
    FMM-2 \tab \code{"equal"} \tab \code{"varying"} \tab \code{"equal"} \tab differ \cr
@@ -404,14 +401,15 @@ numbering it. Each model has unique variances equal across profiles;
    FMM-4 \tab \code{"varying"} \tab \code{"varying"} \tab \code{"varying"} \tab zero \cr
 }
 
-
 FMM-1 asks whether the profiles are points on a continuum; FMM-2 and
 FMM-2E whether people also vary around those points; FMM-3 and FMM-4
-whether the indicators themselves work differently in each profile. With
-the default intercepts and factor variances the model is a mixture of
-factor analysers. FMM-4 with one factor or exploratory factors is the
-mixture of factor analysers UCU; with a list of two or more factors it also
-lets the factor correlations differ across profiles.
+whether the indicators themselves work differently in each profile. FMM-2E
+is FMM-2 with factor covariances equal across profiles, a model Clark et
+al. describe without numbering it. Each model has unique variances equal
+across profiles; \code{variance_model = "varying"} lets them differ and adds \code{R}
+to the code. FMM-4 with one factor or exploratory factors is the mixture of
+factor analysers UCU; with a list of two or more factors it also lets the
+factor correlations differ across profiles.
 }
 
 \section{Rotation}{
@@ -420,13 +418,11 @@ Loadings are identified only up to a rotation of the factors. An
 exploratory model is estimated, and by default reported, in one identified
 form: loadings of zero above the diagonal for a mixture of factor
 analysers, and one reference indicator per factor for the models of Clark
-et al., so the order of \code{vars} decides the form. \code{rotation} reports an
-exploratory model with two or more factors under a geomin, oblimin,
-varimax or target rotation instead, with standard errors: a mixture of
-factor analysers or a model of Clark et al. whose factors have variance,
-with or without covariates or a sampling design, and a factor mixture of
-binary, ordinal or count indicators. A
-confirmatory model has no rotation. \link{fmm-rotation} describes the forms,
+et al., so the order of \code{vars} decides the form. \code{rotation} reports it
+under a geomin, oblimin, varimax or target rotation instead, with standard
+errors, with or without covariates or a sampling design, and for binary,
+ordinal and count indicators too. A confirmatory model is not rotated: its
+zero loadings already fix the form. \link{fmm-rotation} describes the forms,
 the criteria and their settings.
 }
 
@@ -435,20 +431,19 @@ the criteria and their settings.
 The model is estimated by the EM algorithm of the profile models,
 accelerated by SQUAREM. For a mixture of factor analysers each M-step
 alternates between the loadings and the unique variances (Ghahramani and
-Hinton, 1997; McNicholas and Murphy, 2008), and with the correlations of
-confirmatory factors, which are estimated as a free covariance matrix whose
-scale is then moved into the loadings (parameter expansion; Liu et al.,
-1998). For the models of Clark et al.
-it is an expectation-conditional maximization (Meng and Rubin, 1993) that
-raises the likelihood in every cycle. Unique variances, and the variance
-the factors give the indicators in each of its directions (the nonzero
-eigenvalues of \verb{Lambda Phi Lambda'}, the loadings times the factor
-covariance times the loadings), are kept above \code{min_variance}; a
-variance at that bound (a Heywood case) is held there, as \emph{Estimates at the
-edge of their range} describes. Mixtures
-whose loadings or unique variances differ across profiles have spurious
-maxima with a small profile of nearly collinear rows, so check the
-profile sizes (\code{get_results(fit, "profile_probabilities")}) and the
+Hinton, 1997; McNicholas and Murphy, 2008); the correlations of
+confirmatory factors are estimated as a free covariance matrix whose scale
+is then moved into the loadings (parameter expansion; Liu et al., 1998).
+For the models of Clark et al. it is an expectation-conditional
+maximization (Meng and Rubin, 1993), which raises the likelihood in every
+cycle. Unique variances, and the variance the factors give the indicators
+in each of its directions (the nonzero eigenvalues of
+\eqn{\Lambda \Phi \Lambda^\top}{Lambda Phi Lambda'}), are kept above
+\code{min_variance}.
+
+Mixtures whose loadings or unique variances differ across profiles have
+spurious maxima with a small profile of nearly collinear rows, so check
+the profile sizes (\code{get_results(fit, "profile_probabilities")}) and the
 starts. With two or more starts and profiles, the last start begins from
 the profiles of \code{\link[=lpa]{lpa()}} with a full covariance matrix, which reaches maxima
 that the other starts can miss; the starts table calls it \code{"lpa"}.
@@ -458,92 +453,6 @@ with \code{vcov_type = "robust"} (\code{\link[=parameter_inference]{parameter_in
 (\code{parameter_inference(fit, method = "bootstrap")}), \code{\link[=bootstrap_lrt]{bootstrap_lrt()}} and
 \code{\link[=sensitivity]{sensitivity()}} refit the model with its own arguments. \code{\link[=plot]{plot()}} plots the
 profile means and the loadings.
-}
-
-\section{Estimates at the edge of their range}{
-
-Some estimates have no maximum inside their range: a unique variance or a
-factor variance that goes to zero, a threshold or logit that goes to infinity
-because a profile never (or always) gives an answer, a count that is zero
-throughout a profile, a correlation of one between two factors, and a
-profile without members. Every kind of
-\code{fmm()} fit treats them alike.
-
-\itemize{
-\item The estimate stays where it is and has no standard error. The standard
-errors of the other parameters are computed with it fixed there, as Mplus
-computes them after it fixes such a parameter. They are too small if the
-estimate is at the edge only by chance.
-\item Two thresholds of a cumulative model meet when nobody in a profile gives
-the answer between them. It is their distance that is at its least value.
-The upper threshold is marked for it, but it is a finite number with a
-standard error, the one of the lower threshold.
-\item A warning names it, by indicator and profile, and so does the printed fit.
-The tables of estimates have a column \code{boundary}, which is \code{TRUE} in its
-row.
-\item Parameters that lose their meaning with it, such as the means of a
-profile without members, are held as well.
-\item With \code{intercepts = "equal"} a factor mean can go to infinity, when a
-profile always gives the same answers. Then the fit has no standard errors
-at all, and a warning says so.
-\item \code{converged} says only whether the maximum was reached; a fit can be
-converged and have an estimate at the edge.
-}
-
-Such an estimate often means that the model asks for more than the data hold:
-fewer profiles or factors, or a constraint across profiles
-(\code{variance_model}, \code{loadings}), may remove it.
-
-A warning also says when a start that did not converge ended at a higher
-log likelihood than the reported one. The reported fit is then perhaps not
-the best one: fit the model again with a larger \code{max_iter}.
-}
-
-\section{Covariates and structural regressions}{
-
-Covariates enter in three places. \code{profile_covariates} predict which
-profile a person belongs to. \code{factor_regressions} regress a factor on
-covariates, a MIMIC model (Jöreskog and Goldberger, 1975), or on another
-factor, a structural regression within each profile (Jedidi et al., 1997;
-Arminger et al., 1999). \code{direct_effects} let a covariate affect an
-indicator directly, beside its effect through the factor. The measurement
-part is the model \code{loadings}, \code{intercepts}, \code{variance_model} and
-\code{factor_variances} describe, and they mean what they mean without
-covariates. Once a factor is regressed, its factor means become
-intercepts.
-
-A factor regressed on another factor has a residual, uncorrelated with the
-other factors. Its variance is estimated in a model of Clark et al. and
-fixed at one with the default \code{intercepts} and \code{factor_variances}, where the
-loadings carry the scale. The other factors covary freely, as in Mplus,
-unless \code{factor_variances = "uncorrelated"}. Mplus uses equal intercepts by
-default with covariates; User's Guide example 7.20 is
-\code{n_factors = list(f1 = ..., f2 = ...)} with
-\code{factor_regressions = list("f2 ~ f1" = "varying")}.
-
-Regressions among factors need factors named by their indicators
-(\code{n_factors} a list) and may not form a loop. A model that no data could
-identify is refused, such as a covariate's effect on a factor together
-with direct effects on every indicator of that factor. Covariates must be
-complete and not collinear. Intercepts and factor means are values at
-covariate zero, so with equal intercepts and a direct effect that differs
-across profiles, the equality holds at zero and the model changes with
-the covariate's origin; centre the covariate to state it at the mean.
-Missing indicators are handled with \code{missing = "fiml"}. \code{weights} are not
-taken.
-
-The model without covariates is searched first, with \code{n_starts} starts
-(default 30). The full model then has \code{ceiling(n_starts / 3)} starts,
-each improved by a quasi-Newton method (\code{max_iter}, default 2000) and the
-best finished by Newton steps (\code{tol}, default \code{1e-8}). A variance at
-\code{min_variance} and a membership logit heading to infinity are held where
-they are, and a warning names them (\emph{Estimates at the
-edge of their range}). An information matrix that does not identify the
-parameters raises a warning and withholds the standard errors. Standard errors
-come from the observed
-information or, with \code{vcov_type = "robust"}, the sandwich with the rows as
-units. This sandwich is Mplus's MLR exactly; that of the other kinds of fit
-is multiplied by \code{n / (n - 1)}.
 }
 
 \section{Factor scores and standardized estimates}{
@@ -609,9 +518,6 @@ get_results(mimic, "coefficients")
 }
 }
 \references{
-Arminger, G., Stein, P., & Wittenberg, J. (1999). Mixtures of conditional
-mean- and covariance-structure models. \emph{Psychometrika, 64}, 475-494.
-
 Bauer, D. J., & Curran, P. J. (2004). The integration of continuous and
 discrete latent variable models: Potential problems and promising
 opportunities. \emph{Psychological Methods, 9}(1), 3-29.
@@ -624,14 +530,6 @@ Equation Modeling, 20}(4), 681-703. \doi{10.1080/10705511.2013.824786}
 
 Ghahramani, Z., & Hinton, G. E. (1997). \emph{The EM algorithm for mixtures of
 factor analyzers} (Technical Report CRG-TR-96-1). University of Toronto.
-
-Jedidi, K., Jagpal, H. S., & DeSarbo, W. S. (1997). Finite-mixture
-structural equation models for response-based segmentation and unobserved
-heterogeneity. \emph{Marketing Science, 16}, 39-59.
-
-Jöreskog, K. G., & Goldberger, A. S. (1975). Estimation of a model with
-multiple indicators and multiple causes of a single latent variable.
-\emph{Journal of the American Statistical Association, 70}, 631-639.
 
 Liu, C., Rubin, D. B., & Wu, Y. N. (1998). Parameter expansion to
 accelerate EM: The PX-EM algorithm. \emph{Biometrika, 85}(4), 755-770.
@@ -658,6 +556,7 @@ ed.). University of London Press.
 \seealso{
 \code{\link[=enumerate_fmm]{enumerate_fmm()}} to compare numbers of profiles, numbers of
 factors and structures; \code{\link[=lpa]{lpa()}} for profiles without factors;
-\link{fmm-categorical}, \link{fmm-two-level} and \link{fmm-rotation} for the models and
-options those pages describe.
+\link{fmm-categorical}, \link{fmm-two-level}, \link{fmm-covariates}, \link{fmm-distribution},
+\link{fmm-rotation} and \link{fmm-boundary} for the models and options those pages
+describe.
 }

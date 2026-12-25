@@ -2068,3 +2068,89 @@
   fit$covariate_moments$profiles <- fit$covariate_moments$profiles[order]
   fit
 }
+
+#' Covariates and structural regressions in a factor mixture model
+#'
+#' @description
+#' [fmm()] takes covariates in three places. `profile_covariates` predict which
+#' profile a person belongs to. `factor_regressions` regress a factor on
+#' covariates, a MIMIC model (Jöreskog and Goldberger, 1975), or on another
+#' factor, a structural regression within each profile (Jedidi et al., 1997;
+#' Arminger et al., 1999). `direct_effects` let a covariate affect an
+#' indicator directly, beside its effect through the factor. The measurement
+#' part is the model `loadings`, `intercepts`, `variance_model` and
+#' `factor_variances` describe, with the same meaning as without covariates.
+#' Once a factor is regressed, its factor means become intercepts.
+#'
+#' A fit with covariates has the verbs and tables listed under the value of
+#' [fmm()].
+#'
+#' @section Regressions among factors:
+#' A factor regressed on another factor has a residual, uncorrelated with the
+#' other factors. Its variance is estimated in a model of Clark et al., and
+#' fixed at one with the default `intercepts` and `factor_variances`, where
+#' the loadings carry the scale. The other factors covary freely, as in
+#' Mplus, unless `factor_variances = "uncorrelated"`. Mplus uses equal
+#' intercepts by default with covariates; its User's Guide example 7.20 is
+#' `n_factors = list(f1 = ..., f2 = ...)` with
+#' `factor_regressions = list("f2 ~ f1" = "varying")`.
+#'
+#' @section What the data must identify:
+#' Regressions among factors need factors named by their indicators
+#' (`n_factors` a list) and may not form a loop. A model that no data could
+#' identify is refused, such as a covariate's effect on a factor together
+#' with direct effects on every indicator of that factor. Covariates must be
+#' complete and not collinear. Intercepts and factor means are values at
+#' covariate zero, so with equal intercepts and a direct effect that differs
+#' across profiles, the equality holds at zero and the model changes with the
+#' covariate's origin; centre the covariate to state it at the mean. Missing
+#' indicators are handled with `missing = "fiml"`; `weights` are not taken.
+#'
+#' @section Estimation:
+#' The model without covariates is searched first, with `n_starts` starts
+#' (default 30). The full model then has `ceiling(n_starts / 3)` starts, each
+#' improved by a quasi-Newton method (`max_iter`, default 2000), and the best
+#' is finished by Newton steps (`tol`, default `1e-8`). A variance at
+#' `min_variance` and a membership logit heading to infinity are held where
+#' they are, as [fmm-boundary] describes. An
+#' information matrix that does not identify the parameters raises a warning
+#' and withholds the standard errors. Standard errors come from the observed
+#' information or, with `vcov_type = "robust"`, the sandwich with the rows as
+#' units. This sandwich is Mplus's MLR exactly; that of the other kinds of
+#' fit is multiplied by `n / (n - 1)`.
+#'
+#' @references
+#' Arminger, G., Stein, P., & Wittenberg, J. (1999). Mixtures of conditional
+#' mean- and covariance-structure models. *Psychometrika, 64*, 475-494.
+#'
+#' Jedidi, K., Jagpal, H. S., & DeSarbo, W. S. (1997). Finite-mixture
+#' structural equation models for response-based segmentation and unobserved
+#' heterogeneity. *Marketing Science, 16*, 39-59.
+#'
+#' Jöreskog, K. G., & Goldberger, A. S. (1975). Estimation of a model with
+#' multiple indicators and multiple causes of a single latent variable.
+#' *Journal of the American Statistical Association, 70*, 631-639.
+#' @seealso [fmm()] for the model and its other arguments; [fmm-boundary] for
+#'   estimates held at the edge of their range.
+#' @examples
+#' \donttest{
+#' # Membership predicted by a covariate, and the factor regressed on another
+#' # covariate (simulated data). Six starts keep the example short.
+#' set.seed(2)
+#' rows <- 500
+#' age <- rnorm(rows)
+#' support <- rnorm(rows)
+#' high <- rbinom(rows, 1, plogis(0.8 * age))
+#' ability <- 2 * high + 0.5 * support + rnorm(rows)
+#' scales <- data.frame(
+#'   s1 = ability + rnorm(rows, sd = 0.7), s2 = 0.8 * ability + rnorm(rows, sd = 0.7),
+#'   s3 = 0.7 * ability + rnorm(rows, sd = 0.7), s4 = 0.9 * ability + rnorm(rows, sd = 0.7),
+#'   age = age, support = support)
+#' mimic <- fmm(scales, c("s1", "s2", "s3", "s4"), n_profiles = 2,
+#'              intercepts = "equal", profile_covariates = "age",
+#'              factor_regressions = "factor_1 ~ support", n_starts = 6, seed = 1)
+#' get_results(mimic, "factor_regressions")
+#' }
+#' @name fmm-covariates
+#' @aliases fmm_covariates
+NULL

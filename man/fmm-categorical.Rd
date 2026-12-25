@@ -161,7 +161,7 @@ or a response probability below \code{1e-6} (a category with no probability
 in a profile) and a factor variance on \code{min_variance}
 are at the edge of their range: they are held there without a standard error,
 and the other parameters have theirs conditional on that
-(\code{\link[=fmm]{fmm()}}, section Estimates at the edge of their range). A
+(\link{fmm-boundary}). A
 count mean of zero in a profile is treated in the same way. With several
 factors that have their own variances, \code{min_variance} is the least
 variance of each factor on its own, in whichever order the factors are

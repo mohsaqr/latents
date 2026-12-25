@@ -33,6 +33,8 @@ reference:
   - class_tree
   - fmm
   - fmm-categorical
+  - fmm-covariates
+  - fmm-boundary
   - fmm-distribution
   - fmm-rotation
   - fmm-two-level

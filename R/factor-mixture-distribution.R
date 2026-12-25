@@ -863,8 +863,8 @@
 #'   * `"skews"`: one row per profile and skewed factor or indicator (named in
 #'     `variable`), with the `skew`, its `standard_error`, its confidence
 #'     interval (`conf_low`, `conf_high`) and `boundary` (`TRUE` when the skew
-#'     is held, as described under *Estimates at the edge of their range* in
-#'     [fmm()], for example in a profile without members);
+#'     is held at the edge of its range ([fmm-boundary]), for example in a
+#'     profile without members);
 #'   * `"degrees_of_freedom"`: one row per profile, with `df`, its standard
 #'     error and confidence interval, `estimated` (`FALSE` when `df` was given
 #'     as a number) and `at_bound` (`TRUE` when the estimate reached 1 or 200,
