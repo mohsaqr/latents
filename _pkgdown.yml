@@ -33,6 +33,7 @@ reference:
   - class_tree
   - fmm
   - fmm-categorical
+  - fmm-distribution
   - fmm-rotation
   - fmm-two-level
   - multilpa
