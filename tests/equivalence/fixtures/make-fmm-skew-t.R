@@ -63,7 +63,11 @@ cases <- list(
   "c9-st-ccu-residual-mlr" = list(
     data = "d", vcov_type = "robust",
     model = "c2 with the sandwich errors of ESTIMATOR = MLR",
-    arguments = list(distribution = "skew_t", skew = "indicators", df = "equal")))
+    arguments = list(distribution = "skew_t", skew = "indicators", df = "equal")),
+  "c10-st-fmm2e-factor-apart" = list(
+    data = "g", vcov_type = "observed",
+    model = "c1 on a data set whose classes are apart",
+    arguments = list(intercepts = "equal", distribution = "skew_t")))
 
 # Where each free parameter sits: TECH1's PARAMETER SPECIFICATION, one record
 # per cell with a parameter number.

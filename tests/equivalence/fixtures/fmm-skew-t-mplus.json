@@ -2,7 +2,7 @@
   "program": "Mplus",
   "version": "9.1.1 (Demo)",
   "generated_by": "tests/equivalence/fixtures/make-fmm-skew-t.R",
-  "generated_at": "2026-12-25T19:33:28+0200",
+  "generated_at": "2026-12-25T20:06:36+0200",
   "data": [
     {
       "path": "tests/equivalence/data/fmm-skew-t-a.csv",
@@ -2615,6 +2615,293 @@
           "number": 17,
           "estimate": 9.7737627,
           "se": 1.6734217
+        }
+      ]
+    },
+    "c10-st-fmm2e-factor-apart": {
+      "case": "c10-st-fmm2e-factor-apart",
+      "model": "c1 on a data set whose classes are apart",
+      "data": "data/fmm-skew-t-g.csv",
+      "arguments": {
+        "intercepts": "equal",
+        "distribution": "skew_t"
+      },
+      "vcov_type": "observed",
+      "log_likelihood": -4025.6275,
+      "n_parameters": 18,
+      "final_starts": 20,
+      "replicated": 18,
+      "warnings": [],
+      "parameters": [
+        {
+          "matrix": "NU",
+          "class": 1,
+          "row": "",
+          "col": "Y1",
+          "number": 1,
+          "estimate": -1.2586585,
+          "se": 0.40006512
+        },
+        {
+          "matrix": "NU",
+          "class": 1,
+          "row": "",
+          "col": "Y2",
+          "number": 2,
+          "estimate": -1.0930495,
+          "se": 0.33214471
+        },
+        {
+          "matrix": "NU",
+          "class": 1,
+          "row": "",
+          "col": "Y3",
+          "number": 3,
+          "estimate": -0.91055285,
+          "se": 0.32392824
+        },
+        {
+          "matrix": "NU",
+          "class": 1,
+          "row": "",
+          "col": "Y4",
+          "number": 4,
+          "estimate": -1.2518095,
+          "se": 0.34620383
+        },
+        {
+          "matrix": "LAMBDA",
+          "class": 1,
+          "row": "Y2",
+          "col": "F",
+          "number": 5,
+          "estimate": 0.82214233,
+          "se": 0.01345506
+        },
+        {
+          "matrix": "LAMBDA",
+          "class": 1,
+          "row": "Y3",
+          "col": "F",
+          "number": 6,
+          "estimate": 0.80341934,
+          "se": 0.015833726
+        },
+        {
+          "matrix": "LAMBDA",
+          "class": 1,
+          "row": "Y4",
+          "col": "F",
+          "number": 7,
+          "estimate": 0.8591017,
+          "se": 0.01518017
+        },
+        {
+          "matrix": "THETA",
+          "class": 1,
+          "row": "Y1",
+          "col": "Y1",
+          "number": 8,
+          "estimate": 0.50118706,
+          "se": 0.048071454
+        },
+        {
+          "matrix": "THETA",
+          "class": 1,
+          "row": "Y2",
+          "col": "Y2",
+          "number": 9,
+          "estimate": 0.32066075,
+          "se": 0.031809129
+        },
+        {
+          "matrix": "THETA",
+          "class": 1,
+          "row": "Y3",
+          "col": "Y3",
+          "number": 10,
+          "estimate": 0.58710435,
+          "se": 0.049807
+        },
+        {
+          "matrix": "THETA",
+          "class": 1,
+          "row": "Y4",
+          "col": "Y4",
+          "number": 11,
+          "estimate": 0.47816457,
+          "se": 0.042393058
+        },
+        {
+          "matrix": "ALPHA",
+          "class": 1,
+          "row": "",
+          "col": "F",
+          "number": 12,
+          "estimate": 4.1531514,
+          "se": 0.60761557
+        },
+        {
+          "matrix": "PSI",
+          "class": 1,
+          "row": "F",
+          "col": "F",
+          "number": 13,
+          "estimate": 1.7690798,
+          "se": 0.25088634
+        },
+        {
+          "matrix": "NU",
+          "class": 2,
+          "row": "",
+          "col": "Y1",
+          "number": 1,
+          "estimate": -1.2586585,
+          "se": 0.40006512
+        },
+        {
+          "matrix": "NU",
+          "class": 2,
+          "row": "",
+          "col": "Y2",
+          "number": 2,
+          "estimate": -1.0930495,
+          "se": 0.33214471
+        },
+        {
+          "matrix": "NU",
+          "class": 2,
+          "row": "",
+          "col": "Y3",
+          "number": 3,
+          "estimate": -0.91055285,
+          "se": 0.32392824
+        },
+        {
+          "matrix": "NU",
+          "class": 2,
+          "row": "",
+          "col": "Y4",
+          "number": 4,
+          "estimate": -1.2518095,
+          "se": 0.34620383
+        },
+        {
+          "matrix": "LAMBDA",
+          "class": 2,
+          "row": "Y2",
+          "col": "F",
+          "number": 5,
+          "estimate": 0.82214233,
+          "se": 0.01345506
+        },
+        {
+          "matrix": "LAMBDA",
+          "class": 2,
+          "row": "Y3",
+          "col": "F",
+          "number": 6,
+          "estimate": 0.80341934,
+          "se": 0.015833726
+        },
+        {
+          "matrix": "LAMBDA",
+          "class": 2,
+          "row": "Y4",
+          "col": "F",
+          "number": 7,
+          "estimate": 0.8591017,
+          "se": 0.01518017
+        },
+        {
+          "matrix": "THETA",
+          "class": 2,
+          "row": "Y1",
+          "col": "Y1",
+          "number": 8,
+          "estimate": 0.50118706,
+          "se": 0.048071454
+        },
+        {
+          "matrix": "THETA",
+          "class": 2,
+          "row": "Y2",
+          "col": "Y2",
+          "number": 9,
+          "estimate": 0.32066075,
+          "se": 0.031809129
+        },
+        {
+          "matrix": "THETA",
+          "class": 2,
+          "row": "Y3",
+          "col": "Y3",
+          "number": 10,
+          "estimate": 0.58710435,
+          "se": 0.049807
+        },
+        {
+          "matrix": "THETA",
+          "class": 2,
+          "row": "Y4",
+          "col": "Y4",
+          "number": 11,
+          "estimate": 0.47816457,
+          "se": 0.042393058
+        },
+        {
+          "matrix": "PSI",
+          "class": 2,
+          "row": "F",
+          "col": "F",
+          "number": 13,
+          "estimate": 1.7690798,
+          "se": 0.25088634
+        },
+        {
+          "matrix": "ALPHA(C)",
+          "class": null,
+          "row": "",
+          "col": "C#1",
+          "number": 18,
+          "estimate": -0.15430614,
+          "se": 0.10847453
+        },
+        {
+          "matrix": "SKEW",
+          "class": 1,
+          "row": "",
+          "col": "F",
+          "number": 14,
+          "estimate": 0.92526775,
+          "se": 0.45136816
+        },
+        {
+          "matrix": "DF",
+          "class": 1,
+          "row": "",
+          "col": "DF",
+          "number": 15,
+          "estimate": 22.338286,
+          "se": 18.281187
+        },
+        {
+          "matrix": "SKEW",
+          "class": 2,
+          "row": "",
+          "col": "F",
+          "number": 16,
+          "estimate": 0.038206189,
+          "se": 0.49397991
+        },
+        {
+          "matrix": "DF",
+          "class": 2,
+          "row": "",
+          "col": "DF",
+          "number": 17,
+          "estimate": 3.2808513,
+          "se": 0.37846367
         }
       ]
     }

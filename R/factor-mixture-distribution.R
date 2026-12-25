@@ -510,10 +510,20 @@
 #' * `"fmm"`: the normal fit with the signs of the third moments;
 #' * `"reversed"`: the same with the skews of some profiles reversed, a
 #'   profile at a time and then in pairs;
+#' * `"split"`: other profiles than the normal fit's. Rows far from the rest
+#'   are a profile of their own in a normal mixture and the tail of a profile
+#'   in a t or skew-t one, so the profiles of the normal fit can be a poor
+#'   start. The rows are cut into `k` groups along their first principal
+#'   component (`.fmd_component()`); a group's share and means are the
+#'   profile's, the loadings and variances the normal fit's. The skews have
+#'   the signs of the third moments within the groups, then the opposite
+#'   signs, then signs drawn at random;
 #' * `"perturbed"`: a random perturbation of the first (`.fms_perturb()`),
 #'   with the signs of the skews drawn at random.
 #'
 #' The degrees of freedom start at 10, at 4 in every other perturbed start.
+#' Of `n_starts`, one is `"fmm"`, a quarter of the others `"reversed"`, half
+#' of the rest `"split"` and the last `"perturbed"`.
 #' @param base_parts,shares The normal factor mixture's matrices and
 #'   proportions.
 #' @param problem From `.fms_problem()`.
@@ -554,9 +564,17 @@
       indicator = apply(frame$y, 2L, third, weight = weight))
     })
   }
+  to_logit <- function(shares) {
+    matrix(vapply(log(shares) - log(shares[k]), function(value) {
+      drop(problem$basis %*% c(value, numeric(ncol(problem$basis) - 1L)))
+    }, numeric(ncol(problem$basis))), k, byrow = TRUE)
+  }
   # `reversed`: one logical per profile; `flip`: `NULL`, or one sign per skew
-  # and profile.
-  build <- function(reversed, df, flip = NULL) {
+  # and profile; `groups`: `NULL` for the profiles of the normal fit, or the
+  # shares, means and signs of a split of the rows.
+  build <- function(reversed, df, flip = NULL, groups = NULL) {
+    signs <- groups$signs %||% signs
+    logit <- if (is.null(groups)) logit else to_logit(groups$shares)
     # Fixed degrees of freedom are the model's, not the start's.
     if (is.finite(spec$df_value)) df <- spec$df_value
     if (is.infinite(spec$df_value)) df <- Inf
@@ -585,7 +603,7 @@
       part
     })
     packed <- .fms_pack(moved, logit, spec)
-    if (!skewed) return(inside(packed))
+    if (!skewed && is.null(groups)) return(inside(packed))
     # Degrees of freedom of 1 or less have no mean to keep.
     shift <- .fmd_shift(max(df, 1.5))
     targets <- lapply(seq_len(k), function(profile) {
@@ -593,7 +611,9 @@
       part <- moved[[profile]]
       skew <- drop(part$lambda %*% (part$skew_factor %||% numeric(q))) +
         (part$skew_indicator %||% numeric(spec$d))
-      base$nu + drop(base$lambda %*% base$alpha) - shift * skew
+      centre <- if (is.null(groups)) base$nu + drop(base$lambda %*% base$alpha) else
+        groups$means[[profile]]
+      centre - shift * skew
     })
     inside(.fms_intercepts(packed, spec, targets))
   }
@@ -606,9 +626,41 @@
       if (k > 2L) utils::combn(k, 2L, function(pair) seq_len(k) %in% pair, simplify = FALSE),
       if (k == 2L) list(!none))
   } else list()
-  turned <- utils::head(turned, max((n_starts - 1L) %/% 2L, 0L))
-  n_perturbed <- n_starts - 1L - length(turned)
+  turned <- utils::head(turned, max((n_starts - 1L) %/% 4L, 0L))
+  n_split <- (n_starts - 1L - length(turned) + 1L) %/% 2L
+  n_perturbed <- n_starts - 1L - length(turned) - n_split
   low <- min(max(4, spec$df_bounds[[1L]]), spec$df_bounds[[2L]])
+  # The cuts of two profiles go through the middle and then the sides; those
+  # of more profiles are drawn.
+  component <- .fmd_component(frame$y)
+  two <- c(0.5, 0.25, 0.75, 0.15, 0.85)
+  overall <- colMeans(frame$y, na.rm = TRUE)
+  split <- lapply(seq_len(n_split), function(at) {
+    cuts <- if (k == 2L) two[[(at - 1L) %% length(two) + 1L]] else
+      sort(stats::runif(k - 1L, 0.1, 0.9))
+    group <- findInterval(component, stats::quantile(component, cuts, names = FALSE)) + 1L
+    groups <- list(
+      shares = pmax(tabulate(group, k) / length(group), 1e-3),
+      means = lapply(seq_len(k), function(profile) {
+        found <- colMeans(frame$y[group == profile, , drop = FALSE], na.rm = TRUE)
+        ifelse(is.finite(found), found, overall)
+      }),
+      signs = if (skewed) lapply(seq_len(k), function(profile) {
+        weight <- as.numeric(group == profile)
+        along <- third(component, weight)
+        # A factor's skew moves the indicators along its loadings.
+        list(factor = along * vapply(seq_len(q), function(factor) {
+          if (sum(parts[[profile]]$lambda[, factor]) < 0) -1 else 1
+        }, numeric(1)),
+        indicator = apply(frame$y, 2L, third, weight = weight))
+      }))
+    round <- (at - 1L) %/% (if (k == 2L) length(two) else 1L)
+    flip <- if (skewed && round >= 2L) lapply(seq_len(k), function(profile) {
+      rep(sample(c(-1, 1), 1L), if (identical(spec$skew_on, "factor")) q else spec$d)
+    })
+    build(if (round == 1L) !none else none, if (at %% 2L == 0L) low else spec$df_start,
+          flip, groups)
+  })
   perturbed <- lapply(seq_len(n_perturbed), function(at) {
     flip <- if (skewed) lapply(seq_len(k), function(profile) {
       sample(c(-1, 1), if (identical(spec$skew_on, "factor")) q else spec$d, replace = TRUE)
@@ -616,8 +668,28 @@
     .fms_perturb(build(none, if (at %% 2L == 0L) low else spec$df_start, flip), problem,
                  spread)
   })
-  list(starts = c(list(first), lapply(turned, build, df = spec$df_start), perturbed),
-       kinds = c("fmm", rep("reversed", length(turned)), rep("perturbed", n_perturbed)))
+  list(starts = c(list(first), lapply(turned, build, df = spec$df_start), split, perturbed),
+       kinds = c("fmm", rep("reversed", length(turned)), rep("split", n_split),
+                 rep("perturbed", n_perturbed)))
+}
+
+#' The rows' scores on the first principal component of the indicators
+#'
+#' Of the correlations of the pairs of indicators observed together; a missing
+#' value counts as the indicator's mean. The component points the way most
+#' indicators do.
+#' @param y The indicator matrix, with `NA` for a missing value.
+#' @return One score per row.
+#' @noRd
+.fmd_component <- function(y) {
+  centred <- scale(y)
+  correlation <- stats::cor(y, use = "pairwise.complete.obs")
+  correlation[!is.finite(correlation)] <- 0
+  diag(correlation) <- 1
+  direction <- eigen(correlation, symmetric = TRUE)$vectors[, 1L]
+  if (sum(direction) < 0) direction <- -direction
+  centred[is.na(centred)] <- 0
+  drop(centred %*% direction)
 }
 
 #' Whether a search point has degrees of freedom on a bound
