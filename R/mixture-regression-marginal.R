@@ -208,14 +208,24 @@ get_marginal_means.latents_mixture_regression <- function(x, ci_level = 0.95,
   if (length(rows) == 0L) {
     estimate <- numeric()
     standard_error <- numeric()
+    size <- numeric()
   } else {
     delta <- .mixture_delta(inference$theta, inference$vcov, transform)
     estimate <- delta$estimate
     standard_error <- delta$std_error
+    # The class means over the divisor: the rounding error of an effect, a
+    # difference of two means over the divisor, is relative to them.
+    params <- .mixture_unpack(spec, inference$theta, x$params)
+    size <- unlist(lapply(rows, function(contrast) {
+      high <- .mixture_class_means(.mixture_marginal_spec(spec, contrast$high), params)
+      colSums(carried * abs(high)) / shares / abs(contrast$divisor)
+    }))
   }
   # An effect that no estimated parameter moves (its coefficient is fixed by
-  # a constraint) has no sampling error: none is reported, and no test.
-  estimated <- is.finite(standard_error) & standard_error > 1e-10 * abs(estimate)
+  # a constraint) has no sampling error: none is reported, and no test. Its
+  # numerical standard error is rounding error, not zero.
+  estimated <- is.finite(standard_error) &
+    standard_error > 1e-10 * pmax(abs(estimate), size)
   standard_error[!estimated] <- NA_real_
   n_classes <- spec$n_classes
   z <- stats::qnorm(1 - (1 - ci_level) / 2)

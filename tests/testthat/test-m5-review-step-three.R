@@ -398,9 +398,14 @@ test_that("a fixed marginal effect has no error or test (finding 16)", {
   n <- 400L
   frame <- data.frame(x = stats::rnorm(n), f = factor(sample(c("a", "b"), n, TRUE)))
   frame$y <- ifelse(stats::runif(n) < 0.5, 1, 8 - frame$x) + stats::rnorm(n, sd = 0.3)
-  for (value in c(0, 0.5)) {
+  # The outcome in thousands as well: the rounding error of the fixed effect
+  # grows with the outcome.
+  cases <- expand.grid(value = c(0, 0.5), scale = c(1, 1000))
+  for (i in seq_len(nrow(cases))) {
+    value <- cases$value[i] * cases$scale[i]
+    scaled <- transform(frame, y = y * cases$scale[i])
     fit <- quietly(mixture_regression(
-      y ~ x + f, frame, n_classes = 2, n_starts = 4, seed = 1,
+      y ~ x + f, scaled, n_classes = 2, n_starts = 4, seed = 1,
       constraints = data.frame(class = 1, term = "x", value = value)))
     effects <- get_marginal_effects(fit)
     fixed <- effects[effects$class == 1L & effects$predictor == "x", ]
