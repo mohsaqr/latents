@@ -376,10 +376,10 @@ test_that("a fit without replicate weights is what it was", {
   expect_identical(utils::tail(names(formals(lta)), 5L),
                    c("subpopulation", "estimator", "...", "replicate_weights",
                      "replicate_scale"))
-  # `group_covariates` is appended after them.
-  expect_identical(utils::tail(names(formals(fmm)), 6L),
+  # `group_covariates` and `distribution` are appended after them.
+  expect_identical(utils::tail(names(formals(fmm)), 7L),
                    c("strata", "fpc", "subpopulation", "replicate_weights",
-                     "replicate_scale", "group_covariates"))
+                     "replicate_scale", "group_covariates", "distribution"))
 })
 
 test_that("the enumeration verbs of transition, factor and regression mixtures take a design", {
