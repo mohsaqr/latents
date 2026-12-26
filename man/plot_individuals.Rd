@@ -2,64 +2,46 @@
 % Please edit documentation in R/wildcards.R
 \name{plot_individuals}
 \alias{plot_individuals}
-\title{Plot individual persons' observations and predicted curves beside the
-trajectory of their class}
+\title{Plot individual persons' observations and predicted curves beside the trajectory of their class}
 \usage{
 plot_individuals(x, persons = 12L, main = NULL, subtitle = NULL)
 }
 \arguments{
-\item{x}{One of:
-\itemize{
-\item a growth mixture: a fit from \code{\link[=mixture_regression]{mixture_regression()}} with \code{random};
-\item a fit from \code{\link[=mixture_regression]{mixture_regression()}} with \code{class_level = "group"}, which
-classifies persons;
-\item a \code{\link[=diagnostics]{diagnostics()}} result, which is drawn from the fit it checked.
-}}
+\item{x}{The fitted model or diagnostics object to plot. It accepts a growth
+mixture from \code{\link[=mixture_regression]{mixture_regression()}} with \code{random}, a \code{\link[=mixture_regression]{mixture_regression()}}
+fit with \code{class_level = "group"}, or a \code{\link[=diagnostics]{diagnostics()}} result from such a
+fit. A mixture regression that classifies observations is refused, also with
+\code{n_group_classes} of two or more.}
 
-\item{persons}{Which persons to draw:
-\itemize{
-\item one number (default \code{12}): how many persons. They are taken from the
-classes in turn, and within a class they are spread from its most
-certain to its least certain member;
-\item two or more values, or text: the identifiers of the persons to draw,
-as they appear in the data, for example \code{c(3, 17, 42)}. A single
-numeric identifier must be given as text, \code{persons = "1001"},
-because a single number is read as a count.
-}}
+\item{persons}{Which persons to include in the panels, defaulting to \code{12L}.
+A single number selects that many persons, taken from the classes in turn
+and spread within each class from its most to its least certain member,
+whereas multiple values or character IDs select specific identifiers; pass a
+single numeric ID as text such as \code{"1001"}. A number below 1, a missing
+value, or identifiers of which none is in the fitted data are refused.}
 
-\item{main, subtitle}{Title and subtitle of the plot. \code{NULL} (default)
-keeps the view's own text.}
+\item{main}{The main plot title, defaulting to \code{NULL}. Leaving it as \code{NULL}
+keeps the view's own title.}
+
+\item{subtitle}{The plot subtitle, defaulting to \code{NULL}. Leaving it as
+\code{NULL} keeps the view's own subtitle.}
 }
 \value{
-A ggplot object with one panel per person.
-
-Errors:
-\itemize{
-\item \code{latents_nothing_to_plot} when the package returned \code{x} but this
-function has no plot of it: a mixture regression that classifies
-observations (including one with \code{n_group_classes} of two or more), a
-fit of any other family or an enumeration grid. For an object of the
-wrong kind, the message names the plot functions that apply to it;
-\item \code{latents_bad_argument} when \code{persons} is a number below 1 or contains a
-missing value, or when none of the identifiers is in the fitted data;
-\item \code{latents_not_a_fit} when \code{x} is not a fit, grid or other result of the
-package, for example a data frame;
-\item \code{latents_missing_package} when ggplot2 is not installed.
-}
+A \code{ggplot} object with one panel per selected person.
 }
 \description{
-\code{plot_individuals()} plots one panel per person of a growth model, with the
-person's observations, the person's own predicted curve and the trajectory of
-the person's class.
+\code{plot_individuals()} draws a multi-panel plot showing each selected person's
+observed scores alongside their predicted curve and class trajectory.
+Researchers use it to check how well a growth model represents individual
+participants within their assigned classes.
 }
 \details{
-The x-axis is the time variable and the y-axis the outcome, as in
-\code{\link[=plot_trajectories]{plot_trajectories()}}. In each panel the points are the person's
-observations, the solid line is the curve predicted for that person and
-the dashed line is the mean trajectory of the person's most likely class.
-All three are drawn in the colour of that class. The panel title gives
-the name of the identifier column with the person's identifier, then the
-person's class and the posterior probability of that class.
+Each panel puts the time variable on the horizontal axis and the outcome on
+the vertical axis, matching \code{\link[=plot_trajectories]{plot_trajectories()}}. Points show the person's
+observations, a solid line shows the person's predicted curve, and a dashed
+line shows the mean trajectory of the person's most likely class. All three
+elements share the colour of that class, and the panel title lists the
+identifier column, identifier, class, and posterior probability.
 }
 \examples{
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
@@ -72,6 +54,6 @@ plot_individuals(fit, persons = c(3, 17, 42))
 \dontshow{\}) # examplesIf}
 }
 \seealso{
-\code{\link[=plot_trajectories]{plot_trajectories()}} for the classes, \code{\link[=plot_classification]{plot_classification()}}
-for the class probabilities of every person.
+\code{\link[=plot_trajectories]{plot_trajectories()}} shows the class trajectories, and
+\code{\link[=plot_classification]{plot_classification()}} shows class probabilities for every person.
 }

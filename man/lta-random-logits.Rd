@@ -5,179 +5,266 @@
 \alias{multilpa_random_lta}
 \title{Latent transition models with random effects of clusters}
 \value{
-\code{\link[=lta]{lta()}} returns an object of class \code{multilpa_random_lta}: a list
-with the estimates (\code{theta}), the log likelihood, the rows' profile
-posteriors, the clusters' random-effect posteriors and scores, and the
-tables above through \code{\link[=get_results]{get_results()}}.
+\code{\link[=lta]{lta()}} returns a list containing the parameter estimates (\code{theta}), log
+likelihood, row-level profile posteriors, cluster random-effect posteriors
+and scores, and the tables described above via \code{\link[=get_results]{get_results()}}. Standard
+methods (\code{print()}, \code{summary()}, \code{plot()}, \code{coef()}, \code{vcov()}, \code{confint()},
+\code{logLik()}, and \code{nobs()}) apply to the returned object.
 }
 \description{
-A two-level latent transition model in which the clusters of the units
-differ by normally distributed random effects on the logits of the
-initial profile and of the transitions (Asparouhov & Muthen, 2008; Mplus
-User's Guide example 10.12; a mixed hidden Markov model, Altman, 2007):
-\code{\link[=lta]{lta()}} with \code{cluster} and \code{random_logits}. The alternative with classes
-of clusters in place of a normal effect is \code{n_group_classes} with
-\code{cluster} (see \link{lta-options}).
+The \code{\link[=lta]{lta()}} function fits a two-level latent transition model when you
+supply both \code{cluster} and \code{random_logits}. In this model, clusters differ by
+normally distributed random effects on the logits of initial profiles,
+transitions, or destinations (Asparouhov & Muthen, 2008; Mplus User's Guide
+example 10.12). It is a mixed hidden Markov model (Altman, 2007).
+Researchers use it to model between-cluster variation in longitudinal state
+dynamics without assuming discrete cluster classes. For example, a study
+might track students across waves inside schools where schools differ in how
+often students start in a given reading profile.
 }
-\details{
-Unit \eqn{i} of cluster \eqn{j} starts in profile \eqn{s} and moves from
-\eqn{k} to \eqn{l} with the multinomial logits of \code{\link[=lta]{lta()}}, the last
-profile and staying the references, each with a deviation of the cluster:
-\deqn{\eta^{0}_{ijs} = x_{ij}'b^{0}_{s} + d^{0}_{js}, \qquad
-  \eta_{ijtkl} = x_{ijt}'b_{kl} + d_{jkl}, \qquad d_j = G \Lambda z_j, \quad
-  z_j \sim N(0, I).}{eta0_ijs = x_ij' b0_s + d0_js, eta_ijtkl = x_ijt' b_kl +
-  d_jkl, d_j = G Lambda z_j, z_j ~ N(0, I).}
-\code{random_logits} names the random coefficients, the rows of \eqn{\Lambda}:
+\section{When to use it}{
+
+Use this model with longitudinal data where units belong to higher-level
+clusters, such as students within schools. You want to ask whether clusters
+vary continuously in their starting profiles, their transition rates, or
+their destination preferences.
+
+It differs from a standard latent transition model because units inside the
+same cluster share random shifts and become dependent. It uses continuous
+random effects rather than latent classes of clusters. When you want latent
+classes of clusters, use \code{n_group_classes} with \code{cluster} as described in
+\link{lta-options}.
+}
+
+\section{How to ask for it}{
+
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{fit <- lta(growth_schools, "score", id = "student", n_profiles = 2, time = "wave",
+           variance_model = "equal", cluster = "school",
+           random_logits = "initial", n_starts = 1, seed = 1)
+}\if{html}{\out{</div>}}
+
+See \code{\link[=lta]{lta()}} and \link{lta-options} for the base model arguments.
 \itemize{
-\item \code{"initial"}: one per initial logit;
-\item \code{"transition"}: one per move \eqn{k \to l};
-\item \code{"destination"}: one per profile but the last, \eqn{g_{jl}}, which moves
-the log odds of destination \eqn{l} against the last profile from every
-origin, so the move \eqn{k \to l} by \eqn{g_{jl} - g_{jk}} (Mplus's
-random intercept of \code{c2#l}; it goes with \code{"destination"} rows of
-\code{constraints} for the covariates, see \link{lta-options}).
+\item \code{cluster}: Names the grouping variable for higher-level clusters, such as
+schools.
+\item \code{random_logits}: Chooses which logits get cluster-level random effects:
+\code{"initial"}, \code{"transition"}, \code{"destination"}, or \code{"initial"} with one of
+the other two.
+\item \code{n_starts}: Sets how many perturbed starting sets surround the baseline
+fit, and creates wide starts at half that count. It also sets the starts
+of the model without random effects. The default comes from \code{\link[=lta]{lta()}}, and
+larger values explore more starting regions at higher computing cost.
+\item \code{search}: Controls how \code{\link[=lta]{lta()}} searches when it fits the model without
+random effects. The default comes from \code{\link[=lta]{lta()}}, and changing it alters how
+the zero-variance baseline is found.
+\item \code{seed}: Sets the random seed for the baseline search and random-effect
+starts. The default comes from \code{\link[=lta]{lta()}}, and changing it reproduces a
+different set of starting values.
+\item \code{cores}: Has no effect with \code{random_logits}; the whole fit runs on one
+core. Warnings of the first model, the one without random effects, begin
+with \code{"In the model without random effects:"}.
+}
 }
 
-One kind has one standard normal effect \eqn{z_j} with a loading per
-coefficient: a coefficient's variance is its squared loading, and two
-coefficients correlate perfectly (Mplus's \verb{f BY}, Latent GOLD's group-level
-continuous factor). With two profiles \code{"initial"} or \code{"destination"} is a
-random intercept with a variance. \code{"initial"} with one of the other two
-has two effects: the initial coefficients load on the first, the
-transition coefficients on both, so the two kinds have their variances
-and a covariance (with two profiles and \code{"destination"}: the variances of
-the two random intercepts and their covariance, Mplus's \code{c1#1; c2#1; c2#1 ON c1#1} on the between level). Covariates of the clusters enter as
-\code{initial_covariates} and \code{transition_covariates}, constant within a
-cluster. The transitions are homogeneous and of first order, the
-measurement invariant, the indicators categorical or continuous with
-diagonal covariances; \code{missing = "fiml"} applies.
+\section{Reading the result}{
 
-A cluster's likelihood is the integral over \eqn{z} of the product of its
-units' transition likelihoods, so the units of a cluster are dependent
-and the clusters are the independent units.
-}
-\section{Estimation}{
+Call \code{\link[=get_results]{get_results()}} to extract tables, or call \code{as.data.frame()} to return
+\code{"coefficients"}. Start with \code{"coefficients"}, \code{"random_effects"},
+\code{"random_variances"}, \code{"initial"}, \code{"transitions"}, and \code{"clusters"}.
 
-The integral is taken by adaptive Gauss-Hermite quadrature (Liu & Pierce,
-1994): each cluster's product rule is placed at the mean of the cluster's
-integrand and spread by its covariance (Naylor & Smith, 1982), which a
-first rule at the integrand's mode gives; it is placed afresh at every
-evaluation and every node is kept. A cluster whose units are about as
-likely in either profile has an integrand with a flat top, so the number
-of nodes follows the data: a fit starts with 15 per effect, and while the
-next rule of 15, 25, 41, 61 (two effects: 15, 21, 29) changes the
-clusters' log likelihoods at the estimates by more than 1e-5 (summed in
-absolute value, so that errors of opposite sign do not cancel), the model
-is maximized again under it (\code{integration_points} in \code{"fit"}). After the
-last rule one as far above it as the last step is compared; if that still
-moves the clusters by more than 1e-5 the fit warns and reports
-\code{rule_settled = FALSE} (\code{rule_change} is the last comparison).
-\code{quadrature_change} is the change under four more nodes than the rule
-kept, summed over clusters in absolute value, warned of above 0.01. At the
-start and the end of every search the rule is also compared with one over
-every mode found by a scan of the integrand on a fixed grid, in the
-clusters where the scan finds more than one mode; when they differ by more
-than 1e-6 those clusters are integrated over every mode, the others
-keeping their rule (\code{multimodal_clusters} in \code{"fit"}), and when by more
-than 0.01 the fit warns.
+One row in \code{"coefficients"} is one parameter with \code{parameter}, \code{block},
+\code{estimate}, \code{standard_error}, \code{statistic}, \code{p_value}, \code{conf_low}, and
+\code{conf_high}. Those rows cover category logits against the first category,
+means and log standard deviations, logit coefficients, and loadings.
 
-The model without random effects is fitted first by \code{\link[=lta]{lta()}}'s own search
-(\code{n_starts}, \code{search}, \code{seed}); it is the model at variances of zero. The
-adaptive log likelihood is then maximized by quasi-Newton steps with
-analytic scores from that maximum with loadings of 0.5 (\code{"baseline"} in
-\code{"starts"}), \code{n_starts} perturbations of it with loadings of either sign
-(\code{"perturbed"}) and half as many with larger noise and loadings
-(\code{"wide"}); the perturbed and wide starts are screened for 20 iterations
-and the best of each finished. A start has converged when a Newton step
-with the differenced gradient and curvature of the adaptive log
-likelihood would gain no more than \code{tol} per unit (at least 1e-4).
+One row in \code{"random_effects"} is one loading with \code{effect}, \code{from}, \code{to},
+its factor, and its estimate, standard error, and interval. One row in
+\code{"random_variances"} is one random coefficient or pair with variance or
+covariance, \code{correlation}, delta-method standard errors, and log-scale
+intervals for variances.
 
-Standard errors are from the observed information (central differences
-of the score, the nodes following the point); \code{vcov_type = "robust"}
-gives the sandwich with the clusters' scores and the factor
-\eqn{G / (G - 1)}, \code{"opg"} the outer product. The sign of an effect is not
-identified: its largest loading on its own kind of coefficient is
-reported positive. A loading has no Wald statistic or p-value, since zero
-is the boundary of a variance. An effect is on that boundary when the log
-likelihood with its loadings at zero, the other estimates as they are, is
-within the convergence gain of the maximum: the fit warns
-(\code{latents_random_boundary}), the loadings are reported as zero without
-standard errors, and the parameters, AIC and BIC still count them. With
-two effects the first kind of coefficient has no variance when its own
-loadings can be set to zero in the same sense; the second kind's loadings
-are then rotated so that its first cross-loading is zero, and that
-cross-loading is held with them (it only fixed the rotation), the other
-parameters keeping their standard errors.
-\code{"fit"} gives the likelihood-ratio statistic against the model without
-random effects; its p-value is the 50:50 mixture of zero and a chi-square
-with one degree of freedom (Self & Liang, 1987) when one loading is
-added, and is not given otherwise.
+The tables \code{"initial"} and \code{"transitions"} report probabilities averaged
+over units and moves in two rows per probability. Each uses
+\code{random_effect = "mean"} at zero deviation and \code{"marginal"} averaged over
+the normal distribution, plus delta-method standard errors. The table
+\code{"clusters"} gives one row per cluster with unit count, posterior means and
+standard deviations of each factor and deviation, and cluster log
+likelihood.
+
+In \code{"information_criteria"}, \code{bic} counts units as in Mplus, and
+\code{bic_clusters} counts clusters. The \code{plot()} method shows each cluster's
+deviations with posterior intervals.
 }
 
-\section{Tables}{
+\section{Requirements}{
 
-\code{\link[=get_results]{get_results()}} (\code{as.data.frame()} gives \code{"coefficients"}):
-\itemize{
-\item \code{"coefficients"}: one row per parameter (\code{parameter}, \code{block}) with
-\code{estimate}, \code{standard_error}, \code{statistic}, \code{p_value}, \code{conf_low},
-\code{conf_high}: the logits of the response categories against the first,
-the means and log standard deviations, the logit coefficients and the
-loadings.
-\item \code{"random_effects"}: one row per loading: the random coefficient
-(\code{effect}, \code{from}, \code{to}), the standard normal effect it loads on and
-the loading with its standard error and interval.
-\item \code{"random_variances"}: one row per random coefficient and per pair of
-them: the variance or covariance of the clusters' deviations, the
-pair's \code{correlation}, delta-method standard errors, a variance's
-interval on the log scale.
-\item \code{"initial"} and \code{"transitions"}: the initial and transition
-probabilities averaged over the units (and their moves), in two rows per
-probability: \code{random_effect = "mean"} at a deviation of zero, and
-\code{"marginal"} averaged over the clusters' normal distribution; with
-delta-method standard errors.
-\item \code{"clusters"}: one row per cluster: its units, the posterior mean and
-standard deviation of each standard normal effect and of each random
-coefficient's deviation, and the cluster's log likelihood.
-\item \code{"profiles"} (continuous indicators), \code{"responses"} (categorical ones),
-\code{"assignments"} and \code{"posteriors"} (one row per row of the data),
-\code{"information_criteria"}, \code{"fit"}, \code{"starts"} and \code{"data"}.
+Each unit must stay in one cluster across all rows, and at least one cluster
+must contain more than one unit. The number of clusters must exceed the
+number of loadings plus the number of random coefficients.
+
+Cluster-level covariates enter through \code{initial_covariates} and
+\code{transition_covariates} and must be constant within a cluster. Transitions
+must be homogeneous and first-order, measurement must be invariant across
+time, and indicators must be categorical or continuous with diagonal
+covariances.
+
+\code{missing = "fiml"} applies. Several \code{\link[=lta]{lta()}} options are not supported with
+\code{random_logits}: group classes, \code{known_class}, \code{random_intercept},
+continuous time, transitions by occasion, second-order transitions, stayers,
+weights, ordinal, count, or censored indicators, full covariances,
+\code{group_covariates}, \code{direct_effects}, and a \code{constraints} table of
+probabilities.
 }
 
-\code{print()}, \code{summary()}, \code{plot()} (each cluster's deviations with their
-posterior intervals), \code{coef()}, \code{vcov()}, \code{confint()}, \code{logLik()} and
-\code{nobs()} apply. \code{bic} counts the units, as Mplus does; \code{bic_clusters} the
-clusters. \code{simulate()} draws each cluster's effects from the standard
-normal distribution, each person's profiles from the logits they move,
-and the indicators of every row; it returns the fitted data with the
-indicators drawn and \code{true_class}, the data sets stacked under \code{sim}.
-\code{predict()} is not implemented (\code{latents_unsupported_prediction}), and
-the verbs written for the other transition fits (\code{\link[=get_viterbi]{get_viterbi()}},
-\code{\link[=bootstrap_lrt]{bootstrap_lrt()}}, \code{\link[=compare_models]{compare_models()}}, \code{\link[=parameter_inference]{parameter_inference()}},
-\code{\link[=get_tna]{get_tna()}}, \code{\link[=monte_carlo]{monte_carlo()}}) refuse this one (\code{latents_not_a_fit},
-\code{latents_bad_argument}), as does \code{\link[=enumerate_classes]{enumerate_classes()}}.
+\section{Technical details}{
+
+\subsection{The model}{
+
+Consider a cluster \code{j} containing units \code{i} observed across occasions \code{t}.
+Each unit starts in profile \code{s} and moves from profile \code{k} to profile \code{l}
+using the multinomial logits of \code{\link[=lta]{lta()}}. The last profile and staying in the
+same profile serve as references.
+
+Cluster deviations shift the linear predictors as
+\verb{eta0_ijs = x_ij' b0_s + d0_js} and \verb{eta_ijtkl = x_ijt' b_kl + d_jkl}. Here
+\verb{d_j = G Lambda z_j} and \code{z_j ~ N(0, I)}, where \code{Lambda} holds the loadings
+and \code{G} carries each random coefficient to the logits it moves.
+
+Each cluster's likelihood integrates over \code{z} for the product of its units'
+transition likelihoods. Units within a cluster are therefore dependent,
+while distinct clusters are independent.
 }
 
-\section{Conditions}{
+\subsection{Options for \code{random_logits}}{
 
-Errors: \code{latents_bad_argument} for a \code{random_logits} other than the kinds
-above, a missing \code{cluster}, or an option the model does not take (group
-classes, \code{known_class}, \code{random_intercept}, continuous time, transitions
-by occasion, second order, stayers, weights, ordinal, count or censored
-indicators, full covariances, \code{group_covariates}, \code{direct_effects}, a
-\code{constraints} table of probabilities); \code{latents_bad_data} for a cluster
-that changes within a unit; \code{latents_not_identified} when every cluster
-is one unit; \code{latents_too_few_groups} for no more clusters than loadings
-and the logits they move, or a robust covariance with no more clusters
-than parameters; \code{latents_no_converge} from \code{vcov()} of a fit that did not
-converge, and \code{latents_singular_information} from \code{vcov()} of one whose
-information is singular. Warnings: \code{latents_no_converge}, \code{latents_random_boundary},
-\code{latents_boundary} (response probabilities at 0 or 1),
-\code{latents_quadrature_inaccurate} (four more nodes change the clusters' log
-likelihoods by more than 0.01 in all, or the ladder of rules ended
-unsettled), \code{latents_quadrature_multimodal} and
-\code{latents_singular_information}. The model without random effects is
-fitted first with one core whatever \code{cores} is; its own warnings come
-with "In the model without random effects:" before them.
+The values of \code{random_logits} set the rows of the loading matrix \code{Lambda}.
+\code{"initial"} adds one random coefficient per initial logit. The option
+\code{"transition"} adds one random coefficient per transition from \code{k} to \code{l}.
+
+The option \code{"destination"} adds one random coefficient \code{g_jl} per profile
+except the last. It shifts the log odds of destination \code{l} relative to the
+last profile from every origin, so a move from \code{k} to \code{l} shifts by
+\code{g_jl - g_jk} (matching the random intercept of \code{c2#l} in Mplus). This
+option pairs with \code{"destination"} rows in \code{constraints} for covariates,
+described in \link{lta-options}.
+}
+
+\subsection{Factor structure}{
+
+One requested kind of random effect uses one standard normal factor \code{z_j}
+with a loading for each coefficient. A coefficient's variance equals its
+squared loading, and two coefficients correlate perfectly (\verb{f BY} in Mplus,
+matching the group-level continuous factor of Latent GOLD).
+
+With two profiles, \code{"initial"} or \code{"destination"} acts as a random intercept
+with a variance. When \code{"initial"} combines with one of the other two kinds,
+two factors are used: initial coefficients load on the first factor, and
+transition coefficients load on both, producing variances for both kinds and
+their covariance. With two profiles and \code{"destination"}, these are the
+variances of the two random intercepts and their covariance
+(\code{c1#1; c2#1; c2#1 ON c1#1} on the between level in Mplus).
+}
+
+\subsection{Tables and methods}{
+
+The remaining tables from \code{\link[=get_results]{get_results()}} are \code{"profiles"}, \code{"responses"},
+\code{"assignments"}, \code{"posteriors"}, \code{"information_criteria"}, \code{"fit"},
+\code{"starts"}, and \code{"data"}. Those provide continuous profile tables,
+categorical response tables, assignments, posteriors, information criteria,
+fit summaries, start records, and data. The assignments have one row per row
+of the data, and the posteriors one row per row of the data and profile.
+
+The \code{simulate()} method draws cluster effects from the standard normal
+distribution, profiles from transition logits, and indicators of every row.
+It returns the fitted data with drawn indicators and \code{true_class}, with the
+data sets stacked under \code{sim}. The \code{predict()} method is not implemented,
+and \code{\link[=get_viterbi]{get_viterbi()}}, \code{\link[=bootstrap_lrt]{bootstrap_lrt()}}, \code{\link[=compare_models]{compare_models()}},
+\code{\link[=parameter_inference]{parameter_inference()}}, \code{\link[=get_tna]{get_tna()}}, and \code{\link[=enumerate_classes]{enumerate_classes()}} do not
+accept this fit.
+}
+
+\subsection{Integration}{
+
+Integrals use adaptive Gauss-Hermite quadrature, a rule that approximates an
+integral as a weighted sum over nodes (Liu & Pierce, 1994). The nodes sit at
+each cluster's integrand mean and scale by its covariance from an initial
+mode rule (Naylor & Smith, 1982).
+
+The software re-places the nodes at every evaluation and keeps all nodes. A
+cluster whose units are about as likely in either profile has a flat-topped
+integrand, so the node count follows the data.
+
+Fitting starts at \code{15} nodes per effect and steps through \verb{15, 25, 41, 61},
+or \verb{15, 21, 29} for two effects, while the sum of absolute cluster
+log-likelihood changes exceeds \code{1e-5}. The software maximizes the model
+again under each new rule, and \code{integration_points} in \code{"fit"} records the
+kept count.
+
+After the last rule, the software compares a rule one step further. If it
+still changes clusters by more than \code{1e-5}, the fit warns and \code{rule_settled}
+is \code{FALSE}, while \code{rule_change} records the last comparison.
+
+The quantity \code{quadrature_change} sums absolute cluster log-likelihood shifts
+under four extra nodes, with a warning above \code{0.01}. At the start and end of
+each search, a grid scan checks for multiple modes.
+
+In clusters with more than one mode, the software compares the rule against
+one over every mode. When the two differ by more than \code{1e-6}, those clusters
+use integration over every mode (\code{multimodal_clusters}) and others keep
+their rule; a difference above \code{0.01} warns.
+}
+
+\subsection{Starting values}{
+
+The software fits the model without random effects first using \code{\link[=lta]{lta()}}'s
+search as the zero-variance baseline. Optimization then maximizes the
+adaptive log likelihood with quasi-Newton steps and analytic scores from
+that maximum with loadings of \code{0.5} (\code{"baseline"} in \code{"starts"}).
+
+It also optimizes from \code{n_starts} perturbations of that maximum with
+loadings of either sign (\code{"perturbed"}). Finally, it optimizes from half as
+many starts with larger noise and loadings (\code{"wide"}).
+
+Perturbed and wide starts are screened for \code{20} iterations before finishing
+the best of each.
+}
+
+\subsection{Convergence}{
+
+A start converges when a Newton step using differenced gradients and
+curvature of the adaptive log likelihood gains no more than \code{tol} per unit.
+That criterion has a floor of \code{1e-4} for the whole sample.
+}
+
+\subsection{Standard errors}{
+
+Standard errors come from observed information via central differences of
+the score with moving nodes. The option \code{vcov_type = "robust"} gives a
+sandwich with cluster scores and the factor \code{G / (G - 1)} for \code{G} clusters,
+while \code{"opg"} gives the outer product.
+
+Both \code{vcov_type} options need more clusters than parameters. Signs are
+unidentified, so the software reports the largest loading on a factor's own
+coefficients as positive.
+
+Loadings have no Wald test or p-value because zero is a variance boundary.
+An effect sits on that boundary when setting its loadings to zero, holding
+other estimates fixed, stays within the convergence gain of the maximum.
+
+On that boundary, the fit warns and reports loadings as zero without
+standard errors, while parameters, AIC, and BIC still count them. Response
+probabilities estimated at \code{0} or \code{1} also warn and have no standard errors.
+
+With two effects and zero variance on the first kind, the second kind's
+loadings rotate so its first cross-loading is zero and stays fixed, keeping
+other standard errors. The \code{"fit"} table gives the likelihood-ratio
+statistic against the model without random effects.
+
+Its p-value uses a \code{50:50} mixture of \code{0} and chi-square with \code{1} degree of
+freedom (Self & Liang, 1987) for one added loading, and is omitted
+otherwise.
+}
 }
 
 \examples{
@@ -194,17 +281,17 @@ get_results(fit, "transitions")
 }
 }
 \references{
-Naylor, J. C., & Smith, A. F. M. (1982). Applications of a
-method for the efficient computation of posterior distributions.
-Applied Statistics, 31, 214-225.
+Naylor, J. C., & Smith, A. F. M. (1982). Applications of a method for the
+efficient computation of posterior distributions. Applied Statistics, 31,
+214-225.
 
-Altman, R. M. (2007). Mixed hidden Markov models: an extension of the
-hidden Markov model to the longitudinal data setting. Journal of the
-American Statistical Association, 102(477), 201-210.
+Altman, R. M. (2007). Mixed hidden Markov models: an extension of the hidden
+Markov model to the longitudinal data setting. Journal of the American
+Statistical Association, 102(477), 201-210.
 
 Asparouhov, T., & Muthen, B. (2008). Multilevel mixture models. In G. R.
-Hancock & K. M. Samuelsen (Eds.), Advances in latent variable mixture
-models (pp. 27-51). Information Age.
+Hancock & K. M. Samuelsen (Eds.), Advances in latent variable mixture models
+(pp. 27-51). Information Age.
 
 Liu, Q., & Pierce, D. A. (1994). A note on Gauss-Hermite quadrature.
 Biometrika, 81(3), 624-629.
@@ -215,6 +302,6 @@ conditions. Journal of the American Statistical Association, 82(398),
 605-610.
 }
 \seealso{
-\code{\link[=lta]{lta()}}, \link{lta-options} for classes of clusters,
-\link{multilevel-random} for the cross-sectional models.
+\code{\link[=lta]{lta()}}, \link{lta-options} for classes of clusters, \link{multilevel-random} for the
+cross-sectional models.
 }

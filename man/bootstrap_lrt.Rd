@@ -2,8 +2,7 @@
 % Please edit documentation in R/enumeration.R
 \name{bootstrap_lrt}
 \alias{bootstrap_lrt}
-\title{Test whether a model with one more class improves on a nested model, with a
-parametric bootstrap likelihood ratio}
+\title{Test whether a model with one more class improves on a nested model, with a parametric bootstrap likelihood ratio}
 \usage{
 bootstrap_lrt(
   null_model,
@@ -17,142 +16,104 @@ bootstrap_lrt(
 )
 }
 \arguments{
-\item{null_model}{A converged fit under the null: a profile or class
-model with or without membership covariates, an \code{\link[=lta]{lta()}} fit, or a
-group-class family fit from \code{\link[=multilpa]{multilpa()}}. See \emph{Supported comparisons}.}
+\item{null_model}{A converged fit under the null hypothesis: a profile or
+class model (with or without membership covariates), a transition fit from
+\code{\link[=lta]{lta()}}, or a group-class family fit from \code{\link[=multilpa]{multilpa()}}.}
 
-\item{alternative_model}{A converged, more flexible model fitted to the
-same data, in which \code{null_model} is nested.}
+\item{alternative_model}{A converged, more flexible fit on the same data in
+which \code{null_model} is nested.}
 
-\item{data}{The data frame both models were fitted to. Required for
-transition models, whose simulations keep the observed groups,
-occasions and covariates. For the other models \code{NULL} (default) uses
-the data stored in the fits; a supplied data frame is checked against
-them.}
+\item{data}{Data frame used to fit both models. Required for transition
+models (whose simulations retain observed groups, occasions, and
+covariates); for other models, \code{NULL} (default) uses stored data and a
+supplied data frame is checked against the fits.}
 
-\item{iter}{Number of simulated data sets (default 199; at least 2). More
-replicates reduce the Monte Carlo error of the p-value but do not cure
-estimation problems. Both models are refitted to every data set, so the
-run time grows with \code{iter} times the cost of the two fits.}
+\item{iter}{Number of simulated datasets to refit (default \code{199L}, at least
+\code{2}). More replicates lower Monte Carlo error of the p-value without fixing
+estimation problems, and runtime scales with \code{iter} times the cost of both
+refits.}
 
-\item{n_starts, max_iter, tol}{Controls for each simulated refit; \code{NULL}
-(default) keeps each model's own controls and search strategy. A
-supplied value applies to both models. The null model's refit starts
-from the values that generated the sample (one start, as Mplus refits
-the smaller model) where the model can be started from estimates and
-that start converges; \code{n_starts} is used otherwise and for the
-alternative.}
+\item{n_starts, max_iter, tol}{Optimization controls for each simulated refit.
+\code{NULL} (default) keeps each model's own controls and search strategy; a
+supplied value applies to both models, while the null refit starts from the
+generating estimates (one start) when supported and converged, falling back
+to \code{n_starts} and using \code{n_starts} for the alternative.}
 
-\item{seed}{Optional integer seed. The caller's random-number state is
-restored on exit.}
+\item{seed}{Optional integer seed for simulation and refitting; the caller's
+random-number state is restored on exit.}
 }
 \value{
-An object of class \code{multilpa_bootstrap_lrt}, for every kind of
-model compared. Printing it shows the two models, the observed
-statistic and the p-value. Its tables:
+One object, of the same form for every kind of model compared. Printing
+shows both models, the observed statistic, and the p-value, while
+\code{summary()} prints both tables and \code{plot()} draws the simulated distribution
+with the observed statistic.
 \itemize{
-\item \code{as.data.frame(result)}: the one-row test summary, with the class
-counts of both models, \code{statistic} (twice the difference in log
-likelihoods), \code{p_value}, \code{monte_carlo_se}, \code{iter}, \code{n_valid} and
-\code{n_invalid} (the replicates used and left out) and \code{fixed} (the
-measurement blocks held in every refit);
-\item \code{get_results(result, "replicates")}: one row per simulated data set,
-with its \code{statistic}, whether it is \code{valid}, whether a refit was at a
-bound, how many starts of each refit replicated its best likelihood,
-and any warning or error;
-\item \code{summary(result)}: both tables.
+\item \code{as.data.frame(result)}: One-row summary with class counts of both models,
+\code{statistic}, \code{p_value}, \code{monte_carlo_se}, \code{iter}, \code{n_valid}, \code{n_invalid},
+\code{fixed} (measurement blocks held in every refit), and \code{null_family} and
+\code{alternative_family} (the kind of each model).
+\item \code{get_results(result, "replicates")}: One row per simulated dataset with
+\code{statistic}, \code{valid}, boundary status, how many starts of each refit
+reached its best likelihood (\code{NA} for transition and covariate models),
+and any warning or error.
 }
-
-\code{plot(result)} draws the simulated distribution with the observed
-statistic.
 }
 \description{
-\code{bootstrap_lrt()} tests whether a more flexible model improves on a
-simpler one nested in it, typically one more profile or group class. The
-statistic is twice the difference in maximised log likelihoods; its null
-distribution is simulated by generating data from the fitted null model
-and refitting both models to each data set, since the chi-squared
-approximation does not hold when the number of mixture components
-changes. A small p-value is
-evidence against the null in favour of this alternative; it does not say
-the alternative has the right number of classes.
+\code{bootstrap_lrt()} tests whether a more flexible model improves on a nested
+simpler model, typically by adding one profile or group class. The test
+statistic is twice the difference in maximized log likelihoods. Because the
+chi-squared approximation fails when mixture component counts change, the
+function simulates the null distribution from the fitted null model and
+refits both models to each dataset. A small p-value argues against the null
+in favor of the alternative, without proving that the alternative has the
+true class count.
 }
-\section{Conditions}{
+\details{
+\subsection{Supported comparisons}{
 
-Errors, raised before anything is simulated: \code{latents_bad_argument} for
-two models of different kinds, an invalid \code{iter}, \code{n_starts}, \code{max_iter}
-or \code{tol}, or transition models without \code{data}; \code{latents_bad_nesting} for
-profile or class models that do not differ by exactly one profile or one
-group class; \code{latents_incomparable_models} for models that differ in
-their observations, grouping, covariance structure, direct effects,
-centring, scaling, missing-data handling or \code{drop_empty}; \code{latents_no_converge} for an
-original model that did not converge or has a variance at its bound;
-\code{latents_reversed_likelihood} when the alternative has the lower log
-likelihood; \code{latents_bad_inference_data} for \code{data} that are not the
-rows the models were fitted to; \code{latents_unsupported_weights},
-\code{latents_unsupported_prior}, \code{latents_unsupported_noise} and
-\code{latents_unsupported_bootstrap} for fits with sampling weights, a prior,
-a noise component, or person centring or scaling; \code{latents_bad_argument}
-for fits with \code{strata} or \code{fpc}.
+Both models must be of the same kind: profile or class models, transition
+models, or group-class family fits. Profile and class models must differ by
+exactly one profile or one group class, match on observations, grouping,
+covariance structure, direct effects, centering, scaling, missing-data
+handling, and \code{drop_empty}, and omit person centering or scaling. Neither
+may have a variance at its bound. Grand centering repeats in each refit.
+Covariate models must share covariates and slope specifications (allowing a
+one-group-class null against an alternative that adds group covariates or
+group-class-specific slopes), hold covariates fixed during simulation, and
+have converged logits in both original fits.
 
-A \code{latents_failed_replicates} warning says how many replicates were
-invalid and left out; see \emph{Calculation}.
-}
-
-\section{Supported comparisons}{
-
-Both models must be of one kind: profile or class models, transition
-models, or group-class family fits. Profile and class models, with or
-without membership covariates, must differ by exactly one profile
-(class) or exactly one group class, and share their observations, group
-layout, covariance structure, centring and scaling, missing-data
-handling and \code{drop_empty}. \code{centering = "grand"} is repeated in each
-refit; person-centred or person-scaled fits are refused, because the
-model gives the group means removed by those transformations no
-distribution. Covariate models must share their covariates and slope
-specification (a one-group-class null may be compared with an
-alternative that adds group covariates or group-class-specific slopes);
-covariates are held at their observed values when simulating, and both
-originals must be fully converged, logits included.
-
-Transition models may differ in class counts or in restrictions on
-measurement, transitions, Markov order or covariate effects, with
-compatible indicators, grouping, occasion layout and measurement
-distributions. Group-class family fits may differ in the number of group
-classes or in restrictions on the means and variance components, the
-alternative being the less restricted one. A profile or class fit with
-\code{fixed} (including a \code{\link[=fit_staged]{fit_staged()}} result) keeps the same held blocks in
-every replicate, so the p-value is conditional on that measurement
-solution; a covariate fit's held blocks are re-estimated in each
-replicate. Fits with a prior, sampling weights, \code{strata} or \code{fpc}, or a
-noise component are refused.
+Transition models may differ in class counts or restrictions on measurement,
+transitions, Markov order, or covariate effects while matching indicators,
+grouping, occasions, and measurement distributions. Group-class family fits
+may differ in group-class counts or mean and variance restrictions, with the
+alternative less restricted. Profile or class fits with \code{fixed}, including
+\code{\link[=fit_staged]{fit_staged()}} results, retain held blocks in every replicate (conditional
+on that measurement solution), whereas covariate fits re-estimate held
+blocks. Fits with a prior, sampling weights, \code{strata}, \code{fpc}, a noise
+component, or known classes are refused.
 }
 
-\section{Calculation}{
+\subsection{Calculation}{
 
-The p-value is \code{(1 + b) / (V + 1)}, with \code{b} the number of valid
-simulated statistics at least as large as the observed one and \code{V} the
-number of valid replicates. A replicate is invalid when a refit fails or
-does not converge, or when the alternative's likelihood falls below the
-null's beyond numerical tolerance; such replicates are left out with a
-warning, and the p-value is \code{NA} when fewer than half of the requested
-replicates are valid. Leaving them out conditions the reference
-distribution on successful estimation. Report the invalid share, and look at whether the
-refits replicated their likelihoods across starts. For covariate models
-a refit counts as converged when its likelihood has converged even if a
-membership logit is still moving, as happens with an empty or separated
-class in the alternative; \code{logits_settled} records whether the logits
-converged too.
+The p-value is \code{(1 + b) / (V + 1)}, where \code{b} is the number of valid
+simulated statistics at least as large as the observed statistic and \code{V} is
+the number of valid replicates. Replicates are excluded when a refit fails
+or does not converge, or when the alternative's likelihood falls below the
+null's beyond numerical tolerance. They are counted with a warning; if fewer
+than half of the requested replicates are valid, \code{p_value} is \code{NA}.
+Excluding them conditions the reference distribution on successful
+estimation, so report the invalid share and check likelihood replication
+across starts. For covariate models, a refit counts as converged when its
+likelihood settles even if membership logits still move, and
+\code{logits_settled} records whether logits also converged.
 
-Fits with \code{missing = "fiml"} are supported when both models use it; each
-simulated data set keeps the original missing-value pattern. That is
-calibrated only when missingness is independent of the indicators and
-the classes given any fixed covariates: a fixed pattern does not
-reproduce an MAR mechanism that depends on observed indicators, nor an
-MNAR one, so valid FIML estimation does not by itself make this test
-valid.
+Fits with \code{missing = "fiml"} are supported when both models use it and each
+simulated dataset preserves the original missingness pattern. This
+calibration holds only when missingness is independent of indicators and
+classes given fixed covariates, not under MAR depending on observed
+indicators or under MNAR.
 }
-
+}
 \examples{
 indicators <- c("eruptions", "waiting")
 smaller <- lpa(faithful, indicators, n_profiles = 1, n_starts = 2, seed = 1)
@@ -163,6 +124,6 @@ comparison
 as.data.frame(comparison)
 }
 \seealso{
-\code{\link[=enumerate_classes]{enumerate_classes()}} for fitting the candidates;
-\code{\link[=compare_models]{compare_models()}} for information-criterion comparisons.
+\code{\link[=enumerate_classes]{enumerate_classes()}} for fitting the candidates; \code{\link[=compare_models]{compare_models()}} for
+information-criterion comparisons.
 }

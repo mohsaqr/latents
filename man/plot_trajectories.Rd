@@ -7,62 +7,70 @@
 plot_trajectories(x, main = NULL, subtitle = NULL)
 }
 \arguments{
-\item{x}{A fit from \code{\link[=mixture_regression]{mixture_regression()}} of any kind, growth mixtures
-included, or a \code{\link[=diagnostics]{diagnostics()}} result, which is drawn from the fit it
-checked.}
+\item{x}{Supply a fitted model from \code{\link[=mixture_regression]{mixture_regression()}}, including growth
+mixtures, or a \code{\link[=diagnostics]{diagnostics()}} result. When you pass a \code{\link[=diagnostics]{diagnostics()}}
+result, the function plots the model that the diagnostics checked.}
 
-\item{main, subtitle}{Title and subtitle of the plot. \code{NULL} (default)
-keeps the view's own text.}
+\item{main}{Sets the main title of the plot. The default is \code{NULL}, which
+keeps the view's own title text.}
+
+\item{subtitle}{Sets the subtitle of the plot. The default is \code{NULL}, which
+keeps the view's own subtitle text.}
 }
 \value{
 A ggplot object.
-
-Errors:
-\itemize{
-\item \code{latents_nothing_to_plot} when the package returned \code{x} but this
-function has no plot of it: a profile, class, transition, additive or
-cross-level fit, or an enumeration grid. For an object of the wrong
-kind, the message names the plot functions that apply to it;
-\item \code{latents_bad_argument} when a mixture regression that classifies
-observations has no numeric predictor in its formula;
-\item \code{latents_not_a_fit} when \code{x} is not a fit, grid or other result of the
-package, for example a data frame;
-\item \code{latents_missing_package} when ggplot2 is not installed.
-}
 }
 \description{
-\code{plot_trajectories()} plots the curve of the outcome in each class of a model
-fitted with \code{\link[=mixture_regression]{mixture_regression()}}: over time when the classes are classes of
-persons, over a predictor otherwise.
+\code{plot_trajectories()} plots the outcome curve for each class in a mixture
+regression model. It shows the curve over time when classes represent
+persons, and over a predictor otherwise.
 }
 \details{
-\strong{Classes of persons.} This is a growth mixture (a fit with \code{random}) or
-a fit with \code{class_level = "group"}. The x-axis is the time variable: the
-first numeric variable among the random-effect terms and then the
-predictors. The y-axis is the outcome. For each class the plot shows:
+\subsection{Classes of persons}{
+
+This view applies to growth mixtures that include \code{random}, and to models
+with \code{class_level = "group"}. The horizontal axis shows the time variable,
+which is the first numeric variable among the random-effect terms and then
+the predictors. The vertical axis shows the outcome. A nominal outcome has
+no mean trajectory, so it is drawn only by \code{plot(x, what = "fitted")}.
+
+Each class displays these elements:
 \itemize{
-\item a thick line, the mean trajectory of the class, with the class named at
-its right end;
-\item a dark band, the 95\% confidence band of that mean;
-\item for a growth mixture, a light band in which 80\% of the trajectories of
-the class's persons lie;
-\item points with a range, the observed mean of the class at each time, with
-its interval (drawn when there are at most 30 distinct times);
-\item thin lines, the observed trajectories of up to 120 persons, coloured by
-their most likely class.
+\item A thick line showing the class mean trajectory, labelled with the class
+name at its right end.
+\item A dark band showing the 95\% confidence band for that mean.
+\item A light band for growth mixtures covering 80\% of the trajectories of
+persons in the class.
+\item Points with a range showing the observed class mean and interval at each
+time, drawn when there are at most 30 distinct times.
+\item Thin lines showing observed trajectories for up to 120 persons, coloured
+by most likely class.
 }
 
-\code{plot(x, what = "trajectories")} draws the same view and takes \code{time}
-(another time variable), \code{facet = TRUE} (one panel per class),
-\code{max_persons}, \code{level} and, for a growth mixture, \code{spread}.
+\code{plot(x, what = "trajectories")} draws the same view and accepts \code{time},
+\code{facet = TRUE}, \code{max_persons}, \code{level}, and \code{spread} for growth mixtures.
+}
 
-\strong{Classes of observations.} For any other mixture regression the x-axis
-is the first numeric predictor of the formula and the y-axis the outcome.
-Each row of the data is a point with the colour and marker of its most
-likely class, and each class has one fitted line, drawn with the other
-predictors held at their means (factors at their first level).
-\code{plot(x, what = "fitted", predictor = )} draws the same view over another
-numeric predictor.
+\subsection{Classes of observations}{
+
+For other mixture regressions, the horizontal axis is the first numeric
+predictor in the formula and the vertical axis is the outcome. Each data row
+appears as a point coloured and marked by its most likely class. Each class
+has one fitted line, with other predictors held at their means and factors
+at their first level. \code{plot(x, what = "fitted", predictor = )} draws this
+view for another numeric predictor. A nominal outcome is drawn as each
+class's probability of each category, with one panel per category and no
+points.
+}
+
+\subsection{Other models}{
+
+A growth mixture with numerically integrated random effects shows only the
+line of each class, at the mean of the random effects. A regression of
+several outcomes shows the same lines in one panel per outcome. A
+continuous-time survival mixture shows the survival curve of each class with
+its 95\% confidence band.
+}
 }
 \examples{
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
@@ -78,6 +86,6 @@ plot_trajectories(regression)
 \dontshow{\}) # examplesIf}
 }
 \seealso{
-\code{\link[=plot_individuals]{plot_individuals()}} for single persons, \code{\link[=plot_coefficients]{plot_coefficients()}}
-for the coefficients behind the curves, \code{\link[=plot_classification]{plot_classification()}}.
+\code{\link[=plot_individuals]{plot_individuals()}} for single persons, \code{\link[=plot_coefficients]{plot_coefficients()}} for the
+underlying coefficients, and \code{\link[=plot_classification]{plot_classification()}}.
 }

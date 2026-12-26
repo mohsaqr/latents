@@ -2,72 +2,74 @@
 % Please edit documentation in R/wildcards.R
 \name{plot_entropy}
 \alias{plot_entropy}
-\title{Plot how uncertain the classification is, by unit for a fitted model or by
-candidate for a grid}
+\title{Plot classification entropy}
 \usage{
 plot_entropy(x, main = NULL, subtitle = NULL)
 }
 \arguments{
-\item{x}{One of:
-\itemize{
-\item a fitted model of any family: from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}},
-\code{\link[=multilca]{multilca()}}, \code{\link[=lta]{lta()}} or \code{\link[=mixture_regression]{mixture_regression()}}. This covers fits with
-covariates, growth mixtures, and the additive and cross-level families
-of \code{\link[=multilpa]{multilpa()}};
-\item an enumeration grid of any kind, from \code{\link[=enumerate_lpa]{enumerate_lpa()}},
-\code{\link[=enumerate_lca]{enumerate_lca()}}, \code{\link[=enumerate_classes]{enumerate_classes()}} or \code{\link[=enumerate_regressions]{enumerate_regressions()}};
-\item a \code{\link[=diagnostics]{diagnostics()}} result, which is drawn from the fit it checked.
-}}
+\item{x}{The object to plot. It can be a fitted model from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}},
+\code{\link[=multilpa]{multilpa()}}, \code{\link[=multilca]{multilca()}}, \code{\link[=lta]{lta()}}, or \code{\link[=mixture_regression]{mixture_regression()}}, including
+fits with covariates, growth mixtures, and the additive and cross-level
+families of \code{\link[=multilpa]{multilpa()}}. It can also be an enumeration grid from
+\code{\link[=enumerate_lpa]{enumerate_lpa()}}, \code{\link[=enumerate_lca]{enumerate_lca()}}, \code{\link[=enumerate_classes]{enumerate_classes()}}, or
+\code{\link[=enumerate_regressions]{enumerate_regressions()}}, or a \code{\link[=diagnostics]{diagnostics()}} result, which is drawn from
+the fit it checked. Some extensions have no such plot: fits with known
+classes, growth mixtures with numerically integrated random effects,
+regressions of several outcomes, continuous-time survival mixtures, and
+\code{\link[=lta]{lta()}} fits with a random intercept or in continuous time.}
 
-\item{main, subtitle}{Title and subtitle of the plot. \code{NULL} (default)
-keeps the view's own text. When two plots are returned, both get the
-same title and subtitle.}
+\item{main}{The title of the plot. The default is \code{NULL}, which keeps the
+view's own title. When two plots are returned, both receive the same title.}
+
+\item{subtitle}{The subtitle of the plot. The default is \code{NULL}, which keeps
+the view's own subtitle. When two plots are returned, both receive the same
+subtitle.}
 }
 \value{
-A ggplot object. A fit that classifies at both levels returns a
-\code{latents_plots} list of two ggplot objects named \code{individuals} and
-\code{groups}; printing the list draws both.
-
-Errors:
-\itemize{
-\item \code{latents_nothing_to_plot} when the package returned \code{x} but this
-function has no plot of it: a fit with one class or with a noise
-component, a grid in which no converged candidate has two or more
-classes, pooled imputations, a comparison, a bootstrap result or a
-sensitivity analysis. For an object of the wrong kind, the message names
-the plot functions that apply to it;
-\item \code{latents_not_a_fit} when \code{x} is not a fit, grid or other result of the
-package, for example a data frame;
-\item \code{latents_missing_package} when ggplot2 is not installed.
-}
+A \code{ggplot2} plot object. A model that classifies at both levels returns a
+named list of two plot objects, \code{individuals} and \code{groups}, and printing the
+list draws both.
 }
 \description{
-\code{plot_entropy()} plots how uncertain the classification is: for a fitted
-model, the entropy of each unit, by the class the unit is assigned to; for an
-enumeration grid, the relative entropy of every candidate.
+\code{plot_entropy()} shows how uncertain a latent classification is. For a
+fitted model, it plots the entropy of each unit within its assigned class.
+For an enumeration grid, it plots the relative entropy of every candidate
+model. Researchers use it to compare class separation across models and to
+spot units that sit between classes.
 }
 \details{
-\strong{A fitted model.} One point per classified unit (a case or a group). The
-x-axis is the unit's entropy relative to a flat posterior: 0 means the
-unit belongs to one class with certainty, 1 means it is equally likely to
-belong to every class (dashed line). The rows are the assigned (most
-likely) classes, the largest at the top, each in its own colour; the
-points are spread within a row so that they do not overlap. A short
-vertical bar marks the mean of each class. The subtitle gives the relative
-entropy of the whole classification, which is one minus the mean of the
-points: there, higher means sharper.
+\subsection{Fitted models}{
 
-A fit with two or more group classes besides its profiles is drawn at
-both levels, as two plots. A level with one class has no entropy to draw,
-so a fit with a single profile or class is refused. A fit with a noise
-component is refused too.
+Each point represents one classified unit, either an individual case or a
+group. The horizontal axis shows the unit's entropy relative to a flat
+posterior. A value of \code{0} means the unit belongs to one class with
+certainty. A value of \code{1} means all classes are equally likely, marked by a
+dashed line.
 
-\strong{An enumeration grid.} The x-axis is the number of classes (the number
-of group classes for a grid of group-class families), the y-axis the
-relative entropy of each candidate: higher is sharper. There is one line
-per number of group classes, and per covariance structure when the grid
-has several. A grid with group classes has one panel for the individuals
-and one for the groups. A candidate with one class has no point.
+Rows correspond to the most likely assigned classes, ordered with the
+largest class at the top and colored separately. Points are spread within
+each row so they do not overlap, and a short vertical bar marks the class
+mean. The subtitle reports the relative entropy of the whole classification,
+equal to \code{1} minus the mean of the points, so higher values indicate sharper
+separation.
+
+A fit with two or more group classes alongside profiles produces two plots,
+one at each level. A level with one class is not drawn. Models with only one
+profile or class, or with a noise component, cannot be plotted.
+}
+
+\subsection{Enumeration grids}{
+
+The horizontal axis shows the number of classes, or the number of group
+classes for grids of group-class families. The vertical axis shows the
+relative entropy of each candidate, where higher values mean sharper
+separation.
+
+Separate lines distinguish each number of group classes and, when present,
+each covariance structure or model family. Grids with group classes show one
+panel for individuals and one for groups. Candidates with a single class are
+omitted.
+}
 }
 \examples{
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
@@ -83,6 +85,6 @@ plot_entropy(grid)
 \dontshow{\}) # examplesIf}
 }
 \seealso{
-\code{\link[=get_entropy]{get_entropy()}} for the relative entropy as a table;
-\code{\link[=plot_posteriors]{plot_posteriors()}}, \code{\link[=plot_avepp]{plot_avepp()}}.
+\code{\link[=get_entropy]{get_entropy()}} for relative entropy as a table; \code{\link[=plot_posteriors]{plot_posteriors()}} and
+\code{\link[=plot_avepp]{plot_avepp()}}.
 }

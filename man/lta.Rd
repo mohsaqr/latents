@@ -2,8 +2,7 @@
 % Please edit documentation in R/transitions.R
 \name{lta}
 \alias{lta}
-\title{Fit a latent transition model of how units move between latent states over
-repeated occasions}
+\title{Fit a latent transition model}
 \usage{
 lta(
   data,
@@ -66,520 +65,671 @@ lta(
 )
 }
 \arguments{
-\item{data}{A data frame with the indicators and the group identifier.}
+\item{data}{A data frame containing the indicators and the group identifier.}
 
-\item{vars}{Names of the indicator columns. Those not named in
-\code{categorical}, \code{ordinal} or \code{count} are continuous.}
+\item{vars}{Names of the indicator columns. Columns not listed in
+\code{categorical}, \code{ordinal}, \code{count}, or \code{censored} are treated as continuous.}
 
-\item{id}{Name of the column identifying the units (persons) whose
-occasions are followed (character, factor or numeric, without missing
-values). Required.}
+\item{id}{Name of the column identifying each unit, such as a student or
+person, across occasions. Values must be character, factor, or numeric
+without missing values, and this argument is required.}
 
-\item{n_profiles}{Number of profiles, at least two. One number per
-occasion, such as \code{c(2, 3, 3)}, fits a model whose number of profiles
-differs between occasions; see \emph{Different numbers of profiles}.}
+\item{n_profiles}{Number of profiles, at least \code{2}. Supplying one value per
+occasion, such as \code{c(2, 3, 3)}, fits a model where the number of profiles
+can differ by occasion; see Different numbers of profiles.}
 
-\item{time}{Column giving each row's occasion within its group. Required;
-values must be unique within a group and sort in their intended order
-(numbers numerically, factors by level, text alphabetically, so \code{"T2"},
-\code{"T10"} is refused; use a factor or zero-pad).}
+\item{time}{Column giving each row's occasion within its unit. This argument
+is required, and values must be unique within each unit. Values must sort in
+their intended order: numbers numerically, factors by level, text
+alphabetically. The values \code{"T2"} and \code{"T10"} are therefore refused; use a
+factor or zero-pad.}
 
-\item{n_group_classes}{Number of group classes (default 1). With 1, every
-unit follows the same initial and transition probabilities. More than
-one fits a mixture of transition models: each unit belongs to one group
-class, and each group class has its own initial and transition
-probabilities.}
+\item{n_group_classes}{Number of mover group classes, defaulting to \code{1L}.
+With \code{1}, every unit follows the same initial and transition probabilities.
+Higher values fit a mixture of transition models with class-specific initial
+and transition distributions. When \code{mover_stayer = TRUE}, this counts mover
+classes only.}
 
-\item{variance_model}{Whether the profiles share the variances of the
-continuous indicators:
+\item{variance_model}{Whether profiles share the variances of continuous
+indicators.
 \itemize{
-\item \code{"varying"} (default): each profile has its own variances (its own
-covariance matrix under \code{covariance_model = "full"}), so profiles can
-differ in spread as well as in level;
-\item \code{"equal"}: one set of variances (one covariance matrix) shared by all
-profiles, so profiles differ only in their means. This uses fewer
-parameters and is less prone to solutions in which one profile's
-variance collapses towards zero.
+\item \code{"varying"} (default): Separate variances or covariance matrices per
+profile.
+\item \code{"equal"}: One variance or covariance structure for all profiles, so they
+differ only in their means. It uses fewer parameters and is less prone to
+a variance collapsing towards zero.
 }}
 
-\item{n_starts}{Number of EM starts (default 10). The first is
-deterministic (Ward's clustering), the rest random; the reported start
-need not have converged, so check \code{converged}. See \emph{Starts and
-convergence} under \code{\link[=multilpa]{multilpa()}}.}
+\item{n_starts}{Number of EM starts, defaulting to \code{10L}. The first start
+uses deterministic Ward clustering and the rest are random. The selected
+start need not have converged, so check \code{converged}. See Starts and
+convergence under \code{\link[=multilpa]{multilpa()}}.}
 
-\item{max_iter}{Maximum EM updates per start (default 5000). The fit
-warns when its reported start stopped short. \code{max_iter = 0} evaluates
-the starting values without updating them and reports
+\item{max_iter}{Maximum EM updates per start, defaulting to \code{5000L}. The fit
+warns when its reported start stopped short. Setting \code{max_iter = 0}
+evaluates starting values without updating them and reports
 \code{converged = FALSE}.}
 
-\item{tol}{Convergence tolerance (default \code{1e-10}): EM stops when a step
-changes the log likelihood by no more than \code{tol} times the number of
+\item{tol}{Convergence tolerance, defaulting to \code{1e-10}. EM stops when a
+step changes the log likelihood by at most \code{tol} times the number of
 observed indicator values.}
 
-\item{min_variance}{Lower bound on every variance (on every covariance
-eigenvalue under full covariance). \code{NULL} (default) uses \code{1e-6} times the
-smallest sample variance of the continuous indicators, on the scale
-fitted; a number is an absolute bound in squared indicator units. An
-estimate at the bound is a boundary solution and warns.}
+\item{min_variance}{Lower bound on every variance or full-covariance
+eigenvalue. \code{NULL} (default) uses \code{1e-6} times the smallest sample variance
+of the continuous indicators on the fitted scale. A number sets an absolute
+bound in squared indicator units. An estimate at the bound is a boundary
+solution and warns.}
 
-\item{seed}{Optional integer seed. The caller's random-number state is
-restored on exit.}
+\item{seed}{Optional integer seed for reproducibility. The caller's
+random-number state is restored when the function exits.}
 
-\item{missing}{What to do with missing indicator values:
+\item{missing}{What happens to missing indicator values. Covariates must be
+complete in both cases. See Occasions without data.
 \itemize{
-\item \code{"error"} (default): stop, naming the indicators that have them;
-\item \code{"fiml"}: keep every row and fit each one on the indicators it
-observes (full-information maximum likelihood), valid when the
-missingness depends only on observed values. A row with no observed
-indicator keeps its place in the sequence.
-}
+\item \code{"error"} (default): Stops and names affected indicators.
+\item \code{"fiml"}: Retains all rows and fits each row on its observed indicators
+under missing-at-random assumptions. A row with no observed indicator
+keeps its place in the sequence.
+}}
 
-Covariates must be complete either way. See \emph{Occasions without data}.}
-
-\item{covariance_model}{Whether continuous indicators are correlated
-within a profile:
+\item{covariance_model}{Whether continuous indicators are correlated within
+a profile. Together with \code{variance_model}, it gives the structures VVI
+(varying, diagonal), EEI (equal, diagonal), VVV (varying, full), and EEE
+(equal, full).
 \itemize{
-\item \code{"diagonal"} (default): no covariances, so within a profile the
-indicators are independent and all their association is explained by
-the profiles;
-\item \code{"full"}: the within-profile covariances are estimated, one matrix
-per profile under \code{variance_model = "varying"} and one shared matrix
-under \code{"equal"}.
-}
+\item \code{"diagonal"} (default): Assumes within-profile independence.
+\item \code{"full"}: Estimates within-profile covariances, one matrix per profile or
+one shared matrix as \code{variance_model} says.
+}}
 
-With \code{variance_model} this gives four of the structures of \code{model}: VVI
-(\code{"varying"} and \code{"diagonal"}), EEI (\code{"equal"} and \code{"diagonal"}), VVV
-(\code{"varying"} and \code{"full"}) and EEE (\code{"equal"} and \code{"full"}).}
-
-\item{categorical}{Indicators modelled by profile-specific response
-probabilities over their observed categories, the latent class
-measurement model. Binary, ordered and unordered indicators share this
-parameterization. Naming a subset of \code{vars} fits a mixed-mode model.}
+\item{categorical}{Names of indicators modelled with profile-specific
+response probabilities across observed categories. Binary, ordered, and
+unordered indicators share this parameterization, and naming a subset of
+\code{vars} fits a mixed-mode model.}
 
 \item{min_probability}{Lower bound on every categorical response
-probability (default \code{1e-10}).}
+probability, defaulting to \code{1e-10}.}
 
-\item{occasions}{How a group's rows are placed on the sequence of
-occasions:
+\item{occasions}{How a unit's rows map onto occasions. The two values agree
+when every unit is observed at every value of \code{time}. Both count occasions
+from each unit's own first row, also for occasion-specific transitions and
+measurement.
 \itemize{
-\item \code{"observed"} (default): each group's own rows are numbered
-consecutively, so a transition always links two adjacent rows,
-whatever the gap between their \code{time} values;
-\item \code{"grid"}: the rows are placed on the grid of every \code{time} value seen
-in the data, so a group that skips a value still makes a transition
-across the gap and contributes no measurement at it.
-}
-
-The two agree when every group is observed at every \code{time} value. Under
-either, a group's first row is its first occasion: occasion-specific
-transitions and measurement count occasions from each group's own
-start, not from the first \code{time} value in the data.}
-
-\item{select_start}{Which start is reported:
-\itemize{
-\item \code{"likelihood"} (default): the start with the highest log likelihood,
-whether or not it converged. Among starts tied within the convergence
-tolerance, a converged one is preferred;
-\item \code{"converged"}: the start with the highest log likelihood among those
-that converged, or among all starts when none converged.
-}
-
-\code{summary()} and \code{get_results(fit, "starts")} report every start.}
-
-\item{transitions}{Whether the transition probabilities change over
-occasions:
-\itemize{
-\item \code{"homogeneous"} (default): one transition matrix for every move, so
-the chance of moving from one profile to another is the same at every
-occasion;
-\item \code{"occasion"}: a separate matrix for each move (occasion 1 to 2, 2 to
-3, and so on), with \code{n_profiles * (n_profiles - 1)} more parameters
-per group class for each additional move.
-}
-
-See \emph{Occasions without data}.}
-
-\item{transition_covariates}{Columns whose values shift the transition
-probabilities through a multinomial logit per origin profile (the log
-odds of moving to each other profile rather than staying). A column may
-change over occasions; the value at the destination occasion is used.
-Factors are expanded to indicator columns after dropping unused levels.
-With \code{occasions = "grid"}, a skipped position has no row to read the
-covariates from and is refused: use \code{"observed"}, or add the skipped
-rows with their covariate values and missing indicators under FIML.
-The default, \code{character()}, is no covariates.}
-
-\item{initial_covariates}{Columns that shift the initial profile
-distribution (a multinomial logit, last profile as reference), read at
-each group's first occasion. Factors are expanded as for
-\code{transition_covariates}. The default, \code{character()}, is no covariates.}
-
-\item{measurement}{Whether the profiles keep their definition over
-occasions:
-\itemize{
-\item \code{"invariant"} (default): the profiles' means, variances and response
-probabilities are equal at every occasion, so a profile means the
-same thing throughout and a transition is a change of profile;
-\item \code{"occasion"}: they are estimated separately at each occasion. The
-profiles may then drift, and the same label need not mean the same
-thing at two occasions;
-\item \code{list(occasion = c("y1", "y2"))}: partial invariance, the listed
-indicators per occasion and the others invariant;
-\item \code{"perfect"}: the one indicator is the observed state and its
-categories are the profiles (a manifest Markov chain). See \link{lta-options}.
+\item \code{"observed"} (default): Numbers each unit's rows consecutively, so a
+transition always links two adjacent rows whatever the gap in time.
+\item \code{"grid"}: Places rows on the grid of all \code{time} values seen in the data. A
+skipped value is still passed through by a transition but has no
+measurement.
 }}
 
-\item{order}{The order of the chain:
+\item{select_start}{Which start is reported as the primary fit.
+\code{get_results(fit, "starts")} reports every start.
 \itemize{
-\item \code{1} (default): the profile at an occasion depends on the profile at
-the previous occasion only;
-\item \code{2}: from the third occasion on it depends on the profiles at the two
-previous occasions; the first transition stays first order. This
-needs at least three occasions.
+\item \code{"likelihood"} (default): The highest log likelihood, preferring a
+converged start on ties within tolerance.
+\item \code{"converged"}: The highest log likelihood among converged starts, or among
+all starts if none converged.
 }}
 
-\item{model}{The covariance structure as one of mclust's fourteen codes
-(\code{"EII"}, \code{"VII"}, \code{"EEI"}, \code{"VEI"}, \code{"EVI"}, \code{"VVI"}, \code{"EEE"}, \code{"VEE"},
-\code{"EVE"}, \code{"VVE"}, \code{"EEV"}, \code{"VEV"}, \code{"EVV"}, \code{"VVV"}), explained under
-\code{\link[=multilpa]{multilpa()}}. \code{NULL} (default) follows \code{variance_model} and
-\code{covariance_model}. Unlike in \code{multilpa()}, a \code{model} given together
-with \code{variance_model} or \code{covariance_model} is not refused: \code{model} is
-used and the other two are ignored. A \code{multilpa_transitions} fit gives
-standard errors for EEI, VVI, EEE and VVV only; a \code{multilpa_lta} fit
-(see \emph{Value}) gives them for every structure.}
-
-\item{mover_stayer}{\code{FALSE} (default) fits the model as described.
-\code{TRUE} adds a class of stayers: units that never change profile, with
-their own initial distribution (the mover-stayer model). It separates
-units that are stable throughout from units that can move.
-\code{n_group_classes} then counts the mover classes only, and the stayer
-class is reported as \code{"stayers"}.}
-
-\item{weights}{Name of a column holding one sampling weight per \code{id}
-(constant over its occasions): pseudo maximum likelihood with sandwich
-standard errors, as under \code{\link[=multilpa]{multilpa()}}. The model-implied
-\code{"transitions"} and \code{"initial"} tables then average the units with their
-weights. \code{NULL} (default) weights every unit equally.}
-
-\item{ordinal, count, count_model, count_dispersion, censored, censoring, ordinal_model, link}{Ordinal, count and censored-normal indicators, as under \code{\link[=multilpa]{multilpa()}}:
-\code{count_model} is \code{"poisson"} (default), \code{"negative_binomial"},
-\code{"zero_inflated_poisson"} or \code{"zero_inflated_negative_binomial"};
-\code{count_dispersion} is \code{"varying"} (default, one dispersion per profile)
-or \code{"equal"}; \code{censoring} is \code{"below"} (default), \code{"above"} or \code{"both"}
-(at the observed bounds), or a vector named by the \code{censored}
-indicators; \code{ordinal_model} is \code{"adjacent"} (default) or
-\code{"cumulative"}, the latter with \code{link = "logit"} (default) or
-\code{"probit"}. With \code{measurement = "occasion"} their parameters are
-estimated per occasion. A random-intercept model takes the
-adjacent-category ordinal and Poisson counts only. Read with
-\code{get_results(fit, "ordinal")}, \code{get_results(fit, "count_means")} and
-\code{get_results(fit, "censored")}.}
-
-\item{drop_empty}{\code{TRUE} (default) leaves rows with no observed indicator,
-and groups made only of such rows, out of the sample sizes, entropies
-and classification tables, as Mplus does, keeping their rows with \code{NA}
-in the assignment tables. \code{FALSE} counts them in the entropies, the
-tables and the number of groups, so the criteria over groups and those
-using the entropy change; the number of rows in the individual-level
-criteria stays the informative rows for profile and class models. For
-transition models, \code{FALSE} also counts all positive-weight rows in the
-individual-level BIC. Estimation is the same either way;
-fits with different settings are not compared.}
-
-\item{search}{How the starting values are searched:
+\item{transitions}{Whether transition probabilities are constant across
+moves. See Occasions without data.
 \itemize{
-\item \code{"kmeans"} (default): every one of the \code{n_starts} starts is run to
-convergence;
-\item \code{"emEM"}: a larger pool of \code{n_screen} starts is screened with a short
-EM run each, and only the first start and the best of the rest,
-\code{n_starts} in all, are run to convergence.
-}
-
-Unlike \code{multilpa()}, \code{lta()} does not pick the default by covariance
-structure.}
-
-\item{n_screen}{For \code{search = "emEM"} only, the size of the screened pool
-(default five times \code{n_starts}, at least \code{n_starts}). It is refused
-under \code{search = "kmeans"}, the default.}
-
-\item{acceleration}{How EM is run:
-\itemize{
-\item \code{"squarem"} (default): EM accelerated with SQUAREM, which usually
-needs fewer iterations and never lowers the likelihood;
-\item \code{"none"}: plain EM.
+\item \code{"homogeneous"} (default): One transition matrix for every move.
+\item \code{"occasion"}: A separate matrix per move, with
+\code{n_profiles * (n_profiles - 1)} extra parameters per group class for each
+added move.
 }}
 
-\item{cores}{Number of processor cores for the starts (default 1); with
-\code{seed} the result is identical to one core. To fit several models, give
-\code{cores} to \code{\link[=enumerate_classes]{enumerate_classes()}} instead.}
+\item{transition_covariates}{Names of columns shifting, for each origin
+profile, the log odds of moving to each other profile relative to staying,
+evaluated at the destination occasion. Factors expand to indicator columns
+after dropping unused levels. Under \code{occasions = "grid"}, skipped positions
+have no covariate row and are refused. Use \code{"observed"}, or add the skipped
+rows with their covariate values and missing indicators under
+\code{missing = "fiml"}.}
 
-\item{random_intercept}{Whether each unit has a random intercept (default
-\code{FALSE}). \code{TRUE} fits the random-intercept latent transition model of
-Muthen and Asparouhov (2022), in which stable differences between units
-are carried by the intercept and not by staying in a profile. It takes
-binary, ordinal, count and continuous indicators and a part of the
-options (see \emph{Random intercept}).}
+\item{initial_covariates}{Names of columns shifting initial profile log odds
+relative to the last profile, read at each unit's first occasion. Factors
+expand as in \code{transition_covariates}, and the default \code{character()} includes
+no covariates.}
 
-\item{screen_iter}{For \code{search = "emEM"} only, the EM iterations each screened start runs before the best \code{n_starts} are kept (default 20, at most \code{max_iter}). With \code{n_screen} and \code{n_starts} it corresponds to Mplus \verb{STARTS = n_screen n_starts; STITERATIONS = screen_iter}, except that a start stops at the end of the accelerated EM cycle that reaches \code{screen_iter}, at most two iterations later; Latent GOLD's \code{sets} and \code{iterations} are close, but add a second stage for the best tenth.}
+\item{measurement}{Whether profile definitions stay fixed over time. See
+lta-options.
+\itemize{
+\item \code{"invariant"} (default): Shares parameters across occasions.
+\item \code{"occasion"}: Estimates them separately per occasion, so the same label
+need not mean the same thing at two occasions.
+\item \code{list(occasion = c("y1", "y2"))}: Partial invariance, with only the named
+indicators estimated per occasion.
+\item \code{"perfect"}: Takes the categories of a single observed-state indicator as
+the profiles.
+}}
 
-\item{known_class}{\code{NULL} (default), or a column of \code{data} holding an
-observed grouping of the units (Mplus \code{KNOWNCLASS}), the same at every
-occasion of a unit. The initial and transition probabilities are then
-free in every known class and the measurement is shared (see
-\link{lta-options}).}
+\item{order}{Chain order.
+\itemize{
+\item \code{1} (default): Conditions on the immediately preceding occasion.
+\item \code{2}: Conditions on the prior two occasions from occasion 3 onward, keeping
+the first transition first-order. It requires at least three occasions.
+}}
 
-\item{constraints}{\code{NULL} (default), or a data frame of fixed and equal initial and transition probabilities, one row per probability: \code{parameter} (\code{"initial"} or \code{"transition"}), \code{from} (\code{NA} for an initial probability), \code{to}, and \code{value} or \code{equal} (homogeneous transitions, one group class; see \link{latents-constraints}). With group classes, a table of the logits held equal across them (see \link{lta-options}).}
+\item{model}{Optional covariance code among mclust's 14 structures (\code{"EII"},
+\code{"VII"}, \code{"EEI"}, \code{"VEI"}, \code{"EVI"}, \code{"VVI"}, \code{"EEE"}, \code{"VEE"}, \code{"EVE"},
+\code{"VVE"}, \code{"EEV"}, \code{"VEV"}, \code{"EVV"}, \code{"VVV"}), explained under \code{\link[=multilpa]{multilpa()}}.
+\code{NULL} (default) follows \code{variance_model} and \code{covariance_model}. When
+supplied alongside them, \code{model} takes precedence and the other two are
+ignored. The basic fit (see Value) gives standard errors for EEI, VVI, EEE,
+and VVV only; the extended fit gives them for every structure.}
 
-\item{transition_structure}{The pattern of the transition matrix (homogeneous transitions, one group class): \code{"free"} (default), \code{"symmetric"} (the probability of moving from profile i to j equals that of moving from j to i), \code{"tridiagonal"} (moves to a non-adjacent profile fixed at \code{min_probability}) or \code{"equal_moves"} (every off-diagonal probability equal: one probability of moving, spread evenly). A structure is fitted as the \code{constraints} table it stands for and is not combined with \code{constraints}. \code{"tridiagonal"} refers to the profiles as the fit numbers them, which depends on the start: use several starts.}
+\item{mover_stayer}{Logical indicator, defaulting to \code{FALSE}. Setting \code{TRUE}
+adds a stayer class, reported as \code{"stayers"}, whose units never change
+profile and have their own initial distribution.}
 
-\item{strata, fpc, subpopulation}{A complex sampling design, as in \code{\link[=multilpa]{multilpa()}}: \code{strata} names the column of each unit's stratum, \code{fpc} the column of each stratum's finite population correction (sampling fractions when all are at most 1, else population sizes, as \code{survey::svydesign()} reads them) and \code{subpopulation} the column marking the rows of the analysed subpopulation (\code{TRUE} or 1); the model is then estimated from those rows while every sampled unit stays in the design (Mplus \code{TYPE = COMPLEX} with \code{STRATIFICATION}, \code{FINITE} and \code{SUBPOPULATION}). The sampled units are the persons of \code{id}, or their clusters when \code{cluster} is given. The estimates are those of the fit without the design; the standard errors are design-based (the sandwich, unit scores centred within strata), the only \code{vcov_type} being \code{"robust"}. Fitted with one group class; \code{random_intercept}, \code{random_logits}, \code{known_class}, \code{time_model = "continuous"}, a number of profiles per occasion and the bootstrap are refused (\code{latents_bad_argument}).}
+\item{weights}{Optional column name holding one constant sampling weight per
+\code{id} for pseudo maximum likelihood with sandwich standard errors, as under
+\code{\link[=multilpa]{multilpa()}}. The model-implied initial and transition tables then average
+the units with their weights. \code{NULL} (default) weights every unit equally.}
 
-\item{replicate_weights, replicate_scale}{Replicate weights of a complex sample, as in \code{\link[=multilpa]{multilpa()}}, which documents \code{replicate_scale} for each replication method: \code{replicate_weights} names the columns holding one set of sampling weights per replicate, beside the full-sample \code{weights} (one weight per person of \code{id}), which is then required. The model is fitted again under each set from the fit's estimates as its one start (with the fit's own starts where that start does not converge), each refit's profiles are matched to the fit's on the measurement, and the covariance of the coefficients is \code{sum_r scale_r (theta_r - theta) t(theta_r - theta)}: \code{\link[=vcov]{vcov()}}, \code{\link[=parameter_inference]{parameter_inference()}} and the coefficient tables of \code{\link[=get_results]{get_results()}} then report it (\code{vcov_type} \code{"replicate"}). The replicate weights carry the design, so \code{strata}, \code{fpc} and \code{cluster} are not given with them; \code{subpopulation} is. Fitted with one group class, for continuous indicators with diagonal covariance matrices and for categorical ones; \code{ordinal}, \code{count}, \code{censored}, \code{direct_effects}, \code{group_covariates}, \code{mover_stayer}, \code{constraints} and the options the design refuses are refused (\code{latents_bad_argument}). A replicate whose fit does not converge or cannot be matched raises \code{latents_replicate_failed}; replicates whose posterior class probabilities overlap the fit's by less than 0.85 on average (a label switch or another maximum) are counted in a \code{latents_replicate_far} warning and stay in the covariance. Mplus does not take replicate weights with a mixture model.}
+\item{ordinal, count, censored}{Names of indicators modelled as ordinal, as
+counts, or as censored normal, as under \code{\link[=multilpa]{multilpa()}}. Censoring is at the
+observed bounds. With \code{measurement = "occasion"} their parameters are
+estimated per occasion. A random-intercept model takes only
+adjacent-category ordinal indicators and Poisson counts. Read them with
+\code{get_results(fit, "ordinal")}, \code{"count_means"}, and \code{"censored"}.}
 
-\item{group_covariates}{Unit-level columns, constant within a unit, that
-predict its group class by a multinomial logit (group class 1 the
-reference); needs two or more group classes. See \link{lta-options}.}
+\item{count_model}{\code{"poisson"} (default), \code{"negative_binomial"},
+\code{"zero_inflated_poisson"}, or \code{"zero_inflated_negative_binomial"}.}
 
-\item{direct_effects}{Direct effects of covariates on indicators within
-every profile, \code{"y ~ z"} terms as under \code{\link[=multilpa]{multilpa()}}, read at each row.
-See \link{lta-options}.}
+\item{count_dispersion}{\code{"varying"} (default) or \code{"equal"} across profiles.}
 
-\item{time_model}{\code{"discrete"} (default): \code{time} orders the occasions.
-\code{"continuous"}: \code{time} holds the times of observation, and transition
-intensities are estimated for unequal gaps; the fit is a
-\code{multilpa_ct_lta}. See \link{lta-continuous-time}.}
+\item{censoring}{\code{"below"} (default), \code{"above"}, \code{"both"}, or a named
+vector.}
 
-\item{cluster, random_logits}{\code{cluster}: \code{NULL} (default), or a column of \code{data} naming each unit's cluster. With group classes they are then classes of clusters, shared by all units of a cluster (Mplus \code{BETWEEN = cb}); with one group class the clusters are only the units of the robust covariance (see \link{lta-options}). With \code{random_logits}, any of \code{"initial"} and one of \code{"transition"} and \code{"destination"}, the clusters move those logits by normal random effects and the fit is a \code{multilpa_random_lta} (see \link{lta-random-logits}).}
+\item{ordinal_model}{\code{"adjacent"} (default) or \code{"cumulative"}.}
 
-\item{estimator}{\code{"ml"} (default): maximum likelihood, as described above. \code{"bayes"}: the posterior distribution of the basic model (first-order transitions, invariant measurement, one group class) by Gibbs sampling, each unit's sequence of profiles drawn by forward filtering and backward sampling. The priors are independent: Dirichlet(\code{class_prior}) on the initial probabilities and Dirichlet(\code{transition_prior}) on each row of the transition matrix (both default 1, uniform), Dirichlet(\code{item_prior}) on the response probabilities of a categorical indicator, and on a continuous indicator the \code{mean_prior} and \code{variance_prior} of \code{\link[=lpa]{lpa()}}. Of the arguments above the sampler takes \code{id}, \code{time}, \code{variance_model}, \code{missing}, \code{categorical}, \code{occasions}, \code{transitions}, \code{initial_covariates}, \code{transition_covariates} and \code{seed}; any other is refused. A categorical indicator may have any number of categories. The result has class \code{latents_bayes}, with the tables described for \code{estimator} in \code{\link[=lca]{lca()}}: its parameters are \code{initial}, \code{transition} (from profile \code{class} to profile \code{to}), \code{response_probability}, \code{mean} and \code{variance}, and \code{what = "posteriors"} has one row per row of \code{data} with the probabilities of the profiles at that occasion given all of the unit's occasions. With \code{transitions = "occasion"} every step has its own transition matrix, each row of each with the Dirichlet(\code{transition_prior}) prior, and the table names the occasion moved into in \code{occasion}. With \code{initial_covariates} the initial logits against the last profile are linear in the covariates, read at each unit's first occasion; with \code{transition_covariates} (not with \code{transitions = "occasion"}) the logits of a move against staying are linear in the covariates read at the occasion moved into, the same coefficients at every step. The coefficients have normal priors of mean zero and variance \code{coefficient_prior} (default 5; the initial coefficients are the differences from the last profile of independent coefficients of half that variance, one set per profile, so the prior does not depend on which profile is last) and are drawn by a Metropolis-Hastings step inside the Gibbs sampler, whose proposal is a t distribution at the mode of their conditional density; \code{what = "chains"} gives the share of proposals accepted. The table then has \code{initial_coefficient} (of profile \code{class} against the last) and \code{transition_coefficient} (of the move from \code{class} to \code{to} against staying), one row per covariate and \code{(Intercept)} in \code{indicator}, and \code{initial} and \code{transition} are the probabilities averaged over the units and over the moves.}
+\item{link}{The link of the cumulative model, \code{"logit"} (default) or
+\code{"probit"}.}
 
-\item{\dots}{With \code{estimator = "bayes"} only, the sampler's settings: \code{n_chains}, \code{n_iter}, \code{burn_in}, \code{thin}, \code{class_prior}, \code{transition_prior}, \code{item_prior}, \code{mean_prior}, \code{variance_prior}, \code{coefficient_prior} and \code{pivot}, as in \code{\link[=lca]{lca()}} and \code{\link[=lpa]{lpa()}}.}
+\item{drop_empty}{Logical, defaulting to \code{TRUE}. Estimation is the same
+either way, and fits with different settings are not compared.
+\itemize{
+\item \code{TRUE}: Excludes empty rows and all-empty units from sample sizes,
+entropies, and classification tables, as in Mplus. Their rows stay in the
+assignment tables with \code{NA}.
+\item \code{FALSE}: Includes them in entropies, tables, and group counts. In
+transition models it counts all positive-weight rows in individual-level
+BIC, whereas the default counts rows with observed indicators.
+}}
+
+\item{search}{Starting-value search strategy. Unlike \code{\link[=multilpa]{multilpa()}}, \code{lta()}
+does not pick the default by covariance structure.
+\itemize{
+\item \code{"kmeans"} (default): Runs all \code{n_starts} starts to convergence.
+\item \code{"emEM"}: Screens \code{n_screen} starts with short EM runs, then converges the
+first start plus the best remaining starts up to \code{n_starts}.
+}}
+
+\item{n_screen}{Pool size for \code{search = "emEM"}, defaulting to five times
+\code{n_starts} (at least \code{n_starts}). It is refused under the default
+\code{search = "kmeans"}.}
+
+\item{acceleration}{Controls EM acceleration, defaulting to \code{"squarem"},
+which usually lowers iteration counts without decreasing likelihood, with
+\code{"none"} selecting plain EM.}
+
+\item{cores}{Number of processor cores used across starts, defaulting to
+\code{1L}. With \code{seed}, results match single-core execution. For comparing
+multiple models, pass \code{cores} to \code{\link[=enumerate_classes]{enumerate_classes()}} instead.}
+
+\item{random_intercept}{Logical flag, defaulting to \code{FALSE}. Setting \code{TRUE}
+fits the random-intercept latent transition model of Muthen and Asparouhov
+(2022), where stable between-unit differences are carried by the intercept
+and not by staying in a profile. It takes binary, ordinal, count, and
+continuous indicators and a part of the options, described in
+lta-random-intercept.}
+
+\item{screen_iter}{Short EM iteration budget per screened start under
+\code{search = "emEM"}, defaulting to \code{20} (at most \code{max_iter}). Each screened
+start stops at the end of the accelerated EM cycle reaching \code{screen_iter},
+at most two iterations later. With \code{n_screen} and \code{n_starts} it otherwise
+corresponds to Mplus STARTS = n_screen n_starts; STITERATIONS = screen_iter.
+Latent GOLD's \code{sets} and \code{iterations} are close, but add a second stage for
+the best tenth.}
+
+\item{known_class}{Optional column name giving an observed unit-level
+grouping constant across occasions (Mplus \code{KNOWNCLASS}). Initial and
+transition probabilities are estimated freely within each known class while
+measurement parameters are shared. See lta-options.}
+
+\item{constraints}{Optional data frame specifying fixed or equal initial and
+transition probabilities, with one row per probability. It needs homogeneous
+transitions and one group class (see latents-constraints). With group
+classes, it is a table of the logits held equal across them (see
+lta-options). Its columns are:
+\itemize{
+\item \code{parameter}: \code{"initial"} or \code{"transition"}.
+\item \code{from}: The origin profile, \code{NA} for an initial probability.
+\item \code{to}: The profile of an initial probability, or the destination of a move.
+\item \code{value} or \code{equal}: The fixed value, or the label of an equality set.
+}}
+
+\item{group_covariates}{Unit-level columns constant within each unit that
+predict group-class membership via multinomial logit, with class 1 as
+reference. Requires at least two group classes. See lta-options.}
+
+\item{direct_effects}{Character vector of \code{"y ~ z"} terms specifying direct
+covariate effects on indicators within every profile, read per row, as under
+\code{\link[=multilpa]{multilpa()}}. See lta-options.}
+
+\item{time_model}{How time enters the model.
+\itemize{
+\item \code{"discrete"} (default): Only the order of the occasions counts.
+\item \code{"continuous"}: Transition intensities in continuous time, for unequal
+observation intervals. \code{time} then holds the times of observation. See
+lta-continuous-time.
+}}
+
+\item{cluster}{Optional column naming each unit's cluster. With multiple
+group classes, the group classes are classes of clusters, shared by all
+units of a cluster (Mplus \code{BETWEEN = cb}). With one group class, clusters
+only define the units for robust covariance. See lta-options.}
+
+\item{random_logits}{Optional specification of cluster-level normal random
+effects on \code{"initial"} logits and one of \code{"transition"} or \code{"destination"}
+logits. It needs \code{cluster}. See lta-random-logits.}
+
+\item{transition_structure}{Pattern for homogeneous single-class
+transitions. A structure is fitted as the \code{constraints} table it stands for
+and is not combined with \code{constraints}.
+\itemize{
+\item \code{"free"} (default): No pattern.
+\item \code{"symmetric"}: Moving from profile i to j is as probable as moving from j
+to i.
+\item \code{"tridiagonal"}: Non-adjacent moves are fixed at \code{min_probability}.
+Adjacency refers to the profiles as the fit numbers them, which depends on
+the start, so use several starts.
+\item \code{"equal_moves"}: Every off-diagonal probability is equal.
+}}
+
+\item{strata, fpc, subpopulation}{Columns of a complex survey design.
+Estimates match the fit without the design, while standard errors use the
+design-based sandwich (\code{vcov_type = "robust"}). See Sampling design and
+replicate weights.
+\itemize{
+\item \code{strata}: The stratum of each unit.
+\item \code{fpc}: The finite population correction, read as sampling fractions if all
+are at most \code{1} and otherwise as population sizes.
+\item \code{subpopulation}: The rows of the subpopulation, marked \code{TRUE} or \code{1}.
+}}
+
+\item{replicate_weights, replicate_scale}{Replicate weight columns and
+scaling specification alongside full-sample \code{weights}, one per \code{id}.
+\code{\link[=multilpa]{multilpa()}} documents the scale for each replication method. See Sampling
+design and replicate weights.}
+
+\item{estimator}{Estimation engine, \code{"ml"} (default) for maximum likelihood
+or \code{"bayes"} for Gibbs sampling of the basic model. See Bayesian estimation.}
+
+\item{...}{Additional sampler settings accepted only when
+\code{estimator = "bayes"} (\code{n_chains}, \code{n_iter}, \code{burn_in}, \code{thin},
+\code{class_prior}, \code{transition_prior}, \code{item_prior}, \code{mean_prior},
+\code{variance_prior}, \code{coefficient_prior}, and \code{pivot}), as in \code{\link[=lca]{lca()}} and
+\code{\link[=lpa]{lpa()}}.}
 }
 \value{
-A fitted model of one of three classes (four with \code{known_class}).
+The function returns a fitted model object whose class depends on the
+specification. The main fits and their \code{\link[=get_results]{get_results()}} tables are listed
+here.
 
-\strong{\code{multilpa_transitions}} is returned for the basic model: continuous
-or categorical indicators, homogeneous first-order transitions,
-invariant measurement, no covariates, no stayer class and no weights.
-\code{\link[=get_results]{get_results()}} returns its tables by name, among them:
+The basic fit has these tables:
 \itemize{
-\item \code{"transitions"}: one row per group class, origin profile (\code{from}) and
-destination profile (\code{to}), with the transition probability, the
-expected number of moves, and the flags \code{supported} and \code{estimated}
-(see \emph{Occasions without data});
-\item \code{"initial"}: the probability of each profile at the first occasion
-and its prevalence over all occasions;
-\item \code{"profiles"} (also \code{as.data.frame(fit)}) and \code{"responses"}: the
-profile means and variances, and the response probabilities of
-categorical indicators;
-\item \code{"assignments"}: the data with each row's most likely profile, its
-unit's group class and the posterior probabilities;
-\item \code{"sequences"}, \code{"sequence_summary"} and \code{"sequence_lengths"}: the
-profile assigned to each unit at each occasion, and the lengths of
-the sequences;
-\item \code{"classification"}, \code{"entropy"}, \code{"information_criteria"} and
-\code{"starts"}, as for a \code{\link[=multilpa]{multilpa()}} fit.
+\item \code{"transitions"}, \code{"initial"}, \code{"profiles"} (also \code{as.data.frame(fit)}),
+and \code{"responses"}.
+\item \code{"assignments"}, \code{"sequences"}, \code{"sequence_summary"}, and
+\code{"sequence_lengths"}.
+\item \code{"classification"}, \code{"entropy"}, \code{"information_criteria"}, and \code{"starts"}.
 }
 
-Profiles and group classes are numbered 1, 2, and so on.
-
-\strong{\code{multilpa_lta}} is returned when any of these is used:
-\code{transitions = "occasion"}, \code{transition_covariates},
-\code{initial_covariates}, a \code{measurement} other than \code{"invariant"}, \code{order = 2},
-\code{mover_stayer = TRUE}, \code{weights}, \code{ordinal}, \code{count}, \code{group_covariates},
-\code{direct_effects}, \code{cluster} or logit \code{constraints}. Its tables:
+The extended transition fit results from any of these options:
 \itemize{
-\item \code{"transitions"} (also \code{as.data.frame(fit)}): the model-implied
-transition probabilities, per occasion where they differ, with
-\code{supported} and \code{estimated};
-\item \code{"transition_coefficients"} and \code{"initial_coefficients"}: the logit
-coefficients with Wald standard errors, confidence limits and odds
-ratios;
-\item \code{"initial"}: the initial profile probabilities;
-\item \code{"profiles"}: the measurement parameters, per occasion under
-\code{measurement = "occasion"};
-\item \code{"group_classes"}: the proportion of each group class, the stayers
-included; \code{"group_coefficients"} and \code{"direct_effects"} (with those
-arguments) the logits and effects with Wald columns;
-\item \code{"assignments"}, \code{"posteriors"}, \code{"entropy"},
-\code{"information_criteria"}, \code{"fit"} and \code{"starts"}.
+\item occasion-specific transitions, transition or initial covariates,
+non-invariant measurement, \code{order = 2}, or \code{mover_stayer = TRUE}.
+\item \code{weights} or \code{cluster}.
+\item ordinal, count, or censored indicators.
+\item \code{group_covariates}, \code{direct_effects}, or logit constraints.
 }
 
-The parameter tables of this class label profiles and group classes
-\code{"profile_1"}, \code{"group_class_1"}, and so on; its \code{"assignments"} table
-numbers them.
-
-For both classes \code{\link[=parameter_inference]{parameter_inference()}} gives Wald or bootstrap
-standard errors, \code{\link[=bootstrap_lrt]{bootstrap_lrt()}} compares nested fits,
-\code{\link[=plot_transitions]{plot_transitions()}} draws the transition probabilities,
-\code{\link[=plot_sequences]{plot_sequences()}} the sequences, and \code{\link[=get_viterbi]{get_viterbi()}} and
-\code{\link[=get_filtered]{get_filtered()}} decode them. Profile labels are arbitrary and not
-comparable across fits without alignment.
-
-\strong{\code{multilpa_ri_lta}} is returned under \code{random_intercept = TRUE}. Its
-tables carry Wald standard errors and confidence limits, from the
-observed information or, with \code{vcov_type = "robust"} or \code{"opg"} in
-\code{\link[=get_results]{get_results()}}, the sandwich or the outer product of the scores:
+Its parameter tables label profiles and group classes \code{"profile_1"},
+\code{"group_class_1"}, and so on, where the basic fit numbers them. It has these
+tables:
 \itemize{
-\item \code{"transitions"} (also \code{as.data.frame(fit)}) and \code{"initial"}: the
-transition and initial probabilities; with \code{mover_stayer = TRUE} also
-\code{"group_classes"}, and with \code{order = 2} \code{"second_order_transitions"};
-\item \code{"loadings"}: the loading of each indicator on the random intercept;
-\item \code{"responses"}, \code{"ordinal"}, \code{"count_means"} and \code{"profiles"}, each for
-the indicators of its kind (binary, ordinal, count, continuous): the
-response probabilities, the category probabilities and the mean count of
-each profile, averaged over the random intercept, and the mean and
-residual variance of a continuous indicator;
-\item \code{"coefficients"}: every parameter on its estimation scale (intercepts,
-loadings, initial and transition logits, category intercepts and log
-variances, direct effects and group-class logits);
-\item \code{"direct_effects"} (with \code{direct_effects}), \code{"group_classes"} and
-\code{"group_coefficients"} (with two or more group classes);
-\item \code{"random_intercepts"}: the posterior mean and standard deviation of
-each unit's intercept;
-\item \code{"assignments"}, \code{"posteriors"}, \code{"entropy"},
-\code{"information_criteria"}, \code{"fit"} and \code{"starts"}.
+\item \code{"transitions"} (also \code{as.data.frame(fit)}): The model-implied
+probabilities, per occasion where they differ.
+\item \code{"transition_coefficients"} and \code{"initial_coefficients"}: Logits with Wald
+standard errors, confidence limits, and odds ratios.
+\item \code{"initial"}, \code{"profiles"}, \code{"group_classes"} (with the stayers),
+\code{"group_coefficients"}, and \code{"direct_effects"}.
+\item \code{"assignments"}, \code{"posteriors"}, \code{"entropy"}, \code{"information_criteria"},
+\code{"fit"}, and \code{"starts"}.
 }
 
-\code{plot(fit)} draws its transition probabilities, \code{\link[=get_tna]{get_tna()}} returns
-them as a transition network, and \code{summary()}, \code{coef()}, \code{vcov()},
-\code{logLik()} and \code{nobs()} apply. The other verbs of the package,
-\code{\link[=enumerate_classes]{enumerate_classes()}} included, do not take this class yet.
+The random-intercept fit (\code{random_intercept = TRUE}) has the tables of the
+options and indicators used:
+\itemize{
+\item \code{"transitions"} (also \code{as.data.frame(fit)}), \code{"initial"},
+\code{"group_classes"}, and \code{"second_order_transitions"}.
+\item \code{"loadings"}, \code{"responses"}, \code{"ordinal"}, \code{"count_means"}, \code{"profiles"},
+\code{"direct_effects"}, and \code{"group_coefficients"}. Response and category
+probabilities and mean counts are averaged over the random intercept.
+\item \code{"coefficients"}: Every parameter on its estimation scale.
+\item \code{"random_intercepts"}: The posterior mean and standard deviation of each
+unit's intercept.
+\item \code{"assignments"}, \code{"posteriors"}, \code{"entropy"}, \code{"information_criteria"},
+\code{"fit"}, and \code{"starts"}.
+}
+
+Its tables carry Wald standard errors and confidence limits from the
+observed information. With \code{vcov_type = "robust"} or \code{"opg"} they come from
+the sandwich or the outer product of the scores.
+
+Standard methods include \code{summary()}, \code{coef()}, \code{vcov()}, \code{logLik()}, and
+\code{nobs()}. For the basic and extended fits, these functions are also
+available:
+\itemize{
+\item \code{\link[=plot_transitions]{plot_transitions()}} draws the transition probabilities, and
+\code{\link[=plot_sequences]{plot_sequences()}} draws the sequences.
+\item \code{\link[=get_viterbi]{get_viterbi()}} and \code{\link[=get_filtered]{get_filtered()}} decode the sequences.
+\item \code{\link[=parameter_inference]{parameter_inference()}} gives Wald or bootstrap standard errors.
+\item \code{\link[=bootstrap_lrt]{bootstrap_lrt()}} compares nested fits.
+}
+
+A random-intercept fit takes none of these six verbs, nor
+\code{\link[=enumerate_classes]{enumerate_classes()}}. For it, \code{plot(fit)} draws its transition
+probabilities and \code{\link[=get_tna]{get_tna()}} returns them as a transition network.
 }
 \description{
-\code{lta()} fits a latent transition model, which describes stability and change
-in latent states across repeated occasions. The states (profiles) are
-patterns in continuous or discrete indicators; transition probabilities give
-the chance of staying in a state or moving to another between successive
-occasions. The measurement and transition parameters are estimated jointly.
-
-By default the chain is first order and time-homogeneous: the state at an
-occasion depends on the state before it, with the same transition matrix
-at every occasion. The measurement parameters are shared across occasions
-and across group classes, so a state means the same thing throughout and
-group classes differ only in their initial distribution and transitions.
-Options add covariate-dependent transitions, occasion-specific
-transitions or measurement, second-order dependence, a mover-stayer
-class, sampling weights and ordinal or count indicators; any of these
-changes the result class (see \emph{Value}).
+\code{lta()} fits a latent transition model to describe how units move between
+unobserved states across repeated occasions. Each latent state, called a
+profile, is a pattern in continuous, categorical, ordinal, count, or
+censored indicators. Transition probabilities give the chance of staying in
+a profile or moving to another between successive occasions. The function
+estimates measurement and transition parameters together. For example, a
+researcher might track student engagement profiles across course modules to
+see who stays engaged and who shifts away.
 }
-\section{Conditions}{
+\section{When to use it}{
 
-Errors: \code{latents_bad_argument} when \code{id} or \code{time} is left out or an
-argument has a value that is not accepted; \code{latents_bad_data} for a
-column that \code{data} does not have or missing indicator values under
-\code{missing = "error"}; \code{latents_bad_time} for \code{time} values that repeat
-within a group or do not sort; \code{latents_bad_transition} for fewer than
-two profiles, for data in which no group is observed at two occasions or
-no indicator is observed after the first occasion, and for \code{order = 2}
-with fewer than three occasions; \code{latents_unidentified} for the
-specifications listed under \emph{Short panels and bootstrap support}, and
-for more profiles than distinct rows or more group classes than groups;
-\code{latents_bad_covariate} for a constant or collinear covariate.
+Use \code{lta()} when you have longitudinal data on the same units across
+repeated occasions and want to ask how people move between unobserved
+profiles over time. Cross-sectional latent class or latent profile analysis
+fits one snapshot at a time, so it cannot estimate the probability of moving
+from one profile to another.
 
-Warnings: \code{latents_unconverged} when the reported start stopped at
-\code{max_iter}; \code{latents_boundary} when a variance or a probability is at its
-bound; \code{latents_empty_transition_row}, \code{latents_weak_transition_support}
-and \code{latents_unidentified_occasion} for the cases under \emph{Occasions
-without data}; \code{latents_small_classes} when a profile or group class has
-an effective size below one; \code{latents_failed_starts} when some starts
-failed. \link{latents-conditions} lists every condition.
-
-Under \code{random_intercept = TRUE}: \code{latents_bad_argument} for an option the
-model does not combine with; \code{latents_bad_data} for an indicator in
-\code{categorical} with more than two categories;
-\code{latents_unidentified} when the model has more parameters than the
-indicators have response patterns. \code{latents_unconverged} is also raised
-when the integral over the random intercept is not settled at the finest
-quadrature rule, when the estimates are not at a stationary point, and
-when the log likelihood is below that of the model without the intercept;
-\code{latents_boundary} when the observed information is not positive
-definite.
+By default, \code{lta()} makes three assumptions:
+\itemize{
+\item The chain is first-order: the profile at one occasion depends only on the
+immediately preceding occasion.
+\item Transitions are time-homogeneous: the same transition matrix applies at
+every step.
+\item Measurement is invariant: each profile keeps the same definition across
+occasions and group classes.
 }
 
-\section{Random intercept}{
-
-The model of \code{random_intercept = TRUE} is described in [lta-random-
-intercept].
+Options relax each of these assumptions. They also add covariate effects, a
+mover-stayer class, complex survey designs, and Bayesian estimation.
 }
 
-\section{Different numbers of profiles}{
+\section{How to ask for it}{
 
-\code{n_profiles = c(2, 3, 3)} gives each occasion its own number of profiles,
-Mplus's model with one class variable per occasion (\verb{CLASSES = c1(2) c2(3) c3(3)}, each regressed on the one before). The profiles then belong to their
-occasion: the means, variances and response probabilities are estimated
-separately at each, and each transition matrix has one row per profile of
-the occasion it leaves and one column per profile of the next. The numbers
-are given in the order of the distinct values of \code{time}, and a unit's
-missing occasion (under \code{missing = "fiml"}, or a row that is not there)
-stays at its place. Within an occasion the profiles are numbered by the
-mean, or the expected category, of the first indicator; the same number at
-two occasions does not mean the same profile.
+Call \code{lta()} with your indicator columns, unit ID, profile count, and
+occasion column:
 
-The fit has class \code{latents_occasion_profiles}. \code{\link[=get_results]{get_results()}} returns
-\code{"transitions"} (by default), \code{"prevalence"} (the share of the units in each
-profile at each occasion), \code{"profiles"}, \code{"responses"}, \code{"coefficients"},
-\code{"assignments"}, \code{"posteriors"}, \code{"entropy"}, \code{"fit"} and \code{"starts"}, with
-observed-information standard errors (or \code{vcov_type = "robust"}, \code{"opg"}); a
-probability estimated at zero is held there for the standard errors of the
-others. \code{\link[=compare_models]{compare_models()}} compares such fits, and \code{\link[=simulate]{simulate()}} and \code{\link[=plot]{plot()}}
-take them. The model takes continuous and categorical indicators,
-\code{variance_model}, \code{missing} and the settings of the starts; other arguments
-are refused (\code{latents_bad_argument}).
+\if{html}{\out{<div class="sourceCode">}}\preformatted{fit <- lta(
+  course_engagement,
+  vars = c("browse", "lectures", "forum_read", "forum_post", "attendance"),
+  id = "student", n_profiles = 2, time = "sequence", n_starts = 2, seed = 1
+)
+}\if{html}{\out{</div>}}
+
+The options that extend this model are listed under Arguments.
 }
 
-\section{Occasions without data}{
+\section{Reading the result}{
 
-A transition the data never observe is not estimated. A profile that no
-unit of a group class occupies before the unit's last occasion has no
-move out of it: its row of the transition matrix is uniform by
-construction, flagged \code{estimated = FALSE}, not counted in \code{n_parameters},
-AIC or BIC, and reported with a warning. On a \code{multilpa_transitions} fit,
-\code{get_results(fit, "transitions", estimated = FALSE)} lists such rows.
-Nonzero origins with fewer than one expected outgoing move trigger a weak-
-support warning. Transition tables show \code{origin_expected_count} and
-\code{supported}; Wald inference is withheld. These nonzero rows remain formally
-estimated and counted in the criteria: this is a support diagnostic, not a
-declaration of structural non-identification.
-Homogeneous rows pool support across their applicable moves; occasion-
-specific rows use that occasion's count. The averaged second-order table
-reports the total count, but \code{supported} is false if any separately fitted
-occasion has fewer than one expected outgoing move.
+Retrieve tables with \code{\link[=get_results]{get_results()}}. The main table is \code{"transitions"},
+which has one row per group class, \code{from}, and \code{to}. Each row shows the
+transition probability, the expected moves, and the flags \code{supported} and
+\code{estimated}, explained under Occasions without data.
 
-Under FIML, three more things are unidentified and flagged the same way:
-under \code{transitions = "occasion"}, a move into an occasion at which no row
-observes an indicator (after the last observed occasion it does not enter
-the likelihood; before it, only through its product with the move out);
-under \code{order = 2}, the second-order logits when nothing is observed from
-occasion 3 on; under \code{measurement = "occasion"}, the measurement block of
-an empty occasion.
+\code{"initial"} gives the probability of each profile at the first occasion and
+its prevalence over all occasions. \code{"profiles"} and \code{"responses"} describe
+the profiles themselves, and \code{"assignments"} the profile of each unit at
+each occasion.
 
-For second-order occasion-specific chains, an empty interior occasion does
-not use the first-order product rule: remaining logits stay counted and the
-parameter count is an upper bound. A second-order fit's first-order table
-describes only the move into occasion 2. The second-order table averages
-over groups and applicable occasions, with move-frequency weights.
+Profile labels are arbitrary across fits without alignment. The tables of
+the more general models are listed under Value.
 }
 
-\section{Short panels and bootstrap support}{
+\section{Requirements}{
 
-Without initial or transition covariates, two occasions cannot identify
-multiple group classes or a separate stayer class. Three occasions cannot
-identify multiple freely moving group classes with occasion-specific
-transitions, or multiple classes in a second-order chain. These
-specifications are refused; convergence cannot resolve an identification
-ridge. Specifications whose chain coordinates outnumber the latent path
-probabilities are refused as well.
+\code{data} must be a data frame containing the indicators, the \code{id} column, and
+the \code{time} column. \code{id} has no missing values, and \code{time} values must be
+unique within each unit and sort in their intended order. \code{n_profiles} must
+be at least \code{2}, or a vector of counts with one value per occasion.
+Covariates must be complete under both values of \code{missing}. Specific
+extensions add their own requirements, such as at least three occasions for
+\code{order = 2}, weights for \code{replicate_weights}, and one group class for
+sampling designs.
+}
 
-Bootstrap resamples whose occasions or factor levels change the coefficient
-set are recorded as failed resamples. Intervals use retained resamples only,
-with a warning and recorded reasons, and are conditional on those resamples
-supporting the requested coefficients. With \code{drop_empty = FALSE}, both
-engines count every positive-weight row in the individual BIC; the default
-counts rows that observe an indicator.
-Initial or transition probabilities at the effective numerical bound also
-set \code{boundary = TRUE} in both engines; bootstrap likelihood-ratio tests
-refuse such inputs, as they already do for general transition fits.
+\section{Technical details}{
+
+\subsection{Different numbers of profiles}{
+
+Passing a vector such as \code{n_profiles = c(2, 3, 3)} assigns a separate number
+of profiles to each occasion, ordered by distinct \code{time} values. This
+matches Mplus's model with one class variable per occasion,
+\verb{CLASSES = c1(2) c2(3) c3(3)}, where each class variable is regressed on the
+one before.
+
+Measurement parameters are estimated separately at each occasion. Each
+transition matrix has one row per profile of the occasion it leaves and one
+column per profile of the next. A unit's missing occasion stays at its place
+under \code{missing = "fiml"} or when the row is absent.
+
+Within an occasion, profiles are ordered by the mean, or expected category,
+of the first indicator. The same number at two occasions does not mean the
+same profile.
+
+These fits return the following tables through \code{\link[=get_results]{get_results()}}:
+\itemize{
+\item \code{"transitions"}, the default.
+\item \code{"prevalence"}, the share of the units in each profile at each occasion.
+\item \code{"profiles"}, \code{"responses"}, and \code{"coefficients"}.
+\item \code{"assignments"}, \code{"posteriors"}, and \code{"entropy"}.
+\item \code{"fit"} and \code{"starts"}.
+}
+
+Their standard errors use observed information, or \code{"robust"} and \code{"opg"},
+holding zero-estimated probabilities fixed for the others. Only continuous
+and categorical indicators, \code{variance_model}, \code{missing}, and start settings
+are accepted here; other arguments are refused. \code{\link[=compare_models]{compare_models()}},
+\code{simulate()}, and \code{plot()} take these fits.
+}
+
+\subsection{Random intercept}{
+
+The model of \code{random_intercept = TRUE} is described in lta-random-intercept.
+}
+
+\subsection{Occasions without data}{
+
+Transitions out of a profile that nobody occupies are not estimated. If no
+unit in a group class occupies a profile before its last occasion, that row
+of the transition matrix is uniform by construction. The fit flags it with
+\code{estimated = FALSE}, excludes it from \code{n_parameters}, AIC, and BIC, and
+warns. On a basic fit, \code{get_results(fit, "transitions", estimated = FALSE)}
+lists such rows.
+
+Nonzero origin rows with fewer than one expected outgoing move are flagged
+as weak support (\code{supported = FALSE}) with a warning, and Wald inference is
+withheld. They remain estimated and counted in criteria: the flag describes
+support and does not declare the row unidentified. Transition tables report
+expected moves in \code{origin_expected_count}. Homogeneous rows pool support
+across their moves, while occasion-specific rows use that occasion's count.
+
+Under \code{missing = "fiml"}, additional unidentified blocks are flagged in the
+same way:
+\itemize{
+\item Moves into an occasion with no observed indicators under
+\code{transitions = "occasion"}. After the last observed occasion such a move
+does not enter the likelihood. Before it, the move enters only through its
+product with the move out.
+\item Second-order logits when nothing is observed from occasion 3 onward under
+\code{order = 2}.
+\item The measurement block of an empty occasion under
+\code{measurement = "occasion"}.
+}
+
+For second-order occasion-specific chains with an empty interior occasion,
+the remaining logits stay counted and the parameter count is an upper bound.
+
+In a second-order fit, the first-order table reflects only the move into
+occasion 2. The second-order table averages over groups and applicable
+occasions using move-frequency weights. Its \code{supported} flag is false if any
+separately fitted occasion has fewer than one expected outgoing move.
+}
+
+\subsection{Short panels}{
+
+A model is identified when the data can tell its parameters apart. Without
+initial or transition covariates, short panels cannot do this for some
+models:
+\itemize{
+\item Two occasions cannot identify multiple group classes or a stayer class.
+\item Three occasions cannot identify multiple freely moving group classes with
+occasion-specific transitions, or multiple classes in a second-order
+chain.
+}
+
+These models are refused, because convergence cannot resolve the lack of
+identification. Models whose chain coordinates outnumber the latent path
+probabilities are also refused.
+}
+
+\subsection{Bootstrap}{
+
+In bootstrap resampling, resamples whose occasions or factor levels alter
+the coefficient set are recorded as failed. Intervals use retained resamples
+only, with a warning and the recorded reasons, and are conditional on those
+resamples supporting the coefficients.
+
+Initial or transition probabilities at their numerical bound set
+\code{boundary = TRUE}, and bootstrap likelihood-ratio tests refuse such fits.
+}
+
+\subsection{Sampling design and replicate weights}{
+
+The sampled units are the persons of \code{id}, or their clusters when \code{cluster}
+is given. This is Mplus \code{TYPE = COMPLEX} with \code{STRATIFICATION}, \code{FINITE},
+and \code{SUBPOPULATION}. With \code{subpopulation}, the model is estimated from the
+marked rows while every sampled unit stays in the design. Unit scores are
+centered within strata.
+
+A design needs one group class. It cannot be combined with:
+\itemize{
+\item \code{random_intercept}, \code{random_logits}, or \code{known_class}.
+\item \code{time_model = "continuous"}.
+\item a number of profiles per occasion.
+\item the bootstrap.
+}
+
+With \code{replicate_weights}, the full-sample \code{weights} are required. The model
+is refitted under each set of weights from the main estimates, or from the
+fit's own starts where that start does not converge. Profiles are matched on
+the measurement, and the covariance of the coefficients is
+\verb{sum_r scale_r (theta_r - theta) t(theta_r - theta)}. \code{vcov()},
+\code{\link[=parameter_inference]{parameter_inference()}}, and the coefficient tables then report it, with
+\code{vcov_type} \code{"replicate"}.
+
+Replicate weights carry the design, so \code{strata}, \code{fpc}, and \code{cluster} are
+not given with them, while \code{subpopulation} can be. They are fitted with one
+group class, for continuous indicators with diagonal covariance matrices and
+for categorical ones. They cannot be combined with:
+\itemize{
+\item \code{ordinal}, \code{count}, or \code{censored}.
+\item \code{direct_effects} or \code{group_covariates}.
+\item \code{mover_stayer} or \code{constraints}.
+\item the options the design refuses.
+}
+
+A replicate that does not converge or cannot be matched stops the call.
+Replicates whose posterior probabilities overlap the fit's by less than 0.85
+on average are counted in a warning and stay in the covariance. Mplus does
+not take replicate weights with a mixture model.
+}
+
+\subsection{Bayesian estimation}{
+
+\code{estimator = "bayes"} gives the posterior distribution of the basic model:
+first-order transitions, invariant measurement, and one group class. Each
+unit's sequence of profiles is drawn by forward filtering and backward
+sampling. Of the other arguments, the sampler takes only these, and any
+other is refused:
+\itemize{
+\item \code{id}, \code{time}, and \code{occasions}.
+\item \code{categorical}, \code{variance_model}, and \code{missing}.
+\item \code{transitions}, \code{initial_covariates}, and \code{transition_covariates}.
+\item \code{seed}.
+}
+
+The priors are independent:
+\itemize{
+\item \code{Dirichlet(class_prior)} on the initial probabilities (default 1,
+uniform).
+\item \code{Dirichlet(transition_prior)} on each row of the transition matrix
+(default 1, uniform).
+\item \code{Dirichlet(item_prior)} on the response probabilities of a categorical
+indicator, which may have any number of categories.
+\item \code{mean_prior} and \code{variance_prior} of \code{\link[=lpa]{lpa()}} on a continuous indicator.
+}
+
+With \code{transitions = "occasion"}, every step has its own transition matrix
+under the same prior, and the table names the occasion moved into in
+\code{occasion}.
+
+With \code{initial_covariates}, the initial logits against the last profile are
+linear in the covariates. With \code{transition_covariates}, the logits of a move
+against staying are linear in the covariates, with the same coefficients at
+every step. This is not combined with \code{transitions = "occasion"}.
+
+The coefficients have normal priors of mean zero and variance
+\code{coefficient_prior} (default 5). The initial coefficients are differences
+from the last profile of independent coefficients of half that variance, one
+set per profile. The prior therefore does not depend on which profile is
+last.
+
+The coefficients are drawn by a Metropolis-Hastings step, which proposes
+candidate values and accepts or rejects them. The proposal is a t
+distribution at the mode of their conditional density, and \code{what = "chains"}
+gives the share of proposals accepted.
+
+The result has the tables described for \code{estimator} in \code{\link[=lca]{lca()}}. Its
+parameters are:
+\itemize{
+\item \code{initial}, \code{response_probability}, \code{mean}, and \code{variance}.
+\item \code{transition}, from profile \code{class} to profile \code{to}.
+\item \code{initial_coefficient}, of profile \code{class} against the last, with
+covariates only.
+\item \code{transition_coefficient}, of the move from \code{class} to \code{to} against
+staying, with covariates only.
+}
+
+The two kinds of coefficients name the covariate or \code{(Intercept)} in
+\code{indicator}. With covariates, \code{initial} and \code{transition} are averages over
+the units and over the moves. \code{what = "posteriors"} has one row per row of
+\code{data}, with the probabilities of the profiles at that occasion given all of
+the unit's occasions.
+}
 }
 
 \examples{
@@ -593,13 +743,16 @@ get_results(fit, what = "transitions")
 summary(fit)
 }
 \references{
-Muthen, B., & Asparouhov, T. (2022). Latent transition
-analysis with random intercepts (RI-LTA). \emph{Psychological Methods},
-27(1), 1-16. \doi{10.1037/met0000370}
+Muthen, B., & Asparouhov, T. (2022). Latent transition analysis with random
+intercepts (RI-LTA). \emph{Psychological Methods}, 27(1), 1-16.
+\doi{10.1037/met0000370}
 }
 \seealso{
-\code{\link[=get_results]{get_results()}} for the transition table and the assignments;
-\code{\link[=plot_transitions]{plot_transitions()}} and \code{\link[=plot_sequences]{plot_sequences()}}; \code{\link[=multilpa]{multilpa()}} for the
-cross-sectional model whose measurement this one shares;
-\code{\link[=enumerate_classes]{enumerate_classes()}} to compare numbers of profiles.
+\itemize{
+\item \code{\link[=get_results]{get_results()}} for transition tables and assignments.
+\item \code{\link[=plot_transitions]{plot_transitions()}} and \code{\link[=plot_sequences]{plot_sequences()}} for visualising transitions
+and sequences.
+\item \code{\link[=multilpa]{multilpa()}} for the cross-sectional measurement model.
+\item \code{\link[=enumerate_classes]{enumerate_classes()}} for comparing numbers of profiles.
+}
 }

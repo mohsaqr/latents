@@ -2,97 +2,91 @@
 % Please edit documentation in R/bayes-constants.R
 \name{bayes_constants}
 \alias{bayes_constants}
-\title{Set Latent GOLD's Bayes constants, priors that keep class and response
-probabilities and variances off their boundaries}
+\title{Set Latent GOLD's Bayes constants}
 \usage{
 bayes_constants(latent = 1, categorical = 1, variances = 1)
 }
 \arguments{
-\item{latent}{Non-negative Bayes constant of the class proportions
-(default 1, Latent GOLD's).}
+\item{latent}{Sets the Bayes constant for class proportions, which defaults
+to \code{1} to match Latent GOLD. This Dirichlet prior adds \code{latent / K} cases to
+each of the \code{K} classes, and \code{0} removes it.}
 
-\item{categorical}{Non-negative Bayes constant of the response
-probabilities of categorical indicators (default 1).}
+\item{categorical}{Sets the Bayes constant for response probabilities of
+unordered categorical indicators, which defaults to \code{1}. This Dirichlet
+prior adds \code{categorical / K} cases to each class, spread over the categories
+by the indicator's observed distribution, and \code{0} removes it.}
 
-\item{variances}{Non-negative Bayes constant of the error variances and
-covariances of continuous indicators (default 1).}
+\item{variances}{Sets the Bayes constant for error variances and covariances
+of continuous indicators, which defaults to \code{1}. This prior adds
+\code{variances / K} cases to each class at one observed standard deviation from
+the class mean, with zero covariances, and \code{0} removes it. Variances shared
+by the classes take \code{variances} cases in all.}
 }
 \value{
-An object of class \code{latents_bayes_constants}: a list with
-\code{latent}, \code{categorical} and \code{variances}. Its \code{print()} method shows them
-and returns the object invisibly. It holds settings only; nothing is
-estimated until it is passed to a fitting function.
+A settings object, a list with \code{latent}, \code{categorical}, and \code{variances}. Its
+\code{print()} method shows these values and returns the object invisibly. The
+object stores settings only and performs no estimation until passed to a
+fitting function.
 }
 \description{
-\code{bayes_constants()} specifies the priors Latent GOLD calls \emph{Bayes
-constants}. Passed to the \code{prior} argument of \code{\link[=lca]{lca()}}, \code{\link[=lpa]{lpa()}} or
-\code{\link[=multilpa]{multilpa()}}, it turns maximum likelihood into posterior-mode estimation
-with the priors Latent GOLD 6.1 applies by default, so a fit can reproduce
-Latent GOLD's default output. Each constant is a number of
-pseudo-observations added to the data: a larger one pulls the estimates
-further from the boundary, and a constant of zero removes its prior.
-\itemize{
-\item \code{latent}: a Dirichlet prior on the class proportions, \code{latent / K}
-cases added to each of the \code{K} classes.
-\item \code{categorical}: a Dirichlet prior on the response probabilities of each
-categorical indicator, \code{categorical / K} cases added to each class and
-spread over the categories by the indicator's observed distribution.
-\item \code{variances}: a prior on the error variances and covariances of the
-continuous indicators, \code{variances / K} cases added to each class at one
-observed standard deviation from the class mean, with zero covariances;
-variances shared by the classes take \code{variances} cases in all.
-}
+\code{bayes_constants()} defines the Bayes constants used by Latent GOLD to keep
+class proportions, response probabilities, and variances away from boundary
+values. Passing this object to the \code{prior} argument of \code{\link[=lca]{lca()}}, \code{\link[=lpa]{lpa()}}, or
+\code{\link[=multilpa]{multilpa()}} shifts estimation from maximum likelihood to posterior mode
+using the defaults of Latent GOLD 6.1, so a fit can reproduce the default
+output of Latent GOLD. Each constant is a single non-negative number and
+acts as a count of pseudo-observations added to the sample, so larger values
+pull estimates further from boundaries and zero removes that prior.
 }
 \details{
-The priors are those of Latent GOLD's technical guide (section 7.3), with
-\code{K} the number of classes:
-\verb{log p = (latent / K) sum_k log pi_k + sum_j sum_k sum_c (categorical / K) m_jc log p_jkc - (variances / K) / 2 sum_k (log |S_k| + tr(D S_k^-1))},
-where \code{m_j} is indicator \code{j}'s observed distribution and \code{D} the diagonal
-matrix of the observed variances (denominator \code{n}, over the cases that
-observe each indicator). Two details follow Latent GOLD 6.1's output rather
-than the guide: \code{m_j} is the observed distribution raised to the power
-1.01 and renormalised, and a shared covariance carries the prior of every
-class, \code{variances} cases rather than \code{variances / K}.
-Latent GOLD's dialog applies constants of 1 by default; its syntax uses 0
-for a constant that is not written. Its \code{poisson} constant (count
-indicators) and its \code{perclass}, \code{percategory} and \code{uniform} options have
-no counterpart here.
-}
-\section{Interpretation}{
+\subsection{How the priors are defined}{
 
-The estimates are posterior modes, not maximum-likelihood estimates. The
-fit reports the log likelihood at those estimates (\code{log_likelihood}, on
-which the information criteria are based, as in Latent GOLD), the log
-prior and their sum, the log posterior, which is what was maximized and
-what chooses among the starts. \code{print()} shows all three, and
-\code{get_results(fit, "information_criteria")} has \code{log_prior} and
-\code{log_posterior} columns. Wald standard errors and likelihood-ratio tests
-are not available for such fits (\code{latents_unsupported_inference},
-\code{latents_unsupported_prior}); the bootstrap refits each resample with the
-same constants. With every constant zero the fit is the maximum-likelihood
-fit.
+Following section 7.3 of Latent GOLD's technical guide with \code{K} classes, the
+log prior is
+\verb{log p = (latent / K) sum_k log pi_k + sum_j sum_k sum_c (categorical / K) m_jc log p_jkc - (variances / K) / 2 sum_k (log |S_k| + tr(D S_k^-1))}.
+Here \code{m_j} is the observed distribution of indicator \code{j}, and \code{D} is the
+diagonal matrix of observed variances computed with denominator \code{n} over
+cases that observe each indicator.
+
+Two details follow Latent GOLD 6.1 output rather than the guide:
+\itemize{
+\item \code{m_j} is the observed distribution raised to the power \code{1.01} and
+renormalised.
+\item A shared covariance carries \code{variances} cases across all classes rather
+than \code{variances / K}.
 }
 
-\section{Where the constants apply}{
-
-A single-level model (or one group class) of continuous and unordered
-categorical indicators, with each class's own or shared variances and with
-or without covariances (the structures \code{"VVI"}, \code{"EEI"}, \code{"VVV"} and
-\code{"EEE"}), and with complete or missing (\code{missing = "fiml"}) indicators.
-The other covariance structures, ordinal, count and censored indicators,
-\code{local_dependence}, \code{direct_effects}, membership covariates, \code{fixed},
-\code{constraints}, \code{noise}, sampling \code{weights}, known classes, more than one
-group class, and \code{centering} or \code{scaling} are refused with
-\code{latents_unsupported_prior}, which also inherits from
-\code{latents_bad_argument}.
+Latent GOLD's dialog defaults to \code{1} for these constants, whereas its syntax
+uses \code{0} when omitted. Its \code{poisson} constant (count indicators) and its
+\code{perclass}, \code{percategory}, and \code{uniform} options are not available here.
 }
 
-\section{Conditions}{
+\subsection{Interpreting results}{
 
-\code{latents_bad_argument} for a constant that is not a single finite
-non-negative number.
+With Bayes constants, fitted parameters are posterior modes rather than
+maximum-likelihood estimates; setting all three constants to \code{0} recovers
+the maximum-likelihood fit. The fit reports \code{log_likelihood} at the
+posterior mode (used for information criteria, as in Latent GOLD),
+\code{log_prior}, and their sum \code{log_posterior}, which is what was maximized and
+what chooses among the starts. \code{print()} displays all three quantities, and
+\code{get_results(fit, "information_criteria")} includes \code{log_prior} and
+\code{log_posterior} columns. Wald standard errors and likelihood-ratio tests are
+unavailable for these fits, whereas the bootstrap refits each resample with
+the same constants.
 }
 
+\subsection{Supported models and inputs}{
+
+Bayes constants apply to single-level models (or one group class) with
+continuous and unordered categorical indicators, complete or
+\code{missing = "fiml"}, under covariance structures \code{"VVI"}, \code{"EEI"}, \code{"VVV"},
+and \code{"EEE"}. They cannot be combined with other covariance structures,
+ordinal, count, or censored indicators, \code{local_dependence},
+\code{direct_effects}, membership covariates, \code{fixed}, \code{constraints}, \code{noise},
+sampling \code{weights}, known classes, multiple group classes, or \code{centering}
+and \code{scaling}.
+}
+}
 \examples{
 bayes_constants()
 
@@ -107,14 +101,13 @@ fit
 get_results(fit, "information_criteria")
 }
 \references{
-Vermunt, J. K., & Magidson, J. (2016). \emph{Technical guide for Latent GOLD
-5.1: Basic, Advanced, and Syntax}. Statistical Innovations. Section 7.3.
+Vermunt, J. K., & Magidson, J. (2016). \emph{Technical guide for Latent GOLD 5.1:
+Basic, Advanced, and Syntax}. Statistical Innovations. Section 7.3.
 
-Galindo-Garre, F., Vermunt, J. K., & Bergsma, W. (2004). Bayesian
-posterior estimation of logit parameters with small samples.
-\emph{Sociological Methods and Research}, 33, 88-117.
+Galindo-Garre, F., Vermunt, J. K., & Bergsma, W. (2004). Bayesian posterior
+estimation of logit parameters with small samples. \emph{Sociological Methods and
+Research}, 33, 88-117.
 }
 \seealso{
-\code{\link[=prior_control]{prior_control()}} for mclust's conjugate prior on Gaussian
-profiles.
+\code{\link[=prior_control]{prior_control()}} for mclust's conjugate prior on Gaussian profiles.
 }

@@ -326,60 +326,70 @@
   .latents_draw_named(x, verb, what, arguments, uses[[what]], warn_unused = TRUE)
 }
 
-#' Plot how the profiles differ on the indicators: each profile's mean, or
-#' another summary, on every indicator
+#' Plot latent profiles across indicators
 #'
-#' `plot_profiles()` plots how the profiles (classes) of a fitted model differ
-#' on its indicators: by default one line per profile through its mean of each
-#' indicator, with 95% intervals. `what` chooses another view of them.
+#' @description
+#' `plot_profiles()` draws how the profiles or classes of a fitted latent model
+#' differ across its indicators. By default, it connects each profile's mean on
+#' every indicator with a line and adds 95% intervals. The `what` argument
+#' selects another view of those profiles.
 #'
-#' @param x A fitted model, or pooled imputations. What each draws:
-#'   * a profile or class fit ([lpa()], [lca()], [multilpa()], [multilca()]):
-#'     every view it has the indicators for;
-#'   * an [lta()] fit: `"lines"`, and, when its class is
-#'     `multilpa_transitions`, `"bars"`, `"heatmap"` and the views of its
-#'     continuous indicators (`"raincloud"`, `"parallel"`, `"pairs"`), with
-#'     each answered occasion a case; nothing when it has only count
-#'     indicators or `measurement = "occasion"`;
-#'   * a growth mixture or mixture regression: `"lines"` only, each class's
-#'     trajectory over time or fitted line over the first numeric predictor;
-#'   * an additive or cross-level fit: `"lines"` only;
-#'   * pooled imputations ([pool_imputations()]): `"lines"` only, the pooled
-#'     means with their intervals beside each imputation's estimates.
-#' @param statistic What `"lines"` joins. It matters only for a profile, class
-#'   or `multilpa_lta` fit with only categorical or ordinal indicators:
-#'   * `"mean"` (default): the probability-weighted category score;
-#'   * `"median"`: the first category where cumulative probability reaches 0.5;
-#'   * `"mode"`: the most probable category.
-#' @param scale `"raw"` (default) draws each indicator in its own units;
-#'   `"standardized"` in observed standard deviations from the observed mean
-#'   (continuous indicators only). For `"lines"`, `"bars"` and `"raincloud"`
-#'   of profile, class and `multilpa_transitions` fits.
-#' @param intervals `TRUE` (default) draws the 95% intervals of
-#'   [parameter_inference()] on `"lines"` and `"bars"` of continuous indicators
-#'   (the subtitle says why a fit has none); `FALSE` draws none.
-#' @param labels `TRUE` (default) writes each profile's name at the end of
-#'   its line; `FALSE` uses a legend instead. For `what = "lines"`.
-#' @param data The data frame the model was fitted to, used only to compute
-#'   the intervals. `NULL` (default) uses the data stored in the fit.
-#' @param main,subtitle Title and subtitle of the plot, each one string;
-#'   `NULL` (default) keeps the view's own.
-#' @param what Which view to draw. The linked pages say what a view needs:
-#'   * `"lines"` (default): each profile's mean of every indicator, joined;
-#'   * `"bars"`: the same means as bars ([plot_bars()]);
-#'   * `"heatmap"`: the means in standard deviations ([plot_heatmap()]);
-#'   * `"raincloud"`: each indicator's distribution ([plot_raincloud()]);
-#'   * `"parallel"`: every case as a line, by profile ([plot_parallel()]);
-#'   * `"pairs"`: the cases in every pair of indicators ([plot_pairs()]);
-#'   * `"all"`: every view the fit supports, as a list.
-#' @return A ggplot object; for `what = "all"` a `latents_plots` list of the
-#'   views the fit can draw, named by view (a message names the others).
-#'   Errors: `latents_nothing_to_plot` (the fit has no such view),
-#'   `latents_no_continuous` (too few continuous indicators),
-#'   `latents_bad_argument` (an argument no view of the fit takes, or
-#'   `"lines"` for category labels that are not numbers), `latents_not_a_fit`.
-#'   An argument of another view gives a `latents_unused_argument` warning.
-#' @seealso [plot_responses()] for categorical indicators; [plot_all()].
+#' @param x A fitted model object, or pooled imputations. Profile and class
+#'   fits ([lpa()], [lca()], [multilpa()], [multilca()]) can draw every view for
+#'   which they have the required indicators. An [lta()] fit can draw `"lines"`,
+#'   and a basic one (continuous or categorical indicators and one transition
+#'   matrix for all occasions) can also draw `"bars"`, `"heatmap"`,
+#'   `"raincloud"`, `"parallel"`, and `"pairs"` for continuous indicators with
+#'   each answered occasion treated as a case, though it draws nothing with only
+#'   count indicators or `measurement = "occasion"`. Growth mixture and mixture
+#'   regression fits, additive and cross-level fits, and [pool_imputations()]
+#'   draw `"lines"` only, showing trajectories, fitted lines, or pooled means and
+#'   variances alongside each imputation's estimates. Fits with known classes,
+#'   growth mixtures with numerically integrated random effects, regressions of
+#'   several outcomes, and [lta()] fits with a random intercept or in continuous
+#'   time are not drawn.
+#' @param statistic The summary that `"lines"` joins across categories. It
+#'   matters only for a profile, class, or extended [lta()] fit that has only
+#'   categorical or ordinal indicators, whose category labels must be numbers.
+#'   `"mean"` (the default) uses the probability-weighted category score,
+#'   `"median"` uses the first category where cumulative probability reaches 0.5,
+#'   and `"mode"` uses the most probable category.
+#' @param scale The units used on the indicator axis. `"raw"` (the default)
+#'   keeps each indicator's original units, while `"standardized"` expresses
+#'   continuous indicators in observed standard deviations from the observed
+#'   mean. This applies to `"lines"`, `"bars"`, and `"raincloud"` for profile,
+#'   class, and basic [lta()] fits.
+#' @param intervals Whether to draw 95% intervals from [parameter_inference()]
+#'   on `"lines"` and `"bars"` for continuous indicators. The default is `TRUE`,
+#'   and `FALSE` omits them; when a fit has no intervals, the subtitle explains
+#'   why.
+#' @param labels Whether to print each profile's name at the end of its line in
+#'   `"lines"` plots. The default is `TRUE`, and `FALSE` draws a legend instead.
+#' @param data The data frame used to fit the model, consulted only when
+#'   computing intervals. The default is `NULL`, which uses the data stored
+#'   inside `x`.
+#' @param main Plot title as a single string. The default is `NULL`, which
+#'   keeps the view's own title.
+#' @param subtitle Plot subtitle as a single string. The default is `NULL`,
+#'   which keeps the view's own subtitle.
+#' @param what The view to draw, as documented on the linked view pages.
+#'   * `"lines"` (default): Joins each profile's mean across every indicator.
+#'   * `"bars"`: Displays the same means as bars ([plot_bars()]).
+#'   * `"heatmap"`: Displays the means in standard deviations, or the response
+#'     probabilities of a fit without continuous indicators ([plot_heatmap()]).
+#'   * `"raincloud"`: Shows each indicator's distribution ([plot_raincloud()]).
+#'   * `"parallel"`: Draws every case as a line grouped by profile
+#'     ([plot_parallel()]).
+#'   * `"pairs"`: Plots cases across every pair of indicators ([plot_pairs()]).
+#'   * `"all"`: Returns every view supported by the fit as a list.
+#' @return
+#' A ggplot object. When `what = "all"`, it returns a named list of the views
+#' the fit can draw, and a message names the views that were skipped. An
+#' argument that belongs to another view is ignored with a warning. For a
+#' growth mixture, a regression, an additive or cross-level fit or pooled
+#' imputations, give only the arguments that the fit's own plot takes.
+#' @seealso
+#' [plot_responses()] for categorical indicators; [plot_all()].
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
 #' fit <- lpa(faithful, c("eruptions", "waiting"), n_profiles = 2,
 #'            n_starts = 2, seed = 1)
@@ -411,48 +421,59 @@ plot_profiles <- function(x, statistic = c("mean", "median", "mode"),
     .multilpa_supplied_arguments(match.call(), environment()), "plot_profiles")
 }
 
-#' Plot each profile's probability of one response category on every categorical
-#' or ordinal indicator
+#' Plot each profile's probability of one response category on every categorical or ordinal indicator
 #'
-#' `plot_responses()` plots how likely each profile (class) is to give one
-#' response category. There is one line per profile, joining the probability of
-#' the chosen category on every categorical or ordinal indicator, on a 0 to 1
-#' axis. The categorical indicators carry 95% intervals, formed on the logit
-#' scale, when the fit has standard errors.
+#' @description
+#' `plot_responses()` shows how likely each profile or class is to select one
+#' response category across categorical or ordinal indicators. It draws one
+#' line per profile on a `0` to `1` scale, connecting the probability of the
+#' chosen category on each indicator. When the fit has standard errors,
+#' categorical indicators display 95% intervals calculated on the logit scale.
 #'
-#' @inheritParams plot_profiles
-#' @param x A profile, class or transition fit with categorical or ordinal
-#'   indicators: from [lca()], [multilca()], [lpa()] or [multilpa()] (with
-#'   or without membership covariates), or from [lta()] with categorical
-#'   indicators. An [lta()] fit of class `multilpa_lta` (ordinal or count
-#'   indicators, covariates, weights, a stayer class, second-order or
-#'   occasion-specific transitions, occasion-specific measurement) is not
-#'   drawn: read its probabilities with `get_results(x, "responses")` or
-#'   `get_results(x, "ordinal")`.
-#' @param category Which category's probability is drawn:
-#'   * `"last"` (default): the last category of each indicator, which for a
-#'     no/yes indicator is the probability of "yes";
-#'   * `"first"`: the first category of each indicator;
-#'   * one category label (such as `"yes"`) or one whole-number position
-#'     (such as `2`), which every indicator must have.
-#' @param intervals `TRUE` (default) draws the 95% intervals of
-#'   [parameter_inference()]; a fit that has no standard errors is drawn
-#'   without them, and the subtitle says why. A probability estimated at 0
-#'   or 1 is held there and has no interval. `FALSE` draws no intervals and
-#'   does not compute them.
-#' @param labels `TRUE` (default) writes each profile's name at the end of
-#'   its line; `FALSE` uses a legend instead.
-#' @return A ggplot object, which draws the plot when printed. Conditions
-#'   raised:
-#'   * `latents_no_categorical`: a profile, class or transition fit without
-#'     categorical or ordinal indicators;
-#'   * `latents_unknown_category`: `category` is not a category of every
-#'     indicator;
-#'   * `latents_nothing_to_plot`: a model of another family, which has no
-#'     response view; the message names the plot functions that apply;
-#'   * `latents_not_a_fit`: `x` is not a fitted model.
-#' @seealso [plot_profiles()] for continuous indicators; [plot_heatmap()]
-#'   for every category at once.
+#' @details
+#' Use `plot_responses()` after fitting a latent class or profile model when
+#' you want a quick side-by-side comparison of one category across indicators.
+#' Passing `category = "last"` is convenient for binary items coded so the last
+#' category represents endorsement. Check the subtitle when `intervals = TRUE`
+#' to confirm whether uncertainty bands were actually plotted.
+#'
+#' @param x A fitted profile, class, or transition model that includes
+#'   categorical or ordinal indicators. It accepts output from [lca()],
+#'   [multilca()], [lpa()], or [multilpa()] with or without membership
+#'   covariates, as well as [lta()] with categorical indicators. An [lta()] fit
+#'   with ordinal or count indicators, covariates, weights, a stayer class,
+#'   second-order or occasion-specific transitions, or occasion-specific
+#'   measurement is not drawn; inspect those probabilities with
+#'   `get_results(x, "responses")` or `get_results(x, "ordinal")`. A fit with
+#'   `known_class` or with a `distribution` other than the normal one is not
+#'   accepted.
+#' @param category The response category whose probability is plotted, which
+#'   must exist on every indicator. The default `"last"` uses the final category
+#'   of each indicator, such as `"yes"` for a no/yes indicator. You can also pass
+#'   `"first"`, a category label such as `"yes"`, or a whole-number index such as
+#'   `2`.
+#' @param intervals Controls whether 95% intervals from [parameter_inference()]
+#'   are drawn on the plot. The default `TRUE` adds them when standard errors are
+#'   available; if standard errors are absent, the plot omits them and explains
+#'   why in the subtitle. Probabilities estimated at `0` or `1` have no interval,
+#'   and `FALSE` skips both calculation and drawing.
+#' @param labels Controls how profiles are identified on the chart. The default
+#'   `TRUE` prints each profile name at the end of its line, while `FALSE`
+#'   displays a legend instead.
+#' @param data The data frame used to fit the model, supplied only to compute
+#'   intervals. The default `NULL` reuses the data stored inside `x`.
+#' @param main Title text for the plot as a single string. The default `NULL`
+#'   keeps the default title for this view.
+#' @param subtitle Subtitle text for the plot as a single string. The default
+#'   `NULL` keeps the default subtitle for this view.
+#' @return
+#' A ggplot object that renders the figure when printed. The function stops
+#' with an informative message if `x` is not a fitted model, lacks categorical
+#' or ordinal indicators, belongs to a model family without a response view, or
+#' uses a `category` value missing from any indicator.
+#' @seealso
+#' [plot_profiles()] for continuous indicators; [plot_heatmap()] for every
+#' category at once.
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
 #' fit <- lca(student_esm, c("time_with_friends", "on_social_media", "sports"),
 #'            n_classes = 2, n_starts = 2, seed = 1)
@@ -467,58 +488,51 @@ plot_responses <- function(x, category = "last", intervals = TRUE,
                       .multilpa_supplied_arguments(match.call(), environment()))
 }
 
-#' Plot each unit's sequence of assigned profiles across the occasions as a row
-#' of coloured cells
+#' Plot sequences of assigned profiles
 #'
-#' `plot_sequences()` plots each group's (person's) sequence of profiles as a
-#' row of coloured cells: one row per group, one cell per occasion, coloured by
-#' the profile the observation at that occasion is assigned to (its most likely
-#' one). Within a block the rows are sorted by each group's most frequent
-#' profile, so groups with similar sequences sit together. An occasion at which
-#' nothing was observed is shown grey, and one absent from the data is left
-#' blank.
+#' @description
+#' `plot_sequences()` draws each group's sequence of assigned profiles as a row
+#' of coloured cells. Each row represents one group, and each cell represents
+#' one occasion coloured by the most likely profile for that observation. Rows
+#' inside a block are ordered by each group's most frequent profile so similar
+#' sequences appear together. An occasion without an observation appears in
+#' grey, and an occasion absent from the data is left blank.
 #'
-#' @inheritParams plot_profiles
-#' @param x A fit with ordered occasions:
-#'   * a transition fit from [lta()], of either class
-#'     (`multilpa_transitions` or `multilpa_lta`), except one with
-#'     `measurement = "occasion"`, whose profiles differ by occasion;
-#'   * a profile or class fit from [lpa()], [lca()], [multilpa()] or
-#'     [multilca()] (with or without membership covariates) made with
-#'     `time`.
-#' @param labels `TRUE` (default) puts the rows in blocks under labelled
-#'   strips: one block per group class when the fit has two or more group
-#'   classes, otherwise one per most frequent profile. `FALSE` draws the
-#'   rows in the same order as one block without strips.
-#' @param cell_labels `TRUE` (default) prints the profile number in each
-#'   cell when the grid has at most 60 rows and 40 occasions; a larger grid
-#'   shows the profiles by colour, with a dash still marking an occasion that
-#'   observed nothing when the grid also has noise or absent occasions.
-#'   `FALSE` never prints the numbers.
-#' @param time For a profile or class fit made without `time`, the column of
-#'   the fitted data that orders each group's observations, such as the time
-#'   stamp of each prompt in experience sampling data. Each group's
-#'   observations are drawn in that order at positions 1, 2, 3 and so on,
-#'   so groups need not share occasions. A missing value is allowed only on a
-#'   row that observed nothing, which is then left out. `NULL` (default) uses
-#'   the `time` of the fit, whose values are occasions shared by the groups.
-#' @return A ggplot object, which draws the plot when printed. Conditions
-#'   raised:
-#'   * `latents_no_time`: a profile or class fit made without `time`, and
-#'     no `time` given here;
-#'   * `latents_bad_time`: `time` given here for a fit that already has one,
-#'     or naming a column that is missing on an observed row, repeats within
-#'     a group, or holds numbers stored as text;
-#'   * `latents_nothing_to_plot`: a model with no sequence view (an
-#'     [lta()] fit with `measurement = "occasion"`, a growth mixture, a
-#'     mixture regression, an additive or cross-level fit, pooled
-#'     imputations);
-#'   * `latents_not_a_fit`: `x` is not a fitted model.
-#' @seealso [plot_transitions()] for the transition matrix. The sequences as
-#'   a table: `get_results(x, "sequences")` for a profile or class model and
-#'   a transition fit of class `multilpa_transitions`;
-#'   `get_results(x, "assignments")` (one row per observation, with its
-#'   profile) for a general transition fit of class `multilpa_lta`.
+#' @param x A fitted model with ordered occasions. It accepts a transition fit
+#'   from [lta()] (except one with `measurement = "occasion"`, whose profiles
+#'   vary by occasion) or a profile or class fit from [lpa()], [lca()],
+#'   [multilpa()], or [multilca()] created with `time`, with or without
+#'   membership covariates.
+#' @param labels Controls whether rows are grouped into labelled strips. When
+#'   `TRUE` (the default), the plot uses one block per group class if the fit has
+#'   two or more group classes, and otherwise one block per most frequent
+#'   profile. When `FALSE`, all rows appear in one block without strips in the
+#'   same order.
+#' @param cell_labels Controls whether profile numbers are printed inside
+#'   cells. When `TRUE` (the default), numbers appear on grids with at most 60
+#'   rows and 40 occasions; larger grids rely on colour, with a dash still
+#'   marking an unobserved occasion when noise or absent occasions are present.
+#'   When `FALSE`, numbers are never printed.
+#' @param main Optional plot title as a single string. The default `NULL` keeps
+#'   the view's own title.
+#' @param subtitle Optional plot subtitle as a single string. The default
+#'   `NULL` keeps the view's own subtitle.
+#' @param time Column name in the fitted data used to order each group's
+#'   observations when a profile or class fit was created without `time`, such as
+#'   experience-sampling timestamps. Observations are placed at positions 1, 2,
+#'   3, and so on within each group, so groups need not share occasions; a
+#'   missing value is allowed only on a row with no observation, which is
+#'   omitted. The values must not repeat within a group, and numbers must not be
+#'   stored as text. A fit that already has `time` does not take the argument.
+#'   The default `NULL` uses the fit's existing `time` values shared across
+#'   groups.
+#' @return
+#' A ggplot object that renders the sequence plot when printed.
+#' @seealso
+#' [plot_transitions()] for the transition matrix. For tabular sequences, use
+#' `get_results(x, "sequences")` for profile, class, or basic transition fits,
+#' and `get_results(x, "assignments")`, with one row per observation and its
+#' profile, for a general transition fit (the extensions listed in [lta()]).
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
 #' fit <- lta(course_engagement, c("browse", "lectures", "forum_read"),
 #'            id = "student", n_profiles = 2, time = "sequence",
@@ -588,37 +602,45 @@ plot_sequences <- function(x, labels = TRUE, cell_labels = TRUE, main = NULL,
 
 #' Plot how common each profile is within each group class of a two-level model
 #'
-#' `plot_prevalence()` plots how common each profile is in each group class: the
-#' quantity a two-level model adds to a one-level one. There is one line per
-#' group class, labelled with the class's share of the groups, joining the
-#' probability of each profile within that class.
+#' @description
+#' `plot_prevalence()` draws how common each latent profile is within each
+#' group class of a fitted model. This comparison shows what a two-level model
+#' adds beyond a one-level model. The plot draws one line per group class,
+#' labelled with that class's share of the groups, connecting the probability
+#' of each profile inside that class.
 #'
-#' @inheritParams plot_profiles
-#' @param x One of:
-#'   * a profile or class fit from [lpa()], [lca()], [multilpa()] or
-#'     [multilca()] without membership covariates: the profile
-#'     probabilities within each group class. A fit with one group class
-#'     (or none) is drawn as a single line, the overall profile shares;
-#'   * a cross-level fit: the share of each profile among the members of
-#'     each group class, as stacked bars;
-#'   * pooled imputations ([pool_imputations()]): the pooled profile-level
-#'     parameters with their intervals, beside each imputation's. They are
-#'     the profile probabilities within each group class, or the membership
-#'     coefficients of a model with profile covariates.
-#' @param labels `TRUE` (default) writes each group class's name at the end
-#'   of its line; `FALSE` uses a legend instead. For a profile or class
-#'   fit; a cross-level fit or pooled imputations raise
-#'   `latents_bad_argument` when it is given.
-#' @return A ggplot object, which draws the plot when printed. Conditions
-#'   raised:
-#'   * `latents_nothing_to_plot`: a model with no such view. A fit with
-#'     membership covariates has none because its prevalence varies with
-#'     each unit's covariates; a transition fit from [lta()], a growth
-#'     mixture, a mixture regression and an additive fit have none either.
-#'     The message names the plot functions that apply;
-#'   * `latents_not_a_fit`: `x` is not a fitted model.
-#' @seealso [plot_sizes()] for the class sizes at each level;
-#'   `get_results(x, "profile_probabilities")` for the table.
+#' @details
+#' Use `plot_prevalence()` after fitting a model when you want to see whether
+#' group classes differ in which profiles they contain. For a model with
+#' membership covariates, prevalence depends on each unit's covariates, so no
+#' single prevalence view is drawn. Transition fits from [lta()], growth
+#' mixture models, mixture regressions, and additive fits also have no
+#' prevalence view.
+#'
+#' @param x The fitted object to plot. It accepts a profile or class fit from
+#'   [lpa()], [lca()], [multilpa()], or [multilca()] without membership
+#'   covariates, which draws profile probabilities within each group class (or a
+#'   single line of overall shares when there is one group class or none). It
+#'   also accepts a cross-level fit, which draws stacked bars of profile shares
+#'   inside each group class, or pooled imputations from [pool_imputations()],
+#'   which show pooled profile-level parameters and intervals beside each
+#'   imputation's values. These parameters are the profile probabilities within
+#'   each group class, or the membership coefficients of a model with profile
+#'   covariates. A fit with `known_class` or with a `distribution` other than the
+#'   normal one is not accepted.
+#' @param labels Controls where group-class names appear on a profile or class
+#'   fit. The default is `TRUE`, which writes each group class's name at the end
+#'   of its line, while `FALSE` uses a legend instead. Supplying `labels` for a
+#'   cross-level fit or pooled imputations is not supported.
+#' @param main Sets the main plot title as a single character string. The
+#'   default is `NULL`, which keeps the view's own title.
+#' @param subtitle Sets the plot subtitle as a single character string. The
+#'   default is `NULL`, which keeps the view's own subtitle.
+#' @return
+#' A `ggplot` object that draws the plot when printed.
+#' @seealso
+#' [plot_sizes()] for the class sizes at each level, and
+#' `get_results(x, "profile_probabilities")` for the table.
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
 #' fit <- multilpa(course_engagement, c("browse", "lectures", "forum_read"),
 #'                 "student", n_profiles = 2, n_group_classes = 2,
@@ -631,67 +653,57 @@ plot_prevalence <- function(x, labels = TRUE, main = NULL, subtitle = NULL) {
                       .multilpa_supplied_arguments(match.call(), environment()))
 }
 
-#' Plot how well a fitted model separates its classes: sizes, posteriors,
-#' entropy and average posterior probabilities
+#' Plot class separation diagnostics
 #'
-#' `plot_diagnostics()` plots how well a fitted model separates its classes. A
-#' profile, class or transition fit has four views of how its observations are
-#' classified into profiles: the class sizes, the posterior probability of each
-#' observation's assigned profile, each observation's entropy and the average
-#' posterior matrix. A fit with two or more group classes has the same four
-#' views of how its groups are classified into group classes. Each view is also
-#' a function of its own, which takes models of the other families too:
-#' [plot_sizes()], [plot_posteriors()], [plot_entropy()] and [plot_avepp()].
+#' @description
+#' `plot_diagnostics()` draws plots that show how clearly a fitted latent model
+#' separates its classes. Each of the four diagnostic views is also available
+#' as its own function: [plot_sizes()], [plot_posteriors()], [plot_entropy()],
+#' and [plot_avepp()].
 #'
-#' @inheritParams plot_profiles
-#' @param x One of:
-#'   * a profile or class fit from [lpa()], [lca()], [multilpa()] or
-#'     [multilca()] (with or without membership covariates), or an [lta()]
-#'     fit of class `multilpa_transitions`: every view;
-#'   * a growth mixture or a mixture regression: `"posteriors"` only, each
-#'     unit's posterior probability of its most likely class (`"all"` then
-#'     holds that one view).
+#' @details
+#' When `what = "all"`, the function omits views that do not apply to the fit.
+#' For a fit with one profile, `"posteriors"` and `"entropy"` are omitted,
+#' while `"sizes"` and `"avepp"` remain. For a fit with a noise component, only
+#' `"sizes"` is drawn, and group views are omitted. Group views are also
+#' omitted when a fit has fewer than two group classes.
 #'
-#'   Any other model (an [lta()] fit of class `multilpa_lta`, an additive
-#'   or cross-level fit, pooled imputations) raises
-#'   `latents_nothing_to_plot`. [plot_sizes()], [plot_posteriors()],
-#'   [plot_entropy()] and [plot_avepp()] draw those fits, pooled
-#'   imputations excepted.
-#' @param what Which view to draw:
-#'   * `"all"` (default): every view the fit supports, as a list;
-#'   * `"sizes"`: the effective number of observations in each profile (the
-#'     sum of their posterior probabilities), as bars labelled with the
-#'     count and its share;
-#'   * `"posteriors"`: each observation's posterior probability of the
-#'     profile it is assigned to, one strip per profile, with chance (one
-#'     over the number of profiles) marked;
-#'   * `"entropy"`: each observation's entropy relative to a flat
-#'     posterior (0 is certain, 1 is flat), one strip per profile;
-#'   * `"avepp"`: the average posterior probability matrix: for the
-#'     observations assigned to each profile (rows), their mean posterior
-#'     probability of every profile (columns). The diagonal is the
-#'     classification accuracy;
-#'   * `"group_sizes"`, `"group_posteriors"`, `"group_entropy"`,
-#'     `"group_avepp"`: the same four views of the groups in their group
-#'     classes.
+#' Models outside the supported sets, such as general transition fits (the
+#' extensions listed in [lta()]), additive or cross-level fits, and pooled
+#' imputations, do not draw through `plot_diagnostics()`. The standalone
+#' functions [plot_sizes()], [plot_posteriors()], [plot_entropy()], and
+#' [plot_avepp()] handle those fits, except for pooled imputations.
 #'
-#'   `"all"` leaves out what the fit cannot draw: the group views of a fit
-#'   with fewer than two group classes, `"posteriors"` and `"entropy"` of a
-#'   fit with one profile, and every view but `"sizes"` of a fit with a
-#'   noise component.
-#' @return A ggplot object, which draws the plot when printed; for `"all"`
-#'   a `latents_plots` list of ggplot objects named by view, which draws
-#'   every plot when printed. Conditions raised:
-#'   * `latents_no_group_classes`: a group view of a fit with fewer than
-#'     two group classes;
-#'   * `latents_unsupported_noise`: a view other than `"sizes"` of a fit
-#'     with a noise component (such a fit always has one group class);
-#'   * `latents_nothing_to_plot`: `"posteriors"` or `"entropy"` of a fit
-#'     with one profile, or a model without the view asked for; the
-#'     message names the views and plot functions that apply;
-#'   * `latents_not_a_fit`: `x` is not a fitted model.
-#' @seealso [diagnostics()] and [get_checks()] for the tables behind the
-#'   views.
+#' @param x A fitted model object. Profile, class, and transition fits from
+#'   [lpa()], [lca()], [multilpa()], or [multilca()] (with or without membership
+#'   covariates), as well as basic transition fits from [lta()], support every
+#'   diagnostic view. Growth mixture and mixture regression fits support only
+#'   `"posteriors"`, each unit's posterior probability of its most likely class,
+#'   so `"all"` returns that single view.
+#' @param what The diagnostic view to draw, defaulting to `"all"`. `"sizes"`
+#'   shows the effective number of observations in each profile (the sum of their
+#'   posterior probabilities) as bars labelled with the count and its share.
+#'   `"posteriors"` plots each observation's posterior probability for its
+#'   assigned profile, with chance marked at `1 / k` for `k` profiles.
+#'   `"entropy"` plots each observation's relative entropy, where `0` means
+#'   certain and `1` means flat. `"avepp"` shows the average posterior
+#'   probability matrix, with the profiles the observations are assigned to in
+#'   rows, their mean posterior probability of every profile in columns, and
+#'   classification accuracy on the diagonal. `"group_sizes"`,
+#'   `"group_posteriors"`, `"group_entropy"`, and `"group_avepp"` draw the same
+#'   four views for group classes.
+#' @param main A character string for the plot title. The default is `NULL`,
+#'   which keeps the view's own title. Changing it replaces the title across the
+#'   drawn plots.
+#' @param subtitle A character string for the plot subtitle. The default is
+#'   `NULL`, which keeps the view's own subtitle. Changing it replaces the
+#'   subtitle across the drawn plots.
+#' @return
+#' A single plot object when one view is requested, or a named list of plot
+#' objects when `what = "all"`. Printing the returned object renders the plot
+#' or plots.
+#' @seealso
+#' [diagnostics()] and [get_checks()] for the tables behind the views.
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
 #' fit <- lpa(faithful, c("eruptions", "waiting"), n_profiles = 2,
 #'            n_starts = 2, seed = 1)
@@ -741,38 +753,39 @@ plot_diagnostics <- function(x, what = c("all", "sizes", "posteriors",
   .gg_plots(lapply(views, \(view) view(x, main, subtitle)))
 }
 
-#' Plot the estimated probability of moving from each profile to each profile
-#' between occasions
+#' Plot the estimated probability of moving from each profile to each profile between occasions
 #'
+#' @description
 #' `plot_transitions()` plots the estimated transition matrix of a latent
-#' transition model as a grid of tiles: the profile at one occasion in the rows,
-#' the profile at the next occasion in the columns, and in each tile the
-#' probability of that move. Each row sums to one. There is one panel per group
-#' class.
+#' transition model as a grid of tiles. Rows represent the profile at one
+#' occasion, columns represent the profile at the next occasion, and each tile
+#' shows the transition probability. Each row sums to one, with one panel per
+#' group class.
 #'
-#' @inheritParams plot_profiles
-#' @param x A transition fit from [lta()], of either class:
-#'   * `multilpa_transitions` (the basic transition model: continuous or
-#'     categorical indicators and one first-order transition matrix for
-#'     all occasions): the estimated matrix of each group class, the panel
-#'     labelled with the class's share of the groups. A row with no
-#'     expected moves out of its profile is not estimated from the data,
-#'     and its label is put in parentheses;
-#'   * `multilpa_lta` (any extension of the basic model: ordinal or count
-#'     indicators, covariates, weights, a stayer class, second-order or
-#'     occasion-specific transitions, occasion-specific measurement): the
-#'     probabilities the model implies, averaged over the observed groups,
-#'     with one panel per group class and, when the transitions differ by
-#'     occasion, per occasion.
-#' @return A ggplot object, which draws the plot when printed. Conditions
-#'   raised:
-#'   * `latents_nothing_to_plot`: a model without transitions, which is
-#'     every model not fitted by [lta()], including a profile or class fit
-#'     made with `time`; the message names the plot functions that apply;
-#'   * `latents_not_a_fit`: `x` is not a fitted model.
-#' @seealso [plot_sequences()] for the assigned profiles over time;
-#'   `get_results(x, "transitions")` for the probabilities as a table;
-#'   [get_tna()] hands the transitions to the tna package.
+#' @param x A transition fit returned by [lta()]. For a basic transition fit
+#'   with continuous or categorical indicators and one first-order matrix across
+#'   occasions, panels show each class's estimated matrix and its share of
+#'   groups; rows with no expected moves out of their profile are not estimated
+#'   from data and have parenthesised labels. For extended fits (ordinal or count
+#'   indicators, covariates, weights, a stayer class, second-order or
+#'   occasion-specific transitions, or occasion-specific measurement), panels
+#'   show model-implied probabilities averaged over observed groups, split by
+#'   occasion when the transitions differ by occasion. For second-order
+#'   transitions only the move into the second occasion is drawn. A profile or
+#'   class fit has no transitions, even when it was made with `time`. An [lta()]
+#'   fit with a random intercept or in continuous time is drawn by `plot()`
+#'   instead.
+#' @param main A character string giving the plot title. The default is `NULL`,
+#'   which keeps the view's own title. Changing it replaces the title text.
+#' @param subtitle A character string giving the plot subtitle. The default is
+#'   `NULL`, which keeps the view's own subtitle. Changing it replaces the
+#'   subtitle text.
+#' @return
+#' A ggplot object that draws the plot when printed.
+#' @seealso
+#' [plot_sequences()] for the assigned profiles over time;
+#' `get_results(x, "transitions")` for the probabilities as a table;
+#' [get_tna()] hands the transitions to the `tna` package.
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
 #' fit <- lta(course_engagement, c("browse", "lectures", "forum_read"),
 #'            id = "student", n_profiles = 2, time = "sequence",
@@ -785,57 +798,51 @@ plot_transitions <- function(x, main = NULL, subtitle = NULL) {
                       .multilpa_supplied_arguments(match.call(), environment()))
 }
 
-#' Plot how the classes of each solution split or rearrange as one more class is
-#' added
+#' Plot how classes split or rearrange across solutions
 #'
-#' `plot_tree()` plots a clustering tree of an enumeration grid, which shows
-#' whether a solution with one more class splits an existing class or rearranges
-#' them all. A tree has one row per solution and one bar per class, as wide as
-#' the class's share of the units. A band between two rows shows where the units
-#' of a class go in the next solution, as wide as the share of all units the two
-#' classes have in common. Colour follows a class from row to row, and a new
-#' colour marks a class that split off.
+#' @description
+#' `plot_tree()` draws a clustering tree from an enumeration grid. The tree
+#' shows whether adding one class splits an existing class or rearranges the
+#' classes. Each row represents one solution, and each bar shows a class's
+#' share of the units. A band between two rows shows where the units of a class
+#' go in the next solution, and is as wide as the share of all units the two
+#' classes have in common. Colours track classes across rows, and a new colour
+#' marks a class that split off.
 #'
-#' @param x An enumeration grid from [enumerate_classes()],
-#'   [enumerate_lpa()], [enumerate_lca()] or [enumerate_regressions()]. A
-#'   family grid (`enumerate_classes(family = )`) has group classes only,
-#'   so its trees are of the groups.
-#' @param main,subtitle Title and subtitle of the plot, each one string;
-#'   `NULL` (default) keeps the view's own.
-#' @param n_group_classes,n_profiles,model Which trees and rows to draw;
-#'   `NULL` (default) keeps every converged candidate. At the individual
-#'   level `n_group_classes` and `model` choose the trees and `n_profiles`
-#'   the rows; at the group level `n_profiles` and `model` choose the trees
-#'   and `n_group_classes` the rows. A single count for the rows compares
-#'   that solution across the trees instead, as the rows of one tree:
+#' @param x An enumeration grid returned by [enumerate_classes()],
+#'   [enumerate_lpa()], [enumerate_lca()], or [enumerate_regressions()]. A family
+#'   grid from `enumerate_classes(family = )` contains group classes only, so its
+#'   trees display groups. A grid over distributions is not accepted.
+#' @param main,subtitle The plot title and subtitle, each one string. The
+#'   default `NULL` keeps the view's own title or subtitle.
+#' @param n_group_classes,n_profiles,model Select which trees and rows to draw,
+#'   with `NULL` keeping every converged candidate. At the individual level,
+#'   `n_group_classes` and `model` choose the trees and `n_profiles` chooses the
+#'   rows. At the group level, `n_profiles` and `model` choose the trees and
+#'   `n_group_classes` chooses the rows. Passing one count for the rows compares
+#'   that solution across trees as one tree, as in
 #'   `plot_tree(x, n_profiles = 4, n_group_classes = c(2, 5))`.
-#' @param candidates Two or more candidate names, drawn as the rows of one
-#'   tree in the order given. Not with `n_group_classes`, `n_profiles` or
-#'   `model`.
-#' @param from,to Two solutions compared as a two-row tree, each named by its
-#'   class counts `c(n_profiles, n_group_classes)` (one count means one group
-#'   class) or by its candidate name:
-#'   `plot_tree(x, from = c(3, 3), to = c(4, 3))`. Given together, not with
-#'   `candidates`.
-#' @param level Which units a tree divides:
-#'   * `"individuals"` (default): the observations, into profiles (classes).
-#'     A tree runs down the numbers of profiles at one number of group
-#'     classes and one covariance structure;
-#'   * `"groups"`: the groups, into group classes. A tree runs down the
-#'     numbers of group classes at one number of profiles, so the grid needs
-#'     two or more of them. The default for a family grid.
-#' @param combine `FALSE` (default) returns one plot per tree; `TRUE` draws
-#'   every tree as a panel of one plot.
-#' @return A ggplot object when there is one tree or `combine = TRUE`;
-#'   otherwise a `latents_plots` list of ggplot objects named by tree.
-#'   Conditions raised:
-#'   * `latents_no_tree`: a tree would have fewer than two rows;
-#'   * `latents_unknown_candidate`: `candidates`, `from` or `to` names no
-#'     converged candidate of the grid;
-#'   * `latents_unsupported_view`: `level = "individuals"` on a family grid;
-#'   * `latents_bad_argument`: `x` is not an enumeration grid, or the
-#'     arguments are combined in a way the tree does not take.
-#' @seealso [get_tree()] for the flows as a table; [plot_enumeration()].
+#' @param candidates Two or more candidate names drawn as rows of one tree in
+#'   the given order. This argument cannot be used with `n_group_classes`,
+#'   `n_profiles`, or `model`.
+#' @param from,to Two solutions compared as a two-row tree. Each can be given
+#'   as `c(n_profiles, n_group_classes)` with one count meaning one group class,
+#'   or as a candidate name, such as
+#'   `plot_tree(x, from = c(3, 3), to = c(4, 3))`. Supply both together, and do
+#'   not combine them with `candidates`.
+#' @param level The unit level divided by the tree:
+#'   * `"individuals"` (default): Divides observations into profiles along
+#'     numbers of profiles for one group-class count and covariance structure.
+#'   * `"groups"`: Divides groups into group classes along numbers of group
+#'     classes for one profile count, requiring at least two counts. This is the
+#'     default for a family grid.
+#' @param combine Controls layout across trees. `FALSE` (default) returns one
+#'   plot per tree, and `TRUE` places all trees in one combined plot.
+#' @return
+#' When there is one tree or `combine = TRUE`, the function returns a ggplot
+#' object. Otherwise it returns a named list of ggplot objects for the trees.
+#' @seealso
+#' [get_tree()] for the flows as a table, and [plot_enumeration()].
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
 #' grid <- enumerate_lpa(faithful, c("eruptions", "waiting"),
 #'                       n_profiles = 1:3, model = "EEI",
@@ -864,49 +871,52 @@ plot_tree <- function(x, main = NULL, subtitle = NULL, n_group_classes = NULL,
 
 #' Plot the evidence for choosing the number of classes from an enumeration grid
 #'
-#' `plot_selection()` plots five views of an enumeration grid that bear on the
-#' choice of a solution: how much a criterion improves with each added class,
-#' the criterion over the whole grid, the smallest class, whether each estimate
-#' can be trusted, and how sharply each candidate classifies. None of them
-#' selects a model. Each view is also a function of its own, named below.
+#' @description
+#' `plot_selection()` draws five views of an enumeration grid to help
+#' researchers weigh candidate class counts. The views show how much a
+#' criterion improves with each added class, how the criterion behaves across
+#' the grid, the size of the smallest class, whether estimates can be trusted,
+#' and how sharply candidates classify cases. None of these views selects a
+#' model. Each view is also available as its own plotting function.
 #'
-#' @inheritParams plot_enumeration
-#' @param x An enumeration grid from [enumerate_classes()],
-#'   [enumerate_lpa()], [enumerate_lca()] or [enumerate_regressions()]. A
-#'   family grid (`enumerate_classes(family = )`) has no numbers of
-#'   profiles to lay the views out by and draws `"diagnostics"` only.
-#' @param what Which view to draw:
-#'   * `"all"` (default): the five views below, as a list;
-#'   * `"deltas"`: the decrease in the criterion `using` with each added
-#'     class and each added group class ([plot_deltas()]);
-#'   * `"heatmap"`: the criterion `using` over the numbers of classes and
-#'     group classes, relative to its lowest value ([plot_heatmap()]);
-#'   * `"smallest"`: the share of the smallest class of every candidate,
-#'     with 5% drawn dashed ([plot_sizes()]);
-#'   * `"trust"`: whether each candidate converged, whether it has an
-#'     estimate at a bound, and how many starts reached its best log
-#'     likelihood ([plot_trust()]);
-#'   * `"diagnostics"`: the relative entropy and the lowest average
-#'     posterior probability (AvePP) of every candidate, with `cutoff`
-#'     drawn dashed ([plot_entropy()], [plot_avepp()]).
-#' @param using The information criterion that `"deltas"` and `"heatmap"`
-#'   read: one criterion column of the grid. When not given it is
-#'   `"bic_groups"` on a profile or class grid and `"bic"` on a transition
-#'   or regression grid.
-#' @param cutoff The AvePP cutoff drawn dashed by `"diagnostics"`: one
-#'   number above 0 and at most 1 (default 0.8).
-#' @return A ggplot object, which draws the plot when printed; for `"all"`
-#'   a `latents_plots` list of the five ggplot objects, named `deltas`,
-#'   `heatmap`, `smallest`, `trust` and `diagnostics`, which draws every
-#'   plot when printed. Conditions raised:
-#'   * `latents_unsupported_view`: a view the kind of grid does not offer
-#'     (every view but `"diagnostics"` on a family grid, `"all"`
-#'     included); the message gives the reason and what the grid offers;
-#'   * `latents_bad_argument`: `x` is not an enumeration grid, or `using`
-#'     is not a criterion of the grid.
-#' @seealso [get_deltas()], [get_knees()] and [get_best()] for the tables;
-#'   [plot_enumeration()] for the information criteria; [plot_views()]
-#'   lists the views a grid offers.
+#' @param x An enumeration grid returned by [enumerate_classes()],
+#'   [enumerate_lpa()], [enumerate_lca()], or [enumerate_regressions()]. A family
+#'   grid from `enumerate_classes(family = )` has no profile counts to lay out
+#'   the other views, so it draws `"diagnostics"` only and does not accept the
+#'   default `"all"`. A grid over distributions,
+#'   `enumerate_lpa(distribution = )`, is not accepted.
+#' @param what Which view to draw, with `"all"` as the default:
+#'   * `"all"`: Returns all five views below as a list.
+#'   * `"deltas"`: Plots the decrease in `using` with each added class and group
+#'     class ([plot_deltas()]).
+#'   * `"heatmap"`: Plots `using` across class and group-class counts relative to
+#'     its lowest value ([plot_heatmap()]).
+#'   * `"smallest"`: Plots the smallest class share for each candidate, with a
+#'     dashed line at `5%` ([plot_sizes()]).
+#'   * `"trust"`: Plots convergence, bound estimates, and how many starts reached
+#'     the best log likelihood ([plot_trust()]).
+#'   * `"diagnostics"`: Plots relative entropy and the lowest average posterior
+#'     probability for each candidate, with `cutoff` drawn as a dashed line
+#'     ([plot_entropy()], [plot_avepp()]).
+#' @param using Criterion column from the grid used by `"deltas"` and
+#'   `"heatmap"`. When omitted, it defaults to `"bic_groups"` on profile or class
+#'   grids and `"bic"` on transition or regression grids.
+#' @param cutoff Average posterior probability threshold drawn as a dashed line
+#'   by `"diagnostics"`. It must be a single number greater than `0` and at most
+#'   `1`, defaulting to `0.8`.
+#' @param main Plot title as a single string, or `NULL` (default) to keep each
+#'   view's own title.
+#' @param subtitle Plot subtitle as a single string, or `NULL` (default) to
+#'   keep each view's own subtitle.
+#' @return
+#' For a single view, a `ggplot` object that draws the plot when printed. For
+#' `what = "all"`, a named list of the five `ggplot` objects (`"deltas"`,
+#' `"heatmap"`, `"smallest"`, `"trust"`, and `"diagnostics"`), which draws
+#' every plot when printed.
+#' @seealso
+#' [get_deltas()], [get_knees()] and [get_best()] for the tables;
+#' [plot_enumeration()] for the information criteria; [plot_views()] lists the
+#' views a grid offers.
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
 #' grid <- enumerate_lpa(faithful, c("eruptions", "waiting"),
 #'                       n_profiles = 1:3, model = "EEI",

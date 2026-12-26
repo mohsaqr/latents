@@ -263,5 +263,5 @@ test_that("the help page says that Cox and parametric criteria are not comparabl
   page <- test_path("..", "..", "man", "joint-survival.Rd")
   skip_if_not(file.exists(page), "the help pages are not beside the tests")
   text <- paste(readLines(page), collapse = " ")
-  expect_match(text, "not comparable with those of a parametric", fixed = TRUE)
+  expect_match(text, "not comparable with parametric families", fixed = TRUE)
 })

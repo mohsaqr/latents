@@ -14,80 +14,91 @@
 #' Impute missing indicator values from a fitted latent class or profile model
 #'
 #' @description
-#' `impute_from()` returns completed copies of the data a latent class or
-#' profile model was fitted to, with each missing indicator value drawn from
-#' the fitted model. The completed data sets are in the form
-#' [pool_imputations()] accepts.
+#' `impute_from()` returns completed copies of the dataset used to fit a latent
+#' class or profile model. Each missing indicator value is drawn from the
+#' fitted model so that the completed datasets match the format expected by
+#' [pool_imputations()].
 #'
-#' Each imputation refits the model to a bootstrap sample of the rows, draws
-#' every row's class from its posterior probabilities under the refitted
-#' parameters given the values the row has, and draws each missing value from
-#' the distribution of its indicator in that class (Vermunt, van Ginkel, van
-#' der Ark and Sijtsma 2008). The bootstrap refit carries the uncertainty of
-#' the model's parameters into the imputations; the two draws carry the
-#' uncertainty of the class and of the value.
+#' For each imputation, the function refits the model to a bootstrap sample of
+#' the rows. It then draws each row's latent class from the posterior
+#' probabilities under the refitted parameters given the row's observed values,
+#' and draws each missing value from that indicator's class-specific
+#' distribution (Vermunt, van Ginkel, van der Ark and Sijtsma 2008). The
+#' bootstrap refit carries parameter uncertainty into the imputations, while
+#' the two draws carry class and value uncertainty.
 #'
 #' @details
-#' The model is the imputation model: the associations among the indicators
-#' that it reproduces are those the imputed values have. A model with enough
-#' classes to describe the associations is what matters here, rather than
-#' one whose classes are interpretable, so an imputation model usually has
-#' more classes than the model chosen for interpretation. A variable that
-#' the later analysis relates to the indicators belongs among the model's
-#' indicators, or its association with the imputed values is drawn as zero
-#' within classes.
+#' ## Imputation model choices
 #'
-#' A row with every indicator missing has no posterior; its class is drawn
-#' from the class sizes. Columns of the data that are not indicators are
-#' returned as they are, including their missing values.
+#' Treat the fitted model as an imputation model rather than an interpretive
+#' model. Its imputed values reproduce the associations among the indicators
+#' that the model represents. Because reproducing associations matters more
+#' than class interpretability, an imputation model usually has more classes
+#' than the model chosen for final reporting. Any variable whose association
+#' with the indicators will be examined later should be included among the
+#' model's indicators; otherwise its within-class association with the imputed
+#' values is drawn as zero.
 #'
-#' Every bootstrap refit starts from the fitted solution. A refit that fails
-#' or does not converge stops the imputation with `latents_imputation_failed`
-#' instead of being replaced by another sample, which would favour the
-#' samples that are easy to fit.
+#' ## Missing rows and untouched columns
 #'
-#' @param x A model fitted by [lpa()] or [lca()] with `missing = "fiml"`:
-#'   single-level, with continuous indicators whose covariance within classes
-#'   is diagonal, categorical (nominal) indicators, or both.
-#' @param m The number of completed data sets (default 5), a whole number of
-#'   at least 2.
-#' @param parameters Where each imputation's parameters come from:
-#'   * `"bootstrap"` (default): a refit on a bootstrap sample of the rows, so
-#'     that the imputations are proper;
-#'   * `"estimates"`: the fitted estimates in every imputation. No model is
-#'     refitted, and the imputations leave out the uncertainty of the
-#'     parameters, so pooled standard errors are too small; for a quick look
-#'     and for checking the draws.
-#' @param seed `NULL`, or a single whole number that makes the imputations
-#'   reproducible. The caller's random number stream is left as it was.
-#' @return An object of class `latents_imputations`: a list of `m` data
-#'   frames, each the fitted data with the same rows, columns and column
-#'   types and no missing value among the indicators. Printing it shows how
-#'   many values were imputed in each indicator. `as.data.frame()` stacks the
-#'   completed data sets, one row per imputation and row of the data, under
-#'   a first column `imputation`; `as.data.frame(x, what = "imputed")` gives
-#'   one row per indicator: `indicator`, `n_missing` (cells imputed in each
-#'   data set) and `share_missing`.
-#' @section Conditions:
-#'   `latents_not_a_fit` when `x` is not a fitted model of the package;
-#'   `latents_unsupported_imputation` for a model the imputation does not
-#'   cover (two-level, with covariates, transitions, known classes, a full
-#'   covariance within classes, ordinal, count or censored indicators, direct
-#'   effects, joined items, a noise component, weights, centring or scaling);
-#'   `latents_bad_argument` for a bad `m`, `parameters` or `seed`;
-#'   `latents_nothing_to_impute` when no indicator value is missing;
-#'   `latents_imputation_failed` when a bootstrap refit fails or does not
-#'   converge (the message names the imputation and gives the reason).
+#' A row with no observed indicators has no posterior class probabilities, so
+#' its class is drawn from the overall class proportions. Columns that are not
+#' indicators are returned unchanged, including any missing values they
+#' contain.
+#'
+#' ## Starting values and refits
+#'
+#' Every bootstrap refit starts from the original fitted solution. If a refit
+#' fails, does not converge, or its sample lacks a category of a categorical
+#' indicator, imputation stops with a failure message instead of substituting
+#' another bootstrap sample. Replacing failed samples would favour samples that
+#' are easier to fit.
+#'
+#' @param x A fitted model from [lpa()] or [lca()] estimated with
+#'   `missing = "fiml"`. The model must be single-level and may include
+#'   continuous indicators with diagonal within-class covariances, categorical
+#'   (nominal) indicators, or both. Models with two-level structure, covariates,
+#'   transitions, known classes, full within-class covariances, ordinal, count,
+#'   or censored indicators, direct effects, joined items, a noise component,
+#'   weights, centring, or scaling are not supported. At least one indicator
+#'   value must be missing.
+#' @param m The number of completed datasets to generate, given as a single
+#'   whole number of at least `2`. The default is `5`. Changing `m` increases or
+#'   decreases the number of imputed datasets returned and the number of
+#'   bootstrap refits performed.
+#' @param parameters Controls where each imputation's model parameters come
+#'   from. The default is `"bootstrap"`, which refits the model to a bootstrap
+#'   sample of the rows so the imputations are proper. Choosing `"estimates"`
+#'   reuses the original fitted estimates in every imputation without refitting,
+#'   which omits parameter uncertainty and produces pooled standard errors that
+#'   are too small; use `"estimates"` for a quick check of the draws.
+#' @param seed Either `NULL` or a single whole number used to make the
+#'   imputations reproducible. The default is `NULL`. Supplying a seed fixes the
+#'   random draws without altering the caller's random number stream.
+#' @return
+#' The function returns a list of `m` data frames, each matching the fitted
+#' data in rows, columns, and column types, with no missing values remaining in
+#' the indicators.
+#'
+#' * Printing the object reports how many values were imputed in each
+#'   indicator.
+#' * Calling `as.data.frame()` stacks the completed datasets into one table
+#'   with one row per imputation and row of the data, under a first column
+#'   `imputation`.
+#' * Calling `as.data.frame(x, what = "imputed")` returns a summary table with
+#'   one row per indicator containing `indicator`, `n_missing` (cells imputed
+#'   in each dataset), and `share_missing`.
 #' @references
-#' Vermunt, J. K., van Ginkel, J. R., van der Ark, L. A., & Sijtsma, K.
-#' (2008). Multiple imputation of incomplete categorical data using latent
-#' class analysis. *Sociological Methodology*, 38(1), 369-397.
+#' Vermunt, J. K., van Ginkel, J. R., van der Ark, L. A., & Sijtsma, K. (2008).
+#' Multiple imputation of incomplete categorical data using latent class
+#' analysis. _Sociological Methodology_, 38(1), 369-397.
 #'
-#' Vidotto, D., Vermunt, J. K., & Kaptein, M. C. (2015). Multiple imputation
-#' of missing categorical data using latent class models: State of the art.
-#' *Psychological Test and Assessment Modeling*, 57(4), 542-576.
-#' @seealso [pool_imputations()] to fit a model to each completed data set
-#'   and pool the results.
+#' Vidotto, D., Vermunt, J. K., & Kaptein, M. C. (2015). Multiple imputation of
+#' missing categorical data using latent class models: State of the art.
+#' _Psychological Test and Assessment Modeling_, 57(4), 542-576.
+#' @seealso
+#' [pool_imputations()] to fit a model to each completed dataset and pool the
+#' results.
 #' @examples
 #' set.seed(3)
 #' truth <- sample(2, 200, replace = TRUE)

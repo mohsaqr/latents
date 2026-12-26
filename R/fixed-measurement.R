@@ -182,108 +182,124 @@
   start
 }
 
-#' Fit a two-level profile model in two stages, holding the profiles fixed while
-#' the group classes are estimated
+#' Fit a two-level profile model in two stages, holding the profiles fixed while the group classes are estimated
 #'
 #' @description
-#' `fit_staged()` fits a two-level profile model in two stages. The first
-#' stage estimates the profiles with one group class; the second holds
-#' their measurement parameters (means and covariances of continuous
-#' indicators, response probabilities of categorical ones) fixed and
-#' estimates the profile probabilities within each group class and the
-#' group-class proportions. The profiles therefore keep one definition
-#' while the group classes differ in composition. A fitted measurement
-#' model can be supplied instead of the first stage, to reuse established
-#' profiles. The result holds the second-stage estimates and keeps the
-#' first-stage fit.
+#' `fit_staged()` fits a two-level profile model in two stages. The first stage
+#' estimates the profiles with one group class. The second stage holds those
+#' measurement parameters fixed (means and covariances for continuous
+#' indicators, response probabilities for categorical indicators) and estimates
+#' the profile proportions within each group class along with the group-class
+#' proportions.
 #'
-#' Information criteria and likelihood-ratio comparisons condition on the
-#' held measurement. Staged fits that hold the same measurement are
-#' compared on `n_parameters`. A comparison with a jointly estimated fit
-#' uses `n_parameters_with_measurement` and stays descriptive, since staged
-#' estimates do not maximise the joint likelihood. Wald standard errors
-#' omit the uncertainty of the first stage. `parameter_inference(fit,
-#' method = "bootstrap")` resamples groups and re-estimates both stages (a
-#' supplied same-sample `measurement` model with its own options), so that
-#' uncertainty is propagated and the measurement parameters get intervals too.
-#' A measurement fitted to different observations, or with unknown provenance,
-#' is refused by this bootstrap; resampling the current data cannot represent
-#' uncertainty from an external measurement sample.
+#' Use this function when you want individual profiles to keep one definition
+#' while group classes differ in composition. You can supply an existing
+#' measurement fit instead of running the first stage, so you can reuse
+#' established profiles.
 #'
-#' @inheritParams multilpa
-#' @param vars Names of the indicator columns. Those not named in
-#'   `categorical` are continuous.
-#' @param id Name of the group identifier column (character, factor or
-#'   numeric, without missing values). Required: a staged fit is a two-level
-#'   model.
-#' @param missing What to do with missing indicator values, in both stages:
-#'   * `"error"` (default): stop, naming the indicators that have them;
-#'   * `"fiml"`: keep every row and fit each one on the indicators it
-#'     observes (full-information maximum likelihood), valid when the
-#'     missingness depends only on observed values.
-#' @param n_group_classes Number of group classes in the second stage, at
-#'   least two (default 2).
-#' @param measurement Where the profiles come from:
-#'   * `NULL` (default): the first stage is estimated from `data`, with one
-#'     group class;
-#'   * a fitted `multilpa` model: its measurement estimates are used and
-#'     only the second stage is estimated. It must have one group class and
-#'     the same profiles, indicators and measurement options as this call.
-#'     Its covariance structure must be EEI, VVI, EEE or VVV, and it must
-#'     not have `weights`, `centering`, `scaling`, `ordinal` or `count`
-#'     indicators, `direct_effects`, `local_dependence` or `noise`.
-#' @param variance_model,covariance_model The covariance structure of the
-#'   continuous indicators, as under [multilpa()]: `variance_model` is
-#'   `"varying"` (default, variances per profile) or `"equal"` (shared by
-#'   all profiles), and `covariance_model` is `"diagonal"` (default, no
-#'   within-profile covariances) or `"full"`. These give the structures VVI,
-#'   EEI, VVV and EEE; a staged fit takes no other structure.
-#' @param n_starts Number of EM starts in each estimated stage (default 10).
-#'   With `measurement`, only the second stage is estimated.
-#' @param max_iter Maximum EM updates per start in each stage (default
-#'   1000); zero evaluates the starting values without updating them.
-#' @param min_variance Lower bound on every variance (on every covariance
-#'   eigenvalue under full covariance), as in [multilpa()], applied in both
-#'   stages; a supplied `measurement` must satisfy it.
-#' @param search How the starting values of each estimated stage are
-#'   searched, as under [multilpa()]:
-#'   * `"kmeans"`: every one of the `n_starts` starts is run to convergence;
-#'   * `"emEM"`: a larger pool of `n_screen` starts is screened with a short
-#'     EM run each, and only the first start and the best of the rest,
-#'     `n_starts` in all, are run to convergence;
-#'   * `NULL` (default): `"emEM"` for continuous indicators with a shared
-#'     covariance matrix (EEI or EEE), `"kmeans"` otherwise.
+#' Information criteria and likelihood-ratio tests condition on the held
+#' measurement. Staged fits that hold the same measurement compare on
+#' `n_parameters`. Comparing a staged fit with a jointly estimated fit uses
+#' `n_parameters_with_measurement` and remains descriptive, because staged
+#' estimates do not maximize the joint likelihood. Wald standard errors omit
+#' first-stage uncertainty. Calling
+#' `parameter_inference(fit, method = "bootstrap")` resamples groups and
+#' re-estimates both stages, a supplied same-sample `measurement` with its own
+#' options. The uncertainty of the first stage is then propagated, and the
+#' measurement parameters get intervals too. The bootstrap refuses a
+#' measurement fit from other observations or unknown provenance, because
+#' resampling the current data cannot represent external measurement
+#' uncertainty.
 #'
-#'   The second stage starts from the first-stage measurement and holds it.
-#' @param n_screen For `search = "emEM"` only, the size of the screened pool
-#'   (default five times `n_starts`, at least `n_starts`). The second stage
+#' @details
+#' In the second stage, estimation starts from the first-stage measurement
+#' parameters and holds them fixed. Each estimated stage resolves its default
+#' `search` rule from its own covariance structure, and the first-stage data
+#' copy is dropped from the saved first-stage object to avoid doubling file
+#' size.
+#'
+#' @param data A data frame containing the indicators and the group identifier.
+#' @param vars Names of the indicator columns. Columns not listed in
+#'   `categorical` are treated as continuous.
+#' @param id Name of the group identifier column (character, factor, or
+#'   numeric, without missing values). This argument is required because a staged
+#'   fit is a two-level model.
+#' @param n_profiles Number of individual profiles.
+#' @param n_group_classes Number of group classes estimated in the second
+#'   stage. The default is `2`, and the value must be at least `2`.
+#' @param measurement Source of the profile measurement parameters. The default
+#'   `NULL` estimates the first stage from `data` with one group class; supplying
+#'   a one-group-class fit from [multilpa()] skips the first stage and estimates
+#'   only the second stage. A supplied fit must match the profiles, indicators,
+#'   categories, and covariance structure of this call, use `EEI`, `VVI`, `EEE`,
+#'   or `VVV`, have no noise component, and omit sampling weights, centering or
+#'   scaling, ordinal or count indicators, direct effects, and local dependence.
+#' @param variance_model,covariance_model Covariance structure for continuous
+#'   indicators, matching [multilpa()]. `variance_model` is `"varying"` (default,
+#'   variances per profile) or `"equal"` (shared across profiles), and
+#'   `covariance_model` is `"diagonal"` (default, no within-profile covariances)
+#'   or `"full"`. Together they allow only `VVI`, `EEI`, `VVV`, and `EEE`.
+#' @param n_starts Number of EM starts in each estimated stage. The default is
+#'   `10`; when `measurement` is supplied, only the second stage runs starts.
+#' @param max_iter Maximum EM updates per start in each stage. The default is
+#'   `1000`, and `0` evaluates starting values without updating them.
+#' @param tol Convergence tolerance per observed indicator value, defaulting to
+#'   `1e-8`. EM stops when a step changes the log likelihood by at most `tol`
+#'   times the number of observed indicator values.
+#' @param min_variance Lower bound on every variance, or on every covariance
+#'   eigenvalue under full covariance, applied in both stages. The default is
+#'   `NULL`, and a supplied `measurement` fit must already satisfy the bound.
+#' @param seed Optional integer seed for reproducibility. The caller's
+#'   random-number state is restored on exit.
+#' @param missing Rule for missing indicator values in both stages. The default
+#'   `"error"` stops and names affected indicators; `"fiml"` keeps every row and
+#'   fits each row on its observed indicators under full-information maximum
+#'   likelihood, valid when missingness depends only on observed values.
+#' @param categorical Names of indicators modeled with profile-specific
+#'   category response probabilities (latent class measurement). Binary, ordered,
+#'   and unordered indicators share this parameterization, and a subset of `vars`
+#'   fits a mixed-mode model.
+#' @param min_probability Lower bound on every categorical response
+#'   probability. The default is `1e-10`.
+#' @param time Optional column giving each row's occasion within its group. It
+#'   only orders rows for `get_results(x, "sequences")`, `"sequence_summary"`,
+#'   and [plot_sequences()], and values must be unique within a group and sort in
+#'   the intended order. Numbers sort numerically, factors by level, and text
+#'   alphabetically, so `"T2"`, `"T10"` is refused; use a factor or zero-pad.
+#' @param search Starting-value search strategy for each estimated stage.
+#'   `"kmeans"` runs every start to convergence; `"emEM"` screens `n_screen`
+#'   starts with short EM runs and converges the first start plus the best
+#'   remaining starts up to `n_starts`; `NULL` (default) uses `"emEM"` for `EEI`
+#'   or `EEE` and `"kmeans"` otherwise.
+#' @param n_screen Screened pool size when `search = "emEM"`. The default is
+#'   five times `n_starts`, it must be at least `n_starts`, and the second stage
 #'   skips screening when `n_starts = 1`.
+#' @param screen_iter EM iterations per screened start when `search = "emEM"`.
+#'   The default is `20` (at most `max_iter`), corresponding, with `n_screen` and
+#'   `n_starts`, to Mplus
+#'   `STARTS = n_screen n_starts; STITERATIONS = screen_iter`. The one difference
+#'   is that a start stops at the end of the accelerated EM cycle that reaches
+#'   `screen_iter`, at most two iterations later. Latent GOLD's `sets` and
+#'   `iterations` are close, but add a second stage for the best tenth.
+#' @return
+#' A fitted model representing the second stage, with measurement parameters
+#' equal to the first-stage estimates. It also keeps the first-stage fit. All
+#' standard [multilpa()] tables, plots, and diagnostics apply, plus these
+#' staged additions:
 #'
-#' @return A fitted model of class `multilpa`: the second-stage fit, whose
-#'   measurement parameters equal the first-stage estimates. Every table,
-#'   plot and diagnostic of a [multilpa()] fit applies. What a staged fit
-#'   adds:
-#'   * `get_results(fit, what = "stages")`: two rows, `measurement` (the
-#'     first stage) and `membership` (the second), each with its number of
-#'     group classes, the held blocks (`fixed`), `log_likelihood`,
-#'     `parameters`, `parameters_with_measurement` and `converged`;
-#'   * `get_results(fit, what = "profile_probabilities")`: the profile
-#'     proportions within each group class, the result of the second stage;
-#'   * `n_parameters` counts the second-stage parameters only, which the
-#'     information criteria use; `n_parameters_with_measurement` adds the
-#'     held measurement parameters.
-#' @section Conditions:
-#'   `latents_bad_argument` for `n_group_classes` below two, `id = NULL`, or
-#'   a `measurement` that is not a `multilpa` fit; `latents_bad_stage` for a
-#'   `measurement` with group classes, with a different number of profiles,
-#'   other indicators, categories or covariance structure than this call,
-#'   or with an option the second stage does not use (listed under
-#'   `measurement`); `latents_unsupported_noise` for a `measurement` with a
-#'   noise component. Both stages raise the conditions of [multilpa()].
-#'
-#' @seealso [multilpa()] for holding chosen blocks through `fixed`;
-#'   `starting_values(fit, what = "measurement")` to extract measurement
-#'   parameters for a later fit.
+#' * `get_results(fit, what = "stages")`: Returns two rows, `measurement`
+#'   (first stage) and `membership` (second stage), with group-class counts,
+#'   held blocks (`"fixed"`), `log_likelihood`, `parameters`,
+#'   `parameters_with_measurement`, and convergence status.
+#' * `get_results(fit, what = "profile_probabilities")`: Returns the profile
+#'   proportions within each group class from the second stage.
+#' * `n_parameters`: Counts second-stage parameters only, as used by
+#'   information criteria, while `n_parameters_with_measurement` adds the held
+#'   measurement parameters.
+#' @seealso
+#' [multilpa()] for holding chosen blocks through `fixed`;
+#' `starting_values(fit, what = "measurement")` to extract measurement
+#' parameters for a later fit.
 #' @examples
 #' # Stage 1: profiles of course sessions. Stage 2: classes of students that
 #' # differ in how often their sessions are in each profile.

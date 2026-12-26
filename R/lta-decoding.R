@@ -319,47 +319,54 @@
 
 #' Get each unit's most probable sequence of profiles (Viterbi decoding)
 #'
-#' `get_viterbi()` returns the global decoding of a latent transition fit:
-#' for each unit, the single sequence of profiles that is most probable given
-#' all of the unit's data, found by the Viterbi algorithm (Rabiner 1989).
+#' @description
+#' `get_viterbi()` returns the global decoding of a latent transition fit. For
+#' each unit, it finds the single sequence of profiles that is most probable
+#' given all of the unit's data, using the Viterbi algorithm (Rabiner 1989).
 #'
 #' @details
-#' The profile at each occasion in `get_results(fit, "sequences")` is the
-#' local decoding: the most likely profile at that occasion, taken occasion by
-#' occasion. Those profiles need not form a sequence the model finds likely
-#' (two of them may be joined by a transition of probability near zero).
-#' The Viterbi path maximises the probability of the whole sequence at once,
-#' so it is the sequence to draw, count or turn into a network when the
-#' sequences themselves are analysed. With group classes the class and the
-#' path are chosen together, as the pair of highest joint probability with the
-#' data. A second-order chain is decoded on its pairs of profiles. An occasion
-#' at which a unit observes no indicator still lies on its path; its profile
-#' comes from the occasions around it.
+#' The profile at each occasion in `get_results(fit, "sequences")` is the local
+#' decoding. It gives the most likely profile at that occasion, taken occasion
+#' by occasion. Those profiles need not form a sequence the model finds likely,
+#' because two of them may be joined by a transition of probability near zero.
 #'
-#' @param x A latent transition fit from [lta()], without a random intercept.
-#' @return A data frame with one row per observation, ordered by unit and
-#'   occasion:
-#'   * `group`: the unit (the values of `id`);
-#'   * `time`: the occasion (the values of `time`);
-#'   * `group_class`: the unit's group class on its decoded path
-#'     (`known_class`, holding the known classes' values, for a fit with
-#'     `known_class`);
-#'   * `profile`: the profile on the Viterbi path;
-#'   * `local_profile`: the most likely profile at the occasion alone (the
-#'     `"sequences"` profile);
-#'   * `path_probability`: the posterior probability of the unit's decoded
-#'     path (and class) given its data, the same on each of its rows.
+#' The Viterbi path maximises the probability of the whole sequence at once.
+#' Use it as the sequence to draw, count, or turn into a network when you
+#' analyse the sequences themselves.
 #'
-#'   Errors: `latents_not_a_fit` when `x` is not a transition fit;
-#'   `latents_unsupported_decoding` for a fit with `random_intercept = TRUE`.
-#' @references Rabiner, L. R. (1989). A tutorial on hidden Markov models and
-#'   selected applications in speech recognition. *Proceedings of the IEEE*,
-#'   77, 257-286. \doi{10.1109/5.18626}
+#' With group classes, the class and the path are chosen together as the pair
+#' of highest joint probability with the data. In a fit with `cluster`, one
+#' class is chosen for all units of a cluster together, and `path_probability`
+#' is that of the class and all paths of the cluster. A second-order chain is
+#' decoded on its pairs of profiles. An occasion where a unit observes no
+#' indicator still lies on its path, and its profile comes from the occasions
+#' around it.
 #'
-#'   Bartolucci, F., Farcomeni, A., & Pennoni, F. (2013). *Latent Markov
-#'   models for longitudinal data*. Chapman and Hall/CRC.
-#' @seealso [get_filtered()] for the probabilities given the data so far;
-#'   [get_results()] with `"sequences"` for the local decoding.
+#' @param x A latent transition fit from [lta()], without a random intercept
+#'   (`random_intercept = TRUE` is refused).
+#' @return
+#' A data frame with one row per observation, ordered by unit and occasion:
+#'
+#' * `group`: the unit (the values of `id`).
+#' * `time`: the occasion (the values of `time`).
+#' * `group_class`: the unit's group class on its decoded path. For a fit with
+#'   `known_class` this column is named `known_class` and holds the known
+#'   classes' values.
+#' * `profile`: the profile on the Viterbi path.
+#' * `local_profile`: the most likely profile at the occasion alone (the
+#'   `"sequences"` profile).
+#' * `path_probability`: the posterior probability of the unit's decoded path
+#'   (and class) given its data, the same on each of its rows.
+#' @references
+#' Rabiner, L. R. (1989). A tutorial on hidden Markov models and selected
+#' applications in speech recognition. _Proceedings of the IEEE_, 77, 257-286.
+#' doi:10.1109/5.18626
+#'
+#' Bartolucci, F., Farcomeni, A., & Pennoni, F. (2013). _Latent Markov models
+#' for longitudinal data_. Chapman and Hall/CRC.
+#' @seealso
+#' [get_filtered()] for the probabilities given the data so far.
+#' [get_results()] with `"sequences"` for the local decoding.
 #' @examples
 #' fit <- lta(course_engagement, vars = c("browse", "lectures", "forum_read"),
 #'            id = "student", n_profiles = 2, time = "sequence",
@@ -373,33 +380,42 @@ get_viterbi <- function(x) {
 
 #' Get the probability of each profile given the data so far (filtering)
 #'
-#' `get_filtered()` returns the filtered profile probabilities of a latent
-#' transition fit: at each occasion, the probability of each profile given
-#' the unit's data up to and including that occasion, and none after it.
+#' @description
+#' `get_filtered()` returns filtered profile probabilities from a latent
+#' transition fit. At each occasion, it gives the probability of each profile
+#' using only the unit's data up to and including that occasion, with no later
+#' observations.
 #'
 #' @details
-#' The posterior probabilities of `get_results(fit, "posteriors")` condition
-#' on the whole sequence, later occasions included (smoothing). The filtered
-#' probabilities are what could be known at the time: the normalised forward
-#' probabilities of the hidden Markov chain (Zucchini, MacDonald and Langrock
-#' 2016, section 5.3), depmixS4's `forwardbackward()$alpha` and Latent GOLD's
-#' `classification=forward` output. At a unit's last occasion the two agree. With group classes the probabilities are summed
-#' over the classes, each weighted by its probability given the same data.
+#' Posterior probabilities from `get_results(fit, "posteriors")` use the full
+#' sequence, including later occasions (smoothing). Filtered probabilities
+#' reflect what could be known at the time, matching the normalized forward
+#' probabilities of a hidden Markov chain (Zucchini, MacDonald, and Langrock,
+#' 2016, section 5.3), `forwardbackward()$alpha` in `depmixS4`, and
+#' `classification=forward` in Latent GOLD.
 #'
-#' @param x A latent transition fit from [lta()], without a random intercept.
-#' @return A data frame with one row per observation and profile, ordered by
-#'   unit, occasion and profile:
-#'   * `group`, `time`: the unit and the occasion;
-#'   * `profile`: the profile;
-#'   * `probability`: its filtered probability; the probabilities of an
-#'     observation sum to one;
-#'   * `modal`: whether it is the observation's most probable profile.
+#' At a unit's final occasion, filtered and smoothed probabilities agree. When
+#' group classes are present, probabilities are summed over those classes, each
+#' weighted by its probability given the same data up to that occasion.
 #'
-#'   Errors: as for [get_viterbi()].
-#' @references Zucchini, W., MacDonald, I. L., & Langrock, R. (2016).
-#'   *Hidden Markov models for time series: An introduction using R* (2nd
-#'   ed.). Chapman and Hall/CRC.
-#' @seealso [get_viterbi()] for the most probable sequence.
+#' @param x A latent transition fit from [lta()] without a random intercept and
+#'   without `cluster`.
+#' @return
+#' A data frame with one row per observation and profile, ordered by unit,
+#' occasion, and profile:
+#'
+#' * `group`: Unit identifier.
+#' * `time`: Occasion identifier.
+#' * `profile`: Profile number.
+#' * `probability`: Filtered probability for the profile, summing to `1` within
+#'   each observation.
+#' * `modal`: Indicator of whether the profile is the most probable one for the
+#'   observation.
+#' @references
+#' Zucchini, W., MacDonald, I. L., & Langrock, R. (2016). _Hidden Markov models
+#' for time series: An introduction using R_ (2nd ed.). Chapman and Hall/CRC.
+#' @seealso
+#' [get_viterbi()] for the most probable sequence.
 #' @examples
 #' fit <- lta(course_engagement, vars = c("browse", "lectures", "forum_read"),
 #'            id = "student", n_profiles = 2, time = "sequence",

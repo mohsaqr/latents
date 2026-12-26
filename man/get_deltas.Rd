@@ -2,44 +2,47 @@
 % Please edit documentation in R/wildcards.R
 \name{get_deltas}
 \alias{get_deltas}
-\title{Get how much each information criterion improves as a class or a group class
-is added}
+\title{Get how much each information criterion improves as a class or a group class is added}
 \usage{
 get_deltas(x)
 }
 \arguments{
-\item{x}{A profile or class grid from \code{\link[=enumerate_lpa]{enumerate_lpa()}},
-\code{\link[=enumerate_lca]{enumerate_lca()}} or \code{\link[=enumerate_classes]{enumerate_classes()}}. Transition grids, grids of
-group-class families and regression grids have no such table and are
-refused.}
+\item{x}{A profile or class grid created by \code{\link[=enumerate_lpa]{enumerate_lpa()}},
+\code{\link[=enumerate_lca]{enumerate_lca()}}, or \code{\link[=enumerate_classes]{enumerate_classes()}}. Transition grids, grids of
+group-class families, regression grids, and grids over distributions do not
+provide this table and are not accepted.}
 }
 \value{
-A data frame with one row per candidate and the columns:
+A data frame with one row per candidate and these columns:
 \itemize{
-\item \code{candidate}, \code{n_profiles}, \code{n_group_classes}, \code{model}: the candidate,
-its numbers of classes and its covariance structure;
-\item \code{criterion}: the name of the criterion, \code{bic_groups};
-\item \code{value}: the candidate's value of the criterion;
-\item \code{delta_profile}: the criterion of the candidate with one profile
-fewer (and the same group classes and structure) minus \code{value}. A
-positive number means that this candidate is lower;
-\item \code{from_profile}: the name of that smaller candidate;
-\item \code{delta_group_class}, \code{from_group_class}: the same for the candidate
-with one group class fewer.
+\item \code{candidate}: Name of the candidate model.
+\item \code{n_profiles}: Number of profiles or classes in the candidate.
+\item \code{n_group_classes}: Number of group classes in the candidate.
+\item \code{model}: Covariance structure of the candidate.
+\item \code{criterion}: Name of the criterion, always \code{bic_groups}.
+\item \code{value}: Candidate value of \code{bic_groups}, or \code{NA} when the candidate did
+not converge.
+\item \code{delta_profile}: Value of \code{bic_groups} for the candidate with one fewer
+profile (same group classes and covariance structure) minus \code{value}, so a
+positive number means that this candidate is lower.
+\item \code{from_profile}: Name of the smaller profile candidate used for
+\code{delta_profile}.
+\item \code{delta_group_class}: Value of \code{bic_groups} for the candidate with one
+fewer group class (same profiles and covariance structure) minus \code{value}.
+\item \code{from_group_class}: Name of the smaller group-class candidate used for
+\code{delta_group_class}.
 }
 
-A delta is \code{NA} where there is no such smaller candidate, or where
-either of the two did not converge.
-
-Errors: \code{latents_bad_argument} for a transition, family or regression
-grid, naming the tables it has; \code{latents_not_a_fit} when \code{x} is not an
-enumeration grid.
+A delta is \code{NA} when no smaller candidate exists or when either candidate
+did not converge.
 }
 \description{
-\code{get_deltas()} returns, for every candidate of a profile or class grid, how
-much lower its information criterion is than that of the candidate with one
-profile fewer, and than that of the candidate with one group class fewer. The
-criterion is \code{bic_groups}, BIC with the number of groups as the sample size.
+\code{get_deltas()} compares each candidate model in a profile or class grid
+against smaller models that drop one profile or one group class. It reports
+how much the information criterion drops when you add a class, which helps
+you judge whether extra classes improve fit. The criterion used is
+\code{bic_groups}, which computes the Bayesian information criterion using the
+number of groups as the sample size.
 }
 \examples{
 grid <- enumerate_lpa(faithful, c("eruptions", "waiting"),
@@ -48,5 +51,5 @@ grid <- enumerate_lpa(faithful, c("eruptions", "waiting"),
 get_deltas(grid)
 }
 \seealso{
-\code{\link[=plot_deltas]{plot_deltas()}} draws the changes; \code{\link[=get_knees]{get_knees()}}, \code{\link[=get_best]{get_best()}}.
+\code{\link[=plot_deltas]{plot_deltas()}} draws the changes, alongside \code{\link[=get_knees]{get_knees()}} and \code{\link[=get_best]{get_best()}}.
 }

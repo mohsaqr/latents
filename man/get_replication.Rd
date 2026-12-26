@@ -2,60 +2,62 @@
 % Please edit documentation in R/wildcards.R
 \name{get_replication}
 \alias{get_replication}
-\title{Get how many random starts converged, failed and reached the best log
-likelihood}
+\title{Get random-start replication counts}
 \usage{
 get_replication(x)
 }
 \arguments{
-\item{x}{One of:
-\itemize{
-\item a fitted model of any family: from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}},
-\code{\link[=multilca]{multilca()}}, \code{\link[=lta]{lta()}} or \code{\link[=mixture_regression]{mixture_regression()}}. The table is the one
-\code{\link[=diagnostics]{diagnostics()}} computes with its defaults;
-\item an enumeration grid of any kind, from \code{\link[=enumerate_lpa]{enumerate_lpa()}},
-\code{\link[=enumerate_lca]{enumerate_lca()}}, \code{\link[=enumerate_classes]{enumerate_classes()}} or \code{\link[=enumerate_regressions]{enumerate_regressions()}}.
-The tables of the fitted candidates are stacked, with a first column
-\code{candidate} that names the candidate of each row. A candidate whose
-estimation failed has no rows;
-\item the result of \code{\link[=diagnostics]{diagnostics()}}. The table is the one the result holds;
-\item a Monte Carlo study from \code{\link[=monte_carlo]{monte_carlo()}}: the estimates of every
-replication.
-}}
+\item{x}{Supplies the fitted object whose random-start counts you want to
+inspect. It accepts a fitted model from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}},
+\code{\link[=multilca]{multilca()}}, \code{\link[=lta]{lta()}}, or \code{\link[=mixture_regression]{mixture_regression()}}; an enumeration grid from
+\code{\link[=enumerate_lpa]{enumerate_lpa()}}, \code{\link[=enumerate_lca]{enumerate_lca()}}, \code{\link[=enumerate_classes]{enumerate_classes()}}, or
+\code{\link[=enumerate_regressions]{enumerate_regressions()}}; the output of \code{\link[=diagnostics]{diagnostics()}}; or a Monte Carlo
+study from \code{\link[=monte_carlo]{monte_carlo()}}. Changing \code{x} changes which fits are summarized,
+and passing an unsupported object stops the call. A fit with \code{known_class}
+or with a \code{distribution} other than the normal one, and a grid over
+distributions, are not accepted.}
 }
 \value{
-A data frame with one row per fit (one row per candidate for a
-grid) and the columns:
+A data frame with one row per fit, or one row per candidate when \code{x} is an
+enumeration grid. Any count that the fit did not record is \code{NA}. The columns
+are:
 \itemize{
-\item \code{n_starts}: the number of starts that were run to the end;
-\item \code{n_screened}: the number of starts that were only screened in a
-short run; 0 when the fit screened none;
-\item \code{n_converged}: the number of starts that converged;
-\item \code{n_failed}: the number of starts that failed or gave no log
-likelihood;
-\item \code{n_best_replicated}: the number of starts whose log likelihood is
-within \code{tolerance} of the best;
-\item \code{share}: \code{n_best_replicated} divided by \code{n_starts};
-\item \code{tolerance}: the difference in log likelihood up to which two starts
-count as the same solution;
-\item \code{best_start}: the number of the start that gave the fit;
-\item \code{log_likelihood}: the log likelihood of the fit.
+\item \code{n_starts}: Number of starts that ran to completion.
+\item \code{n_screened}: Number of starts used only in a short screening run, or \code{0}
+when no screening occurred.
+\item \code{n_converged}: Number of starts that converged.
+\item \code{n_failed}: Number of starts that failed or produced no log likelihood.
+\item \code{n_best_replicated}: Number of starts whose log likelihood lies within
+\code{tolerance} of the best value.
+\item \code{share}: Ratio of \code{n_best_replicated} to \code{n_starts}.
+\item \code{tolerance}: Log-likelihood difference threshold within which two starts
+count as the same solution.
+\item \code{best_start}: Index of the start that produced the reported fit.
+\item \code{log_likelihood}: Log likelihood of the reported fit.
 }
 
-A count the fit does not record is \code{NA}.
-
-On a Monte Carlo study it has one row per replication, analysis model
-and parameter: \code{replication}, \code{model}, the parameter's label columns,
-\code{estimate}, \code{standard_error}, \code{p_value}, \code{conf_low}, \code{conf_high} and
-\code{aligned} (whether the classes were matched to the population's).
-
-Errors: \code{latents_not_a_fit} when \code{x} is none of these, for example a
-comparison, pooled imputations or a data frame.
+When \code{x} is a Monte Carlo study, the data frame instead has one row per
+replication, analysis model, and parameter, with columns \code{replication},
+\code{model}, the parameter label columns, \code{estimate}, \code{standard_error},
+\code{p_value}, \code{conf_low}, \code{conf_high}, and \code{aligned} (whether the classes were
+matched to the population's).
 }
 \description{
-\code{get_replication()} returns how many of a model's random starts ran,
-converged and failed, and how many arrived at the best log likelihood. A best
-solution that only one start reached may not be the highest one.
+\code{get_replication()} reports how many random starts ran, converged, and
+failed when fitting a latent model, and how many reached the best log
+likelihood. Use it to check whether a model's best solution was found
+repeatedly across starts or only once. A solution reached by only one start
+may not be the global maximum.
+}
+\details{
+For a single fitted model, the returned table matches the replication
+summary that \code{\link[=diagnostics]{diagnostics()}} computes with its defaults. For an enumeration
+grid, the function stacks the candidate tables and adds a leading
+\code{candidate} column that identifies each row. Candidates whose estimation
+failed do not appear in the table.
+
+For a Monte Carlo study, the function returns the estimates across all
+replications rather than start-level counts.
 }
 \examples{
 fit <- lpa(faithful, c("eruptions", "waiting"), n_profiles = 2,
@@ -69,6 +71,7 @@ grid <- enumerate_lpa(faithful, c("eruptions", "waiting"),
 get_replication(grid)
 }
 \seealso{
-\code{\link[=plot_trust]{plot_trust()}} draws the replication of every candidate of a
-grid; \code{\link[=get_checks]{get_checks()}}; \code{\link[=sensitivity]{sensitivity()}} refits a model from other seeds.
+\code{\link[=plot_trust]{plot_trust()}} draws the replication counts for every candidate in a grid,
+\code{\link[=get_checks]{get_checks()}} retrieves model checks, and \code{\link[=sensitivity]{sensitivity()}} refits a model
+from other seeds.
 }

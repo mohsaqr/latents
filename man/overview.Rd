@@ -2,52 +2,51 @@
 % Please edit documentation in R/wildcards.R
 \name{overview}
 \alias{overview}
-\title{Print and plot everything about any object of the package: its summary, its
-checks and every plot}
+\title{Print and plot everything about any object of the package: its summary, its checks and every plot}
 \usage{
 overview(x, plots = TRUE)
 }
 \arguments{
-\item{x}{Any object returned by the package: a fitted model, pooled
-imputations, an enumeration grid, a comparison, a bootstrap result, a
-sensitivity analysis or a diagnostics result.}
+\item{x}{Any object returned by the package to inspect. Accepted inputs
+include a fitted model, pooled imputations, an enumeration grid, a
+comparison, a bootstrap result, a sensitivity analysis, or a \code{\link[=diagnostics]{diagnostics()}}
+result. A fit with \code{known_class} or with a \code{distribution} other than the
+normal one, and a grid over distributions, are not accepted.}
 
-\item{plots}{Whether to draw the plots:
-\itemize{
-\item \code{TRUE} (default): prints, then draws every plot. The plots need the
-ggplot2 package; without it only the printed part is shown;
-\item \code{FALSE}: prints only.
-}}
+\item{plots}{Controls whether plots are drawn after the printed output. The
+default is \code{TRUE}, which prints first and then draws every available plot
+when \code{ggplot2} is installed; without \code{ggplot2}, only the printed output
+appears. Setting \code{plots = FALSE} prints the text output only.}
 }
 \value{
-\code{x}, invisibly. The function is called for what it prints and
-draws.
-
-Errors: \code{latents_not_a_fit} when \code{x} is not a fit, grid or other
-result of the package, for example a data frame; \code{latents_bad_argument}
-when \code{plots} is not \code{TRUE} or \code{FALSE}.
+\code{x}, returned invisibly. The function is called for its printed tables and
+drawn plots.
 }
 \description{
-\code{overview()} prints and plots everything about any object the package
-returns: the summary, the diagnostic checks where the object has them, and
-every plot the object can draw. What is shown depends on the object:
+\code{overview()} prints the textual summary and diagnostic checks of an object
+returned by the package and draws its available plots. It gives a researcher
+a single entry point to inspect results before choosing targeted summaries
+or figures.
+}
+\details{
+What \code{overview()} prints and draws depends on the kind of object supplied:
 \itemize{
-\item a profile, class or transition fit of \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}},
-\code{\link[=multilca]{multilca()}} or \code{\link[=lta]{lta()}} (class \code{multilpa_transitions}): the output of
-\code{\link[=report]{report()}}, that is, the summary, the descriptives, the checks and
-every plot view;
-\item a fit of another family (a mixture regression, a growth mixture, a
-general transition fit, an additive or a cross-level fit): its
-summary, the checks of \code{\link[=diagnostics]{diagnostics()}}, and the plots of \code{\link[=plot_all]{plot_all()}};
-\item pooled imputations: the summary and the plots of \code{\link[=plot_all]{plot_all()}};
-\item an enumeration grid: its summary and the plots of \code{\link[=plot_all]{plot_all()}}
-(criteria, entropy, AvePP, criterion changes, heat map, smallest
-class, trust and tree);
-\item a comparison, a bootstrap test, a bootstrap table of
-\code{\link[=parameter_inference]{parameter_inference()}} or a sensitivity analysis: the object or its
-summary printed, and its plot;
-\item a \code{\link[=diagnostics]{diagnostics()}} result: the result printed, and the plots of the fit
-it checked.
+\item Profile or class fits from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}} or \code{\link[=multilca]{multilca()}},
+and transition fits from \code{\link[=lta]{lta()}} with one first-order transition matrix
+for all occasions, show the full \code{\link[=report]{report()}} output: summary, descriptives,
+checks, and every plot view.
+\item Other model families, including mixture regressions, growth mixtures,
+general transition fits, additive fits, and cross-level fits, show their
+summary, the checks from \code{\link[=diagnostics]{diagnostics()}}, and the plots from \code{\link[=plot_all]{plot_all()}}.
+\item Pooled imputations show their summary and the plots from \code{\link[=plot_all]{plot_all()}}.
+\item Enumeration grids show their summary and the plots from \code{\link[=plot_all]{plot_all()}},
+covering criteria, entropy, average posterior probabilities, criterion
+changes, heat map, smallest class, trust, and tree.
+\item Comparisons, bootstrap tests, bootstrap tables from
+\code{\link[=parameter_inference]{parameter_inference()}}, and sensitivity analyses print the object or its
+summary together with its plot.
+\item Results from \code{\link[=diagnostics]{diagnostics()}} print the diagnostic result and draw the
+plots for the underlying fit.
 }
 }
 \examples{
@@ -56,6 +55,6 @@ fit <- mixture_regression(score ~ hours, data = study_hours, n_classes = 2,
 overview(fit, plots = FALSE)
 }
 \seealso{
-\code{\link[=report]{report()}} for the fits it covers; \code{\link[=plot_all]{plot_all()}} for the plots
-alone; \code{\link[=get_checks]{get_checks()}} for the checks as a table.
+\code{\link[=report]{report()}} for the model families it covers; \code{\link[=plot_all]{plot_all()}} for plots without
+printed summaries; \code{\link[=get_checks]{get_checks()}} for diagnostic checks as a table.
 }

@@ -2,53 +2,53 @@
 % Please edit documentation in R/align-labels.R
 \name{align_labels}
 \alias{align_labels}
-\title{Renumber one fit's profiles and group classes to match the most similar ones
-of another fit}
+\title{Renumber one fit's profiles and group classes to match the most similar ones of another fit}
 \usage{
 align_labels(fit, reference)
 }
 \arguments{
-\item{fit}{The fit to renumber: a profile or class fit from \code{\link[=lpa]{lpa()}},
-\code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}} or \code{\link[=multilca]{multilca()}} (the default
-\code{family = "profiles"}), with or without membership covariates. Fits of
-the other families (additive, dispersion and cross-level), from \code{\link[=lta]{lta()}}
-and from \code{\link[=mixture_regression]{mixture_regression()}} are not taken.}
+\item{fit}{The model fit to renumber, which must be a profile or class model
+from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}}, or \code{\link[=multilca]{multilca()}} with or without
+membership covariates. Fits from additive, dispersion, or cross-level
+families, from \code{\link[=lta]{lta()}}, or from \code{\link[=mixture_regression]{mixture_regression()}} are not accepted, and
+neither is a fit with \code{known_class} or with a \code{distribution} other than the
+normal one.}
 
-\item{reference}{A fit of the same kind whose labels \code{fit} takes: the
-same indicators, coded the same way, and the same numbers of profiles
-and group classes. It may be fitted to other data, and it may lack the
-membership covariates \code{fit} has.}
+\item{reference}{The target fit supplying the label order that \code{fit} adopts.
+It must use the same indicators, the same coding, and the same numbers of
+profiles and group classes, though it may come from other data and omit
+membership covariates present in \code{fit}.}
 }
 \value{
-\code{fit}, of the same class, with its profiles (and group classes)
-renumbered: every table of \code{\link[=get_results]{get_results()}}, the assignments and the
-posterior probabilities follow the new labels. Raises
-\code{latents_bad_argument} when either object is not a profile or class
-model, or when the two fits differ in their indicators, how they are
-coded (the message names each categorical or ordinal indicator whose
-categories or their order differ), or their numbers of profiles or
-group classes.
+Returns \code{fit} with renumbered profiles and, when present, group classes so
+\code{\link[=get_results]{get_results()}}, assignments, and posterior probabilities all reflect the
+new labels. Alignment fails if either object is not a supported profile or
+class model, if the indicators or the numbers of profiles or group classes
+differ, if count modeling differs, or if categorical or ordinal categories
+or their order differ. In the last case the message names each such
+indicator.
 }
 \description{
 \code{align_labels()} renumbers the profiles of \code{fit}, and its group classes in a
-two-level model, so that each takes the label of the most similar profile
-(group class) of \code{reference}. Profiles and latent classes have no natural
-order, so two fits of the same model to different samples, waves or subgroups
-usually number them differently. Nothing is re-estimated: the log likelihood,
-the estimates and every assignment are the same, under new labels.
+two-level model, so they match the closest counterparts in \code{reference}.
+Because latent classes and profiles have no inherent order, separate fits
+across samples, waves, or subgroups often assign different numbers to the
+same pattern. The function does not re-estimate the model; log likelihoods,
+parameter estimates, and assignments stay unchanged under the new labels.
 }
 \details{
-Profiles are matched on their measurement parameters (means, variances
-and, when both fits estimate them, correlations; response probabilities;
-ordinal and count parameters), measured in the reference's units, with
-each profile's share as a tie-breaker. Every permutation is tried for up
-to seven profiles, and each reference profile takes its nearest unclaimed
-match above that. Group classes are then matched on the profile mixture
-each carries. A membership-covariate fit may be aligned to the same model
-without covariates: its share is the mean posterior probability, and its
-membership logits are re-expressed against the new last profile. This is
-the alignment the cluster bootstrap, \code{\link[=sensitivity]{sensitivity()}} and
-\code{\link[=pool_imputations]{pool_imputations()}} use.
+Profiles are paired using their measurement parameters expressed in
+\code{reference} units, with profile share breaking ties. Measurement parameters
+include means, variances, correlations when both fits estimate them,
+response probabilities, and ordinal and count parameters. For up to seven
+profiles, all permutations are evaluated; above that size, each reference
+profile takes its nearest unclaimed match.
+
+Group classes are matched next using each class's profile mixture. When
+aligning a covariate model to a reference without covariates, its share uses
+mean posterior probability and membership logits are re-expressed against
+the new last profile. This matching procedure also underpins cluster
+bootstrap alignment, \code{\link[=sensitivity]{sensitivity()}}, and \code{\link[=pool_imputations]{pool_imputations()}}.
 }
 \examples{
 first_days <- subset(student_esm, day <= 3)

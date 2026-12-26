@@ -2,472 +2,643 @@
 % Please edit documentation in R/get-data.R
 \name{get_results}
 \alias{get_results}
-\title{Get any table of a fitted model, grid, comparison, test or diagnostics result
-as a data frame}
+\title{Get results as data frames}
 \usage{
 get_results(x, what = NULL, ...)
 }
 \arguments{
-\item{x}{A fitted model, an enumeration grid, a model comparison, a
-bootstrap test, a starting-value set, a diagnostics result or pooled
-imputations; or the \code{summary()} of a fitted model, of a profile or
-class grid or of a bootstrap test, which holds the same tables.}
+\item{x}{The object whose table you want to extract. It accepts a fitted
+model, an enumeration grid, a model comparison, a bootstrap test, a
+starting-value set, a diagnostics result, or pooled imputations. It also
+accepts the \code{summary()} output of a fitted model, profile or class grid, or
+bootstrap test. A \code{summary()} object holds the tables that \code{"all"} returns,
+and these take no further arguments.}
 
-\item{what}{Which table to return. \code{NULL} (default) is the object's
-primary table, the same as \code{as.data.frame(x)} and the first listed for
-the object below; a profile or class fit without continuous indicators
-returns the first of \code{"responses"}, \code{"ordinal"}, \code{"count_means"} and
-\code{"censored"} it has, and a general transition fit (class \code{multilpa_lta})
-\code{"transitions"}. A table name is matched in full, never by its first
-letters. \code{"all"} returns every table the object builds by default.}
+\item{what}{The name of the table to return. Names must match in full rather
+than by prefix.
+\itemize{
+\item \code{NULL} (default): The object's primary table, which matches
+\code{as.data.frame(x)} and is the first table listed for that object below. A
+general transition fit returns \code{"transitions"}. A profile or class fit
+without continuous indicators returns the first available table among
+\code{"responses"}, \code{"ordinal"}, \code{"count_means"}, \code{"censored"}, \code{"positive"},
+and \code{"proportion"}.
+\item \code{"all"}: A named list of every default table the object builds.
+}}
 
-\item{...}{Arguments of the requested table, named in its entry below
-and described there or under \emph{Table arguments}.}
+\item{...}{Additional arguments forwarded to the requested table. Each
+table's entry below and the Table arguments section list the accepted names
+and their effects. A name the table does not accept is refused, except that
+a cross-level fit and a transition or family grid ignore it with a warning.}
 }
 \value{
-For one table, a data frame: the table's entry below gives what
-one row is and the columns. For \code{what = "all"}, a named list of data
-frames in the order of the entries, each built with its default
-arguments. The list leaves out the tables this object cannot produce
-(the sequence tables of a fit made without \code{time}, for example) and
-those built only when asked for (\code{"lmr"}, \code{"recovery"}, and
-\code{"group_posteriors"} of a fit with fewer than two group classes).
-
-A table prints rounded, under readable headers, without its empty and
-repeated columns; \code{as.data.frame()} on it gives every column unrounded.
-\code{print(x, html = TRUE)} opens it as a page, and a knitted document sets it
-as a table. The caller's \code{data} and the \code{assignments} print as they are.
-
-\code{latents_bad_argument} is raised when \code{what} is not a table of the
-object (the message lists those it has), \code{...} holds an argument the
-table does not take, or \code{x} is not an object of this package; the
-warning \code{latents_unused_argument} when such an argument goes to a table
-of a cross-level fit or of a transition or family grid;
-\code{latents_no_time} for a sequence table of a fit made without \code{time};
-\code{latents_no_local_dependence} and \code{latents_no_direct_effects} for the
-table of those terms on a fit without them; \code{latents_unsupported_noise}
-for the classification errors, BCH weights or residuals of a noise fit.
+For a single table, a data frame structured as described above. For
+\code{what = "all"}, a named list of data frames built with default arguments,
+omitting unavailable and on-demand tables.
 }
 \description{
-\code{get_results()} returns the results of an object of this package as data
-frames. Every fitted model, enumeration grid, model comparison, bootstrap
-test, starting-value set and diagnostics result holds a set of named
-tables, and \code{what} chooses among them. Many tables also have a verb of
-their own that takes any object, such as \code{\link[=get_entropy]{get_entropy()}}, \code{\link[=get_best]{get_best()}} or
-\code{\link[=get_tree]{get_tree()}}.
+\code{get_results()} extracts named result tables from a fitted model,
+enumeration grid, model comparison, bootstrap test, starting-value set,
+diagnostics result, or pooled imputations as data frames. Each object stores
+several tables, so researchers can inspect parameter estimates,
+classifications, or fit checks without writing custom extraction code. For
+example, a researcher studying student engagement across courses might first
+read the profile means and then check how sharp the classification is. Many
+tables also have dedicated functions that accept the same objects, such as
+\code{\link[=get_entropy]{get_entropy()}}, \code{\link[=get_best]{get_best()}}, or \code{\link[=get_tree]{get_tree()}}.
 }
-\section{Tables of a profile, class or transition fit}{
+\section{When to use it}{
 
-A fit from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}} or \code{\link[=multilca]{multilca()}}, with or without
-membership covariates, and the basic transition model of \code{\link[=lta]{lta()}} (class
-\code{multilpa_transitions}) have these tables; other \code{\link[=lta]{lta()}} fits (class
-\code{multilpa_lta}) are under \emph{Tables of the other model families}.
-\describe{
-\item{\code{"profiles"}}{The Gaussian measurement model, one row per profile
-and continuous indicator: \code{profile}, \code{indicator}, \code{mean}, \code{variance},
-\code{standard_deviation}, \code{mean_standard_error},
-\code{variance_standard_error}. Takes \code{scale} and \code{data}.}
-\item{\code{"responses"}}{The categorical measurement model, one row per
-profile, indicator and category: \code{profile}, \code{indicator}, \code{category},
-\code{probability}, \code{threshold} (\code{qlogis(P(y <= category))}, \code{NA} for the
-last category), \code{probability_standard_error}. Takes \code{data}.}
-\item{\code{"covariances"}}{One row per profile and ordered pair of continuous
-indicators: \code{profile}, \code{indicator}, \code{indicator_2}, \code{covariance} (exact
-zeros off the diagonal under a diagonal structure).}
-\item{\code{"ordinal"}, \code{"count_means"}}{Only for fits with ordinal or
-count indicators. \code{"ordinal"} has one row per profile, indicator and
-category: \code{profile}, \code{indicator}, \code{category}, \code{probability},
-\code{location} (the profile's location on the indicator's latent scale),
-under \code{ordinal_model = "cumulative"} the profile's own \code{threshold}
-(shared threshold minus location, \code{NA} for the last category), and
-\code{location_standard_error}. \code{"count_means"} has one row per
-profile and indicator: \code{profile}, \code{indicator}, \code{mean},
-\code{standard_error}, and under a negative-binomial or zero-inflated
-\code{count_model} also \code{dispersion}, \code{inflation} (the probability of a
-structural zero) and their standard errors. Take \code{data}.}
-\item{\code{"censored"}}{Only for fits with \code{censored} indicators. One row
-per profile and indicator: \code{profile}, \code{indicator}, \code{censoring},
-\code{lower} and \code{upper} (the censoring points, infinite on an uncensored
-side), and the \code{mean} and \code{variance} of the latent normal variable with
-\code{standard_error} and \code{variance_standard_error}. Takes \code{data}.}
-\item{\code{"local_dependence"}, \code{"direct_effects"}}{For fits with those
-arguments. Local dependence has \code{pair}, \code{kind}, \code{profile}, \code{item_1},
-\code{category_1}, \code{item_2}, \code{category_2}, \code{probability}, \code{independent},
-\code{ratio}, \code{covariance}, \code{correlation}: a categorical pair has one row per
-profile and category combination with the joint \code{probability}, the
-product of the marginals (\code{independent}) and their \code{ratio}; a continuous
-pair one row per profile with \code{covariance} and \code{correlation}. Direct
-effects have one row per effect: \code{indicator}, \code{covariate}, \code{estimate},
-\code{standard_error}, \code{statistic}, \code{p_value}, \code{conf_low}, \code{conf_high}.
-An effect on a categorical indicator has one row per non-reference
-category, in a \code{category} column after \code{covariate} (\code{NA} for a
-continuous indicator), whose log odds against the first category the
-effect moves; that indicator's \code{"responses"} are at covariate zero.}
-\item{\code{"separation"}}{For a profile or class fit: effect sizes between
-every pair of profiles, with delta-method standard errors and confidence
-intervals from \code{\link[=parameter_inference]{parameter_inference()}}: \code{from}, \code{to}, \code{indicator},
-\code{measure}, \code{estimate}, \code{standard_error}, \code{conf_low}, \code{conf_high}; an
-effect size is of \code{to} against \code{from}. With continuous indicators, first
-one row per pair and indicator (\code{measure = "smd"}), the standardised mean
-difference
-\code{(mean_to - mean_from) / sqrt((variance_from + variance_to) / 2)}, and one
-row per pair (\code{measure = "mahalanobis"}, \code{indicator} missing), the
-Mahalanobis distance over all indicators on the average of the two
-profiles' covariances. After these rows, per pair: for each continuous
-indicator the overlapping coefficient of its two normal densities, the
-area under the smaller of the two (\code{"overlap"}; with equal variances
-\code{2 * pnorm(-abs(smd) / 2)}), and over all continuous indicators the
-Bhattacharyya coefficient of the two multivariate normal densities, the
-integral of the root of their product (\code{"bhattacharyya"}, \code{indicator}
-missing; 1 for the same density twice, never below the overlap of the
-two); for each categorical indicator of two categories the log odds
-ratio, the odds ratio and the risk difference of its second category
-(\code{"log_odds_ratio"}, \code{"odds_ratio"}, \code{"risk_difference"}), and for one
-of more categories the total variation distance, half the sum of the
-absolute differences of the response probabilities
-(\code{"total_variation"}; for two categories it would be the absolute risk
-difference). An ordinal indicator, and a categorical one with direct
-effects or joined to another by \code{local_dependence}, has no row. Takes
-\code{data}, \code{level} (the confidence level, default 0.95) and \code{vcov_type}; not
-part of \code{"all"}. The interval of a difference or a log odds ratio is
-symmetric; that of a distance or an odds ratio is formed on the log
-scale, and that of an overlap, a Bhattacharyya coefficient or a total
-variation distance on the logit scale. A standardised mean difference
-is skewed in small samples, where a bootstrap interval is the better
-one; a total variation distance has no delta-method error where two
-response probabilities are equal. An overlap or a Bhattacharyya
-coefficient computed from estimates is biased downward in small
-samples (in simulations with 145 persons and 19 parameters, by a
-quarter to half of its standard error, with interval coverage 0.90 to
-0.97), because estimated profiles lie further apart than the true
-ones.}
-\item{\code{"counts"}}{Effective class sizes (summed posteriors), one row
-per level and class: \code{level}, \code{class}, \code{effective_count},
-\code{effective_proportion}.}
-\item{\code{"model"}, \code{"information_criteria"}}{One row describing the
-fit: dimensions, likelihood, parameter counts, criteria, convergence
-and boundary status; \code{"information_criteria"} has the same columns
-for every family and takes \code{format} and \code{definitions} (see
-\emph{Information criteria}).}
-\item{\code{"posteriors"}}{One row per observation and profile: \code{row},
-\code{group}, \code{profile}, \code{posterior}, \code{modal}. Takes \code{format}. Excluded
-observations keep their rows with \code{NA}.}
-\item{\code{"group_posteriors"}}{One row per group and group class: \code{group},
-\code{group_size}, \code{log_likelihood}, \code{group_class}, \code{posterior}, \code{modal}.
-Takes \code{format}.}
-\item{\code{"assignments"}}{One row per observation: the columns of the
-fitted data or \code{data} (one named like a class column becomes
-\verb{<name>_data}), \code{profile}, any \code{group_class}, \code{uncertainty} (one minus
-the assigned posterior), a \verb{posterior_profile_*} column per profile,
-and \code{posterior_noise} for a noise fit (profile 0). Takes \code{data} and
-\code{truth} (a recovery table; \emph{Table arguments}). Under \code{drop_empty = TRUE} a row with no observed indicator has \code{NA} profile and keeps a
-group class supported by other rows.}
-\item{\code{"classification"}}{One row per level and class: \code{level}, \code{class},
-\code{n_modal}, \code{proportion_modal}, \code{estimated_n}, \code{estimated_proportion},
-\code{average_posterior}, \code{odds_correct_classification} (see \emph{Classification
-quality}). Takes \code{level}.}
-\item{\code{"average_posteriors"}}{For the units assigned to each class,
-their mean posterior for every class: \code{level}, \code{assigned_class},
-\code{class}, \code{n_assigned}, \code{average_posterior}; rows sum to one within
-an assigned class. Takes \code{level}.}
-\item{\code{"classification_errors"}, \code{"bch_weights"}}{The probability
-that a unit of one true class is assigned to another (\code{level},
-\code{true_class}, \code{assigned_class}, \code{probability}), and the BCH weights
-that invert that matrix (\code{level}, \code{unit}, \code{assigned_class}, \code{class},
-\code{weight}). Take \code{level}. Marginal over the units on a covariate fit.}
-\item{\code{"identification"}}{The identification check of a plain \code{lpa()}
-or \code{lca()} fit, one row per evaluation point (\code{point}: \code{"estimate"}, then
-\code{"random_1"}, ...): \code{n_parameters}, \code{rank} of the Jacobian of the
-response-pattern probabilities (latent class) or of the unit scores
-(profile) with respect to the free parameters, \code{deficiency},
-\code{identified}, the three smallest singular values \code{singular_1} to
-\code{singular_3}, \code{singular_max} and \code{null_parameters}, the coordinates that
-load on a null direction. Takes \code{n_points} (default 5 random parameter
-values), \code{seed} and \code{tol} (default \code{1e-8}, relative to the largest
-singular value). Not part of \code{"all"}.}
-\item{\code{"unit_log_likelihood"}}{One row per unit of a plain
-\code{lpa()} or \code{lca()} fit: \code{unit} (the row of the data) and its
-\code{log_likelihood} contribution; they sum to the fit's log likelihood. Not
-part of \code{"all"}.}
-\item{\code{"influence"}}{One row per unit of a plain \code{lpa()} or \code{lca()}
-fit: \code{unit}, \code{log_likelihood}, \code{likelihood_displacement} (twice the drop
-of the full-data log likelihood at the estimate without the unit),
-\code{cooks_distance} (the move of the estimate without the unit, in the
-metric of the observed information; not divided by the number of
-parameters; measured in the free coordinates of the fit, which are
-means, log variances and logits, and the value depends on that choice
-beyond first order) and \code{method}. Takes \code{method}: \code{"one_step"} (default, from the
-unit's score and the information) or \code{"exact"} (every leave-one-out
-estimate solved, for small samples). Not part of \code{"all"}.}
-\item{\code{"entropy"}}{One row per level: \code{level}, \code{n_classes},
-\code{n_units}, \code{entropy_sum}, \code{relative_entropy}.}
-\item{\code{"replication"}}{One row: the numbers of starts run, screened,
-converged and failed, and \code{n_best_replicated}, the starts within
-\code{tolerance} of the best log likelihood. See \code{\link[=get_replication]{get_replication()}}.}
-\item{\code{"starts"}}{One row per start: \code{start}, \code{log_likelihood},
-\code{converged}, \code{iterations}, \code{error}, \code{boundary} where recorded, and
-under \code{search = "emEM"} \code{kind}, \code{stage} (\code{"final"} or \code{"screened"})
-and \code{screened_log_likelihood}; under \code{bayes_constants()} also
-\code{log_posterior}, and \code{screened_log_posterior} in its place.}
-\item{\code{"residuals"}}{Bivariate residuals of every indicator pair:
-\code{profile}, \code{indicator_1}, \code{indicator_2}, \code{kind}, \code{observed}, \code{expected},
-\code{residual}, \code{effective_n}, \code{statistic}, \code{df}, \code{p_value}, \code{p_adjusted}.
-One row per pair and profile, or per pair under \code{by = "overall"}. Takes
-\code{data}, \code{by} and \code{adjust}. See \emph{Bivariate residuals}.}
-\item{\code{"gaussian_diagnostics"}}{Fits with continuous indicators. One
-row per Gaussian component: \code{context}, \code{profile}, \code{gaussian_mass},
+Use \code{get_results()} when you already have a fitted model, a grid of
+candidate models, a comparison, or a diagnostics result and want its tables
+in standard data-frame form. The tables answer practical questions: which
+indicators define each class, how strongly classes separate, how well
+assignments agree with known labels, or which candidate model has the lowest
+criterion.
+}
+
+\section{How to ask for it}{
+
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{get_results(fit)
+get_results(fit, what = "profile_probabilities")
+}\if{html}{\out{</div>}}
+
+The first call returns the primary table and the second a table by its name.
+The names are listed under Technical details.
+}
+
+\section{Reading the result}{
+
+For a quick check, \code{get_results(fit)} returns the primary table, and
+\code{get_results(fit, what = "all")} returns the default collection. In most
+tables, one row represents one unit, one class or profile, one pair, or one
+candidate model, and columns name the relevant indices and estimates.
+
+Output tables print rounded under readable headers, with empty and repeated
+columns hidden. Calling \code{as.data.frame()} on a returned table preserves
+every column without rounding. Calling \code{print(x, html = TRUE)} opens the
+table as a page, and knitted documents format it as a table. The caller's
+\code{data} and the \code{assignments} print as they are.
+
+With \code{what = "all"}, tables are returned using default arguments. It leaves
+out:
+\itemize{
+\item Tables the object cannot produce, such as sequence tables when \code{time} was
+not supplied.
+\item \code{"group_posteriors"} when a fit has fewer than two group classes.
+\item Tables made only on demand. These are the tables marked below as excluded
+from \code{"all"}, and \code{"recovery"} in other model families.
+}
+}
+
+\section{Requirements}{
+
+\code{x} must be one of the supported objects, and \code{what} must be the full name
+of one of its tables. A table-specific argument that the table does not
+accept is refused. The exceptions are a cross-level fit and a transition or
+family grid, which ignore it with a warning.
+}
+
+\section{Technical details}{
+
+The first eight sections describe the tables of fits from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}},
+\code{\link[=multilpa]{multilpa()}}, or \code{\link[=multilca]{multilca()}}, with or without membership covariates, and of
+the basic transition model from \code{\link[=lta]{lta()}}. Other \code{\link[=lta]{lta()}} fits and other model
+families (mixture regressions, growth mixtures, factor mixtures, survival
+mixtures) have tables of their own, documented in \link{get-results-models}.
+\subsection{Measurement tables}{
+
+These tables describe the profiles.
+\itemize{
+\item \code{"profiles"}: Gaussian measurement parameters, with one row per profile
+and continuous indicator. Columns: \code{profile}, \code{indicator}, \code{mean},
+\code{variance}, \code{standard_deviation}, \code{mean_standard_error}, and
+\code{variance_standard_error}. Accepts \code{scale} and \code{data}.
+\item \code{"responses"}: Categorical measurement parameters, with one row per
+profile, indicator, and category. Columns: \code{profile}, \code{indicator},
+\code{category}, \code{probability}, \code{threshold}, and \code{probability_standard_error}.
+The threshold is \code{qlogis(P(y <= category))}, and \code{NA} for the last
+category. Accepts \code{data}.
+\item \code{"covariances"}: Pairwise indicator covariances, with one row per profile
+and ordered pair of continuous indicators. Columns: \code{profile},
+\code{indicator}, \code{indicator_2}, and \code{covariance}. Under a diagonal structure
+the values off the diagonal are exact zeros.
+\item \code{"ordinal"}: Measurement parameters of ordinal indicators, with one row
+per profile, indicator, and category. Columns: \code{profile}, \code{indicator},
+\code{category}, \code{probability}, \code{location}, and \code{location_standard_error}.
+\code{location} is the profile's location on the indicator's latent scale.
+Under \code{ordinal_model = "cumulative"} there is also \code{threshold}, the shared
+threshold minus the location, \code{NA} for the last category. Accepts \code{data}.
+\item \code{"count_means"}: Measurement parameters of count indicators, with one row
+per profile and indicator. Columns: \code{profile}, \code{indicator}, \code{mean}, and
+\code{standard_error}. Under a negative-binomial or zero-inflated \code{count_model}
+it adds \code{dispersion}, \code{inflation} (the structural-zero probability), and
+their standard errors. Accepts \code{data}.
+\item \code{"censored"}: Parameters of \code{censored} indicators, with one row per
+profile and indicator. Columns: \code{profile}, \code{indicator}, \code{censoring},
+\code{lower}, \code{upper}, \code{mean}, \code{variance}, \code{standard_error}, and
+\code{variance_standard_error}. \code{lower} and \code{upper} are the censoring points,
+infinite on uncensored sides. \code{mean} and \code{variance} are those of the
+latent normal. Accepts \code{data}.
+}
+}
+
+\subsection{Associations, covariates, and class proportions}{
+\itemize{
+\item \code{"local_dependence"}: Within-profile indicator associations when requested
+on the fit. Every row has \code{pair}, \code{kind}, \code{profile}, \code{item_1}, and
+\code{item_2}.
+\itemize{
+\item A categorical pair has one row per profile and category combination,
+named by \code{category_1} and \code{category_2}. \code{probability} is the joint
+probability, \code{independent} the product of the marginals, and \code{ratio}
+their ratio.
+\item A continuous pair has one row per profile with \code{covariance} and
+\code{correlation}.
+}
+\item \code{"direct_effects"}: Covariate effects on indicators when requested on the
+fit, with one row per effect. Columns: \code{indicator}, \code{covariate},
+\code{estimate}, \code{standard_error}, \code{statistic}, \code{p_value}, \code{conf_low}, and
+\code{conf_high}.
+\itemize{
+\item Effects on categorical indicators have one row per non-reference
+category, named in \code{category} after \code{covariate}. They are log odds
+against the first category, and \code{"responses"} is then evaluated at
+covariate zero. \code{category} is \code{NA} for continuous indicators.
+\item Effects that vary by class have one row per class, with \code{profile} in the
+first column.
+}
+\item \code{"coefficients"}: Membership covariate estimates, for fits with
+\code{profile_covariates} or \code{group_covariates}. Columns: \code{level}, \code{outcome},
+\code{term}, \code{parameter} (fixed to \code{"logit"}), and \code{estimate}. Standard errors
+come from \code{\link[=parameter_inference]{parameter_inference()}}.
+\item \code{"profile_probabilities"}: Class-profile probabilities, for fits without
+membership covariates or transitions. Columns: \code{group_class}, \code{profile},
+\code{probability}, and \code{group_class_probability}.
+\item \code{"data"}: The data frame passed to the model, including unused columns. A
+saved fit contains this data; fits saved before \verb{1.4.28} return only
+columns used by the model.
+}
+}
+
+\subsection{Classification tables}{
+\itemize{
+\item \code{"assignments"}: Observation-level assignments. It holds the columns of
+the fitted data or of \code{data}, and adds these:
+\itemize{
+\item \code{profile}, any \code{group_class}, and \code{uncertainty}, one minus the assigned
+posterior.
+\item \verb{posterior_profile_*} columns.
+\item \code{posterior_noise} for noise fits, where the noise component is profile
+\code{0}.
+}
+\item \code{"posteriors"}: Posterior probabilities, with one row per observation and
+profile. Columns: \code{row}, \code{group}, \code{profile}, \code{posterior}, and \code{modal}.
+Excluded rows remain with \code{NA}. Accepts \code{format}.
+\item \code{"group_posteriors"}: Group-level posterior probabilities, with one row
+per group and group class. Columns: \code{group}, \code{group_size},
+\code{log_likelihood}, \code{group_class}, \code{posterior}, and \code{modal}. Accepts
+\code{format}.
+\item \code{"counts"}: Effective class sizes from summed posteriors, with one row per
+level and class. Columns: \code{level}, \code{class}, \code{effective_count}, and
+\code{effective_proportion}.
+\item \code{"classification"}: Classification summaries, with one row per level and
+class. Columns: \code{level}, \code{class}, \code{n_modal}, \code{proportion_modal},
+\code{estimated_n}, \code{estimated_proportion}, \code{average_posterior}, and
+\code{odds_correct_classification}. Accepts \code{level}.
+\item \code{"average_posteriors"}: The mean posterior for every class among the units
+assigned to each class, summing to \code{1} within each assigned class.
+Columns: \code{level}, \code{assigned_class}, \code{class}, \code{n_assigned}, and
+\code{average_posterior}. Accepts \code{level}.
+\item \code{"classification_errors"}: The probability that a unit of one true class
+is assigned to another. Columns: \code{level}, \code{true_class}, \code{assigned_class},
+and \code{probability}. Accepts \code{level}.
+\item \code{"bch_weights"}: BCH adjustment weights, which invert the classification
+errors. Columns: \code{level}, \code{unit}, \code{assigned_class}, \code{class}, and \code{weight}.
+Accepts \code{level}.
+\item \code{"entropy"}: Classification entropy by level. Columns: \code{level},
+\code{n_classes}, \code{n_units}, \code{entropy_sum}, and \code{relative_entropy}.
+}
+
+In \code{"assignments"}, a fitted column named like one of the added columns
+becomes \verb{<name>_data}; a \code{data} with such a column is refused. The table
+accepts \code{data} and \code{truth}. With \code{drop_empty = TRUE}, empty rows receive
+\code{NA} profile while keeping a group class supported by other rows.
+
+Under covariates, \code{"classification_errors"} and \code{"bch_weights"} are marginal
+over units. Neither table, nor \code{"residuals"}, is available for a fit with a
+noise component.
+}
+
+\subsection{Fit and starting-value tables}{
+\itemize{
+\item \code{"model"}: One-row fit summary covering dimensions, likelihood, parameter
+counts, criteria, convergence, and boundary status.
+\item \code{"information_criteria"}: One row of fit criteria in a common layout
+across families. Accepts \code{format} and \code{definitions}.
+\item \code{"replication"}: One-row start summary reporting runs, screened,
+converged, failed, and \code{n_best_replicated}, the starts within \code{tolerance}
+of the best log likelihood.
+\item \code{"starts"}: Per-start optimization log. Columns: \code{start},
+\code{log_likelihood}, \code{converged}, \code{iterations}, \code{error}, and the recorded
+\code{boundary}.
+\itemize{
+\item Under \code{search = "emEM"} it adds \code{kind}, \code{stage} (\code{"final"} or
+\code{"screened"}), and \code{screened_log_likelihood}.
+\item Under \code{\link[=bayes_constants]{bayes_constants()}} it adds \code{log_posterior}, and
+\code{screened_log_posterior} replaces \code{screened_log_likelihood}.
+}
+\item \code{"stages"}: Estimation stages, for fits without membership covariates or
+transitions, with two rows for \code{\link[=fit_staged]{fit_staged()}}. Columns: \code{stage},
+\code{group_classes}, \code{fixed}, \code{log_likelihood}, \code{parameters},
+\code{parameters_with_measurement}, and \code{converged}.
+\item \code{"gaussian_diagnostics"}: For fits with continuous indicators, one row per
+Gaussian component. It describes the component's posterior mass,
+concentration, and variances relative to the data, with no cutoff or
+effect on start selection. Columns: \code{context}, \code{profile}, \code{gaussian_mass},
 \code{positive_rows}, \code{weight_effective_n}, \code{min_variance_ratio},
-\code{min_standardized_eigenvalue}, \code{boundary}; the component's posterior
-mass, concentration and variances relative to the data. Descriptive,
-with no cutoff and no effect on start selection.}
-\item{\code{"sequences"}, \code{"sequence_summary"}}{Fits with \code{time}: the
-assignments in occasion order (\code{group}, \code{group_class}, \code{time},
-\code{profile}; takes \code{format}) and one row per group class
-(\code{group_class}, \code{groups}, \code{observations}, \code{mean_length},
-\code{median_length}, \code{shortest}, \code{longest}, \code{complete}, \code{gaps}).}
-\item{\code{"data"}}{The data frame the model was fitted to: every row and
-column, used by the model or not. A saved fit contains it; one saved
-before 1.4.28 returns the columns the model used.}
-\item{\code{"profile_probabilities"}, \code{"stages"}}{A fit without membership
-covariates or transitions: one row per group class and profile
-(\code{group_class}, \code{profile}, \code{probability}, \code{group_class_probability}),
-and one row per estimation stage (\code{stage}, \code{group_classes}, \code{fixed},
-\code{log_likelihood}, \code{parameters}, \code{parameters_with_measurement},
-\code{converged}; two rows for a \code{\link[=fit_staged]{fit_staged()}} result).}
-\item{\code{"coefficients"}}{A fit with membership covariates
-(\code{profile_covariates} or \code{group_covariates}): one row per membership
-coefficient (\code{level} \code{"profile"} or \code{"group"}, \code{outcome}, \code{term},
-\code{parameter}, always \code{"logit"}, \code{estimate}); standard errors come from
-\code{\link[=parameter_inference]{parameter_inference()}}.}
-\item{\code{"transitions"}, \code{"initial"}, \code{"sequence_lengths"}}{An \code{\link[=lta]{lta()}}
-fit: one row per group class and ordered pair of profiles
-(\code{group_class}, \code{from}, \code{to}, \code{probability}, \code{expected_count},
-\code{origin_expected_count}, \code{supported}, \code{stable}, \code{estimated},
-\code{group_class_probability}; takes \code{estimated} and \code{stable}); one row
-per group class and profile (\code{group_class}, \code{profile}, \code{probability},
-\code{prevalence}, \code{group_class_probability}); one row per group (\code{group},
-\code{group_class}, \code{occasions}, \code{observations}, \code{complete}).}
-}
-Under sampling weights every population quantity here and in the grid
-tables is weighted (effective and estimated counts and proportions,
-average posteriors, odds of correct classification, entropy,
-classification errors, BCH weights, criteria, the tree's \code{mass}). Modal
-counts count the units of positive weight, unweighted; a unit of weight
-zero keeps its row and posteriors but enters no statistic.
-
-A fit with \code{known_class} has the profile tables, each with a \code{known_class}
-column, and \code{"known_classes"} (\code{n}, \code{proportion}); under \code{invariance = "none"} profiles are numbered separately in each known class. A mixture
-regression or growth mixture with \code{known_class} has its tables stacked the
-same way, with \code{"known_classes"}; see \link{known-classes-mixture}.
-}
-
-\section{Tables of an enumeration grid}{
-
-A profile or class grid from \code{\link[=enumerate_lpa]{enumerate_lpa()}}, \code{\link[=enumerate_lca]{enumerate_lca()}} or
-\code{\link[=enumerate_classes]{enumerate_classes()}} has the tables below. \code{\link[=get_candidates]{get_candidates()}},
-\code{\link[=get_best]{get_best()}}, \code{\link[=get_deltas]{get_deltas()}}, \code{\link[=get_knees]{get_knees()}} and \code{\link[=get_tree]{get_tree()}} return them
-too, and their pages describe the columns one by one.
-\describe{
-\item{\code{"candidates"}}{One row per candidate, failed ones included:
-\code{candidate}, class counts, \code{model}, log likelihood, parameter count,
-every criterion under both conventions, both entropies, each level's
-AvePP summaries, convergence, boundary, replication, the Gaussian
-diagnostics, \code{warnings}, \code{error}. Takes \code{cutoff} (default 0.8) for
-\code{avepp_below}, which counts a class with no assigned unit.
-\code{\link[=get_candidates]{get_candidates()}} drops the columns empty in every row.}
-\item{\code{"best"}}{One row per criterion and sample-size convention, with
-the converged candidate that has the lowest value. \code{"criteria"} is
-its older name, still in \code{"all"}.}
-\item{\code{"classification"}}{One row per fitted candidate, level and
-class: \code{candidate}, its class counts and \code{model}, the columns of a
-fit's \code{"classification"} table and the level's \code{relative_entropy}.}
-\item{\code{"deltas"}, \code{"knees"}}{Model-selection evidence on \code{using}, one
-criterion (default \code{"bic_groups"}); neither selects a model. \code{"deltas"}:
-per candidate, the criterion's decrease from the converged candidate
-with one profile (\code{delta_profile}) or group class (\code{delta_group_class})
-fewer, positive when this candidate is lower, \code{NA} without that
-neighbour. \code{"knees"}: per line of the grid
-(along profiles, group classes or parameters), the candidate furthest
-below the line's chord (\code{knee_candidate}, a simplified Kneedle rule);
-a knee needs three candidates and \code{stable} four.}
-\item{\code{"tree"}}{The flows of \code{\link[=plot_tree]{plot_tree()}}, one row per pair of classes
-in consecutive rows of a tree, with \code{mass}, the share of all units
-the two classes share (summed over the products of their
-posteriors). Takes the arguments of \code{\link[=plot_tree]{plot_tree()}}: \code{n_group_classes},
-\code{n_profiles} (\code{n_classes} on a regression grid), \code{model},
-\code{candidates}, \code{from}, \code{to} and \code{level} (default \code{"individuals"}).}
-\item{\code{"lmr"}}{The Vuong-Lo-Mendell-Rubin and adjusted Lo-Mendell-Rubin
-tests, one row per pair of converged candidates differing by one
-profile or one group class at the same structure: \code{direction},
-\code{null_candidate}, \code{alternative_candidate}, the alternative's class
-counts and \code{model}, \code{n_units}, \code{parameters_added}, \code{lr}, \code{vlmr_p},
-\code{adjusted_lr} (\code{lr / (1 + 1 / (parameters_added * log(n_units)))}),
-\code{almr_p}, \code{reference_mean}, \code{reference_sd} and \code{note}. The reference
-is a chi-square weighted by the eigenvalues of Vuong's matrix, by
-Imhof's method; a pair with a singular information matrix or a
-boundary candidate has \code{NA} and the reason in \code{note}. Built only when
-asked for.}
-}
-A transition grid (\code{enumerate_classes(time = )}) or a family grid
-(\code{enumerate_classes(family = )}) has three tables:
-\describe{
-\item{\code{"candidates"}}{One row per candidate, with \code{model}, \code{warnings},
-\code{error} and the columns \code{\link[=get_candidates]{get_candidates()}} lists for the grid.}
-\item{\code{"best"}}{One row: the row of \code{"candidates"} with the lowest
-value of one criterion among the converged candidates. Takes
-\code{criterion}: \code{"bic"} (default), \code{"aic"} or \code{"bic_individual"}.}
-\item{\code{"tree"}}{As for a profile or class grid. Not in \code{"all"}.}
-}
-A regression grid from \code{\link[=enumerate_regressions]{enumerate_regressions()}} has:
-\describe{
-\item{\code{"fit"}}{One row per candidate, with the columns
-\code{\link[=get_candidates]{get_candidates()}} lists for a regression grid and \code{note}; \code{best_bic}
-is \code{TRUE} for the converged candidate with the lowest BIC.}
-\item{\code{"tree"}}{As for a profile or class grid, with \code{n_classes} in
-place of \code{n_profiles}.}
-\item{\code{"model"}}{Not a table: the fitted model of one candidate, chosen
-with \code{n_classes} and \code{n_group_classes} (default 1). Not in \code{"all"}.}
-}
-The fitted models of the other grids and of a comparison are extracted
-with \code{\link[=get_candidate]{get_candidate()}}.
-}
-
-\section{Tables of the other objects}{
-
-\describe{
-\item{A \code{\link[=compare_models]{compare_models()}} result}{\code{"comparison"}: one row per model,
-with the columns \code{\link[=compare_models]{compare_models()}} lists. \code{"classification"}: one
-row per model, level and class, with the columns of a fit's
-\code{"classification"} table and \code{relative_entropy}; only when every
-model compared is a profile, class, covariate or transition model.}
-\item{A \code{\link[=bootstrap_lrt]{bootstrap_lrt()}} result}{\code{"test"}: one row, the test.
-\code{"replicates"}: one row per simulated data set.}
-\item{A starting-value set (\code{\link[=starting_values]{starting_values()}})}{\code{"profiles"},
-\code{"responses"}, \code{"profile_probabilities"} and \code{"covariances"}: the
-rows of a fit's tables of those names, with the estimates only (no
-standard errors or thresholds).}
-\item{A \code{\link[=diagnostics]{diagnostics()}} result}{\code{"entropy"}, \code{"classification"},
-\code{"average_posteriors"}, \code{"residuals"} and \code{"replication"}, each as
-the table of that name of a fit, and \code{"checks"}, one row per check
-(columns in \code{\link[=get_checks]{get_checks()}}). \code{"residuals"} exists only for a profile,
-class or \code{multilpa_transitions} fit.}
+\code{min_standardized_eigenvalue}, and \code{boundary}.
 }
 }
 
-\section{Tables of the other model families}{
+\subsection{Sequence and transition tables}{
 
-The tables of mixture regressions, growth mixtures, factor mixtures,
-survival mixtures and the other families are listed in [get-results-
-models].
+Fits with \code{time} have two tables:
+\itemize{
+\item \code{"sequences"}: Occasion-ordered assignments, with \code{group}, \code{group_class},
+\code{time}, and \code{profile}. Accepts \code{format}.
+\item \code{"sequence_summary"}: Summaries per group class. Columns: \code{group_class},
+\code{groups}, \code{observations}, \code{mean_length}, \code{median_length}, \code{shortest},
+\code{longest}, \code{complete}, and \code{gaps}.
 }
 
-\section{Table arguments}{
-
-\describe{
-\item{\code{data}}{One row per observation of the fit, in the fitted order;
-\code{NULL} uses the columns the fit carries. The standard errors of
-\code{"profiles"} and \code{"responses"} come from \code{\link[=parameter_inference]{parameter_inference()}} on
-these data; where it fails they are \code{NA} with a message when \code{data} is
-omitted, and the condition is raised when it is given.}
-\item{\code{scale}}{For \code{"profiles"}: \code{"raw"} (default) or
-\code{"standardized"}, each indicator's deviation from its grand mean in
-units of the observed population standard deviation (a weighted mean
-and spread, without zero-weight rows, for a weighted fit).}
-\item{\code{format}}{For the posterior tables and \code{"sequences"}, \code{"long"}
-(default, one row per unit and class) or \code{"wide"} (one row per unit).
-For \code{"information_criteria"}, \code{"wide"} (default, one row) or \code{"long"}
-(one row per criterion and convention).}
-\item{\code{level}}{For the classification tables of a profile, class or
-transition fit, \code{"individuals"}, \code{"groups"} or \code{"both"}; \code{NULL}
-(default) is \code{"both"} with two or more group classes, else
-\code{"individuals"}. In the other families, the confidence level (default 0.95).}
-\item{\code{truth}}{For \code{"assignments"}, columns of \code{data} (or of the
-fitted data) holding known labels. The table then crosses the model's
-labels with them, one row per class and truth value: \code{assignment}
-(\code{group_class} for a truth constant within every group of a fit with
-group classes, \code{profile} otherwise), \code{class}, \code{truth}, \code{value}, \code{n}
-and \code{proportion}, the share of units with that value in that class.
-Excluded units appear under \code{class = NA}. Labels are arbitrary, so a
-value assigned mostly to a differently labelled class is relabelling.}
-\item{\code{by}, \code{adjust}}{For \code{"residuals"}: \code{by} is \code{"profile"} (default, each
-profile separately) or \code{"overall"} (pooled over the profiles), and
-\code{adjust} is the multiplicity correction across the pairs: \code{"BH"}
-(default), \code{"none"} or another \code{stats::p.adjust()} method.}
-\item{\code{definitions}}{For \code{"information_criteria"} in long format,
-\code{TRUE} adds each criterion's formula and reference; \code{FALSE}
-(default) leaves them out.}
-\item{\code{estimated}, \code{stable}}{For \code{"transitions"} of a
-\code{multilpa_transitions} fit, \code{NULL} (default) keeps every row. \code{TRUE}
-keeps the rows estimated from observed occupancy (\code{estimated}) or the
-diagonal, staying cells (\code{stable}), and \code{FALSE} the others.}
+\code{\link[=lta]{lta()}} fits have three more:
+\itemize{
+\item \code{"transitions"}: Transition probabilities and counts, with one row per
+group class and ordered pair of profiles. Columns: \code{group_class}, \code{from},
+\code{to}, \code{probability}, \code{expected_count}, \code{origin_expected_count},
+\code{supported}, \code{stable}, \code{estimated}, and \code{group_class_probability}. Accepts
+\code{estimated} and \code{stable}.
+\item \code{"initial"}: Initial states, with one row per group class and profile.
+Columns: \code{group_class}, \code{profile}, \code{probability}, \code{prevalence}, and
+\code{group_class_probability}.
+\item \code{"sequence_lengths"}: One row per group. Columns: \code{group}, \code{group_class},
+\code{occasions}, \code{observations}, and \code{complete}.
 }
-\code{cutoff}, \code{using}, \code{criterion} and the tree arguments belong to the grid
-tables and are described with them.
 }
 
-\section{Information criteria}{
+\subsection{Separation of the profiles}{
 
-With \code{q} free parameters, \code{n} the sample size and \code{EN} the entropy of the
-classification: \code{deviance = -2L}, \verb{aic = -2L + 2q}, \verb{bic = -2L + q log(n)},
-\verb{sabic = -2L + q log((n + 2) / 24)}, \code{caic = -2L + q (log(n) + 1)},
-\verb{awe = -2(L - EN) + 2q (1.5 + log(n))}, \verb{icl = -2L + q log(n) + 2 EN},
-\code{kic = -2L + 3(q + 1)} (as tidyLPA computes it), \code{aic3 = -2L + 3q} (Latent
-GOLD's AIC3) and \verb{clc = -2L + 2 EN} (on
-the entropy sum, so not comparable with tidyLPA's CLC on relative entropy).
-\code{EN} is the soft entropy of the complete-data classification, as in ICL, AWE
-and CLC; in a two-level model it is the group-class entropy plus each row's
-profile entropy within its group class.
+\code{"separation"} gives pairwise profile effect sizes, for a profile or class
+fit without membership covariates. Delta-method standard errors and
+confidence intervals come from \code{\link[=parameter_inference]{parameter_inference()}}. Columns: \code{from},
+\code{to}, \code{indicator}, \code{measure}, \code{estimate}, \code{standard_error}, \code{conf_low}, and
+\code{conf_high}, for \code{to} against \code{from}. It accepts \code{data}, \code{level} (default
+\code{0.95}), and \code{vcov_type}, and is excluded from \code{"all"}.
 
-A criterion with a sample size is reported with \code{n} the number of groups
-(\code{"groups"}) and of rows (\code{"individuals"}), equal in a single-level model;
-use one convention across candidates. A transition fit keeps one entropy
-per level, since its profiles form a chain within a person. Rows with no
-observed indicator, groups of only such rows and units of weight zero
-enter no sample size and no entropy.
+Continuous indicators have these values of \code{measure}:
+\itemize{
+\item \code{"smd"}: The standardized mean difference
+\code{(mean_to - mean_from) / sqrt((variance_from + variance_to) / 2)}, per
+pair and indicator.
+\item \code{"mahalanobis"}: The distance on the average of the two profiles'
+covariances, with \code{indicator} missing.
+\item \code{"overlap"}: The area under the smaller of the two normal densities, per
+pair and indicator. It equals \code{2 * pnorm(-abs(smd) / 2)} for equal
+variances.
+\item \code{"bhattacharyya"}: The integral of the root of the product of densities,
+with \code{indicator} missing. It is \code{1} for identical densities and never
+below overlap.
 }
 
-\section{Classification quality}{
-
-The odds of correct classification of a class is
-\code{(p / (1 - p)) / (r / (1 - r))}, with \code{p} the average posterior in the
-assigned class and \code{r} the estimated class proportion. Near one the
-classification is no better than the class proportions; five is a
-conventional benchmark, not a test. It is \code{NA} when \code{p} is missing or zero or \code{r} is
-zero or one (always for a single class), and \code{Inf} when \code{p} is one at an
-interior \code{r}. \code{relative_entropy} is \verb{1 - entropy_sum / (n log K)}, with
-\code{entropy_sum} the level's own entropy, between zero and one, higher meaning
-sharper classification; \code{NA} for a level with one class. A fit without group
-classes reports individuals only.
+Categorical indicators have these:
+\itemize{
+\item \code{"log_odds_ratio"}, \code{"odds_ratio"}, and \code{"risk_difference"}: For an
+indicator with two categories, about the second category.
+\item \code{"total_variation"}: For more than two categories, half the sum of
+absolute probability differences. For two categories it would be the
+absolute risk difference.
 }
 
-\section{Bivariate residuals}{
+Some indicators have no rows: ordinal indicators, categorical indicators
+with direct effects, and indicators in \code{local_dependence}. The table is not
+available for a fit with direct effects on a continuous, ordinal, or count
+indicator.
 
-\code{"residuals"} checks, pair by pair, that the indicators are independent
-within a profile, weighting each observation by its posterior. For two
-Gaussian indicators (\code{kind = "gaussian"}) \code{observed} is the
-posterior-weighted residual correlation, \code{expected} the one the fitted
-covariance implies, and \code{statistic} the difference of their Fisher
-transforms times \code{sqrt(effective_n - 3)}, referred to the normal. For two
-categorical or ordinal indicators (\code{"categorical"}) \code{statistic} is the
-Pearson chi-square of the posterior-weighted two-way table against the
-model's (Latent GOLD's bivariate residual times \code{df = (R - 1)(C - 1)}),
-and \code{observed} and \code{expected} are the tables' Cramer's V; the reference
-ignores that the model's table is estimated from the same data and can be
-conservative. For a mixed pair or one with a count (\code{"mixed"}, \code{"count"})
-\code{observed} is the posterior-weighted correlation of the values (category
-numbers for a categorical indicator; an indicator with direct effects as
-departures from its row's class expectation), \code{expected} zero, no test.
-A pair of a Gaussian and a categorical indicator has, under
-\code{by = "overall"} in a profile fit on one level without covariates, direct
-effects or sampling weights, the score \code{statistic} of the effects of the
-categories on the mean of the Gaussian indicator that the model leaves
-out, \code{sum_m g_m^2 / (-h_mm)} with \code{g_m} and \code{h_mm} the first and second
-derivative of the log likelihood in the effect of category \code{m} at zero,
-and \code{df}, the categories less one (Latent GOLD's bivariate residual of
-such a pair times \code{df}); the categories are taken one at a time, so it
-has no exact chi-square reference and no p-value.
-\code{p_adjusted} applies \code{adjust} across the tested pairs. A weighted fit
-reports the descriptive columns only.
+The intervals are formed on different scales:
+\itemize{
+\item Difference and log-odds-ratio intervals are symmetric.
+\item Distance and odds-ratio intervals are formed on the log scale.
+\item Overlap, Bhattacharyya, and total-variation intervals are formed on the
+logit scale.
+}
+
+Three cautions apply:
+\itemize{
+\item Small-sample \code{smd} is skewed, so bootstrap intervals are preferable.
+\item \code{total_variation} lacks a delta-method error when probabilities tie.
+\item Estimated overlap or Bhattacharyya values are biased downward in small
+samples, because estimated profiles separate more than true ones. In
+simulations with 145 persons and 19 parameters, the bias was a quarter to
+half of their standard error, and coverage was 0.90 to 0.97.
+}
+}
+
+\subsection{Identification and influence}{
+
+These three tables are for plain \code{\link[=lpa]{lpa()}} or \code{\link[=lca]{lca()}} fits and are excluded
+from \code{"all"}.
+
+\code{"identification"} checks whether the data can tell the parameters apart,
+with one row per evaluation point: \code{"estimate"}, then \code{"random_1"}, and so
+on. \code{rank} is that of the Jacobian, the matrix of first derivatives with
+respect to the free parameters. The derivatives are those of the
+response-pattern probabilities in a latent class model, and of the unit
+scores in a profile model. Its columns are:
+\itemize{
+\item \code{point}, \code{n_parameters}, \code{rank}, \code{deficiency}, and \code{identified}.
+\item \code{singular_1} to \code{singular_3}, the three smallest singular values, and
+\code{singular_max}.
+\item \code{null_parameters}, the coordinates that load on a null direction.
+}
+
+It accepts \code{n_points} (default \code{5} random parameter values), \code{seed}, and
+\code{tol} (default \code{1e-8}, relative to the largest singular value).
+
+\code{"unit_log_likelihood"} has the log-likelihood contribution of each unit.
+Its columns are \code{unit} (the row of the data) and \code{log_likelihood}, which
+sums to the total log likelihood.
+
+\code{"influence"} shows how much the fit depends on each unit, by leaving one
+unit out at a time. Its columns are:
+\itemize{
+\item \code{unit} and \code{log_likelihood}.
+\item \code{likelihood_displacement}: Twice the drop of the full-data log likelihood
+at the estimate without the unit.
+\item \code{cooks_distance}: The parameter shift in the observed-information metric,
+without dividing by the parameter count. It is computed in the free
+coordinates, which are means, log variances, and logits, so values depend
+on the parameterization beyond first order.
+\item \code{method}.
+}
+
+Its argument \code{method} takes one of two values:
+\itemize{
+\item \code{"one_step"} (default): Works from the unit's score and the information.
+\item \code{"exact"}: Solves every leave-one-out estimate, for small samples.
+}
+}
+
+\subsection{Bivariate residuals}{
+
+\code{"residuals"} tests, pair by pair, whether indicators are independent within
+a profile, using posterior weights. There is one row per pair and profile,
+or per pair with \code{by = "overall"}. It accepts \code{data}, \code{by}, and \code{adjust}.
+Its columns are:
+\itemize{
+\item \code{profile}, \code{indicator_1}, \code{indicator_2}, and \code{kind}.
+\item \code{observed}, \code{expected}, \code{residual}, and \code{effective_n}.
+\item \code{statistic}, \code{df}, \code{p_value}, and \code{p_adjusted}.
+}
+
+The test depends on the \code{kind} of the pair:
+\itemize{
+\item \code{"gaussian"}: Compares posterior-weighted and model-implied residual
+correlations. The statistic is the difference of their Fisher transforms
+times \code{sqrt(effective_n - 3)}, referred to the normal distribution.
+\item \code{"categorical"}: Categorical or ordinal pairs. The statistic is the
+Pearson chi-square of the posterior-weighted table against the model's,
+and \code{observed} and \code{expected} are Cramer's V. The statistic is the
+bivariate residual of Latent GOLD times \code{df = (R - 1)(C - 1)}. The
+reference ignores that the model's table is estimated from the same data
+and can be conservative.
+\item \code{"mixed"} and \code{"count"}: Report posterior-weighted correlations of the
+values against zero, without a test. A categorical indicator enters by its
+category numbers, and an indicator with direct effects by its departures
+from the row's class expectation.
+}
+
+One case differs. Under \code{by = "overall"} for a single-level profile fit
+without covariates, direct effects, or weights, a Gaussian-categorical pair
+reports a score statistic. It concerns the effects of the categories on the
+mean of the Gaussian indicator that the model leaves out.
+
+The statistic is \verb{sum_m g_m^2 / (-h_mm)} with \code{df = categories - 1} and no
+\code{p_value}. Here \code{g_m} and \code{h_mm} are the first and second derivative of the
+log likelihood in the effect of category \code{m} at zero. It is the bivariate
+residual of Latent GOLD times \code{df}. The categories are taken one at a time,
+so there is no exact chi-square reference.
+
+Adjusted \code{p_adjusted} values apply across tested pairs, and weighted fits
+return descriptive columns only.
+}
+
+\subsection{Weights and known classes}{
+
+Under sampling weights, population quantities across fit and grid tables use
+the weights:
+\itemize{
+\item Counts, proportions, average posteriors, and odds of correct
+classification.
+\item Entropy, classification errors, and BCH weights.
+\item Criteria, and the \code{mass} of the tree.
+}
+
+Modal counts count positive-weight units unweighted. Zero-weight units keep
+rows and posteriors without entering statistics.
+
+With \code{known_class} in \code{\link[=lpa]{lpa()}} or \code{\link[=lca]{lca()}}, the profile and classification
+tables add a \code{known_class} column. The table \code{"known_classes"} holds \code{n} and
+\code{proportion}. Under \code{invariance = "none"} the profiles are numbered
+separately. Such a fit has no \code{"counts"}, \code{"classification_errors"},
+\code{"bch_weights"}, or \code{"residuals"} table. Mixture regressions and growth
+mixtures stack tables similarly (see \link{known-classes-mixture}).
+}
+
+\subsection{Enumeration grids}{
+
+Grids from \code{\link[=enumerate_lpa]{enumerate_lpa()}}, \code{\link[=enumerate_lca]{enumerate_lca()}}, or \code{\link[=enumerate_classes]{enumerate_classes()}}
+provide these tables. \code{\link[=get_candidates]{get_candidates()}}, \code{\link[=get_best]{get_best()}}, \code{\link[=get_deltas]{get_deltas()}},
+\code{\link[=get_knees]{get_knees()}}, and \code{\link[=get_tree]{get_tree()}} give the tables of the same names directly.
+\itemize{
+\item \code{"candidates"}: One row per candidate, including failures. Accepts
+\code{cutoff} (default \code{0.8}) for \code{avepp_below}, which counts a class with no
+assigned unit. \code{\link[=get_candidates]{get_candidates()}} drops the columns that are empty in
+every row. The table holds:
+\itemize{
+\item \code{candidate}, class counts, \code{model}, log likelihood, and parameter count.
+\item Criteria under both conventions, both entropies, and each level's AvePP
+summaries.
+\item Convergence, boundary, replication, and Gaussian diagnostics.
+\item \code{warnings} and \code{error}.
+}
+\item \code{"best"}: The lowest-criterion converged candidate per criterion and
+sample-size convention. Its older alias \code{"criteria"} is still in \code{"all"}.
+\item \code{"classification"}: Candidate classification rows with \code{candidate}, class
+counts, \code{model}, fit classification columns, and \code{relative_entropy}.
+\item \code{"deltas"}: The decrease of one criterion from the converged candidate
+with one fewer profile (\code{delta_profile}) or group class
+(\code{delta_group_class}). It is positive when this candidate is lower and
+\code{NA} without that neighbour.
+\item \code{"knees"}: For each line of the grid along profiles, group classes, or
+parameters, the candidate furthest below the chord of the line
+(\code{knee_candidate}). This is a simplified Kneedle rule. It needs three
+candidates for a knee and four for \code{stable}.
+\item \code{"tree"}: The class flows of \code{\link[=plot_tree]{plot_tree()}}, with one row per pair of
+classes in consecutive rows of a tree. \code{mass} is the share of all units
+the two classes share, summed over the products of their posteriors.
+Accepts \code{n_group_classes}, \code{n_profiles} (\code{n_classes} on regression grids),
+\code{model}, \code{candidates}, \code{from}, \code{to}, and \code{level} (default
+\code{"individuals"}).
+\item \code{"lmr"}: Vuong-Lo-Mendell-Rubin and adjusted Lo-Mendell-Rubin tests,
+described below. Excluded from \code{"all"}.
+}
+
+\code{"deltas"} and \code{"knees"} take the criterion in \code{using} (default
+\code{"bic_groups"}). They are evidence on that one criterion, and neither
+selects a model.
+
+\code{"lmr"} has one row per pair of converged candidates that differ by one
+profile or one group class at the same structure. Its columns are:
+\itemize{
+\item \code{direction}, \code{null_candidate}, \code{alternative_candidate}, and the
+alternative's class counts and \code{model}.
+\item \code{n_units}, \code{parameters_added}, \code{lr}, and \code{vlmr_p}.
+\item \code{adjusted_lr}, which is
+\code{lr / (1 + 1 / (parameters_added * log(n_units)))}, and \code{almr_p}.
+\item \code{reference_mean}, \code{reference_sd}, and \code{note}.
+}
+
+The reference distribution is a chi-square weighted by the eigenvalues of
+Vuong's matrix, computed with Imhof's method. A pair with a singular
+information matrix or a boundary candidate has \code{NA} and the reason in
+\code{note}.
+
+Other grids have fewer tables:
+\itemize{
+\item Transition grids (\code{enumerate_classes(time = )}) and family grids
+(\code{enumerate_classes(family = )}) have \code{"candidates"}, \code{"best"}, and
+\code{"tree"}, which is not in \code{"all"}. \code{"best"} has one row and accepts
+\code{criterion}: \code{"bic"} (default), \code{"aic"}, or \code{"bic_individual"}.
+\item Regression grids from \code{\link[=enumerate_regressions]{enumerate_regressions()}} have three tables:
+\itemize{
+\item \code{"fit"}: One row per candidate, with \code{note} and with \code{best_bic}, which
+is \code{TRUE} for the converged candidate with the lowest BIC.
+\item \code{"tree"}: As above, using \code{n_classes}.
+\item \code{"model"}: The fitted model object selected by \code{n_classes} and
+\code{n_group_classes} (default \code{1}), not in \code{"all"}. Other grids and
+comparisons give models through \code{\link[=get_candidate]{get_candidate()}}.
+}
+}
+}
+
+\subsection{Other objects}{
+\itemize{
+\item \code{\link[=compare_models]{compare_models()}}: \code{"comparison"}, with one row per model, and
+\code{"classification"}, only when all models are profile, class, covariate, or
+transition fits.
+\item \code{\link[=bootstrap_lrt]{bootstrap_lrt()}}: \code{"test"}, with one row, and \code{"replicates"}, with one
+row per simulated dataset.
+\item \code{\link[=starting_values]{starting_values()}}: \code{"profiles"}, \code{"responses"},
+\code{"profile_probabilities"}, and \code{"covariances"}. They contain estimates
+only, without standard errors or thresholds.
+\item \code{\link[=diagnostics]{diagnostics()}}: \code{"entropy"}, \code{"classification"}, \code{"average_posteriors"},
+\code{"replication"}, \code{"checks"} (from \code{\link[=get_checks]{get_checks()}}), and \code{"residuals"}. The
+last is for profile, class, or basic transition fits, with or without
+known classes.
+}
+}
+
+\subsection{Table arguments}{
+\itemize{
+\item \code{data}: Observation-level data in fitted order; \code{NULL} uses stored
+columns. Standard errors for \code{"profiles"} and \code{"responses"} come from
+\code{\link[=parameter_inference]{parameter_inference()}} on these data. Where they cannot be computed, they
+are \code{NA} when \code{data} is omitted, and the call is refused when it is given.
+\item \code{scale}: For \code{"profiles"}.
+\itemize{
+\item \code{"raw"} (default): The values as fitted.
+\item \code{"standardized"}: Deviations from the grand mean in population
+standard-deviation units, weighted without zero-weight rows when
+weighted.
+}
+\item \code{format}: The layout of a table.
+\itemize{
+\item For posterior tables and \code{"sequences"}: \code{"long"} (default) has one row
+per unit and class, and \code{"wide"} one row per unit.
+\item For \code{"information_criteria"}: \code{"wide"} (default) has one row, and
+\code{"long"} one row per criterion and convention.
+}
+\item \code{level}: \code{"individuals"}, \code{"groups"}, or \code{"both"} for classification
+tables. \code{NULL} gives \code{"both"} with at least two group classes, and
+otherwise \code{"individuals"}. For \code{"separation"} and in other model families
+it is the confidence level (default \code{0.95}).
+\item \code{truth}: Known label columns for \code{"assignments"}, which then returns a
+cross-tabulation, described below.
+\item \code{by}: For \code{"residuals"}, \code{"profile"} (default) or \code{"overall"}.
+\item \code{adjust}: For \code{"residuals"}, the \code{stats::p.adjust()} correction across the
+pairs. The default is \code{"BH"}, and \code{"none"} applies no correction.
+\item \code{definitions}: For long \code{"information_criteria"}, \code{TRUE} adds formulas and
+references (default \code{FALSE}).
+\item \code{estimated} and \code{stable}: For \code{"transitions"} of a basic transition fit.
+\code{NULL} keeps all rows, and \code{FALSE} keeps the rows that \code{TRUE} leaves out.
+\itemize{
+\item \code{estimated = TRUE}: Keeps the rows estimated from observed occupancy.
+\item \code{stable = TRUE}: Keeps the diagonal staying cells.
+}
+}
+
+With \code{truth}, there is one row per class and truth value, with \code{assignment},
+\code{class}, \code{truth}, \code{value}, \code{n}, and \code{proportion}. \code{proportion} is the share
+of units with that value in that class. Excluded units stand under
+\code{class = NA}. The \code{assignment} is \code{group_class} for a truth constant within
+every group of a fit with group classes, and \code{profile} otherwise. Labels are
+arbitrary, so a value assigned mostly to a differently labelled class is
+relabelling.
+}
+
+\subsection{Information criteria}{
+
+The formulas use \code{q} free parameters, sample size \code{n}, log likelihood \code{L},
+and classification entropy \code{EN}:
+\itemize{
+\item \code{deviance = -2L}
+\item \verb{aic = -2L + 2q}
+\item \verb{bic = -2L + q log(n)}
+\item \verb{sabic = -2L + q log((n + 2) / 24)}
+\item \code{caic = -2L + q (log(n) + 1)}
+\item \verb{awe = -2(L - EN) + 2q (1.5 + log(n))}
+\item \verb{icl = -2L + q log(n) + 2 EN}
+\item \code{kic = -2L + 3(q + 1)}, computed as in tidyLPA
+\item \verb{aic3 = -2L + 3q}, the AIC3 of Latent GOLD
+\item \verb{clc = -2L + 2 EN}, which uses the entropy sum, so it is not comparable
+with the CLC of tidyLPA
+}
+
+\code{EN} is complete-data soft entropy. In two-level fits it is the group-class
+entropy plus the within-group profile entropy.
+
+Sample-size criteria are reported with \code{n} the number of groups (\code{"groups"})
+and with \code{n} the number of rows (\code{"individuals"}). The two are equal in a
+single-level model. Use one convention across candidates; transition fits
+keep one entropy per level. Empty rows, empty groups, and zero-weight units
+do not enter \code{n} or entropy.
+}
+
+\subsection{Classification quality}{
+
+Odds of correct classification equal \code{(p / (1 - p)) / (r / (1 - r))} from
+average posterior \code{p} and estimated proportion \code{r}. Near one, the
+classification is no better than the class proportions. Five is a
+conventional benchmark, not a test. The odds are \code{NA} for missing or zero
+\code{p} or for \code{r} of zero or one, and \code{Inf} for \code{p = 1} at interior \code{r}.
+
+Relative entropy is \verb{1 - entropy_sum / (n log K)} in \verb{[0, 1]}, higher
+meaning sharper classification. It is \code{NA} for one class. The
+\code{"classification"} table reports individuals only when there are no group
+classes.
+}
 }
 
 \examples{
@@ -487,9 +658,8 @@ get_results(fit, what = "assignments", data = course_engagement,
             truth = c("engagement", "student_type"))
 }
 \seealso{
-\code{\link[=as.data.frame]{as.data.frame()}} for the primary table, \code{summary()} for every
-table, \code{\link[=diagnostics]{diagnostics()}} for the classification tables with their checks, and
-the verbs \code{\link[=get_checks]{get_checks()}}, \code{\link[=get_entropy]{get_entropy()}}, \code{\link[=get_classification]{get_classification()}},
-\code{\link[=get_avepp]{get_avepp()}}, \code{\link[=get_residuals]{get_residuals()}}, \code{\link[=get_replication]{get_replication()}}, \code{\link[=get_candidates]{get_candidates()}},
-\code{\link[=get_best]{get_best()}}, \code{\link[=get_deltas]{get_deltas()}}, \code{\link[=get_knees]{get_knees()}} and \code{\link[=get_tree]{get_tree()}}.
+\code{as.data.frame()}, \code{summary()}, \code{\link[=diagnostics]{diagnostics()}}, \code{\link[=get_checks]{get_checks()}},
+\code{\link[=get_entropy]{get_entropy()}}, \code{\link[=get_classification]{get_classification()}}, \code{\link[=get_avepp]{get_avepp()}}, \code{\link[=get_residuals]{get_residuals()}},
+\code{\link[=get_replication]{get_replication()}}, \code{\link[=get_candidates]{get_candidates()}}, \code{\link[=get_best]{get_best()}}, \code{\link[=get_deltas]{get_deltas()}},
+\code{\link[=get_knees]{get_knees()}}, \code{\link[=get_tree]{get_tree()}}.
 }

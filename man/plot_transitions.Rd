@@ -2,47 +2,41 @@
 % Please edit documentation in R/plot-named.R
 \name{plot_transitions}
 \alias{plot_transitions}
-\title{Plot the estimated probability of moving from each profile to each profile
-between occasions}
+\title{Plot the estimated probability of moving from each profile to each profile between occasions}
 \usage{
 plot_transitions(x, main = NULL, subtitle = NULL)
 }
 \arguments{
-\item{x}{A transition fit from \code{\link[=lta]{lta()}}, of either class:
-\itemize{
-\item \code{multilpa_transitions} (the basic transition model: continuous or
-categorical indicators and one first-order transition matrix for
-all occasions): the estimated matrix of each group class, the panel
-labelled with the class's share of the groups. A row with no
-expected moves out of its profile is not estimated from the data,
-and its label is put in parentheses;
-\item \code{multilpa_lta} (any extension of the basic model: ordinal or count
+\item{x}{A transition fit returned by \code{\link[=lta]{lta()}}. For a basic transition fit
+with continuous or categorical indicators and one first-order matrix across
+occasions, panels show each class's estimated matrix and its share of
+groups; rows with no expected moves out of their profile are not estimated
+from data and have parenthesised labels. For extended fits (ordinal or count
 indicators, covariates, weights, a stayer class, second-order or
-occasion-specific transitions, occasion-specific measurement): the
-probabilities the model implies, averaged over the observed groups,
-with one panel per group class and, when the transitions differ by
-occasion, per occasion.
-}}
+occasion-specific transitions, or occasion-specific measurement), panels
+show model-implied probabilities averaged over observed groups, split by
+occasion when the transitions differ by occasion. For second-order
+transitions only the move into the second occasion is drawn. A profile or
+class fit has no transitions, even when it was made with \code{time}. An \code{\link[=lta]{lta()}}
+fit with a random intercept or in continuous time is drawn by \code{plot()}
+instead.}
 
-\item{main, subtitle}{Title and subtitle of the plot, each one string;
-\code{NULL} (default) keeps the view's own.}
+\item{main}{A character string giving the plot title. The default is \code{NULL},
+which keeps the view's own title. Changing it replaces the title text.}
+
+\item{subtitle}{A character string giving the plot subtitle. The default is
+\code{NULL}, which keeps the view's own subtitle. Changing it replaces the
+subtitle text.}
 }
 \value{
-A ggplot object, which draws the plot when printed. Conditions
-raised:
-\itemize{
-\item \code{latents_nothing_to_plot}: a model without transitions, which is
-every model not fitted by \code{\link[=lta]{lta()}}, including a profile or class fit
-made with \code{time}; the message names the plot functions that apply;
-\item \code{latents_not_a_fit}: \code{x} is not a fitted model.
-}
+A ggplot object that draws the plot when printed.
 }
 \description{
 \code{plot_transitions()} plots the estimated transition matrix of a latent
-transition model as a grid of tiles: the profile at one occasion in the rows,
-the profile at the next occasion in the columns, and in each tile the
-probability of that move. Each row sums to one. There is one panel per group
-class.
+transition model as a grid of tiles. Rows represent the profile at one
+occasion, columns represent the profile at the next occasion, and each tile
+shows the transition probability. Each row sums to one, with one panel per
+group class.
 }
 \examples{
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
@@ -55,5 +49,5 @@ plot_transitions(fit)
 \seealso{
 \code{\link[=plot_sequences]{plot_sequences()}} for the assigned profiles over time;
 \code{get_results(x, "transitions")} for the probabilities as a table;
-\code{\link[=get_tna]{get_tna()}} hands the transitions to the tna package.
+\code{\link[=get_tna]{get_tna()}} hands the transitions to the \code{tna} package.
 }

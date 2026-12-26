@@ -2,8 +2,7 @@
 % Please edit documentation in R/fixed-measurement.R
 \name{fit_staged}
 \alias{fit_staged}
-\title{Fit a two-level profile model in two stages, holding the profiles fixed while
-the group classes are estimated}
+\title{Fit a two-level profile model in two stages, holding the profiles fixed while the group classes are estimated}
 \usage{
 fit_staged(
   data,
@@ -29,150 +28,139 @@ fit_staged(
 )
 }
 \arguments{
-\item{data}{A data frame with the indicators and the group identifier.}
+\item{data}{A data frame containing the indicators and the group identifier.}
 
-\item{vars}{Names of the indicator columns. Those not named in
-\code{categorical} are continuous.}
+\item{vars}{Names of the indicator columns. Columns not listed in
+\code{categorical} are treated as continuous.}
 
-\item{id}{Name of the group identifier column (character, factor or
-numeric, without missing values). Required: a staged fit is a two-level
-model.}
+\item{id}{Name of the group identifier column (character, factor, or
+numeric, without missing values). This argument is required because a staged
+fit is a two-level model.}
 
 \item{n_profiles}{Number of individual profiles.}
 
-\item{n_group_classes}{Number of group classes in the second stage, at
-least two (default 2).}
+\item{n_group_classes}{Number of group classes estimated in the second
+stage. The default is \code{2}, and the value must be at least \code{2}.}
 
-\item{measurement}{Where the profiles come from:
-\itemize{
-\item \code{NULL} (default): the first stage is estimated from \code{data}, with one
-group class;
-\item a fitted \code{multilpa} model: its measurement estimates are used and
-only the second stage is estimated. It must have one group class and
-the same profiles, indicators and measurement options as this call.
-Its covariance structure must be EEI, VVI, EEE or VVV, and it must
-not have \code{weights}, \code{centering}, \code{scaling}, \code{ordinal} or \code{count}
-indicators, \code{direct_effects}, \code{local_dependence} or \code{noise}.
-}}
+\item{measurement}{Source of the profile measurement parameters. The default
+\code{NULL} estimates the first stage from \code{data} with one group class; supplying
+a one-group-class fit from \code{\link[=multilpa]{multilpa()}} skips the first stage and estimates
+only the second stage. A supplied fit must match the profiles, indicators,
+categories, and covariance structure of this call, use \code{EEI}, \code{VVI}, \code{EEE},
+or \code{VVV}, have no noise component, and omit sampling weights, centering or
+scaling, ordinal or count indicators, direct effects, and local dependence.}
 
-\item{variance_model, covariance_model}{The covariance structure of the
-continuous indicators, as under \code{\link[=multilpa]{multilpa()}}: \code{variance_model} is
-\code{"varying"} (default, variances per profile) or \code{"equal"} (shared by
-all profiles), and \code{covariance_model} is \code{"diagonal"} (default, no
-within-profile covariances) or \code{"full"}. These give the structures VVI,
-EEI, VVV and EEE; a staged fit takes no other structure.}
+\item{variance_model, covariance_model}{Covariance structure for continuous
+indicators, matching \code{\link[=multilpa]{multilpa()}}. \code{variance_model} is \code{"varying"} (default,
+variances per profile) or \code{"equal"} (shared across profiles), and
+\code{covariance_model} is \code{"diagonal"} (default, no within-profile covariances)
+or \code{"full"}. Together they allow only \code{VVI}, \code{EEI}, \code{VVV}, and \code{EEE}.}
 
-\item{n_starts}{Number of EM starts in each estimated stage (default 10).
-With \code{measurement}, only the second stage is estimated.}
+\item{n_starts}{Number of EM starts in each estimated stage. The default is
+\code{10}; when \code{measurement} is supplied, only the second stage runs starts.}
 
-\item{max_iter}{Maximum EM updates per start in each stage (default
-1000); zero evaluates the starting values without updating them.}
+\item{max_iter}{Maximum EM updates per start in each stage. The default is
+\code{1000}, and \code{0} evaluates starting values without updating them.}
 
-\item{tol}{Convergence tolerance (default \code{1e-8}), per observed indicator
-value: EM stops when a step changes the log likelihood by no more than
-\code{tol} times the number of observed indicator values.}
+\item{tol}{Convergence tolerance per observed indicator value, defaulting to
+\code{1e-8}. EM stops when a step changes the log likelihood by at most \code{tol}
+times the number of observed indicator values.}
 
-\item{min_variance}{Lower bound on every variance (on every covariance
-eigenvalue under full covariance), as in \code{\link[=multilpa]{multilpa()}}, applied in both
-stages; a supplied \code{measurement} must satisfy it.}
+\item{min_variance}{Lower bound on every variance, or on every covariance
+eigenvalue under full covariance, applied in both stages. The default is
+\code{NULL}, and a supplied \code{measurement} fit must already satisfy the bound.}
 
-\item{seed}{Optional integer seed. The caller's random-number state is
-restored on exit.}
+\item{seed}{Optional integer seed for reproducibility. The caller's
+random-number state is restored on exit.}
 
-\item{missing}{What to do with missing indicator values, in both stages:
-\itemize{
-\item \code{"error"} (default): stop, naming the indicators that have them;
-\item \code{"fiml"}: keep every row and fit each one on the indicators it
-observes (full-information maximum likelihood), valid when the
-missingness depends only on observed values.
-}}
+\item{missing}{Rule for missing indicator values in both stages. The default
+\code{"error"} stops and names affected indicators; \code{"fiml"} keeps every row and
+fits each row on its observed indicators under full-information maximum
+likelihood, valid when missingness depends only on observed values.}
 
-\item{categorical}{Indicators modelled by profile-specific response
-probabilities over their observed categories, the latent class
-measurement model. Binary, ordered and unordered indicators share this
-parameterization. Naming a subset of \code{vars} fits a mixed-mode model.}
+\item{categorical}{Names of indicators modeled with profile-specific
+category response probabilities (latent class measurement). Binary, ordered,
+and unordered indicators share this parameterization, and a subset of \code{vars}
+fits a mixed-mode model.}
 
 \item{min_probability}{Lower bound on every categorical response
-probability (default \code{1e-10}).}
+probability. The default is \code{1e-10}.}
 
-\item{time}{Optional column giving each row's occasion within its group, used
-only to order the rows for \code{get_results(x, "sequences")},
-\code{"sequence_summary"} and \code{\link[=plot_sequences]{plot_sequences()}}. Values must be unique within a
-group and sort in their intended order (numbers numerically, factors by
-level, text alphabetically, so \code{"T2"}, \code{"T10"} is refused: use a factor or
-zero-pad).}
+\item{time}{Optional column giving each row's occasion within its group. It
+only orders rows for \code{get_results(x, "sequences")}, \code{"sequence_summary"},
+and \code{\link[=plot_sequences]{plot_sequences()}}, and values must be unique within a group and sort in
+the intended order. Numbers sort numerically, factors by level, and text
+alphabetically, so \code{"T2"}, \code{"T10"} is refused; use a factor or zero-pad.}
 
-\item{search}{How the starting values of each estimated stage are
-searched, as under \code{\link[=multilpa]{multilpa()}}:
-\itemize{
-\item \code{"kmeans"}: every one of the \code{n_starts} starts is run to convergence;
-\item \code{"emEM"}: a larger pool of \code{n_screen} starts is screened with a short
-EM run each, and only the first start and the best of the rest,
-\code{n_starts} in all, are run to convergence;
-\item \code{NULL} (default): \code{"emEM"} for continuous indicators with a shared
-covariance matrix (EEI or EEE), \code{"kmeans"} otherwise.
-}
+\item{search}{Starting-value search strategy for each estimated stage.
+\code{"kmeans"} runs every start to convergence; \code{"emEM"} screens \code{n_screen}
+starts with short EM runs and converges the first start plus the best
+remaining starts up to \code{n_starts}; \code{NULL} (default) uses \code{"emEM"} for \code{EEI}
+or \code{EEE} and \code{"kmeans"} otherwise.}
 
-The second stage starts from the first-stage measurement and holds it.}
-
-\item{n_screen}{For \code{search = "emEM"} only, the size of the screened pool
-(default five times \code{n_starts}, at least \code{n_starts}). The second stage
+\item{n_screen}{Screened pool size when \code{search = "emEM"}. The default is
+five times \code{n_starts}, it must be at least \code{n_starts}, and the second stage
 skips screening when \code{n_starts = 1}.}
 
-\item{screen_iter}{For \code{search = "emEM"} only, the EM iterations each screened start runs before the best \code{n_starts} are kept (default 20, at most \code{max_iter}). With \code{n_screen} and \code{n_starts} it corresponds to Mplus \verb{STARTS = n_screen n_starts; STITERATIONS = screen_iter}, except that a start stops at the end of the accelerated EM cycle that reaches \code{screen_iter}, at most two iterations later; Latent GOLD's \code{sets} and \code{iterations} are close, but add a second stage for the best tenth.}
+\item{screen_iter}{EM iterations per screened start when \code{search = "emEM"}.
+The default is \code{20} (at most \code{max_iter}), corresponding, with \code{n_screen} and
+\code{n_starts}, to Mplus
+\verb{STARTS = n_screen n_starts; STITERATIONS = screen_iter}. The one difference
+is that a start stops at the end of the accelerated EM cycle that reaches
+\code{screen_iter}, at most two iterations later. Latent GOLD's \code{sets} and
+\code{iterations} are close, but add a second stage for the best tenth.}
 }
 \value{
-A fitted model of class \code{multilpa}: the second-stage fit, whose
-measurement parameters equal the first-stage estimates. Every table,
-plot and diagnostic of a \code{\link[=multilpa]{multilpa()}} fit applies. What a staged fit
-adds:
+A fitted model representing the second stage, with measurement parameters
+equal to the first-stage estimates. It also keeps the first-stage fit. All
+standard \code{\link[=multilpa]{multilpa()}} tables, plots, and diagnostics apply, plus these
+staged additions:
 \itemize{
-\item \code{get_results(fit, what = "stages")}: two rows, \code{measurement} (the
-first stage) and \code{membership} (the second), each with its number of
-group classes, the held blocks (\code{fixed}), \code{log_likelihood},
-\code{parameters}, \code{parameters_with_measurement} and \code{converged};
-\item \code{get_results(fit, what = "profile_probabilities")}: the profile
-proportions within each group class, the result of the second stage;
-\item \code{n_parameters} counts the second-stage parameters only, which the
-information criteria use; \code{n_parameters_with_measurement} adds the
-held measurement parameters.
+\item \code{get_results(fit, what = "stages")}: Returns two rows, \code{measurement}
+(first stage) and \code{membership} (second stage), with group-class counts,
+held blocks (\code{"fixed"}), \code{log_likelihood}, \code{parameters},
+\code{parameters_with_measurement}, and convergence status.
+\item \code{get_results(fit, what = "profile_probabilities")}: Returns the profile
+proportions within each group class from the second stage.
+\item \code{n_parameters}: Counts second-stage parameters only, as used by
+information criteria, while \code{n_parameters_with_measurement} adds the held
+measurement parameters.
 }
 }
 \description{
-\code{fit_staged()} fits a two-level profile model in two stages. The first
-stage estimates the profiles with one group class; the second holds
-their measurement parameters (means and covariances of continuous
-indicators, response probabilities of categorical ones) fixed and
-estimates the profile probabilities within each group class and the
-group-class proportions. The profiles therefore keep one definition
-while the group classes differ in composition. A fitted measurement
-model can be supplied instead of the first stage, to reuse established
-profiles. The result holds the second-stage estimates and keeps the
-first-stage fit.
+\code{fit_staged()} fits a two-level profile model in two stages. The first stage
+estimates the profiles with one group class. The second stage holds those
+measurement parameters fixed (means and covariances for continuous
+indicators, response probabilities for categorical indicators) and estimates
+the profile proportions within each group class along with the group-class
+proportions.
 
-Information criteria and likelihood-ratio comparisons condition on the
-held measurement. Staged fits that hold the same measurement are
-compared on \code{n_parameters}. A comparison with a jointly estimated fit
-uses \code{n_parameters_with_measurement} and stays descriptive, since staged
-estimates do not maximise the joint likelihood. Wald standard errors
-omit the uncertainty of the first stage. \code{parameter_inference(fit, method = "bootstrap")} resamples groups and re-estimates both stages (a
-supplied same-sample \code{measurement} model with its own options), so that
-uncertainty is propagated and the measurement parameters get intervals too.
-A measurement fitted to different observations, or with unknown provenance,
-is refused by this bootstrap; resampling the current data cannot represent
-uncertainty from an external measurement sample.
+Use this function when you want individual profiles to keep one definition
+while group classes differ in composition. You can supply an existing
+measurement fit instead of running the first stage, so you can reuse
+established profiles.
+
+Information criteria and likelihood-ratio tests condition on the held
+measurement. Staged fits that hold the same measurement compare on
+\code{n_parameters}. Comparing a staged fit with a jointly estimated fit uses
+\code{n_parameters_with_measurement} and remains descriptive, because staged
+estimates do not maximize the joint likelihood. Wald standard errors omit
+first-stage uncertainty. Calling
+\code{parameter_inference(fit, method = "bootstrap")} resamples groups and
+re-estimates both stages, a supplied same-sample \code{measurement} with its own
+options. The uncertainty of the first stage is then propagated, and the
+measurement parameters get intervals too. The bootstrap refuses a
+measurement fit from other observations or unknown provenance, because
+resampling the current data cannot represent external measurement
+uncertainty.
 }
-\section{Conditions}{
-
-\code{latents_bad_argument} for \code{n_group_classes} below two, \code{id = NULL}, or
-a \code{measurement} that is not a \code{multilpa} fit; \code{latents_bad_stage} for a
-\code{measurement} with group classes, with a different number of profiles,
-other indicators, categories or covariance structure than this call,
-or with an option the second stage does not use (listed under
-\code{measurement}); \code{latents_unsupported_noise} for a \code{measurement} with a
-noise component. Both stages raise the conditions of \code{\link[=multilpa]{multilpa()}}.
+\details{
+In the second stage, estimation starts from the first-stage measurement
+parameters and holds them fixed. Each estimated stage resolves its default
+\code{search} rule from its own covariance structure, and the first-stage data
+copy is dropped from the saved first-stage object to avoid doubling file
+size.
 }
-
 \examples{
 # Stage 1: profiles of course sessions. Stage 2: classes of students that
 # differ in how often their sessions are in each profile.

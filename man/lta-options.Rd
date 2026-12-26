@@ -8,209 +8,326 @@ Nothing; this page documents arguments of \code{\link[=lta]{lta()}}.
 }
 \description{
 Seven options of \code{\link[=lta]{lta()}} change what the profiles are measured with or who
-belongs to which group class: partial measurement invariance, perfect
-measurement, covariates of the group classes, direct effects on the
-indicators, known classes, group classes of clusters, and logits held
-equal across group classes. All but known classes are fitted by the
-general engine and return a \code{multilpa_lta} fit.
+belongs to which group class. They cover partial measurement invariance,
+perfect measurement, covariates of the group classes, direct effects on the
+indicators, known classes, group classes of clusters, and logits held equal
+across group classes. For example, a researcher studying how students move
+across reading profiles over three semesters might allow one test item to
+shift across occasions while keeping the other items fixed. Except for known
+classes, the general engine of \code{\link[=lta]{lta()}} fits all of these options.
 }
-\section{Partial measurement invariance}{
+\section{When to use it}{
 
-\code{measurement = list(occasion = c("y1", "y2"))} estimates the parameters of
-the listed indicators separately at each occasion and keeps those of the
-others equal throughout, so the profiles are anchored by the invariant
-indicators while the listed ones may drift. Under local independence this
-is the model of one indicator per occasion observed only at its own
-occasion, which is how it is fitted (the expanded indicators are
-integrated out where they are not observed, whatever \code{missing} says about
-the data's own gaps). The listed indicators are continuous or
-categorical; the covariances diagonal (\code{model = "EEI"} or \code{"VVI"} too).
-\code{"profiles"} and \code{"responses"} give an occasion-specific indicator one
-row per occasion, with its \code{occasion}; \code{coef()} names it \code{y1.occasion_2}.
-A categorical indicator keeps its categories at every occasion: one
-nobody takes at an occasion has a response probability at its floor there
-(a boundary, as under \code{measurement = "occasion"}). The fit is compared,
-refitted and checked against data in the indicators as supplied, and
-\code{plot(fit, what = "profiles")} draws each indicator once, one panel per
+These options fit longitudinal data where individuals move between
+unobserved profiles over time, and you want to relax the default measurement
+or group-class structure. By default, the indicators measure the profiles in
+the same way at every occasion, and every group class has its own initial
+and transition logits. You use these options when your research question
+asks whether an item drifts, when you already observe the state directly,
+when background traits predict group membership, or when clusters share a
+higher-level class.
+
+They also differ from simpler models in how much structure they impose.
+Partial invariance lets selected indicators drift across occasions instead
+of forcing full invariance or completely separate occasion-specific
+parameters. Perfect measurement turns the model into a Markov chain or
+mixture of Markov chains on observed states, while \code{group_covariates},
+\code{direct_effects}, \code{known_class}, \code{cluster}, and \code{constraints} add structured
+predictors, observed classes, cluster-level membership, or cross-class
+equalities.
+}
+
+\section{How to ask for it}{
+
+You turn these options on by passing them to \code{\link[=lta]{lta()}}, as in
+\code{lta(..., measurement = list(occasion = c("y1", "y2")))}.
+\itemize{
+\item \code{measurement = list(occasion = c("y1", "y2"))}: Gives the listed
+indicators separate parameters at each occasion while keeping other
+indicators equal across occasions.
+\item \code{measurement = "perfect"}: Treats one indicator's categories as the
+profiles directly, with \code{n_profiles} equal to the number of categories.
+\item \code{group_covariates}: Models each unit's group class as a multinomial logit
+on unit-level covariates, or cluster-level covariates when \code{cluster} is
+supplied.
+\item \code{direct_effects}: Lets a covariate shift an indicator in every profile, or
+per profile when given as a list such as \code{list("y ~ z" = "varying")}.
+\item \code{known_class}: Supplies observed group membership for each unit instead of
+estimating latent group classes.
+\item \code{cluster}: Groups units (\code{id}) inside clusters so each group class
+describes a cluster rather than an individual unit.
+\item \code{constraints}: Supplies a table of logits held equal across group classes.
+With one group class, the table can also link probabilities.
+}
+}
+
+\section{Reading the result}{
+
+Which output table matters depends on which option you chose. For partial
+measurement invariance, \code{"profiles"} and \code{"responses"} give an
+occasion-specific indicator one row per occasion with its \code{occasion} value,
+and \code{coef()} names it \code{y1.occasion_2}. For perfect measurement,
+\code{"responses"} shows each profile's own category with probability \code{1}.
+
+For \code{group_covariates}, \code{"group_coefficients"} stores the logits with one
+row per design term and non-reference group class alongside Wald standard
+errors. They are also in the \code{"group"} block of \code{\link[=parameter_inference]{parameter_inference()}} and
+in the case bootstrap. \code{"group_classes"} reports average class probabilities
+weighted by \code{weights}. For \code{direct_effects}, \code{"direct_effects"} holds the
+estimates and their Wald standard errors, and reported means correspond to a
+covariate value of zero. For \code{known_class}, tables use \code{known_class} with
+the column's values where a basic fit uses \code{group_class}, plus
+\code{"known_classes"}.
+
+For \code{cluster}, \code{"group_classes"} reports class shares and expected cluster
+counts, the group row of \code{"entropy"} summarizes clusters, and unit
+\code{"assignments"} equal their cluster's posteriors. For \code{constraints},
+equalized logits count once in parameter counts and criteria, have one
+standard error, and appear in \code{"constraints"}.
+}
+
+\section{Requirements}{
+
+An indicator listed for partial measurement invariance must appear in
+\code{vars}, cannot be ordinal, count, or censored, and must be observed on at
+least one row at every occasion. Full covariances and \code{direct_effects} are
+not allowed with this option. Perfect measurement accepts only one
+indicator, cannot use ordinal, count, or censored indicators, requires
+\code{n_profiles} to equal the number of categories, and forbids full covariances
+or \code{direct_effects}.
+
+\code{\link[=bootstrap_lrt]{bootstrap_lrt()}} does not take fits with partial invariance,
+\code{direct_effects}, or \code{group_covariates} without \code{cluster}; use
+\code{\link[=compare_models]{compare_models()}} for these.
+
+Group-class covariates require at least two group classes, must be identical
+across all rows of a unit, and cannot be constant or collinear. On a short
+panel that cannot identify the group classes on its own, they must provide
+enough distinct value combinations. Direct effects forbid full covariances,
+models other than \code{EEI} or \code{VVI}, \code{measurement = "perfect"}, and partial
+invariance, and their covariates cannot be constant or collinear where
+observed.
+
+Known classes must be constant on each unit's rows, must each have more
+units with an observed indicator than profiles, and cannot combine with
+\code{n_group_classes} greater than \code{1}, \code{random_intercept}, or general-engine
+options. Cluster fits must keep \code{cluster} constant on a unit's rows and each
+group covariate constant on a cluster's rows, and cannot combine with
+\code{mover_stayer}, \code{weights}, \code{random_intercept}, \code{known_class}, or continuous
+time. Constraints cannot be used with \code{transitions = "occasion"},
+\code{order = 2}, or \code{mover_stayer}, cannot fix logits at a numeric value, cannot
+make two group classes identical across all logits, and cannot name unknown
+terms, profiles, or group classes, repeat a logit, or place a logit in only
+one group class.
+}
+
+\section{Technical details}{
+
+\subsection{Partial measurement invariance}{
+
+Use \code{measurement = list(occasion = c("y1", "y2"))} when you want the listed
+indicators to have separate parameters at each occasion while the other
+indicators keep equal parameters throughout. The invariant indicators anchor
+the profiles, and the listed indicators may drift across occasions. Under
+local independence, this specification equals a model with one indicator per
+occasion observed only at its own occasion. The general engine fits it that
+way, so expanded indicators are integrated out where they are not observed
+regardless of what \code{missing} says about gaps in the data.
+
+The listed indicators can be continuous or categorical, and covariances must
+be diagonal (including \code{model = "EEI"} or \code{"VVI"}). Full covariances and
+\code{direct_effects} are not allowed.
+
+A categorical indicator keeps all its categories at every occasion; a
+category that nobody takes at an occasion sits at its response probability
+floor there, which is a boundary as under \code{measurement = "occasion"}. Model
+comparison, refitting, and checking use the indicators as supplied, and
+\code{plot(fit, what = "profiles")} draws each indicator once in one panel per
 occasion.
-Refused (\code{latents_bad_argument}) for an indicator not in \code{vars}, an
-ordinal, count or censored listed indicator, full covariances or
-\code{direct_effects}; (\code{latents_bad_data}) when no row observes a listed
-indicator at some occasion.
 }
 
-\section{Perfect measurement}{
+\subsection{Perfect measurement}{
 
-\code{measurement = "perfect"} takes one indicator, the observed state, whose
-categories (in level order) are the profiles, so \code{n_profiles} is their
-number. The model is then a Markov chain on the observed sequences, and
-with \code{n_group_classes} above 1 a mixture of Markov chains (seqHMM's
-\code{build_mm()} and \code{build_mmm()}, LMest's \code{lmestMc()}, Latent GOLD's perfect
-states). With one group class the estimates are the observed initial and
-transition proportions. A missing state is a step of the chain without
-an observation (under \code{missing = "fiml"}). There is no measurement
-parameter: \code{"responses"} shows each profile's own category with
-probability one. Covariates, second order, stayers, weights and decoding
-apply as for any \code{multilpa_lta} fit; a bootstrap refit keeps the fit's
-states when a resampled or simulated panel misses one. Under
-\code{transitions = "occasion"} the logits of a move out of a state nobody is in
-before that move are not identified: they are fixed at zero and not counted
-(\code{latents_empty_transition_row}). Refused (\code{latents_bad_argument})
-with more than one indicator, an ordinal, count or censored one,
-\code{n_profiles} other than its number of categories, full covariances or
-\code{direct_effects}.
+Use \code{measurement = "perfect"} when you have one indicator that records the
+observed state directly. Its categories, in level order, define the
+profiles, so \code{n_profiles} must equal the number of categories. The model
+becomes a Markov chain on the observed sequences, or a mixture of Markov
+chains when \code{n_group_classes} is greater than \code{1}. It is comparable to
+\code{build_mm()} and \code{build_mmm()} in seqHMM, \code{lmestMc()} in LMest, and perfect
+states in Latent GOLD. With one group class, the estimates are the observed
+initial and transition proportions.
+
+A missing state counts as a step of the chain without an observation under
+\code{missing = "fiml"}. There are no measurement parameters, and \code{"responses"}
+shows each profile's own category with probability \code{1}. Covariates,
+second-order transitions, stayers, weights, and decoding work as in any
+latent transition fit. When a bootstrap refit draws a resampled or simulated
+panel that misses a state, the refit keeps the states from the original fit.
+Under \code{transitions = "occasion"}, logits for leaving a state that nobody
+occupies before that move are not identified; they are fixed at zero and not
+counted.
 }
 
-\section{Group-class covariates}{
+\subsection{Group-class covariates}{
 
-\code{group_covariates} makes each unit's group class a multinomial logit on
-covariates that describe the unit: \eqn{P(h \mid w) \propto \exp(\gamma_{0h}
-+ w' \gamma_h)}, group class 1 the reference (a mixture latent Markov model
-with concomitant variables). The covariates are read at the unit's first
-row and must be the same at all its rows; factors are expanded as for
-\code{transition_covariates}. With \code{mover_stayer = TRUE} the stayers are one of
-the classes predicted. \code{"group_coefficients"} holds the logits, one row
-per group class but the first and design term, with Wald standard errors
-(\code{parameter_inference()} block \code{"group"}, reported by the case bootstrap
-too); \code{"group_classes"} the average class probabilities, weighted by
-\code{weights}. A covariate that separates the classes sends a logit to infinity:
-the fit is a boundary fit (\code{latents_boundary}) and Wald inference is refused
-(\code{latents_boundary_fit}). On a panel too short to identify the group classes
-by itself (two occasions, say) the membership model can identify them, when
-the covariates take at least as many distinct value combinations as there
-are group classes and design columns together; with fewer the fit is
-refused (\code{latents_unidentified}). Refused (\code{latents_bad_argument}) with one
-group class; (\code{latents_bad_data}) for a covariate that changes within a
-unit; (\code{latents_bad_covariate}) for a constant or collinear one.
+Use \code{group_covariates} to model each unit's group class as a multinomial
+logit on unit-level covariates:
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{P(h | w) proportional to exp(gamma_0h + w' gamma_h)
+}\if{html}{\out{</div>}}
+
+Group class \code{1} serves as the reference class, which corresponds to a
+mixture latent Markov model with concomitant variables. The covariates are
+read from each unit's first row and must be identical across all rows of
+that unit. Factors expand in the same way as for \code{transition_covariates}.
+With \code{mover_stayer = TRUE}, the stayers are one of the predicted classes.
+
+This option requires at least two group classes. Covariates cannot be
+constant within the data or collinear. A covariate that separates the
+classes sends a logit to infinity, producing a boundary fit where Wald
+inference is not available. On a short panel (such as two occasions) that
+cannot identify the group classes on its own, the membership model can
+identify them if the covariates provide at least as many distinct value
+combinations as the sum of group classes and design columns. With fewer
+combinations the fit is refused.
 }
 
-\section{Direct effects}{
+\subsection{Direct effects}{
 
-\code{direct_effects} moves an indicator with a covariate in every profile, as
-under \code{\link[=multilpa]{multilpa()}} (differential item functioning): the mean of a
-continuous indicator, the logits of a categorical one (one effect per
-category against the first), the predictor of an ordinal or count one. A
-term is \code{"y ~ z"} (several covariates \code{"y ~ z + w"}); a list
-\code{list("y ~ z" = "varying")} gives each profile its own effect. The
-covariate is read at each row, so it may change over occasions; under
-\code{measurement = "occasion"} every occasion has its own effects. The means
-are reported at a covariate value of zero. \code{"direct_effects"} holds the
-estimates with Wald standard errors. Refused (\code{latents_bad_argument})
-with full covariances or a \code{model} other than EEI or VVI, perfect
-measurement or partial invariance; (\code{latents_bad_data}) for a covariate
-that is constant where its indicator is observed; (\code{latents_not_identified})
-for covariates of one indicator that are collinear there, and under
-\code{measurement = "occasion"} for a covariate that is constant, or covariates
-that are collinear, in the rows of one occasion.
+Use \code{direct_effects} to let a covariate shift an indicator in every profile,
+as under \code{\link[=multilpa]{multilpa()}} (differential item functioning). For a continuous
+indicator this shifts the mean; for a categorical indicator it shifts the
+logits (one effect per category against the first); for an ordinal or count
+indicator it shifts the predictor. Write a term as \code{"y ~ z"} or include
+several covariates as \code{"y ~ z + w"}. A list such as
+\code{list("y ~ z" = "varying")} gives each profile its own effect.
+
+The covariate is read on each row and may change over occasions. Under
+\code{measurement = "occasion"}, each occasion gets its own effects.
+
+Direct effects cannot be combined with full covariances, with a \code{model}
+other than \code{EEI} or \code{VVI}, with \code{measurement = "perfect"}, or with partial
+invariance. A covariate cannot be constant where its indicator is observed,
+and covariates for the same indicator cannot be collinear there. Under
+\code{measurement = "occasion"}, a covariate also cannot be constant, and
+covariates cannot be collinear, within the rows of one occasion.
 }
 
-\section{Known classes}{
+\subsection{Known classes}{
 
-With \code{known_class}, a unit of known class \code{h} has the likelihood
-\eqn{P(h) \sum_s P(s_1 \mid h) \prod_t P(s_t \mid s_{t-1}, h)
-\prod_t f(y_t \mid s_t)}, Mplus User's Guide example 8.13: the group
-classes of the basic model with observed membership. \code{P(h)} is the
-observed proportion; as in Mplus the log likelihood includes the known
-classes' term \eqn{\sum_h n_h \log(n_h / n)} and the parameters their
-\code{H - 1} logits. The fit is a \code{multilpa_known_transitions}, whose
-tables say \code{known_class} (the column's values) where a basic fit says
-\code{group_class}, with \code{"known_classes"} added. Refused
-(\code{latents_bad_argument}) with \code{n_group_classes} above 1,
-\code{random_intercept} or an option of the general engine; refused
-(\code{latents_bad_data}) when a unit's known class varies or a known class
-has no more units with an observed indicator than profiles. It is
-compared only with fits of the same known classes (\code{\link[=compare_models]{compare_models()}});
-\code{\link[=bootstrap_lrt]{bootstrap_lrt()}} simulates and refits it keeping every unit's known
-class; \code{\link[=enumerate_classes]{enumerate_classes()}} does not take \code{known_class}.
+Supply \code{known_class} when group membership is observed for each unit. The
+model is the basic one with group classes whose membership is known. A unit
+of known class \code{h} has likelihood
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{P(h) sum_s P(s_1 | h) prod_t P(s_t | s_(t-1), h) prod_t f(y_t | s_t)
+}\if{html}{\out{</div>}}
+
+matching Mplus User's Guide example 8.13. Here \code{P(h)} is the observed
+proportion. As in Mplus, the log likelihood includes the known-classes term
+\verb{sum_h n_h * log(n_h / n)}, and the parameters include their \code{H - 1} logits.
+
+The known class must be the same on every row of a unit, and each known
+class must have more units with an observed indicator than profiles.
+\code{known_class} cannot be combined with \code{n_group_classes} greater than \code{1},
+\code{random_intercept}, or options of the general engine. The tables of the fit
+use \code{known_class} (with the column's values) where a basic fit uses
+\code{group_class}, plus \code{"known_classes"}. Compare the fit only against fits
+with the same known classes in \code{\link[=compare_models]{compare_models()}}. \code{\link[=bootstrap_lrt]{bootstrap_lrt()}}
+simulates and refits while keeping every unit's known class, and
+\code{\link[=enumerate_classes]{enumerate_classes()}} does not accept \code{known_class}.
 }
 
-\section{Group classes of clusters}{
+\subsection{Group classes of clusters}{
 
-With \code{cluster}, the units (\code{id}) are nested in clusters and a group class
-is a class of clusters: every unit of a cluster is in the cluster's class
-(a two-level transition model with a between-level class, Mplus
-\code{BETWEEN = cb} under \code{TYPE = TWOLEVEL MIXTURE}, User's Guide example
-10.13). A cluster of units \eqn{i} has the likelihood \eqn{\sum_h P(h \mid w)
-\prod_i L_i(h)}, \eqn{L_i(h)} the unit's transition likelihood in class
-\eqn{h}. \code{group_covariates} then describe the cluster; \code{"group_classes"}
-gives the classes' shares and expected numbers of clusters, the group row
-of \code{"entropy"} is over the clusters, and the units' posteriors
-(\code{"assignments"}) are their cluster's. Clusters of several units identify
-their class on a panel of two occasions: the short-panel check of the
-group classes is waived when the clusters of two or more units hold more
-than half of the units. The robust (sandwich) covariance takes the
-clusters as the independent units; BIC counts the units, as Mplus does.
-With one group class \code{cluster} changes neither the estimates nor the
-likelihood and only makes the clusters the units of the robust
-covariance; that fit is the null model for the number of cluster-level
-classes, in \code{\link[=bootstrap_lrt]{bootstrap_lrt()}} and in \code{enumerate_classes(n_group_classes =
-1:3, cluster = )}. \code{\link[=simulate]{simulate()}}, \code{\link[=monte_carlo]{monte_carlo()}} and \code{\link[=bootstrap_lrt]{bootstrap_lrt()}}
-draw one class per cluster, from the cluster's own probabilities under
-\code{group_covariates}, which are kept as fitted; their \code{n} counts clusters,
-each drawn with all its units. \code{\link[=get_viterbi]{get_viterbi()}} decodes a cluster's class
-and its units' paths together (\code{path_probability} is the cluster's).
-\code{compare_models(test = "lrt")} refers twice the difference in log
-likelihood to the chi-square distribution, which holds when the cluster's
-class carries all the dependence within a cluster; the scaled test
-(\code{"scaled_lrt"}, Mplus's with MLR) is not available for transition models.
-Refused (\code{latents_bad_argument}) with \code{mover_stayer}, \code{weights},
-\code{random_intercept}, \code{known_class} or continuous time; (\code{latents_bad_data})
-for a cluster or a group covariate that changes within a unit or a
-cluster; \code{\link[=get_filtered]{get_filtered()}} (\code{latents_unsupported_decoding}) and the case
-bootstrap (\code{latents_unsupported_bootstrap}) refuse such a fit.
+Supply \code{cluster} when units (\code{id}) sit inside clusters and each group class
+describes a cluster rather than an individual unit. Every unit in a cluster
+belongs to the cluster's class, giving a two-level transition model with a
+between-level class (Mplus \code{BETWEEN = cb} under \verb{TYPE = TWOLEVEL MIXTURE},
+User's Guide example 10.13). A cluster of units \code{i} has likelihood
+\verb{sum_h P(h | w) prod_i L_i(h)}, where \code{L_i(h)} is unit \code{i}'s transition
+likelihood in class \code{h}.
+
+With \code{cluster}, \code{group_covariates} describe the cluster. The cluster must be
+the same on every row of a unit, and a group covariate must be the same on
+every row of a cluster. Clusters of several units identify their class on a
+panel of two occasions, so the short-panel check for group classes is waived
+when clusters of two or more units hold more than half of all units.
+
+The sandwich covariance treats clusters as independent units, while BIC
+counts units as in Mplus. With one group class, \code{cluster} leaves estimates
+and likelihood unchanged and only switches the sandwich covariance to
+clusters, serving as the null model for the number of cluster-level classes
+in \code{\link[=bootstrap_lrt]{bootstrap_lrt()}} and
+\code{enumerate_classes(n_group_classes = 1:3, cluster = )}. \code{simulate()},
+\code{\link[=monte_carlo]{monte_carlo()}}, and \code{\link[=bootstrap_lrt]{bootstrap_lrt()}} draw one class per cluster from the
+cluster's probabilities under \code{group_covariates}, keeping those
+probabilities as fitted; their \code{n} counts clusters with all their units.
+\code{\link[=get_viterbi]{get_viterbi()}} decodes a cluster's class and its units' paths together,
+with \code{path_probability} at the cluster level. In
+\code{compare_models(test = "lrt")}, twice the log-likelihood difference follows
+a chi-square distribution when the cluster class carries all within-cluster
+dependence; \code{"scaled_lrt"} is not available for transition models.
+
+\code{\link[=get_filtered]{get_filtered()}} and the case bootstrap do not support a fit with \code{cluster}.
 }
 
-\section{Logits held equal across group classes}{
+\subsection{Logits held equal across group classes}{
 
-By default every group class has its own initial and transition logits.
-With two or more group classes, \code{constraints} is a table of the logits
-the classes share, one row per logit or set of logits:
-\code{parameter} (\code{"initial"}, \code{"transition"} or \code{"destination"}), \code{equal} (a
-name), and optionally \code{from}, \code{to} (profile numbers), \code{term} (a column of
-the logit design: \code{"(Intercept)"} or a covariate, as
-\code{"initial_coefficients"} names it) and \code{group_class}; a column left out
-or \code{NA} means every one. A row holds each logit it names equal across the
-group classes it names (all of them without \code{group_class}; rows with the
-same \code{equal} and different \code{group_class} equate some), so
-\code{data.frame(parameter = "transition", equal = "classes")} lets the group
-class act on the initial state only, and
-\code{data.frame(parameter = c("initial", "transition"), term = "x", equal =
-"classes")} on the intercepts but not on the effects of \code{x}. A
-\code{"destination"} row gives a transition covariate one effect \eqn{g_l} on
-the log odds of each destination against the last profile, the same from
-every origin and in every group class (Mplus \code{c2 ON x} in \code{\%OVERALL\%}); on
-this package's logits, whose reference is staying, the effect on the move
-from \eqn{k} to \eqn{l} is \eqn{g_l - g_k}. Logits held equal are
-estimated together, count once in the parameters and criteria, and have
-one standard error; \code{"constraints"} lists them with their estimates, and
-\code{\link[=compare_models]{compare_models()}} takes a model as nested in one that holds fewer logits
-equal. A logit cannot be fixed at a value.
+By default, every group class has its own initial and transition logits.
+With two or more group classes, \code{constraints} specifies logits shared across
+classes as a table with one row per logit or set of logits. Its columns are:
+\itemize{
+\item \code{parameter}: \code{"initial"}, \code{"transition"}, or \code{"destination"}.
+\item \code{equal}: A name identifying the equality set.
+\item \code{from}: Optional origin profile number.
+\item \code{to}: Optional destination profile number.
+\item \code{term}: Optional logit design column (\code{"(Intercept)"} or covariate name as
+in \code{"initial_coefficients"}).
+\item \code{group_class}: Optional group class number.
+}
 
-A table of logits never links different logits: rows sharing a name in
-\code{equal} are one equality per logit, each across the group classes. With
-one group class a table of probabilities (\link{latents-constraints}) does link
-the probabilities that share a name (\code{from = c(1, 2), to = c(2, 1), equal
-= "sym"}: the two moves equally likely). So that no table means one model
-with one group class and another with several, a table that is complete as
-a table of probabilities (every row one probability, by \code{to} and for a
-transition \code{from}, no \code{term} or \code{group_class} column) and has a name
-shared by rows is refused with group classes (\code{latents_bad_constraints}):
-give every row its own name to hold each of those logits equal across the
-classes; probabilities equal to each other within a class are not
-available with group classes. In the other direction, a table with a
-\code{term} or \code{group_class} column or a \code{"destination"} row is a table of
-logits with one group class too, where its equalities across classes hold
-by themselves: one table then serves every number of group classes.
+Omitting a column or setting it to \code{NA} applies the row to all matching
+values. A row equates each named logit across the named group classes (all
+classes when \code{group_class} is omitted), and rows sharing \code{equal} with
+different \code{group_class} values equate subsets. For example,
+\code{data.frame(parameter = "transition", equal = "classes")} lets group class
+affect only the initial state, and
+\code{data.frame(parameter = c("initial", "transition"), term = "x", equal = "classes")}
+restricts class differences on \code{x} while keeping intercept differences.
 
-Equalities that leave two group classes with all their logits equal make
-them one class and are refused (\code{latents_unidentified}). The logits of an
-origin no unit leaves are flat: under equalities they are estimated when
-held equal to a logit of an occupied origin, and otherwise fixed at zero,
-not counted and flagged \code{estimated = FALSE}
-(\code{latents_empty_transition_row}). Refused (\code{latents_bad_constraints}) for
-a table that names an unknown term, profile or group class, a logit
-twice, or a logit in one group class only; (\code{latents_bad_argument}) with
-\code{transitions = "occasion"}, \code{order = 2} or \code{mover_stayer}.
+A \code{"destination"} row gives a transition covariate one effect \code{g_l} on the
+log odds of destination \code{l} relative to the last profile, shared across
+origins and group classes (as in Mplus \verb{c2 ON x} under \verb{\%OVERALL\%}). Because
+this package's logits use staying as reference, the implied effect on a move
+from \code{k} to \code{l} is \code{g_l - g_k}. Equalized logits are estimated jointly,
+count once in parameter counts and criteria, have one standard error, appear
+in \code{"constraints"}, and nest inside models with fewer equalities in
+\code{\link[=compare_models]{compare_models()}}. Logits cannot be fixed at a numeric value.
+
+A logit table never links distinct logits; rows sharing \code{equal} define one
+equality per logit across classes. With one group class, a probability
+constraint table can link probabilities that share a name (for example,
+\verb{from = c(1, 2), to = c(2, 1), equal = "sym"} makes the two moves equally
+likely). To avoid ambiguity between one-class and multi-class models, a
+table that is complete as a probability table and has a shared name is
+rejected when group classes are present. Such a table names one probability
+in every row (by \code{to}, and for a transition by \code{from}) and has no \code{term} or
+\code{group_class} column. Give each row its own name to equate those logits
+across classes; probabilities equal to each other within a class are not
+available with group classes. Conversely, a table with \code{term},
+\code{group_class}, or \code{"destination"} acts as a logit table for one group class
+as well. Its equalities across classes then hold by themselves, so one table
+serves every number of group classes.
+
+Constraints that make two group classes identical across all logits are
+rejected as unidentified. Under equalities, logits for an origin that no
+unit leaves are estimated if equated to a logit of an occupied origin;
+otherwise they stay fixed at zero, are not counted, and are flagged
+\code{estimated = FALSE}. Tables cannot name unknown terms, profiles, or group
+classes, repeat a logit, or place a logit in only one group class.
+\code{constraints} cannot be used with \code{transitions = "occasion"}, \code{order = 2},
+or \code{mover_stayer}.
+}
 }
 
 \seealso{

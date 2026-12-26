@@ -7,143 +7,242 @@
 Nothing; this page documents \code{\link[=mixture_regression]{mixture_regression()}}.
 }
 \description{
-The outcome distributions \code{mixture_regression()} fits with \code{family}, their
-links and parameters, and the arguments each one takes.
+This reference explains the outcome distributions that
+\code{\link[=mixture_regression]{mixture_regression()}} fits through the \code{family} argument. It covers link
+functions, model parameters, and family-specific options for continuous,
+count, proportion, censored, ordinal, and nominal outcomes. For example, a
+researcher studying student persistence might compare latent classes using a
+binary pass-fail outcome or an ordinal engagement rating. The family
+\code{"two_part"} is described in \link{growth-two-part}, and the families of a time
+to an event in \link{survival-mixtures}.
 }
-\section{Families}{
+\section{When to use it}{
 
-\code{"gaussian"}: identity link, a residual standard deviation per class or
-one shared. \code{"binomial"}: logit link, or with \code{link = "probit"} the probit
-\eqn{P(Y = 1 \mid x, k) = \Phi(x'\beta_k)}{P(Y = 1 | x, k) = pnorm(x' beta_k)}
-(Bliss, 1934); the outcome is 0/1, logical, a
-two-level factor (second level the success) or \code{cbind(successes, failures)}. \code{"poisson"}: log link, \code{offset()} honoured.
-\code{"negative_binomial"}: log link, NB2 (variance \code{mu + alpha * mu^2}) with a
-dispersion per class or one shared; a dispersion estimated at zero is the
-Poisson limit, reported with a warning and no standard error.
-\code{"zero_inflated_poisson"}: in each class a count is a structural zero with
-probability \code{inflation}, and otherwise Poisson with a log link (Lambert,
-1992), so the class mean is \code{(1 - inflation) * exp(eta)}. Each class has
-its own \code{inflation}, or all share one (\code{inflation = "equal"}). One
-estimated at 0 is a class with no excess zeros, reported with a warning
-and no standard error. A probability per class needs several outcomes per
-class assignment (\code{id} with \code{class_level = "group"}) or a \code{membership}
-covariate; otherwise the fit is refused with \code{latents_not_identified}.
-\code{inflation_covariates} regresses the logit of the probability on
-covariates, with slopes shared by the classes: \code{logit(inflation) = a_k + w * g} for one covariate \code{w} with slope \code{g}, and \code{a_k} the class's (or the shared) intercept. This is the
-default of Mplus (\verb{u#1 ON x} in \verb{\%OVERALL\%}, the inflation intercept
-equal across classes as \code{inflation = "equal"}; User's Guide examples 7.2
-and 8.11). \code{get_results(fit, "inflation")} gives the logits; the classes
-table gives each class's probability averaged over its rows.
-\code{"zero_inflated_negative_binomial"}: the same structural zero over NB2
-counts (Greene, 1994), with the dispersion of \code{"negative_binomial"}.
+Researchers use these families when an outcome is not a plain continuous
+score, or when distinct latent classes follow different response rules. Each
+family matches a measurement scale, such as counts, proportions, censored
+scores, ordered categories, or unordered categories.
 
-\code{"beta"}: a proportion strictly between 0 and 1 with mean \code{mu = plogis(eta)} (logit link) and a precision \code{phi} per class or one shared
-(\code{variance = "equal"}): \code{y ~ Beta(mu * phi, (1 - mu) * phi)}, variance \code{mu * (1 - mu) / (1 + phi)} (Ferrari and Cribari-Neto, 2004), the model of
-\code{betareg::betareg()} and, with classes, \code{betareg::betamix()}. With \code{id} and
-\code{class_level = "group"} it is a group-based trajectory model of
-proportions. The classes table gives each class's \code{precision}. A class
-that fits its rows exactly has no maximum (its precision rises without
-bound); the precision is held at a ceiling, \code{1 + phi} at most 1e6 times
-\code{m * (1 - m) / v} for the outcome's mean \code{m} and variance \code{v}, and a start
-that ends there is set aside with a \code{latents_degenerate_start} warning, as
-a Gaussian class at \code{min_variance} is. Values of 0 or 1 are refused
-(\code{latents_bad_data}). With \code{random} the persons have normal random effects
-on the logit of the mean (\link{growth-integration}); \code{known_class}, \code{restrict}
-and a list of several outcomes take a beta outcome as they take the others.
+Compared with a single-class regression, a mixture regression allows
+parameters to differ across unobserved classes. Compared with a basic latent
+class model that ignores covariates, these families let class responses
+depend on predictors, longitudinal trajectories, or random effects.
+}
 
-\code{"censored_normal"}: a latent normal outcome with an identity link and a
-residual standard deviation per class or one shared (\code{variance}),
-observed at the censoring point when it lies beyond it (Tobin, 1958): a
-value at the point contributes the probability of lying beyond it, any
-other value the normal density. The points are the observed minimum and
-maximum, as Mplus takes them (\code{CENSORED ARE y (b)} and \code{(a)}), on the
-sides \code{censoring} names. The coefficients and the residual standard
-deviation are those of the latent outcome; the class mean (fitted values)
-is the mean of the censored outcome. With a time predictor, \code{id} and
-\code{class_level = "group"} it is the censored-normal trajectory model of
-PROC TRAJ (\code{CNORM}).
+\section{How to ask for it}{
 
-\code{"ordinal"}: a cumulative-logit (proportional-odds) regression within each
-class, \eqn{P(Y \le c \mid x, k) = \mathrm{plogis}(t_{kc}
-- x'\beta_k)}{P(Y <= c | x, k) = plogis(t_kc - x' beta_k)}, with ordered thresholds per class in place of the intercept
-and the sign convention of \code{MASS::polr()}: a positive slope raises the
-probability of a higher category. The outcome is an ordered factor, a
-factor (levels in order) or whole numbers; the categories are those
-observed, at least two. The formula keeps its intercept, which the
-thresholds replace. Thresholds appear in the
-coefficient table as \code{"threshold:<lower>|<upper>"}, and \code{exp_estimate} of a
-slope is a cumulative odds ratio. The class mean of an ordinal outcome
+Pass a family name to \code{family} inside \code{\link[=mixture_regression]{mixture_regression()}}, for example
+\code{mixture_regression(..., family = "binomial")}.
+\itemize{
+\item \code{family}: Selects the outcome distribution, such as \code{"gaussian"},
+\code{"binomial"}, \code{"poisson"}, \code{"negative_binomial"},
+\code{"zero_inflated_poisson"}, \code{"zero_inflated_negative_binomial"}, \code{"beta"},
+\code{"censored_normal"}, \code{"ordinal"}, or \code{"nominal"}.
+\item \code{link}: Chooses the link function where supported, such as \code{"probit"} for
+\code{"binomial"} or \code{"ordinal"}.
+\item \code{variance}: Controls whether the residual standard deviation, dispersion,
+or precision is class-specific or, with \code{"equal"}, shared across classes.
+\item \code{inflation}: Controls whether structural-zero probabilities in the
+zero-inflated families are class-specific or shared via
+\code{inflation = "equal"}.
+\item \code{inflation_covariates}: Adds covariates to model structural-zero
+probabilities in the zero-inflated families.
+\item \code{censoring}: Names the sides on which a \code{"censored_normal"} outcome is
+censored.
+\item \code{thresholds}: Controls whether \code{"ordinal"} thresholds are class-specific
+or shared via \code{thresholds = "equal"}.
+}
+}
+
+\section{Reading the result}{
+
+The main outputs are the coefficient table, the classes table, fitted or
+predicted values, and plots. In a coefficient table, one row represents a
+model term or threshold for a class, and \code{exp_estimate} reports
+exponentiated effects where applicable.
+
+In \code{"zero_inflated_poisson"}, \code{get_results(fit, "inflation")} returns
+logits, while the classes table reports each class's inflation probability
+averaged over its rows. In \code{"beta"}, the classes table reports each class
+\code{precision}. In \code{"censored_normal"}, coefficients and residual standard
+deviations describe the latent outcome, while class means are the censored
+outcome means. In \code{"ordinal"}, thresholds appear as
+\code{"threshold:<lower>|<upper>"}, shared thresholds appear under \code{"common"},
+and classes after the first report \code{"(Intercept)"} as a relative level. In
+\code{"nominal"}, the coefficient table includes a \code{category} column, \code{predict()}
+returns category probabilities, and \code{get_results(fit, "fitted")} returns the
+observed and most probable categories with the posterior-weighted
+probability of the observed one.
+}
+
+\section{Requirements}{
+
+Outcomes must match the chosen family and contain at least two observed
+categories for ordinal and nominal models. The categories are those
+observed. Values of \code{0} or \code{1} are refused for \code{"beta"}. For \code{"nominal"},
+category labels cannot contain \code{:}, which separates category and term in a
+coefficient's name, and \code{offset()} is refused.
+
+Identification requires enough information per unit, where a unit is a row
+or an \code{id} group under \code{class_level = "group"}. Single-outcome ordinal or
+nominal mixtures without predictors are refused because they are not
+identified: a mixture of categorical distributions is itself a categorical
+distribution. Binary mixtures with one trial per unit, aside from zero-trial
+rows, are refused. Ordinal or nominal mixtures with one outcome per unit and
+two categories are also refused. In both cases, whether they are identified
+depends on the covariate design, which the package does not assess. Give
+each unit several outcomes, or for a binomial outcome counts with more than
+one trial per row. Single-level ordinal or nominal mixtures are refused when
+they have more free parameters than the distinct covariate patterns of their
+rows of positive weight can identify. Growth models are refused when
+random-effects and residual covariances cannot be separated.
+}
+
+\section{Technical details}{
+
+\subsection{The model}{
+\itemize{
+\item \code{"gaussian"} uses an identity link with a residual standard deviation per
+class or one shared across classes.
+\item \code{"binomial"} uses a logit link by default, or a probit link when
+\code{link = "probit"} with \verb{P(Y = 1 | x, k) = pnorm(x' beta_k)} (Bliss, 1934).
+Outcomes may be \code{0/1}, logical, a two-level factor with the second level
+as success, or \code{cbind(successes, failures)}.
+\item \code{"poisson"} uses a log link and honours \code{offset()}.
+\item \code{"negative_binomial"} uses a log link with an NB2 variance of
+\code{mu + alpha * mu^2} and class-specific or shared dispersion. A dispersion
+estimated at zero corresponds to the Poisson limit and is reported with a
+warning and no standard error.
+\item \code{"zero_inflated_poisson"} treats each count in a class as a structural
+zero with probability \code{inflation}, and otherwise uses a log-link Poisson
+model (Lambert, 1992). The class mean is \code{(1 - inflation) * exp(eta)}.
+Classes may have separate \code{inflation} values or share one with
+\code{inflation = "equal"}. A zero estimate means that the class has no excess
+zeros and is reported with a warning and no standard error. Estimating
+class-specific \code{inflation} requires several outcomes per class assignment
+via \code{id} with \code{class_level = "group"}, a \code{membership} covariate, or
+\code{inflation_covariates}; otherwise the fit is refused.
+\code{inflation_covariates} models \code{logit(inflation) = a_k + w * g} with
+covariate \code{w}, slope \code{g} shared across classes, and intercept \code{a_k} of the
+class or shared by all. With \code{inflation = "equal"} this matches the Mplus
+defaults, \code{u#1 ON x} in \verb{\%OVERALL\%} (User's Guide examples 7.2 and 8.11).
+\item \code{"zero_inflated_negative_binomial"} combines a structural zero probability
+with NB2 counts (Greene, 1994), using the dispersion structure of
+\code{"negative_binomial"}.
+\item \code{"beta"} models proportions strictly between \code{0} and \code{1} with mean
+\code{mu = plogis(eta)}, a logit link, and precision \code{phi} per class or shared
+when \code{variance = "equal"}. Its parameterization is
+\code{y ~ Beta(mu * phi, (1 - mu) * phi)} with variance
+\code{mu * (1 - mu) / (1 + phi)} (Ferrari and Cribari-Neto, 2004), matching
+\code{betareg::betareg()} and, with classes, \code{betareg::betamix()}. With \code{id}
+and \code{class_level = "group"}, it fits a group-based trajectory model for
+proportions. A class that fits its rows exactly has no maximum, because
+its precision rises without bound, so \code{1 + phi} is capped at
+\code{1e6 * m * (1 - m) / v} using outcome mean \code{m} and variance \code{v}. Starts
+hitting that ceiling are set aside with a warning, like Gaussian classes
+at \code{min_variance}. With \code{random}, persons receive normal random effects on
+the logit of the mean, as described in \link{growth-integration}, and
+\code{known_class}, \code{restrict}, and multi-outcome lists work as in other
+families.
+\item \code{"censored_normal"} models a latent normal outcome with an identity link
+and class-specific or shared residual standard deviation (\code{variance}). It
+is observed at the censoring bound when beyond it (Tobin, 1958). Values at
+a bound contribute the tail probability, and other values contribute the
+normal density. Bounds are the observed minimum and maximum on sides named
+by \code{censoring}, matching Mplus \verb{CENSORED ARE y (b)} and \code{(a)}. With a time
+predictor, \code{id}, and \code{class_level = "group"}, it gives the censored-normal
+trajectory model of PROC TRAJ (\code{CNORM}).
+\item \code{"ordinal"} fits cumulative-logit (proportional-odds) models within
+classes, \verb{P(Y <= c | x, k) = plogis(t_kc - x' beta_k)} using ordered
+thresholds per class in place of an intercept and the \code{MASS::polr()} sign
+convention where positive slopes raise higher-category probabilities.
+Outcomes may be ordered factors, factors with their levels taken in order,
+or whole numbers. Formulas keep their intercept, which thresholds replace,
+and \code{exp_estimate} on a slope is a cumulative odds ratio. The class mean
 (fitted values, trajectories) is the expected category score with
-categories scored 1 to C; \code{predict(type = "probabilities")} gives the
-category probabilities. With \code{link = "probit"} it is the ordered probit,
-\eqn{P(Y \le c \mid x, k) = \Phi(t_{kc} - x'\beta_k)}{P(Y <= c | x, k) =
-pnorm(t_kc - x' beta_k)}, the parameterization of \code{MASS::polr(method = "probit")}, of Mplus's \code{LINK = PROBIT} (whose thresholds are these) and of
-Latent GOLD's \code{probit} dependent variables.
+categories scored \code{1} to \code{C}, and \code{predict(type = "probabilities")}
+returns category probabilities. With \code{link = "probit"}, it fits ordered
+probit, \verb{P(Y <= c | x, k) = pnorm(t_kc - x' beta_k)}, matching
+\code{MASS::polr(method = "probit")}, Mplus \code{LINK = PROBIT}, and Latent GOLD
+probit outcomes. With \code{thresholds = "equal"}, classes share thresholds and
+differ in level via \verb{P(Y <= c | x, k) = plogis(t_c - a_k - x' beta_k)}
+with \code{a_1 = 0}, giving \code{C - 1 + K - 1} parameters instead of
+\code{(C - 1) * K}. Shared thresholds appear once, under class \code{"common"}, and
+every class but the first reports an \code{"(Intercept)"}, its level relative
+to class \code{1}. A positive intercept raises the probability of a higher
+category. With time and \code{class_level = "group"}, this matches Mplus
+ordinal latent class growth models with equal thresholds and zero level in
+the last class.
+\item \code{"nominal"} fits multinomial baseline-category logit models (McFadden,
+1974), \verb{log P(Y = c | x, k) / P(Y = 1 | x, k) = x' beta_kc}, using the
+first category as reference as in \code{nnet::multinom()}. Outcomes may be
+factors (levels in order), text (sorted), or whole numbers. Classes have
+coefficients for each non-reference category and term, plus one shared
+parameter per category for \code{common} terms, and \code{exp_estimate} on a slope
+is an odds ratio against the reference. Because no single linear predictor
+applies, \code{offset()} is refused. Nominal outcomes have no class mean.
+\code{predict()} returns category probabilities: \code{"response"} under the
+mixture, and \code{"class_response"} and \code{"probabilities"} by class. \code{plot()}
+shows the classes' category probabilities along a numeric predictor and
+refuses trajectory views.
+}
+}
 
-\code{"nominal"}: a multinomial (baseline-category) logit regression within
-each class (McFadden, 1974), \eqn{\log P(Y = c \mid x, k) / P(Y = 1 \mid
-x, k) = x'\beta_{kc}}{log P(Y = c | x, k) / P(Y = 1 | x, k) = x' beta_kc}
-for every category \eqn{c}{c} but the first, which is the reference, as in
-\code{nnet::multinom()}. The outcome is a factor (levels in order), text
-(sorted) or whole numbers; the categories are those observed, at least
-two, and none may contain \code{:}, which separates category and term in a
-coefficient's name. A class has a coefficient for every term and category but the
-first, and a \code{common} term one per category, shared by the classes; the
-coefficient table has a \code{category} column naming the category each row
-compares with the reference, and \code{exp_estimate} of a slope is that odds
-ratio. \code{offset()} is refused: it would have no single linear predictor
-to enter. A nominal outcome has no class mean: \code{predict()} gives each
-row's category probabilities (\code{type = "response"}, under its class
-mixture; \code{"class_response"} and \code{"probabilities"}, under every class),
-\code{get_results(fit, "fitted")} the observed and most probable categories
-with the posterior-weighted probability of the observed one, and \code{plot()}
-the classes' category probabilities along a numeric predictor
-(trajectory views are refused with \code{latents_bad_argument}).
+\subsection{Identification}{
 
-With \code{thresholds = "equal"} the classes share the thresholds and differ in
-level, \eqn{P(Y \le c \mid x, k) = \mathrm{plogis}(t_c - a_k -
-x'\beta_k)}{P(Y <= c | x, k) = plogis(t_c - a_k - x' beta_k)} with
-\eqn{a_1 = 0}{a_1 = 0}: \eqn{C - 1 + K - 1}{C - 1 + K - 1} threshold and
-level parameters instead of \eqn{(C - 1) K}{(C - 1) K}. The shared
-thresholds appear once, under class \code{"common"}, and each class but the
-first has an \code{"(Intercept)"}, its level against the first class's; a
-positive intercept raises the probability of a higher category. With a
-time predictor and \code{class_level = "group"} this is Mplus's latent class
-growth model of an ordinal outcome, whose thresholds are held equal across
-classes and whose last class has the zero level.
+Groups of one row each count as rows. Repeated binary, ordinal, or nominal
+outcomes without predictors need enough distinct response-count patterns to
+identify class parameters. Ordinal or nominal cases without predictors need
+at least three outcomes from some unit (Kruskal, 1977; Allman, Matias, and
+Rhodes, 2009). Growth models are refused when random-effects and residual
+covariances cannot be separated. With class-specific residual variances, two
+common waves do not identify an unrestricted random intercept-slope
+covariance. Diagonal covariances or proportional class covariances with a
+shared residual variance can be identified.
+}
 
-Identification. Call the thing that carries a class the unit: a row, or
-an \code{id} group under \code{class_level = "group"}. An ordinal mixture whose
-units have one outcome each and no predictors is not identified (a
-mixture of categorical distributions is itself one) and is refused, as is
-such a nominal mixture. A
-binary mixture with one trial per unit (rows of zero trials aside), and an ordinal or nominal one with one
-outcome per unit and two categories, are refused too: whether such a
-model is identified depends on the covariate design, which the package
-does not assess. Give each unit several
-outcomes (\code{class_level = "group"}) or, for binomial, counts with more than
-one trial per row. A single-level ordinal or nominal mixture is also refused when it
-has more free parameters than the distinct covariate patterns of its rows
-of positive weight can identify. Groups of one row each count as rows.
-Repeated binary, ordinal or nominal outcomes without predictors must also have
-enough distinct response-count patterns to identify the class parameters,
-and repeated ordinal or nominal ones at least three outcomes from some
-unit: with two, the class probabilities are not identified (Kruskal,
-1977; Allman, Matias and Rhodes, 2009).
-A growth model is refused when its random-effects and residual covariance
-components cannot be separated by the observed designs. With class-specific
-residual variances, two common waves do not identify an unrestricted random
-intercept and slope covariance. A diagonal covariance can be identified
-there, as can proportional class covariances with a shared residual variance.
+\subsection{Bookkeeping and output naming}{
 
-Unused factor levels in membership and random-effects formulas are dropped
-before fitting. In output tables, an identifier whose name conflicts with
-a result column is prefixed with \code{id_} or \code{cluster_} (for example, an
-\code{id = "class"} column is returned as \code{id_class}, beside the latent \code{class}).
-A numeric suffix is added if that name is also occupied.
+Unused factor levels in \code{membership} and random-effects formulas are dropped
+before fitting. Identifier names that collide with result columns receive an
+\code{id_} or \code{cluster_} prefix, such as \code{id = "class"} becoming \code{id_class}
+alongside latent \code{class}, plus a numeric suffix if that name is also taken.
+}
 
-Every refusal and warning is a classed condition; \link{latents-conditions}
-lists them.
+\subsection{Standard errors}{
+
+Zero dispersion estimates in \code{"negative_binomial"} and zero estimates of a
+class's inflation probability in \code{"zero_inflated_poisson"} have no standard
+error.
+}
+}
+
+\references{
+Allman, E. S., Matias, C., & Rhodes, J. A. (2009). Identifiability of
+parameters in latent structure models with many observed variables. The
+Annals of Statistics, 37(6A), 3099-3132.
+
+Bliss, C. I. (1934). The method of probits. Science, 79(2037), 38-39.
+
+Ferrari, S., & Cribari-Neto, F. (2004). Beta regression for modelling rates
+and proportions. Journal of Applied Statistics, 31(7), 799-815.
+
+Greene, W. H. (1994). Accounting for excess zeros and sample selection in
+Poisson and negative binomial regression models. NYU Working Paper EC-94-10.
+
+Kruskal, J. B. (1977). Three-way arrays: Rank and uniqueness of trilinear
+decompositions, with application to arithmetic complexity and statistics.
+Linear Algebra and its Applications, 18(2), 95-138.
+
+Lambert, D. (1992). Zero-inflated Poisson regression, with an application to
+defects in manufacturing. Technometrics, 34(1), 1-14.
+
+McFadden, D. (1974). Conditional logit analysis of qualitative choice
+behavior. In P. Zarembka (Ed.), Frontiers in Econometrics (pp. 105-142).
+Academic Press.
+
+Tobin, J. (1958). Estimation of relationships for limited dependent
+variables. Econometrica, 26(1), 24-36.
 }
 \seealso{
 \code{\link[=mixture_regression]{mixture_regression()}}

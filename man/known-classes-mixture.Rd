@@ -3,101 +3,139 @@
 \name{known-classes-mixture}
 \alias{known-classes-mixture}
 \title{Known classes in mixture regressions and growth mixtures}
+\value{
+The result is read with \code{\link[=get_results]{get_results()}}. \code{print()}, \code{summary()}, \code{logLik()},
+\code{nobs()} (units), \code{as.data.frame()} (coefficients), and \code{plot()}
+(trajectories, one panel per known class) are supported.
+
+The helper \code{\link[=compare_models]{compare_models()}} compares fits on the same units, known
+classes, and outcomes using information criteria. With \code{test = "lrt"}, it
+tests each invariance level against the more restricted one listed before
+it. Then the two fits may differ only in \code{invariance}, with the same number
+of classes, settings, and designs in every known class. The function
+\code{\link[=enumerate_regressions]{enumerate_regressions()}} does not accept \code{known_class}, so fit and compare
+class counts separately.
+}
 \description{
-\code{mixture_regression(known_class = )} fits a mixture regression or a
-growth mixture in several observed groups at once, the multiple-group
-mixture of Mplus's \code{KNOWNCLASS} option (User's Guide example 8.8): every
-unit of \code{id} belongs to one known class \code{h}, taken from a column of the
-data, and to one of the latent classes \code{k}, which are crossed with the
-known classes.
-
-The likelihood of unit \code{i} of known class \code{h} with membership covariates
-\code{w_i} is
-
-\deqn{L_i = P(h) \sum_k P(k \mid h, w_i) f(y_i \mid k, h),}
-
-where \code{P(h)} is the known class's observed proportion and
-\code{P(k | h, w)} a multinomial logit with a known-class intercept (Mplus's
-\verb{c ON cg}). As in Mplus, the reported log likelihood includes the known
-classes' own term \eqn{\sum_h n_h \log(n_h / n)} and the parameter count
-their \code{H - 1} logits, so it is Mplus's; without that term it is the
-likelihood of a model with the known class as a covariate of the latent
-classes (Latent GOLD's, for example).
+The \code{known_class} argument of \code{\link[=mixture_regression]{mixture_regression()}} fits a mixture
+regression or a growth mixture across observed groups at once. This setup
+matches the multiple-group mixture of Mplus's \code{KNOWNCLASS} option, shown in
+User's Guide example 8.8. For example, a researcher can test whether
+students follow the same reading-growth classes in rural and urban schools.
+Every unit in \code{id} belongs to one known class \code{h} from a data column and to
+one latent class \code{k}, crossed with the known classes.
 }
-\details{
-\code{invariance} says what the known classes share:
+\section{When to use it}{
+
+Use this option when your data have observed subgroups, such as school types
+or regions, and you want to study unobserved classes across them. Each unit
+belongs to one known group and also to one latent class. This differs from a
+simpler model without known classes because you can test whether class
+sizes, trajectories, or residual variances stay the same across groups.
+}
+
+\section{How to ask for it}{
+
+Pass \code{known_class} to \code{\link[=mixture_regression]{mixture_regression()}} together with \code{id} and
+\code{class_level = "group"}:
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{fit <- mixture_regression(score ~ wave, growth_schools, n_classes = 2,
+                          id = "student", class_level = "group",
+                          known_class = "school_type", n_starts = 2, seed = 1)
+}\if{html}{\out{</div>}}
 \itemize{
-\item \code{"measurement"} (default): the class-specific regressions (the
-trajectories of a growth mixture), residual variances and random-effect
-covariances are the same in every known class; the class sizes differ.
-\item \code{"full"}: the class sizes are the same too; the model is the plain fit
-plus the known classes' term.
-\item \code{"variances"}: the class-specific coefficients (trajectories) are free
-in every known-by-latent class pattern; the coefficients named in
-\code{common}, the residual variances and the random-effect covariance stay
-shared. With \code{random_covariance = "equal"} and \code{variance = "occasion"}
-this is Mplus example 8.8.
-\item \code{"none"}: a separate mixture in every known class, fitted one known
-class at a time to that class's part of the model built on all the
-data (the same design, spline knots included, outcome categories,
-censoring bounds and seed as every other level).
+\item \code{known_class}: Name of the data column that holds the observed group for
+each unit.
+\item \code{invariance}: Setting that controls which parts of the model stay equal
+across known classes. The default is \code{"measurement"}. Other choices are
+\code{"full"}, \code{"variances"}, and \code{"none"}.
+}
 }
 
-The levels are nested in this order, from \code{"full"} to \code{"none"}.
+\section{Reading the result}{
 
-Classes are ordered by size: under \code{"none"} within each known class, so
-class 1 of one known class is not class 1 of another (the plot says so);
-otherwise over all units, and class \code{k} of every known class is one class
-only through what the known classes share. Under \code{"variances"} with no
-class-specific shared parameter (residual variances, random-effect
-covariance and membership effects all equal across classes) the classes
-of each known class can be permuted without changing the likelihood, so
-read their numbers within a known class. \code{smallest_share} in \code{"fit"} is
-the smallest class of any known class.
-
-Every unit's known class must be the same at all its rows, and every
-known class needs more units than latent classes. \code{known_class} needs \code{id}
-with \code{class_level = "group"}, and is not combined with \code{cluster},
-\code{n_group_classes} above 1, \code{weights}, \code{residual_correlation} or
-\code{group_membership}; \code{"variances"} is not available for the ordinal
-family. Under \code{"variances"} and \code{"none"} every known class must observe
-every column of the class-specific design (and, under \code{"none"}, of
-\code{common} and \code{membership}), every outcome category and every occasion of
-occasion-specific variances. The known-class column may not appear in
-the model's formulas.
-
-The result, a \code{latents_known_mixture}, is read with \code{\link[=get_results]{get_results()}}:
-\code{"fit"} (log likelihood with the known classes' term, parameters, AIC,
-BIC with the number of units, entropy), \code{"known_classes"} (units and
-proportion of each known class) and every table of the fit without known
-classes, stacked over the known classes with a leading \code{known_class}
-column: for a growth mixture \code{"coefficients"}, \code{"classes"}, \code{"random"},
-\code{"membership"}, \code{"trajectories"}, \code{"random_effects"}, \code{"individual"} and
-\code{"assignments"}, whose \code{row} is the row of \code{data}. Each known class's
-table is read at the joint estimates and carries the joint model's
-standard errors. Under \code{"none"}, \code{"known_classes"} also has each known
-class's \code{n_best_replicated}, the starts of its own search that reached
-its best log likelihood (\code{"fit"} has the fewest). \code{print()}, \code{summary()},
-\code{logLik()}, \code{nobs()} (units), \code{as.data.frame()} (the coefficients) and
-\code{plot()} (the trajectories, one panel per known class) complete it.
-\code{coef()} and \code{vcov()} (\code{type =}) give the fitted model's estimates: the
-crossed model's, or under \code{"none"} each known class's (\verb{known_<level>.}
-names, block-diagonal covariance); the known classes' \code{H - 1} logits are
-their observed proportions. \code{\link[=compare_models]{compare_models()}} compares fits of the same
-persons, in the same known classes, with the same outcomes
-(\code{latents_incomparable_models} otherwise) on their information criteria,
-and with \code{test = "lrt"} each invariance level against the more restricted
-one listed before it, when the two differ only in \code{invariance}: the same
-number of classes, settings and designs in every known class
-(\code{latents_bad_nesting} otherwise). \code{\link[=enumerate_regressions]{enumerate_regressions()}} does not
-take \code{known_class}; fit each number of classes and compare them.
-
-Refusals: \code{known_class} without \code{id} and \code{class_level = "group"}, with an
-option above, or an unknown \code{invariance} (\code{latents_bad_argument}); a
-known class that varies within a unit, has too few fitted units, misses
-a design column, category or occasion as above, or a column used in the
-formulas (\code{latents_bad_data}).
+Call \code{\link[=get_results]{get_results()}} to inspect the main tables:
+\itemize{
+\item \code{"fit"}: Shows the log likelihood with the known-class term, the parameter
+count, AIC, BIC using the unit count, and entropy.
+\item \code{"known_classes"}: Shows unit counts and proportions for each known class.
+Under \code{"none"}, it also shows \code{n_best_replicated} for each class's own
+search, while \code{"fit"} gives the minimum.
+\item Stacked tables: Each table from a fit without known classes appears with a
+leading \code{known_class} column. One row represents one unit, one
+group-by-class entry, or one data row, depending on the table. For growth
+mixtures, these tables are \code{"coefficients"}, \code{"classes"}, \code{"random"},
+\code{"membership"}, \code{"trajectories"}, \code{"random_effects"}, \code{"individual"}, and
+\code{"assignments"}, where \code{row} is the row of \code{data}.
 }
+
+Read \code{smallest_share} in \code{"fit"} as the smallest class across all known
+classes.
+}
+
+\section{Requirements}{
+
+Every row of a unit must hold the same known class. Each known class needs
+more units than latent classes. The \code{known_class} argument requires \code{id}
+with \code{class_level = "group"}. You cannot combine it with \code{cluster},
+\code{n_group_classes} above \code{1}, \code{weights}, \code{residual_correlation}, or
+\code{group_membership}. The \code{"variances"} setting is not available for the
+ordinal family. Under \code{"variances"} and \code{"none"}, every known class must
+observe every column of the class-specific design and every outcome
+category. The \code{"none"} setting also requires every column of \code{common} and
+\code{membership}, plus every occasion of occasion-specific variances. The
+known-class column may not appear in the model formulas.
+}
+
+\section{Technical details}{
+
+\subsection{The model}{
+
+For a unit \code{i} in known class \code{h} with membership covariates \code{w_i}, the
+likelihood is \verb{L_i = P(h) * sum_k P(k | h, w_i) * f(y_i | k, h)}. Here
+\code{P(h)} is the observed proportion of the known class. The term \code{P(k | h, w)}
+is a multinomial logit, a regression model for several unordered categories,
+with a known-class intercept matching Mplus's \verb{c ON cg}. Following Mplus,
+the reported log likelihood adds the known-class term
+\verb{sum_h n_h * log(n_h / n)} and counts \code{H - 1} logits in the parameter total.
+Without that term, the likelihood matches a model that uses the known class
+as a covariate of the latent classes, as in Latent GOLD.
+
+Invariance levels nest from \code{"full"} to \code{"none"}. Under \code{"measurement"} (the
+default), class-specific regressions, which are trajectories in a growth
+mixture, residual variances, and random-effect covariances stay equal across
+known classes, while class sizes differ. Under \code{"full"}, class sizes also
+stay equal, so the model equals the plain fit plus the known-class term.
+Under \code{"variances"}, class-specific coefficients, or trajectories, are free
+in every known-by-latent class pattern, while coefficients in \code{common},
+residual variances, and random-effect covariances stay shared. With
+\code{random_covariance = "equal"} and \code{variance = "occasion"}, \code{"variances"}
+matches Mplus example 8.8. Under \code{"none"}, the software fits a separate
+mixture in each known class, one class at a time, on that class's slice of
+the model built from all data. That slice shares the design, including
+spline knots, the outcome categories, the censoring bounds, and the seed.
+
+Under \code{"none"}, classes are ordered by size within each known class, so
+class 1 of one known class is not class 1 of another. Otherwise, the
+software orders classes across all units, and class \code{k} links across groups
+only through shared parameters. Under \code{"variances"} with no shared
+class-specific parameters, meaning equal residual variances, random-effect
+covariance, and membership effects, classes within a known class can be
+permuted without changing the likelihood. In that case, read their numbers
+within a known class.
+}
+
+\subsection{Standard errors}{
+
+The stacked tables are evaluated at joint estimates with joint standard
+errors. The functions \code{coef()} and \code{vcov()}, with \verb{type =}, return the
+estimates of the crossed model. Under \code{"none"}, they return those of each
+known class, with names starting with \verb{known_<level>.} and a block-diagonal
+covariance, a matrix with blocks along the diagonal and zeros elsewhere. The
+known classes' \code{H - 1} logits are their observed proportions.
+}
+}
+
 \examples{
 # Students (id) are nested in supportive or struggling schools, a known class:
 fit <- mixture_regression(score ~ wave, growth_schools, n_classes = 2,
@@ -111,11 +149,10 @@ get_results(fit, "known_classes")
 Clogg, C. C., & Goodman, L. A. (1985). Simultaneous latent structure
 analysis in several groups. Sociological Methodology, 15, 81-110.
 
-Muthén, L. K., & Muthén, B. O. (1998-2017). Mplus User's Guide (8th ed.),
-example 8.8. Muthén & Muthén.
+Muth\enc{é}{e}n, L. K., & Muth\enc{é}{e}n, B. O. (1998-2017). Mplus User's
+Guide (8th ed.), example 8.8. Muth\enc{é}{e}n & Muth\enc{é}{e}n.
 }
 \seealso{
-\code{\link[=mixture_regression]{mixture_regression()}}; \code{\link[=lpa]{lpa()}} and \code{\link[=lca]{lca()}} for known classes in
-latent profile and class models; \code{\link[=lta]{lta()}} for them in latent transition
-models.
+\code{\link[=mixture_regression]{mixture_regression()}}; \code{\link[=lpa]{lpa()}} and \code{\link[=lca]{lca()}} for known classes in latent
+profile and class models; \code{\link[=lta]{lta()}} for them in latent transition models.
 }

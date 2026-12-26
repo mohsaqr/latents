@@ -2,61 +2,52 @@
 % Please edit documentation in R/wildcards.R
 \name{plot_parallel}
 \alias{plot_parallel}
-\title{Plot every case as a line across the continuous indicators, one panel per
-profile}
+\title{Plot every case as a line across the continuous indicators, one panel per profile}
 \usage{
 plot_parallel(x, main = NULL, subtitle = NULL)
 }
 \arguments{
-\item{x}{One of:
-\itemize{
-\item a profile fit from \code{\link[=lpa]{lpa()}} or \code{\link[=multilpa]{multilpa()}}, with or without
-covariates, that has two or more continuous indicators and was fitted
-without centering or scaling;
-\item a transition fit from \code{\link[=lta]{lta()}} with homogeneous transitions (class
-\code{multilpa_transitions}) that has two or more continuous indicators;
-\item a \code{\link[=diagnostics]{diagnostics()}} result, which is drawn from the fit it checked.
-}}
+\item{x}{The fitted model or diagnostic result to plot. It accepts a profile
+fit from \code{\link[=lpa]{lpa()}} or \code{\link[=multilpa]{multilpa()}}, with or without covariates, when the model
+uses at least two continuous indicators and was fitted without centering or
+scaling. It also accepts a transition fit from \code{\link[=lta]{lta()}} with homogeneous
+transitions and none of the extensions listed in \code{\link[=lta]{lta()}} that uses at least
+two continuous indicators, or a \code{\link[=diagnostics]{diagnostics()}} result created from such a
+fit.}
 
-\item{main, subtitle}{Title and subtitle of the plot. \code{NULL} (default)
-keeps the view's own text.}
+\item{main}{The main title shown above the plot. The default is \code{NULL},
+which keeps the text supplied by the view. Changing it replaces that title.}
+
+\item{subtitle}{The subtitle shown beneath the plot title. The default is
+\code{NULL}, which keeps the text supplied by the view. Changing it replaces that
+subtitle.}
 }
 \value{
 A ggplot object.
-
-Errors:
-\itemize{
-\item \code{latents_nothing_to_plot} when the package returned \code{x} but this
-function has no plot of it: a fit with fewer than two continuous
-indicators, a centred or scaled fit, a general transition fit (class
-\code{multilpa_lta}), an additive or cross-level fit, a mixture regression,
-a growth mixture or an enumeration grid. For an object of the wrong
-kind, the message names the plot functions that apply to it;
-\item \code{latents_not_a_fit} when \code{x} is not a fit, grid or other result of the
-package, for example a data frame;
-\item \code{latents_missing_package} when ggplot2 is not installed.
-}
 }
 \description{
-\code{plot_parallel()} plots each case as one line that joins its values on the
-continuous indicators, with one panel per profile (a parallel-coordinates
-plot).
+\code{plot_parallel()} draws a parallel-coordinates plot of the cases in a fitted
+latent model, showing one panel per profile. It helps researchers inspect
+how individual response patterns sit inside each profile rather than relying
+only on averages.
 }
 \details{
-The x-axis lists the continuous indicators and the y-axis is the
-standardized value (z), so that indicators on different scales can share
-one axis. Each panel holds the cases whose most likely profile it is,
-drawn in the profile's colour; a line is fainter the less certain the
-case's assignment. A case with a missing value has its line broken at
-the gap, and a value with no answered neighbour is drawn as a point. The
-cases of the other profiles are drawn in grey behind. The dark line with
-markers is the mean of the panel's profile.
+The horizontal axis lists the continuous indicators, and the vertical axis
+shows standardized values (\code{z}) so indicators on different scales share one
+axis. Each panel displays the cases assigned to that profile as their most
+likely membership, coloured by the profile. Less certain assignments draw
+fainter lines.
 
-The view needs two or more continuous indicators and draws the stored
-data of the fit. A fit with person or grand centering or scaling is
-refused, because its stored data are not on the scale of the model.
-For a transition fit, a case is one answered occasion of a unit, counted
-for its most likely state.
+When a case has a missing value, its line breaks across the gap. A value
+with no answered neighbour appears as a single point. Cases from other
+profiles stay in the background in grey, and a dark line with markers marks
+the profile mean.
+
+The plot reads the data stored inside the fit and requires at least two
+continuous indicators. Fits with person centering, grand centering, or
+scaling are not accepted because their stored data are not on the model
+scale. For a transition fit, each answered occasion of a unit counts as a
+case in its most likely state.
 }
 \examples{
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
@@ -66,6 +57,6 @@ plot_parallel(fit)
 \dontshow{\}) # examplesIf}
 }
 \seealso{
-\code{\link[=plot_raincloud]{plot_raincloud()}} and \code{\link[=plot_pairs]{plot_pairs()}} for the other views of the
-cases; \code{\link[=plot_profiles]{plot_profiles()}} for the profile means.
+\code{\link[=plot_raincloud]{plot_raincloud()}} and \code{\link[=plot_pairs]{plot_pairs()}} show other views of the cases, and
+\code{\link[=plot_profiles]{plot_profiles()}} shows the profile means.
 }

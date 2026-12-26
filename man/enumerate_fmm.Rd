@@ -2,136 +2,163 @@
 % Please edit documentation in R/factor-mixture-enumeration.R
 \name{enumerate_fmm}
 \alias{enumerate_fmm}
-\title{Compare factor mixture models that differ in their numbers of profiles and
-factors and in their structure}
+\title{Compare factor mixture models}
 \usage{
 enumerate_fmm(data, vars, n_profiles = 1:4, n_factors = 1, model = NULL, ...)
 }
 \arguments{
 \item{data}{A data frame with one row per observation, holding the
-indicators and any columns named in \code{...} (such as \code{weights}).}
+indicators and any columns referenced in \code{...} such as \code{weights}. It must be
+supplied as a data frame.}
 
-\item{vars}{Names of the indicator columns, all numeric. Factor mixture
-models of categorical, ordinal or count indicators are fitted one at a
-time with \code{\link[=fmm]{fmm()}}.}
+\item{vars}{A character vector naming the numeric indicator columns in
+\code{data}. \code{enumerate_fmm()} fits continuous indicators; models for
+categorical, ordinal, or count indicators are fitted one at a time with
+\code{\link[=fmm]{fmm()}}.}
 
-\item{n_profiles}{Numbers of profiles to fit (default \code{1:4}). Each number
-is crossed with every entry of \code{n_factors} and every structure in
-\code{model}. One profile gives the factor analysis model without a mixture,
-the baseline the mixtures are compared with.}
+\item{n_profiles}{One or more positive whole numbers giving the profile
+counts to fit; the default is \code{1:4}. Each value is crossed with every entry
+of \code{n_factors} and every structure in \code{model}. A value of \code{1} fits a factor
+analysis model without a mixture as a baseline for comparison.}
 
-\item{n_factors}{Numbers of factors to fit (default \code{1}). A number gives an
-exploratory model, in which every indicator loads on every factor. A
-named list gives one confirmatory model instead: each element names the
-indicators of one factor, the other loadings are zero, and the factors
-are correlated. More factors than the indicators identify are refused:
-\code{d} indicators identify \code{q} exploratory factors when \code{(d - q)^2 >= d + q}. In an exploratory Clark model with
-two or more factors, the first indicators in \code{vars} set the scale of the
-factors, so put an indicator of each factor first; when they measure the
-same factor, the factors are nearly identical and the fit may not
-converge.}
+\item{n_factors}{One or more numbers of factors to fit, or a named list
+defining one confirmatory factor structure; the default is \code{1}. A numeric
+value fits an exploratory model in which every indicator loads on every
+factor. A named list defines one confirmatory model where each element lists
+the indicators for one factor, other loadings are zero, and factors are
+correlated. In an exploratory Clark model with two or more factors, the
+first indicators in \code{vars} set the factor scales, so place an indicator of
+each factor first; if they measure the same factor, the factors become
+nearly identical and the fit may fail to converge.}
 
-\item{model}{The structures to fit. \code{NULL} (default) fits one structure,
-set by the switches \code{loadings}, \code{variance_model}, \code{intercepts} and
-\code{factor_variances} in \code{...} as \code{\link[=fmm]{fmm()}} sets it; with none of them, the
-\code{"CCU"} mixture of factor analysers. Otherwise, one or more of these
-names:
-\itemize{
-\item \code{"CCU"}, \code{"CUU"}, \code{"UCU"} and \code{"UUU"}, the mixtures of factor
-analysers of McNicholas and Murphy (2008). Each profile has its own
-means, and the factors describe the covariances of the indicators
-within it. The first letter says whether the loadings are constrained
-equal (\code{C}) across profiles or unconstrained (\code{U}), the second the same
-for the unique variances. The third, \code{U}, says that each indicator has
-its own unique variance. Choose these to describe correlated indicators
-within profiles with few parameters.
-\item \code{"FMM-1"}, \code{"FMM-2E"}, \code{"FMM-2"}, \code{"FMM-3"} and \code{"FMM-4"}, the factor
-mixture models of Clark et al. (2013), in which the profiles differ in
-their factor means. In FMM-1 (latent class factor analysis) the factors
-have no variance within a profile, so the profiles are points on the
-factors; \code{q} factors then need at least \code{q + 1} profiles (two, when
-\code{n_factors} is a list that gives each indicator one factor), and the
-candidates with fewer keep their row with the reason in \code{error}. FMM-2 adds
-variance within each profile, and FMM-2E holds
-that variance equal across profiles. Both keep the loadings and
-intercepts equal across profiles, so the profiles are compared on one
-factor scale. FMM-3 lets the intercepts differ across profiles, and
-FMM-4 the intercepts and the loadings. Choose these to ask whether
-people differ in degree, in kind, or in both.
-\item \code{"FMM-1R"}, \code{"FMM-2ER"}, \code{"FMM-2R"}, \code{"FMM-3R"} and \code{"FMM-4R"}: the
-same models with unique variances that differ across profiles (the
-plain names hold them equal).
-}
+\item{model}{The model structures to fit; the default is \code{NULL}. When
+\code{NULL}, one structure is chosen from the switches \code{loadings},
+\code{variance_model}, \code{intercepts}, and \code{factor_variances} in \code{...} as \code{\link[=fmm]{fmm()}}
+sets them, or the \code{"CCU"} mixture of factor analysers if none are supplied.
+Otherwise, supply one or more structure names from the groups below. \code{\link[=fmm]{fmm()}}
+describes each structure.}
 
-\code{\link[=fmm]{fmm()}} describes each structure. Giving a switch in \code{...} sets one
-structure for every candidate, so \code{model} must then be left out.}
-
-\item{...}{Further arguments of \code{\link[=fmm]{fmm()}}, applied to every candidate: the
-switches above; the search controls \code{n_starts}, \code{seed}, \code{max_iter},
-\code{tol}, \code{min_variance}, \code{search}, \code{n_screen}, \code{screen_iter},
-\code{select_start}, \code{boundary}, \code{acceleration}, \code{cores} and \code{finish}, with
-the defaults of \code{\link[=fmm]{fmm()}}, so each candidate is searched as \code{\link[=fmm]{fmm()}}
-searches it, including the second pool of starts with three or more
-profiles; \code{missing} and \code{weights}; and the sampling design \code{strata}, \code{fpc} and \code{subpopulation},
-which gives every candidate design-based standard errors. Other
-arguments of \code{\link[=fmm]{fmm()}}, such as covariates, \code{cluster} and \code{rotation}, are
-refused; fit those models one at a time with \code{\link[=fmm]{fmm()}}.}
+\item{...}{Additional named arguments passed to \code{\link[=fmm]{fmm()}} for every candidate.
+These include the structure switches above, the search controls \code{n_starts},
+\code{seed}, \code{max_iter}, \code{tol}, \code{min_variance}, \code{search}, \code{n_screen},
+\code{screen_iter}, \code{select_start}, \code{boundary}, \code{acceleration}, \code{cores}, and
+\code{finish}, the missing-data and weighting options \code{missing} and \code{weights},
+and the sampling-design arguments \code{strata}, \code{fpc}, and \code{subpopulation} for
+design-based standard errors. Each candidate uses the same search settings
+as \code{\link[=fmm]{fmm()}}, including the second pool of starts when there are three or more
+profiles. Other arguments of \code{\link[=fmm]{fmm()}}, such as covariates, \code{cluster}, and
+\code{rotation}, are refused; fit those models one at a time with \code{\link[=fmm]{fmm()}}.}
 }
 \value{
-An enumeration grid of class \code{multilpa_enumeration}, read with the
-accessors of \code{\link[=enumerate_classes]{enumerate_classes()}}:
+An enumeration grid, inspected with the accessors from
+\code{\link[=enumerate_classes]{enumerate_classes()}}:
 \itemize{
-\item \code{\link[=get_candidates]{get_candidates()}} (also \code{\link[=as.data.frame]{as.data.frame()}}): one row per candidate,
-with its log likelihood, number of parameters, information criteria
-(lower is better), entropy, average posterior probabilities,
-convergence and the number of starts that reached its best log
-likelihood. \code{\link[=enumerate_classes]{enumerate_classes()}} defines every column. A candidate
-that could not be fitted keeps its row, with \code{NA} values and the
-reason in \code{error}.
-\item \code{\link[=summary]{summary()}}: one screen of evidence. It names the candidate with the
-lowest value of each criterion, and warns when every criterion is
-lowest at the edge of the grid (fit more profiles), when a candidate
-reached its best log likelihood from one start only (refit it with
-more starts), and when a candidate has a profile whose average
-posterior probability is below 0.8 (its members are classified with
-little certainty). It also gives the knee of BIC, the number of
-profiles after which BIC improves little, which needs three or more
-numbers of profiles.
-\item \code{\link[=get_candidate]{get_candidate()}}: one candidate, an \code{\link[=fmm]{fmm()}} fit.
-\item \code{\link[=plot]{plot()}}, \code{\link[=get_best]{get_best()}}, \code{\link[=get_deltas]{get_deltas()}}, \code{\link[=get_knees]{get_knees()}} and
-\code{\link[=compare_models]{compare_models()}}, as for any grid.
+\item \code{\link[=get_candidates]{get_candidates()}} (and \code{as.data.frame()}): Returns one row per candidate
+with log likelihood, parameter count, information criteria (lower is
+better), entropy, average posterior probabilities, convergence status, and
+the number of starts that reached the best log likelihood. Unfitted
+candidates keep their row with \code{NA} metrics and the reason in \code{error}.
+\code{\link[=enumerate_classes]{enumerate_classes()}} defines every column.
+\item \code{summary()}: Prints a screen of evidence naming the lowest-scoring
+candidate per criterion and the BIC knee (the profile count after which
+BIC improves little, requiring at least three profile counts). It also
+warns when every criterion is lowest at the edge of the grid (fit more
+profiles), when a candidate reached its best log likelihood from one start
+only (refit it with more starts), and when a candidate has a profile whose
+average posterior probability is below \code{0.8} (its members are classified
+with little certainty).
+\item \code{\link[=get_candidate]{get_candidate()}}: Returns one candidate as an \code{\link[=fmm]{fmm()}} fit.
+\item \code{plot()}, \code{\link[=get_best]{get_best()}}, \code{\link[=get_deltas]{get_deltas()}}, \code{\link[=get_knees]{get_knees()}}, and
+\code{\link[=compare_models]{compare_models()}}: Work as on other enumeration grids.
 }
 
-Candidates are named by their number of profiles, as \code{"profiles2"}.
-When the grid has more than one structure or number of factors, the
-name adds the structure code, as \code{"profiles2_FMM2-1"}, which the \code{model}
-column also holds. The code is the structure's name without its hyphen,
-then a hyphen and the number of factors: \code{"CCU-1"} is the CCU mixture of
-factor analysers with one factor, and \code{"FMM2R-2"} is FMM-2R with two
-factors. A confirmatory model adds the positions in \code{vars} of each
-factor's indicators, factors separated by \code{|}, as \code{"FMM2-2(2,3|1,4,5)"}.
+Candidate names use \code{"profiles2"} when only profile counts vary. When
+multiple structures or factor counts are included, names append the
+structure code, such as \code{"profiles2_FMM2-1"} (also stored in \code{model}).
+Structure codes remove the hyphen from the structure name and append a
+hyphen and the factor count (for example, \code{"CCU-1"} is the CCU mixture with
+one factor, and \code{"FMM2R-2"} is FMM-2R with two factors). Confirmatory models
+append indicator positions in \code{vars} grouped by \code{|}, such as
+\code{"FMM2-2(2,3|1,4,5)"}.
 }
 \description{
-\code{enumerate_fmm()} fits a set of factor mixture models (\code{\link[=fmm]{fmm()}}) to the same
-continuous indicators and collects their information criteria,
-classification quality and estimation diagnostics in one object. Each
-candidate combines one number of profiles, one number of factors and one
-structure. The fitted candidates stay in the result.
+\code{enumerate_fmm()} fits a set of factor mixture models using \code{\link[=fmm]{fmm()}} on the
+same continuous indicators. It collects information criteria, classification
+quality, and estimation diagnostics in one object so you can compare
+candidates across numbers of profiles, numbers of factors, and model
+structures. Each candidate combines one profile count, one factor
+specification, and one structure, and the fitted models remain stored in the
+result.
 
-A factor mixture model describes the indicators by latent profiles and by
-continuous factors within the profiles. Choosing among candidates therefore
-decides how much of the variation between people is treated as categorical
-(profiles) and how much as dimensional (factors). The candidates with one
-profile are ordinary factor analysis models, the dimensional end of that
-choice (Clark et al., 2013).
+A factor mixture model represents indicator variation through both latent
+profiles and continuous factors within those profiles. Comparing candidates
+helps decide how much between-person variation to treat as categorical
+(profiles) versus dimensional (factors). A one-profile candidate reduces to
+an ordinary factor analysis model, which provides the dimensional baseline
+(Clark et al., 2013).
 
-A lower criterion for more profiles is evidence against the model with
-fewer, and it does not show that the profiles are distinct groups. Profiles
-can also stand in for a factor whose distribution is skewed or otherwise
-not normal (Bauer and Curran, 2004). Read the criteria together with the
-classification quality, the replication of the best log likelihood, and
-whether the profiles differ in ways that can be interpreted.
+A lower information criterion for more profiles is evidence against a model
+with fewer profiles, not proof that the profiles are distinct groups.
+Profiles can also approximate a factor whose distribution is skewed or
+otherwise non-normal (Bauer & Curran, 2004). Interpret the criteria together
+with classification quality, replication of the best log likelihood, and
+substantive meaning.
 }
+\details{
+\subsection{Choosing and combining candidates}{
+
+Each candidate is fitted as \code{\link[=fmm]{fmm()}} fits it. When \code{model} is \code{NULL},
+supplying any of \code{loadings}, \code{variance_model}, \code{intercepts}, or
+\code{factor_variances} in \code{...} applies that single structure to every
+candidate, so \code{model} must be omitted.
+}
+
+\subsection{Identifiability and failed candidates}{
+
+Exploratory models other than \code{"FMM-1"} and \code{"FMM-1R"} cannot include more
+factors than the indicators identify. For \code{d} indicators and \code{q} exploratory
+factors, identification requires \code{(d - q)^2 >= d + q}, and a call that asks
+for more factors is refused. In \code{"FMM-1"}, \code{q} factors require at least
+\code{q + 1} profiles (or two profiles when \code{n_factors} is a named list assigning
+each indicator to one factor). Candidates with fewer profiles, and others
+that cannot be fitted, retain their row in the summary table with \code{NA}
+values and the reason recorded in \code{error}.
+}
+
+\subsection{Estimation and convergence}{
+
+Each candidate runs the multi-start search from \code{\link[=fmm]{fmm()}}, including \code{finish}
+(which defaults to \code{TRUE}). Sampling-design arguments (\code{strata}, \code{fpc},
+\code{subpopulation}) produce design-based standard errors for every candidate.
+}
+}
+\section{Structure names in model}{
+
+\itemize{
+\item \code{"CCU"}, \code{"CUU"}, \code{"UCU"}, and \code{"UUU"}: Mixtures of factor analysers
+(McNicholas & Murphy, 2008) in which each profile has its own means and
+factors account for within-profile indicator covariances. The first letter
+indicates whether loadings are constrained equal (\code{"C"}) or unconstrained
+(\code{"U"}) across profiles, and the second indicates the same for unique
+variances; the third (\code{"U"}) means each indicator has its own unique
+variance. Use these when you want parsimonious models for correlated
+indicators within profiles.
+\item \code{"FMM-1"}, \code{"FMM-2E"}, \code{"FMM-2"}, \code{"FMM-3"}, and \code{"FMM-4"}: Factor mixture
+models (Clark et al., 2013) whose profiles differ in factor means.
+\code{"FMM-1"} (latent class factor analysis) has no within-profile factor
+variance, so profiles act as points on the factors; \code{"FMM-2E"} holds
+within-profile factor variance equal across profiles, whereas \code{"FMM-2"}
+allows it to vary. Both \code{"FMM-2E"} and \code{"FMM-2"} keep loadings and
+intercepts equal across profiles so profiles sit on a common factor scale,
+\code{"FMM-3"} lets intercepts vary across profiles, and \code{"FMM-4"} lets both
+intercepts and loadings vary. Use these to ask whether people differ in
+degree, in kind, or in both.
+\item \code{"FMM-1R"}, \code{"FMM-2ER"}, \code{"FMM-2R"}, \code{"FMM-3R"}, and \code{"FMM-4R"}:
+Counterparts of the structures above whose unique variances differ across
+profiles rather than staying equal.
+}
+}
+
 \examples{
 # Mixtures of factor analysers with one to three profiles (the default
 # structure, CCU) for five self-regulated learning scores. Two starts per
@@ -150,18 +177,18 @@ discrete latent variable models: Potential problems and promising
 opportunities. \emph{Psychological Methods, 9}(1), 3-29.
 \doi{10.1037/1082-989X.9.1.3}
 
-Clark, S. L., Muthén, B., Kaprio, J., D'Onofrio, B. M., Viken, R., & Rose,
-R. J. (2013). Models and strategies for factor mixture analysis: An example
-concerning the structure underlying psychological disorders. \emph{Structural
-Equation Modeling, 20}(4), 681-703. \doi{10.1080/10705511.2013.824786}
+Clark, S. L., Muth\enc{é}{e}n, B., Kaprio, J., D'Onofrio, B. M., Viken, R.,
+& Rose, R. J. (2013). Models and strategies for factor mixture analysis: An
+example concerning the structure underlying psychological disorders.
+\emph{Structural Equation Modeling, 20}(4), 681-703.
+\doi{10.1080/10705511.2013.824786}
 
 McNicholas, P. D., & Murphy, T. B. (2008). Parsimonious Gaussian mixture
 models. \emph{Statistics and Computing, 18}(3), 285-296.
 \doi{10.1007/s11222-008-9056-0}
 }
 \seealso{
-\code{\link[=fmm]{fmm()}} to fit and describe one factor mixture model;
-\code{\link[=enumerate_lpa]{enumerate_lpa()}} to compare latent profile models, the profile end of
-the choice; \code{\link[=bootstrap_lrt]{bootstrap_lrt()}} to test one number of profiles against the
-next.
+\code{\link[=fmm]{fmm()}} to fit and describe one factor mixture model; \code{\link[=enumerate_lpa]{enumerate_lpa()}} to
+compare latent profile models, the profile end of the choice;
+\code{\link[=bootstrap_lrt]{bootstrap_lrt()}} to test one number of profiles against the next.
 }

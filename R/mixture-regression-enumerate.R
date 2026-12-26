@@ -1,152 +1,125 @@
 # Class enumeration for mixture regressions.
 
-#' Fit mixture regression models with different numbers of classes, and compare
-#' them
+#' Enumerate mixture regression models
 #'
 #' @description
-#' `enumerate_regressions()` fits mixture regression models with different
-#' numbers of latent classes and compares them. The same outcome model is fitted
-#' across the requested class counts, so that researchers can assess whether
-#' additional classes provide a useful representation of variation in
-#' outcome-predictor relationships. The outcome distribution, predictors, and
-#' other supplied model settings remain common across candidates.
+#' `enumerate_regressions()` fits mixture regression models across requested
+#' numbers of latent classes and collects their comparison summaries.
+#' Researchers use it to judge whether adding classes improves how the model
+#' represents variation in outcome-predictor relationships.
 #'
-#' For supported two-level models, the function can also vary the number of
-#' group classes and fit each requested combination of class counts. The
-#' resulting table brings together information criteria, classification
-#' measures, class sizes, convergence, and likelihood replication. Individual
-#' fitted models are retained for examination of their coefficients,
-#' predictions, and class assignments.
-#'
-#' An optional parametric bootstrap likelihood-ratio test compares models with
-#' consecutive numbers of regression classes while holding the number of
-#' group classes fixed. This provides additional evidence about whether the
-#' improvement in likelihood supports the more complex specification.
-#'
-#' @section Interpretation:
-#' The `best_bic` column identifies the smallest reported BIC among the fitted
-#' candidates; it does not exclude unconverged fits. Model assessment should
-#' therefore consider convergence and likelihood replication alongside
-#' information criteria, class sizes, and the meaning of the estimated
-#' regression relationships. Bootstrap results also require attention to
-#' unsuccessful refits, whose exclusion can affect the test.
+#' The outcome specification, predictors, and shared model settings stay fixed
+#' across candidates, and supported two-level models can also vary group
+#' classes. Fitted models stay stored in the returned object for later
+#' inspection.
 #'
 #' @details
-#' The optional parametric bootstrap likelihood-ratio test compares `k - 1`
-#' with `k` classes at a fixed number of group classes. Outcomes are simulated under the smaller model,
-#' and both models are refitted to each simulated dataset. The p-value is
-#' `(1 + b) / (1 + V)`, where `b` is the number of valid replicate statistics
-#' at least as large as the observed statistic and `V` is the number of valid
-#' replicates.
+#' ## Comparing candidates and exclusions
+#'
+#' `best_bic` marks the smallest reported BIC among fitted rows without
+#' filtering out unconverged fits. Read it alongside convergence, likelihood
+#' replication, class sizes, and substantive regression meaning.
+#'
+#' `n_classes`, `n_group_classes`, and `vcov_type` cannot be passed in `...`.
+#' Joint survival models, models with `known_class`, `replicate_weights` or
+#' `random_membership`, and models with `random` whose classes are given per
+#' row must be fitted directly.
+#'
+#' `cv` is not accepted with `weights`, `strata` or `fpc`, with several
+#' outcomes, or with a transformed outcome.
+#'
+#' ## Bootstrap likelihood-ratio test
+#'
+#' When `bootstrap > 0`, the test compares `k - 1` against `k` classes at a
+#' fixed `n_group_classes` by simulating outcomes from the smaller model and
+#' refitting both models. The p-value is `(1 + b) / (1 + V)`, where `b` counts
+#' valid replicate statistics at least as large as the observed statistic and
+#' `V` is the valid replicate count.
 #'
 #' A replicate is invalid if a refit fails, does not converge, produces a
 #' degenerate random-effect covariance or inaccurate quadrature warning, or
-#' yields a negative likelihood-ratio statistic beyond numerical tolerance. A
-#' separated class does not make a replicate invalid, nor does a random-effect
-#' variance of zero for a non-Gaussian outcome: the likelihood is at its limit
-#' or maximum, and leaving such replicates out would remove large statistics
-#' and make the p-value too small. The p-value uses valid replicates only.
-#' Both valid and invalid counts are reported, and
-#' `latents_failed_replicates` warns when any replicate is invalid. The p-value
-#' is `NA` when fewer than half of the requested replicates are valid.
-#' Excluding invalid replicates conditions the reference distribution on
-#' successful estimation and may affect calibration. Report the invalid
-#' proportion and examine the refit diagnostics when interpreting the test.
+#' yields a negative likelihood-ratio statistic beyond numerical tolerance.
+#' Separated classes and zero random-effect variances for non-Gaussian outcomes
+#' remain valid, because dropping them would remove large statistics and make
+#' the p-value too small.
 #'
-#' @inheritParams mixture_regression
-#' @param n_classes Positive integer class counts to fit. Default `1:4`.
-#' @param n_group_classes Positive integer group-class counts (two-level
-#'   model; needs `id` in `...`), crossed with `n_classes`. Default 1, no
-#'   group classes.
-#' @param bootstrap Number of bootstrap replicates for the likelihood-ratio
-#'   test of `k - 1` against `k` classes. `0` (the default) skips the test.
-#'   A positive number adds the `blrt_` columns to the table; each replicate
-#'   refits two models, so the run time grows with it. Not available with
-#'   sampling weights, for several outcomes (a list of formulas) or for a
-#'   two-part outcome.
-#' @param bootstrap_starts Random starts for each bootstrap refit. Default 3.
-#' @param seed Optional integer seed for the starts and the bootstrap; when
-#'   given, the caller's random-number state is restored on exit.
-#' @param ... Further arguments to [mixture_regression()], used for every
-#'   model:
+#' The p-value is `NA` when the observed fits fail validation or fewer than
+#' half of the requested replicates are valid. Because excluding invalid
+#' replicates conditions the reference distribution on successful estimation
+#' and may affect calibration, report the invalid share and inspect refit
+#' diagnostics.
+#'
+#' The bootstrap test is not available with sampling weights, multiple
+#' outcomes, or `family = "two_part"`, and the outcome must be a plain column
+#' name.
+#'
+#' @param formula A model formula `outcome ~ predictors` (supporting factors,
+#'   interactions, and `offset()`), or a list of formulas for multivariate
+#'   outcomes.
+#' @param data A data frame containing the outcome, predictors, and any
+#'   grouping or covariate columns.
+#' @param n_classes Positive whole numbers of regression classes to fit,
+#'   defaulting to `1:4`.
+#' @param n_group_classes Positive whole numbers of group classes for two-level
+#'   models, crossed with `n_classes`. They need `id` in `...`. The default is
+#'   `1L`, meaning no group classes.
+#' @param bootstrap Number of parametric bootstrap replicates for the
+#'   likelihood-ratio test of `k - 1` against `k` classes. Setting `0L` skips the
+#'   test; positive values add `blrt_` columns and increase runtime.
+#' @param bootstrap_starts Number of random starts used for each bootstrap
+#'   refit, defaulting to `3L`.
+#' @param seed Optional integer seed for starts, bootstrap draws, and
+#'   cross-validation folds; when supplied, the caller's random-number state is
+#'   restored on exit.
+#' @param ... Additional named arguments passed to every model fit, as
+#'   arguments of [mixture_regression()]. The most used are:
 #'   * `family`: `"gaussian"` (default), `"binomial"`, `"poisson"`,
 #'     `"negative_binomial"`, `"zero_inflated_poisson"`,
-#'     `"zero_inflated_negative_binomial"`, `"ordinal"`, `"censored_normal"`
-#'     or `"nominal"`, and `link` for a binomial or ordinal outcome;
-#'   * `id` and `class_level`: `"observation"` (default, a class per row) or
-#'     `"group"` (a class per unit of `id`);
-#'   * `variance`: `"varying"` (default) or `"equal"`, and for a growth
-#'     mixture `"occasion"` or `"occasion_by_class"`;
-#'   * `common`, `membership`, `random` and the other model arguments;
-#'   * `n_starts`, `max_iter`, `tol` and `missing` (`"error"` or `"omit"`).
+#'     `"zero_inflated_negative_binomial"`, `"ordinal"`, `"censored_normal"`,
+#'     `"nominal"`, or another family of [mixture_regression()], with `link` for
+#'     a binomial or ordinal outcome.
+#'   * `id` and `class_level`: `"observation"` (default) gives a class per row,
+#'     and `"group"` gives a class per unit of `id`.
+#'   * `variance`: `"varying"` (default) or `"equal"`, and for a growth mixture
+#'     also `"occasion"` or `"occasion_by_class"`.
+#'   * `common`, `membership`, `random`, and the other model arguments.
+#'   * `n_starts`, `max_iter`, `tol`, and `missing` (`"error"` or `"omit"`).
+#' @param cv Number of cross-validation folds (at least `2`) or `NULL` to skip
+#'   cross-validation. The units (those of `id`, or the rows without `id`) are
+#'   split into folds from `seed`. Every model is refitted on all folds but one,
+#'   and the held-out units are scored under those estimates. A number of folds
+#'   equal to the number of units is leave-one-out.
+#' @return
+#' An enumeration object whose table (from `as.data.frame()`, `summary()`, or
+#' `get_results(x, "fit")`) contains one row per model:
 #'
-#'   `n_classes`, `n_group_classes` and `vcov_type` are not accepted here:
-#'   the class counts are this function's own arguments, and the models are
-#'   fitted without a stored covariance matrix. A name that is not an
-#'   argument of `mixture_regression()` is refused.
-#' @param cv `NULL` (default, no cross-validation) or a number of folds, 2
-#'   or more. The units (the units of `id`, or the rows without `id`) are
-#'   split into `cv` folds from `seed`; every model is refitted on all folds
-#'   but one and the held-out units are scored under those estimates. The
-#'   table gains `cv_log_likelihood` (the held-out log likelihood, marginal
-#'   over the classes, summed over folds; higher is better), `cv_mean` (per
+#' * `n_classes`, `n_group_classes`, `log_likelihood`, and `n_parameters`.
+#' * `aic`, `bic`, `bic_rows` (using row count as sample size), `sabic`, and
+#'   `icl`, where lower is better.
+#' * `entropy` (scaled from `0` to `1`, higher means clearer classification)
+#'   and `smallest_share` (the proportion of the smallest class).
+#' * `converged`, `n_best_replicated` (the starts that reached the best log
+#'   likelihood), `note` (why a model could not be fitted, with `NA` in its
+#'   other columns), and `best_bic`.
+#' * With `bootstrap > 0`: `blrt_statistic`, `blrt_p_value`, `blrt_replicates`
+#'   (the valid replicates), `blrt_n_invalid`, and `blrt_flagged` (an alias for
+#'   `blrt_n_invalid`). The test of a row compares it with the row that has one
+#'   class fewer. The columns are `NA` when either model is missing or failed.
+#' * With `cv`: `cv_log_likelihood` (the held-out log likelihood, marginal over
+#'   the classes and summed over folds, higher is better), `cv_mean` (per
 #'   unit), `cv_se` (the standard deviation of the per-unit means of the folds
-#'   over the square root of the number of folds), `cv_folds_converged` and
-#'   `cv_absolute_error` (the cross-validation error of Nielsen et al.,
-#'   2014: the mean absolute difference between a held-out outcome and the
-#'   class means weighted by the held-out unit's posterior class
-#'   probabilities, all under the training estimates; `NA` for a binomial,
-#'   ordinal or nominal outcome). `cv` equal to the
-#'   number of units is leave-one-out. Not available with `weights`.
-#' @return An object of class `latents_regression_enumeration`. Its table
-#'   (from [as.data.frame()], `summary()` or `get_results(x, "fit")`) has
-#'   one row per model, with these columns:
-#'   * `n_classes`, `n_group_classes`, `log_likelihood`, `n_parameters`;
-#'   * `aic`, `bic`, `bic_rows` (BIC with the number of rows as the sample
-#'     size), `sabic` and `icl`: lower is better;
-#'   * `entropy`: between 0 and 1, higher meaning clearer classification;
-#'   * `smallest_share`: the proportion of the smallest class;
-#'   * `converged` and `n_best_replicated` (the number of starts that
-#'     reached the best log likelihood);
-#'   * `note`: why a model could not be fitted; its other columns are `NA`;
-#'   * `best_bic`: `TRUE` for the rows with the smallest reported BIC,
-#'     without filtering on convergence;
-#'   * with `bootstrap > 0`: `blrt_statistic`, `blrt_p_value`,
-#'     `blrt_replicates` (the valid replicates), `blrt_n_invalid` (the
-#'     failed, unconverged or otherwise invalid replicates; see Details)
-#'     and `blrt_flagged` (a compatibility alias for `blrt_n_invalid`). The
-#'     test of a row compares it with the row that has one class fewer.
-#'     These columns are `NA` where the `k - 1` or `k` class model is
-#'     missing or failed, and the p-value is `NA` when the observed fits
-#'     fail validation or fewer than half of the requested replicates are
-#'     valid.
+#'   over the square root of the number of folds), and `cv_folds_converged`.
+#' * With `cv`: `cv_absolute_error`, the cross-validation error of Nielsen et
+#'   al. (2014). It is the mean absolute difference between a held-out outcome
+#'   and the class means weighted by the held-out unit's posterior class
+#'   probabilities, all under the training estimates. It is `NA` for binomial,
+#'   ordinal, or nominal outcomes.
 #'
-#'   `get_results(x, "model", n_classes = , n_group_classes = )` returns one
-#'   fitted model (a `latents_mixture_regression`, `latents_growth_mixture`,
-#'   `latents_growth_integrated` or `latents_multivariate_regression` fit), `get_results(x, "tree")` the class tree
-#'   and `get_results(x, "all")` the named list of the `fit` and `tree`
-#'   tables; any other `what` raises `latents_bad_argument`. `print()` shows
-#'   the main columns of the table.
-#'   `plot()` draws AIC, BIC, SABIC and ICL across the classes (see
-#'   [plot_enumeration()] for its other views, and `plot_views(x)` for the
-#'   views a regression grid offers).
-#' @section Conditions:
-#'   A model whose fit raises `latents_no_valid_start` or `latents_bad_data`
-#'   at some count has a row of `NA` values with the condition message in `note`
-#'   (and `print()` says how many); when every model fails with the same
-#'   `latents_bad_data` error (a column that does not exist), that error is
-#'   raised instead. Other errors stop the enumeration.
-#'   `latents_bad_argument` for invalid `n_classes`, `n_group_classes`,
-#'   `bootstrap` or `bootstrap_starts`, for an invalid `seed`, for an argument
-#'   in `...` that [mixture_regression()] does not have, for `n_classes`,
-#'   `n_group_classes` or `vcov_type` passed through `...`, for a bootstrap
-#'   test whose outcome is not a plain column name, and from `get_results()`
-#'   for a model that is not in the grid or could not be fitted.
-#'   `latents_unsupported_weights` for a bootstrap test with sampling
-#'   weights. `latents_failed_replicates` is warned, naming the count, when
-#'   some replicates are invalid (the p-value then uses the valid ones), and
-#'   when the observed fits fail validation or fewer than half of the
-#'   replicates are valid (the p-value is then `NA`).
+#' `get_results(x, "model", n_classes = , n_group_classes = )` returns one
+#' fitted model, `get_results(x, "tree")` returns the class tree, and
+#' `get_results(x, "all")` returns both tables. `print()` shows the main table
+#' columns, and `plot()` draws `aic`, `bic`, `sabic`, and `icl` across classes.
+#' [plot_enumeration()] has its other views, and `plot_views(x)` lists them.
 #' @examples
 #' classes <- enumerate_regressions(score ~ hours, data = study_hours,
 #'                                  n_classes = 1:3, n_starts = 3, seed = 1)

@@ -2,8 +2,7 @@
 % Please edit documentation in R/three-step.R
 \name{three_step}
 \alias{three_step}
-\title{Compare latent classes on an outcome not used to define them, correcting for
-classification error}
+\title{Compare latent classes on an outcome not used to define them, correcting for classification error}
 \usage{
 three_step(
   x,
@@ -28,513 +27,568 @@ three_step(
 )
 }
 \arguments{
-\item{x}{The fitted model whose classes are compared. It must have no
-membership covariates. Accepted:
+\item{x}{The fitted model whose classes are compared, which must have no
+membership covariates (except under \code{"lanza"}). The supported fits are
+listed under Accepted fits.}
+
+\item{data}{The data frame containing the outcome in the same row order as
+the fit. Shared columns are checked row by row against the fit, and
+trajectory models expect the data used to fit the model.}
+
+\item{outcome}{Name of the outcome column in \code{data}, which cannot be an
+indicator of \code{x} or contain infinite values. Missing values need
+\code{missing = "exclude"}. Numeric columns yield class means, whereas factor,
+character, or logical columns yield category probabilities. For
+\code{level = "groups"} the outcome must be constant within each group, and for
+trajectory models it must be constant within each person.}
+
+\item{level}{Which class level receives the outcome comparison, defaulting
+to \code{"individuals"}. A trajectory model has person classes only, so leave the
+default; the output then reports \code{"persons"}.
 \itemize{
-\item a profile or class fit from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}} or
-\code{\link[=multilca]{multilca()}} (the default \code{family = "profiles"});
-\item an \code{\link[=lta]{lta()}} fit with its default homogeneous first-order transitions,
-invariant measurement and continuous or categorical indicators;
-\item a trajectory model that classifies persons: \code{\link[=mixture_regression]{mixture_regression()}}
-with \code{class_level = "group"}, with or without \code{random}, fitted
-without \code{membership} covariates and without \code{cluster};
-\item a fit with known classes (\code{\link[=lpa]{lpa()}} or \code{\link[=lca]{lca()}} with \code{known_class})
-whose profiles are shared, \code{invariance} \code{"full"}, \code{"measurement"} or
-\code{"means"}: see \emph{Known classes}.
-}
-
-Refused with \code{latents_unsupported_three_step}: a fit with membership
-covariates; the other \code{multilpa()} families (additive, dispersion and
-cross-level); an \code{lta()} fit with occasion-specific, second-order or
-covariate transitions, initial covariates, occasion-specific
-measurement, a stayer class, or ordinal or count indicators; a mixture
-regression that classifies observations; a multilevel growth
-mixture (\code{cluster}); and a fit with known classes under
-\code{invariance = "none"}. A fit with sampling weights raises
-\code{latents_unsupported_weights}, and one with a noise component
-\code{latents_unsupported_noise}.
-
-A fit with direct effects of a covariate on its indicators has
-classification errors that differ with the covariate, and one error
-matrix pooled over every unit reads that difference in measurement as a
-difference between the classes. Under \code{"bch"} and \code{"ml"} its class
-means and probabilities are given with a \code{latents_pooled_errors}
-warning, and \code{covariates}, \code{confounders} and a count \code{family} are
-refused for it (\code{latents_unsupported_three_step}). \code{\link[=r3step]{r3step()}}
-conditions on the direct effects with \code{dif}.}
-
-\item{data}{The data frame carrying the outcome, in the fit's row order;
-columns shared with the fit are checked row by row, and a frame that
-does not match raises \code{latents_bad_inference_data}. For a trajectory
-model, the data the model was fitted to.}
-
-\item{outcome}{Name of the outcome column. It must not be an indicator of
-\code{x}, must have no infinite values, and must have no missing values
-unless \code{missing = "exclude"}. A numeric column gives a mean in each
-class; a factor, character or logical column gives the probability of
-each category in each class. For \code{level = "groups"} the outcome must
-be constant within each group; for a trajectory model, within each
-person.}
-
-\item{level}{Which classes the outcome is related to:
-\itemize{
-\item \code{"individuals"} (default): the profiles (classes) of the
-observations;
-\item \code{"groups"}: the group classes of a two-level fit.
-\item \code{"transitions"}: the pairs (profile at one occasion, profile at the
-next) of an \code{\link[=lta]{lta()}} fit, \code{K^2} classes. Every pair of consecutive
-occasions of a person is a unit, its outcome is read at the later
-occasion, and persons are the clusters of the standard errors. Each
-occasion is classified from its own indicators, so the
-classification-error matrix of the pair is the Kronecker product of
-the occasion matrix with itself (Di Mari, Oberski and Vermunt 2016).
-The result has \code{from} and \code{to} in place of \code{class}. The fit may have
-occasion-specific or second-order transitions; it must have one group
-class, invariant measurement and no covariates. \code{covariates},
-\code{confounders}, \code{event}, \code{method = "lanza"} and
-\code{step_one = "estimated"} raise \code{latents_unsupported_three_step}.
-}
-
-A trajectory model has person classes only: leave \code{level} at its
-default (the result reports \code{level = "persons"}); \code{"groups"} raises
-\code{latents_bad_argument}.}
-
-\item{method}{How step three relates the outcome to the classes:
-\itemize{
-\item \code{"bch"} (default): Bolck-Croon-Hagenaars weights. Each unit gets one
-weight per class, taken from the inverse of the classification-error
-matrix, and the class means are weighted means;
-\item \code{"ml"}: the maximum-likelihood step-three model. The assigned class
-is an indicator of the true class with the step-one error
-probabilities, and the outcome has a normal (numeric) or multinomial
-(categorical) distribution within each true class;
-\item \code{"proportional"}: each unit is weighted by its posterior class
-probabilities, without correction for classification error;
-\item \code{"modal"}: each unit counts fully in its most probable class,
-without correction;
-\item \code{"lanza"}: the Lanza-Tran-Bray approach (Lanza, Tran and Bray 2013;
-Mplus's former DCON and DCAT). \code{x} must have the outcome among its
-\code{profile_covariates}, so the classes were estimated with it, and the
-class means are its posterior-weighted means in that fit (Latent
-GOLD's \code{profile = LTB}). Adding the outcome's square as a second
-covariate relaxes the equal-variance assumption (Bakk, Oberski and
-Vermunt 2016). At \code{level = "individuals"}, without \code{covariates},
-\code{confounders} or \code{family}; the standard errors of the means are the
-sandwich of the weighted means and ignore that the step-one weights
-are estimated. For a categorical outcome (DCAT) the
-\code{profile_covariates} of \code{x} must be a full coding of its categories
-and nothing else, a 0/1 column for each category but one: Bayes'
-theorem then turns the class probabilities given the category and the
-sample shares of the categories into the probability of each category
-in each class, and the standard errors are the delta method on it with
-the sandwich covariance of the step-one coefficients (Asparouhov and
-Muthen 2014). The joint model of class and outcome is then saturated,
-so the estimates are those of the step-one model with the outcome as
-one more nominal indicator; the outcome must be observed for every
-unit;
-\item \code{"pseudo_class"}: pseudo-class draws (Wang, Brown and Bandeen-Roche
-2005; Mplus's former \code{AUXILIARY (e)}). Each unit's class is drawn \code{draws}
-times from its posterior class probabilities, the uncorrected
-analysis of \code{"modal"} is run on the drawn classes, and the draws are
-pooled with Rubin's rules, as \code{\link[=pool_imputations]{pool_imputations()}} pools imputed data
-sets: the estimate is the mean over the draws and its variance adds
-\code{(1 + 1/draws)} times the variance between the draws to the mean
-variance within them. The table gains \code{df} (Rubin's degrees of
-freedom, which the intervals and tests use), \code{within}, \code{between} and
-\code{fmi} (the fraction of missing information). Estimates are pooled on
-the reported scale, so the pooled interval of a probability is
-symmetric and can leave the unit interval. Like \code{"proportional"},
-it does not correct for classification error. The draws use R's
-random number generator: call \code{set.seed()} first for a reproducible
-table. \code{contrast = "overall"} tests that a numeric outcome has the
-same mean in every class (Mplus's test of \code{AUXILIARY (e)}): the
-differences of the class means are averaged over the draws, their
-covariance is the mean covariance within the draws plus
-\code{(1 + 1/draws)} times the covariance between them, and the Wald
-statistic has a chi-square distribution with one degree of freedom
-per class but one. Without \code{event}, \code{confounders} or \code{step_one = "estimated"}, and not for known classes or trajectory fits.
-\item \code{"two_stage"}: the two-stage joint estimator of a time to an event
-(\code{event}; Bakk and Kuha 2018; \code{lcmm::externVar(method = "twoStageJoint")}). The joint likelihood of the step-one model and the
-time is maximized over the survival model alone, with the step-one
-parameters held at their estimates: each unit's class has its
-step-one posterior probability as prior. \code{variance = "equal"} with
-the Weibull \code{family} gives the classes proportional hazards. The
-standard errors hold step one fixed.
-}
-
-\code{"proportional"} and \code{"modal"} are the uncorrected comparisons the
-correction is judged against. See \emph{Methods}.}
-
-\item{ci_level}{Confidence level of the intervals (default 0.95).}
-
-\item{contrast}{What is reported:
-\itemize{
-\item \code{"none"} (default): the outcome mean of each class (for a
-categorical outcome, the probability of each category in each
-class), with a confidence interval and no test;
-\item \code{"pairs"}: the difference between every pair of classes, each tested
-against zero;
-\item \code{"overall"}: one Wald test that every class has the same mean (the
-same category distribution).
+\item \code{"individuals"}: Relates the outcome to the observation-level profiles or
+classes.
+\item \code{"groups"}: Relates the outcome to the group classes of a two-level fit.
+\item \code{"transitions"}: Relates the outcome to pairs of consecutive \code{\link[=lta]{lta()}}
+profiles (\code{K^2} classes, reported as \code{from} and \code{to}), reading the outcome
+at the later occasion and clustering standard errors by person. See
+Transitions as classes.
 }}
 
-\item{adjust}{Multiplicity correction of the p-values across the pairwise
-differences, giving \code{p_adjusted}. One of the \code{\link[stats:p.adjust]{stats::p.adjust()}}
-methods:
+\item{method}{How step three links the outcome to the classes, defaulting to
+\code{"bch"}.
 \itemize{
-\item \code{"BH"} (default): Benjamini-Hochberg, controls the false discovery
-rate;
-\item \code{"holm"}, \code{"hochberg"}, \code{"hommel"}, \code{"bonferroni"}: control the
-family-wise error rate;
-\item \code{"BY"}: Benjamini-Yekutieli, controls the false discovery rate under
-any dependence;
-\item \code{"none"}: no correction (\code{p_adjusted} equals \code{p_value}).
-}
-
-Used only with \code{contrast = "pairs"}. With a binary outcome, its two
-complementary category rows count as one test per class pair; with
-more categories, every reported category difference enters the family.}
-
-\item{vcov_type}{The variance of the estimates. The first two are sandwich
-variances and differ in the units they treat as independent:
-\itemize{
-\item \code{"cluster"} (default): the fit's groups (the persons of a transition
-fit or a trajectory model), as the nesting requires. For a
-single-level fit every observation is its own group;
-\item \code{"independent"}: every observation, ignoring the nesting;
-\item \code{"observed"}: the inverse of the observed information of the step-three
-model, which also ignores the nesting. Only for \code{method = "ml"} with a
-numeric outcome; these are the errors Mplus reports for DU3STEP and
-DE3STEP under \code{ESTIMATOR = ML}.
+\item \code{"bch"}: Applies Bolck-Croon-Hagenaars weights from the inverse
+classification-error matrix to compute weighted means. Each unit gets one
+weight per class.
+\item \code{"proportional"}: Weights each unit by its posterior class probabilities
+without correcting for classification error.
+\item \code{"modal"}: Assigns each unit fully to its most probable class without
+correcting for classification error.
+\item \code{"ml"}: Fits a maximum-likelihood step-three model where assigned classes
+reflect true classes through step-one error rates. The outcome has a
+normal or multinomial distribution within each true class.
+\item \code{"lanza"}: Uses posterior-weighted means from a fit that already included
+the outcome in \code{profile_covariates} (or Bayes' theorem on full dummy
+coding for categorical outcomes). See The Lanza-Tran-Bray method.
+\item \code{"pseudo_class"}: Draws classes \code{draws} times from posterior
+probabilities, runs uncorrected modal analyses, and pools results with
+Rubin's rules. Like \code{"proportional"}, it does not correct for
+classification error. See Pseudo-class draws.
+\item \code{"two_stage"}: Fits a two-stage joint survival model for a time-to-event
+outcome specified in \code{event}, holding step-one parameters fixed. See Time
+to an event.
 }}
 
-\item{variance}{The outcome variances of the \code{"ml"} model for a numeric
-outcome:
+\item{ci_level}{Confidence level for intervals, defaulting to \code{0.95}.
+Changing it widens or narrows all reported intervals.}
+
+\item{contrast}{What summary table is returned, defaulting to \code{"none"}.
 \itemize{
-\item \code{"varying"} (default): one variance in each class;
-\item \code{"equal"}: one variance shared by the classes.
-}
-
-Supplying it with another method or with a categorical outcome raises
-\code{latents_bad_argument}.}
-
-\item{step_one}{Whether the standard errors include the uncertainty of
-the step-one estimates:
-\itemize{
-\item \code{"fixed"} (default): they condition on the step-one estimates;
-\item \code{"estimated"}: the uncertainty of the classification-error
-probabilities (and, under \code{"ml"}, of the class sizes) is added to
-the step-three covariance. Available for \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}},
-\code{\link[=multilpa]{multilpa()}} and \code{\link[=multilca]{multilca()}} fits at either level, when their Wald
-inference is available and their measurement was estimated jointly.
-A transition fit, a trajectory model, a staged fit and a fit holding
-a measurement block fixed are refused.
-}
-
-See \emph{Step-one uncertainty}.}
-
-\item{missing}{What to do with units whose outcome is missing:
-\itemize{
-\item \code{"error"} (default): a missing outcome value raises
-\code{latents_bad_argument};
-\item \code{"exclude"}: the units without the outcome are left out of step
-three's class estimates. The step-one fit and its posteriors are
-unchanged. The classification errors, and the class sizes the ML model
-holds fixed, describe step one and are those of every classified unit,
-with or without the outcome, as in Mplus's BCH, DU3STEP and DE3STEP;
-the estimates and standard errors are of the units analysed. This
-assumes the outcome is missing at random given the classes. At
-\code{level = "groups"} a group's outcome must be missing on all its rows
-or on none.
-}
-
-An outcome missing for every unit is refused under either value.}
-
-\item{covariates}{Numeric, complete columns of \code{data} that predict a
-numeric outcome within each class: step three is then a regression in
-every class (intercept and slopes class-specific) under the chosen
-correction, the distal-outcome model of Bakk and Vermunt (2016) and
-Mplus's manual BCH and ML three-step regressions. Under \code{"ml"} the
-covariates also predict class membership (a multinomial logit estimated
-jointly), as in Latent GOLD's \code{Cluster <- 1 + x}. Not for a
-categorical outcome or a fit with known classes (refused). Default:
-none.}
-
-\item{family}{The distribution of a numeric outcome within a class:
-\itemize{
-\item \code{NULL} (default): \code{"gaussian"};
-\item \code{"gaussian"}: normal, identity link;
-\item \code{"poisson"}: Poisson counts, log link;
-\item \code{"negative_binomial"}: negative binomial counts (NB2: variance
-\verb{mu + alpha mu^2}), log link, with a dispersion \code{alpha} in each class.
-}
-
-A count family needs non-negative whole numbers (\code{latents_bad_outcome}
-otherwise). Without covariates, \code{"bch"}, \code{"proportional"} and
-\code{"modal"} give the same class means under every family; \code{"ml"} uses the
-family's likelihood. \code{variance} does not apply to \code{"poisson"}.}
-
-\item{confounders}{Numeric, complete columns of \code{data} that confound the
-effect of class membership, taken as the exposure, on the outcome.
-The propensity of each class is its probability given the
-confounders in \code{\link[=r3step]{r3step()}}'s bias-adjusted model, and the BCH class
-means are weighted by the inverse propensities (see \code{ipw}). The
-propensities are held fixed in the standard errors, as in Latent GOLD.
-Only with \code{method = "bch"} and a numeric outcome. Default: none.}
-
-\item{ipw}{The inverse propensity weights, with \code{confounders}:
-\itemize{
-\item \code{"class"} (default): a unit's weight for class \code{k} is
-\code{1 / e_k(z)}, the inverse of its propensity for that class (Le,
-Clouth and Vermunt 2025; Latent GOLD's default). The weighted class
-means estimate the mean outcome had every unit been in each class,
-provided the confounders are all measured, every unit has a positive
-propensity for every class and the propensity model holds;
-\item \code{"bray"}: one weight for every class,
-\code{1 / sum_k p_ik e_k(z_i)}, the inverse of the unit's propensities
-averaged over its posterior class probabilities \code{p_ik}: the weights
-of Latent GOLD's \code{bray} option, named for Bray et al. (2019), whose
-class means this reproduces. With certain classification it is the
-inverse propensity of the unit's own class. With uncertain
-classification the one weight mixes the classes' propensities and
-does not balance the confounders between the classes, so the means
-are not those had every unit been in each class: with two equally
-frequent values of a confounder, propensities 0.1 and 0.5, four in
-five units classified correctly and an outcome equal to the
-confounder in both classes, they are 0.634 and 0.505 where \code{"class"}
-gives 0.5 and 0.5.
+\item \code{"none"}: Reports each class's mean or each category's probability with a
+confidence interval and no test.
+\item \code{"pairs"}: Reports pairwise class differences, each tested against zero.
+\item \code{"overall"}: Reports one Wald test that every class has the same mean, or
+the same category distribution.
 }}
 
-\item{event}{\code{NULL}, or the column of an event indicator (1 or \code{TRUE} for
-an event, 0 or \code{FALSE} for a right-censored time): \code{outcome} is then a
-time to an event, and \code{family} its survival model in each class,
-\code{"weibull"} (default), \code{"exponential"}, \code{"lognormal"} or
-\code{"loglogistic"} (log time is a location plus a scale times an error,
-as in \link{survival-mixtures}). \code{"ml"} maximizes the step-three likelihood
-with the class sizes and classification errors fixed (\code{variance = "equal"} shares the scale; refused for \code{"exponential"}, which has
-none). \code{"bch"}, \code{"proportional"} and \code{"modal"} solve each class's
-weighted score; BCH weights can be negative, so a class whose weighted
-events are not positive or whose weighted log likelihood has no
-maximum is refused (\code{latents_inseparable_classes}). A class without an
-event of its own (its log likelihood flat as its location grows) has
-no survival model under any method: \code{latents_boundary_fit}. \code{event}
-cannot be a column that defined the classes.
-The table has one row per class and \code{parameter}: \code{"location"},
-\code{"scale"} and \code{"median"} (the median time), with \code{events} (the
-weighted events of the class); \code{contrast} compares the locations
-(differences of log time). Not with \code{covariates}, \code{confounders},
-\code{step_one = "estimated"}, \code{"lanza"}, known classes or a Cox model
-(\code{latents_unsupported_three_step}).}
+\item{adjust}{Multiplicity adjustment applied to pairwise p-values in
+\code{p_adjusted}, defaulting to \code{"BH"}. With a binary outcome, its two
+complementary category rows count as one test per class pair; with more
+categories, every reported category difference counts.
+\itemize{
+\item \code{"BH"}: Benjamini-Hochberg false discovery rate control.
+\item \code{"holm"}: Holm family-wise error rate control.
+\item \code{"hochberg"}: Hochberg family-wise error rate control.
+\item \code{"hommel"}: Hommel family-wise error rate control.
+\item \code{"bonferroni"}: Bonferroni family-wise error rate control.
+\item \code{"BY"}: Benjamini-Yekutieli false discovery rate control under arbitrary
+dependence.
+\item \code{"none"}: Leaves \code{p_adjusted} equal to \code{p_value}.
+}}
 
-\item{draws}{The number of pseudo-class draws of \code{method = "pseudo_class"} (default 20, the number Mplus uses), a whole number of
-at least 2. Giving it with another method raises \code{latents_bad_argument}.}
+\item{vcov_type}{How the covariance matrix of estimates is computed,
+defaulting to \code{"cluster"}.
+\itemize{
+\item \code{"cluster"}: Uses a cluster sandwich variance over the fit's groups
+(persons in transition and trajectory fits, observations in single-level
+fits).
+\item \code{"independent"}: Uses a sandwich variance treating every observation as
+independent, which ignores the nesting.
+\item \code{"observed"}: Uses the inverse observed information of the step-three
+model, available only for \code{"ml"} with a numeric outcome or \code{"two_stage"}.
+It also ignores the nesting. These are the errors Mplus reports for
+DU3STEP and DE3STEP under \code{ESTIMATOR = ML}.
+}}
+
+\item{variance}{Controls whether numeric outcome variances in \code{"ml"} are
+\code{"varying"} (default) across classes or \code{"equal"} across classes. The
+argument also applies to \code{method = "two_stage"}. It is rejected with the
+other methods, with a categorical outcome, and with \code{family = "poisson"}.}
+
+\item{step_one}{Whether standard errors include the uncertainty of the
+step-one measurement parameters. See Standard errors and step-one
+uncertainty.
+\itemize{
+\item \code{"fixed"} (default): Treats the step-one parameters as known.
+\item \code{"estimated"}: Adds their first-order uncertainty. It is available for
+supported \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}}, and \code{\link[=multilca]{multilca()}} fits at either
+level, when their Wald inference is available and their measurement was
+estimated jointly. Transition fits, trajectory models, staged fits, fits
+with a held measurement block, and fits with \code{constraints} are refused. It
+is also not available with \code{covariates} or a count \code{family} under \code{"ml"}.
+}}
+
+\item{missing}{How missing outcome values are handled. An outcome missing
+for every unit is refused. At \code{level = "groups"}, missingness must be
+uniform within each group.
+\itemize{
+\item \code{"error"} (default): Stops when the outcome has a missing value.
+\item \code{"exclude"}: Drops units lacking the outcome from step-three estimates.
+Step-one posteriors, error rates, and ML class sizes still come from all
+classified units, as in Mplus. This assumes the outcome is missing at
+random given the classes.
+}}
+
+\item{covariates}{Numeric, complete columns of \code{data} that predict a numeric
+outcome within each class, through class-specific regressions with an
+intercept and slopes under the chosen correction. This is the distal-outcome
+model of Bakk and Vermunt (2016) and of Mplus's manual BCH and ML three-step
+regressions. Under \code{"ml"}, they also predict class membership in a joint
+multinomial logit, as in Latent GOLD's \code{Cluster <- 1 + x}. They are refused
+for a categorical outcome or a fit with known classes. Defaults to
+\code{character()}.}
+
+\item{family}{Distribution family for a numeric outcome within classes,
+defaulting to \code{NULL} (which uses \code{"gaussian"}). A count family needs
+non-negative whole numbers. Without covariates, \code{"bch"}, \code{"proportional"},
+and \code{"modal"} give the same class means under every family, whereas \code{"ml"}
+uses the family's likelihood.
+\itemize{
+\item \code{"gaussian"}: Normal distribution with identity link.
+\item \code{"poisson"}: Poisson counts with log link.
+\item \code{"negative_binomial"}: Negative binomial counts (NB2 with variance
+\code{mu + alpha * mu^2}) with log link and class-specific dispersion \code{alpha}.
+}}
+
+\item{confounders}{Numeric, complete columns of \code{data} treated as
+confounders of class membership on a numeric outcome under \code{method = "bch"}.
+Class membership is taken as the exposure. The propensity of each class is
+its probability given the confounders in the bias-adjusted model of
+\code{\link[=r3step]{r3step()}}, and propensities are held fixed in standard errors, as in Latent
+GOLD. See Inverse propensity weights. Defaults to \code{character()}.}
+
+\item{ipw}{Inverse propensity weighting scheme used with \code{confounders},
+defaulting to \code{"class"}.
+\itemize{
+\item \code{"class"}: Weights unit \code{i} for class \code{k} by \code{1 / e_k(z_i)} (Le, Clouth
+and Vermunt 2025; Latent GOLD's default).
+\item \code{"bray"}: Uses one weight per unit, \code{1 / sum_k(p_ik * e_k(z_i))}, where
+\code{p_ik} is the unit's posterior class probability. These are the weights of
+Latent GOLD's \code{bray} option, named for Bray et al. (2019).
+}}
+
+\item{event}{Optional name of an event indicator column, \code{1} or \code{TRUE} for
+an event and \code{0} or \code{FALSE} for right-censoring. It turns \code{outcome} into the
+time to an event. \code{family} is then \code{"weibull"} (default), \code{"exponential"},
+\code{"lognormal"}, or \code{"loglogistic"}. See Time to an event.}
+
+\item{draws}{Number of posterior draws for \code{method = "pseudo_class"},
+defaulting to \code{20} and requiring a whole number of at least \code{2}. Giving it
+with another method is refused. Call \code{set.seed()} beforehand for
+reproducibility.}
 }
 \value{
-A data frame of class \code{latents_table} (a \code{data.frame} that
-prints as a formatted table). Its rows depend on \code{contrast}:
+Returns a data frame that prints as a formatted table, whose rows and
+columns depend on \code{contrast}.
+
+With \code{contrast = "none"}, there is one row per class, or per class and
+category. The interval of a probability is formed on the logit scale. The
+columns are:
 \itemize{
-\item \code{contrast = "none"}: one row per class, or per class and category
-for a categorical outcome. Columns: \code{level}, \code{method}, \code{class},
-\code{category} (categorical outcomes only), \code{estimate} (the class mean,
-or the probability of the category in the class), \code{standard_error},
-\code{conf_low}, \code{conf_high}, \code{variance} (the outcome variance in the
-class; \code{method = "ml"} with a numeric outcome only) and
-\code{effective_n} (Kish's effective number of units behind the class's
-weights; under \code{"ml"} the expected number of units in the class).
-Means are not tested, and a probability's interval is formed on the
-logit scale;
-\item \code{contrast = "pairs"}: one row per pair of classes, or per pair and
-category. Columns: \code{level}, \code{method}, \code{class}, \code{reference_class},
-\code{category} (categorical outcomes only), \code{estimate} (class minus
-reference), \code{standard_error}, \code{statistic} (the estimate over its
-standard error), \code{p_value}, \code{p_adjusted}, \code{conf_low} and
-\code{conf_high};
-\item \code{contrast = "overall"}: one row. Columns: \code{level}, \code{method},
-\code{statistic} (the Wald chi-square), \code{df} (\code{K - 1} for a mean with \code{K}
-classes, \code{(K - 1)(C - 1)} for \code{C} categories) and \code{p_value}.
+\item \code{level}, \code{method}, \code{class}, and \code{category} for a categorical outcome.
+\item \code{estimate}, \code{standard_error}, \code{conf_low}, and \code{conf_high}.
+\item \code{variance}: The outcome variance in the class, for a numeric outcome under
+\code{"ml"}.
+\item \code{effective_n}: Kish's effective number of units behind the class's
+weights. Under \code{"ml"} it is the expected number of units in the class.
 }
 
-The attributes \code{vcov_type} and \code{step_one} record those choices;
-\code{adjust} is recorded on a pairs result and \code{variance} on a numeric ML
-result with \code{contrast = "none"}. \code{plot()} draws the means,
-probabilities or class differences as a forest plot with the numbers beside
-it, shading rows with a p-value below \code{1 - ci_level}; a table without one
-raises \code{latents_nothing_to_plot}.
+With \code{contrast = "pairs"}, there is one row per class pair, or per pair and
+category. The columns are:
+\itemize{
+\item \code{level}, \code{method}, \code{class}, \code{reference_class}, and \code{category} for a
+categorical outcome.
+\item \code{estimate} (class minus reference) and \code{standard_error}.
+\item \code{statistic}, \code{p_value}, \code{p_adjusted}, \code{conf_low}, and \code{conf_high}.
+}
 
-With \code{covariates}, \code{contrast = "none"} gives one row per class and
-term (\code{term}: \code{(Intercept)} and each covariate, on the scale of the
-link), with \code{statistic}, \code{p_value} and \code{p_adjusted} (the slopes only),
-then a \code{residual_variance} (gaussian) or \code{dispersion} (negative
-binomial) row per class; \code{"pairs"} gives the class differences of each
-term; \code{"overall"} one Wald test per term that it is equal across
-classes, as Latent GOLD's \verb{Wald(=)}. A count outcome without covariates
-under \code{"ml"} gives the class means (\code{exp} of the log mean, with a delta
-method error) and a \code{dispersion} column for the negative binomial. The
-attribute \code{family} records the family.
+With \code{contrast = "overall"}, there is one row, with these columns:
+\itemize{
+\item \code{level} and \code{method}.
+\item \code{statistic}: The Wald chi-square.
+\item \code{df}: \code{K - 1} for a mean with \code{K} classes, and \code{(K - 1)(C - 1)} for \code{C}
+categories.
+\item \code{p_value}.
+}
 
-For a fit with known classes the table starts with a \code{known_class}
-column: \code{NA} on the rows over every unit, then the same rows for each
-known class (not under \code{"ml"}). See \emph{Known classes}.
+With \code{covariates}, the rows are different:
+\itemize{
+\item \code{"none"} gives one row per class and \code{term} on the scale of the link, with
+\code{statistic}, \code{p_value}, and \code{p_adjusted} (for slopes). A
+\code{residual_variance} or \code{dispersion} row per class follows.
+\item \code{"pairs"} gives the class differences of each term.
+\item \code{"overall"} gives one Wald test per term that it is equal across classes,
+as Latent GOLD's Wald(=).
+}
 
-Errors: \code{latents_unsupported_three_step},
-\code{latents_unsupported_weights} and \code{latents_unsupported_noise} for a
-fit the correction does not cover (see \code{x}); \code{latents_bad_outcome}
-for an outcome that is an indicator of \code{x} (also of class
-\code{multilpa_indicator_reused}), that varies within a group or person
-where one value is needed, that takes a single category (under
-\code{"ml"}, a single value), or that \code{missing = "exclude"} leaves on fewer
-than two units; \code{latents_bad_covariate} for \code{covariates} that are
-collinear, or constant on the units analysed; \code{latents_boundary_fit}
-and \code{latents_singular_information} for a regression or count model
-that is not at an interior maximum (see \emph{Class regressions and count
-outcomes});
-\code{latents_bad_data} when \code{data} has no column named by \code{outcome};
-\code{latents_bad_inference_data} when \code{data} is not the fit's data;
-\code{latents_bad_argument} for any other invalid argument;
-\code{latents_inseparable_classes} when the classification-error matrix
-cannot be inverted or a single class is asked for a contrast; and
-\code{latents_too_few_groups} when there are no more independent units
-than classes. Warnings: \code{latents_bch_out_of_range},
-\code{latents_boundary} and \code{latents_small_classes}, described under
-\emph{Methods} and \emph{Standard errors}, \code{latents_pooled_errors} (see \code{x}), and
-\code{latents_unconverged} when the \code{"ml"} model did not converge. \link{latents-conditions} describes each
-class.
+A count outcome without covariates under \code{"ml"} gives the class means with a
+delta method error, and a \code{dispersion} column for the negative binomial.
+
+Attributes record \code{vcov_type}, \code{step_one}, and (where applicable) \code{adjust},
+\code{variance}, and \code{family}. Known-class tables begin with a \code{known_class}
+column.
+
+\code{plot()} draws the means, probabilities, or class differences as a forest
+plot with the numbers beside it. It shades rows with a p-value, adjusted by
+\code{adjust}, below \code{1 - ci_level}. Overall tests, class regressions, and tables
+of a time to an event have no plot.
 }
 \description{
 \code{three_step()} estimates how an outcome that was not used to define the
-classes differs between them: the mean of a numeric outcome in each
-class, or the probability of each category of a categorical one. The
-measurement model is held fixed, so the classes keep their meaning.
-
-Comparing classes by modal assignment treats uncertain assignments as
-certain and biases the differences. The three-step methods correct for
-the classification error of the fitted model: step one is the fitted
-model, step two assigns each unit to its most probable class and
-measures how often each true class is assigned to another, and step
-three relates the outcome to the classes with those error rates built
-in. The default is the Bolck-Croon-Hagenaars (\code{"bch"}) weighting; the
-maximum-likelihood (\code{"ml"}) method models the outcome given the true
-class instead. Both assume that the outcome and the assigned class are
-independent given the true class; the differences are associations, not
-effects of class membership.
+latent classes differs across them. For a numeric outcome it estimates the
+mean in each class, and for a categorical outcome it estimates the
+probability of each category in each class. The measurement model stays
+fixed during this step, so the classes keep their original meaning. For
+example, a researcher might compare end-of-term test scores across
+study-habit profiles after fitting the profiles from survey items alone.
 }
-\section{Methods}{
+\section{When to use it}{
 
-BCH gives each observation one weight per class, the row of the inverse
-classification-error matrix for its assigned class, and takes weighted
-means. With \code{method = "ml"} the assigned
-class is an
-indicator of the true class with the step-one error probabilities, and
-the outcome is normal within each true class (a multinomial distribution
-for a categorical outcome), with the class sizes fixed at the average
-posteriors, as in Latent GOLD's step-three model. The likelihood is
-maximised from a fixed set of starts plus twenty seeded random ones, so
-the result does not depend on the caller's seed; the global maximum is
-not guaranteed.
-ML depends on the within-class outcome distribution: skewness or a wrong
-equal-variance constraint can bias the means, and BCH is less sensitive to
-that.
+Use \code{three_step()} when you have already fit a latent class, profile,
+transition, or trajectory model and want to compare classes on an external
+outcome without refitting the classes. The outcome can be numeric,
+categorical, a count, or a time to an event with censoring.
 
-A categorical outcome is described by its probability in each class. BCH
-weights can be negative, so with poorly separated classes a share can
-fall outside 0 to 1; it is then reported without an interval or test,
-with a \code{latents_bch_out_of_range} warning. The ML probabilities stay in
-range; where the BCH shares do not, the ML maximum usually sits on the
-bound and is reported without standard errors, with a
-\code{latents_boundary} warning.
-
-On an \code{\link[=lta]{lta()}} fit, \code{level = "individuals"} uses one row per occasion and
-relates the outcome to the profile at that occasion, with the
-group-clustered variance accounting for the repeated occasions. It is a
-marginal profile-outcome analysis, not a model of outcome effects on
-transitions.
+Putting each unit in its single most likely class (modal assignment) treats
+uncertain assignments as certain and biases the differences. Three-step
+methods correct for classification error from the fitted model:
+\enumerate{
+\item Step one fits the model.
+\item Step two assigns each unit to its most probable class and records the
+error rates.
+\item Step three relates the outcome to the classes using those error rates.
 }
 
-\section{Class regressions and count outcomes}{
+The default \code{"bch"} method applies Bolck-Croon-Hagenaars weights, while
+\code{"ml"} models the outcome given the true class. Both assume that the outcome
+and the assigned class are independent given the true class, so the
+differences are associations rather than effects of class membership.
 
-With \code{covariates}, or a count \code{family} under \code{"ml"}, step three is a
-generalized linear model in each class. The ML model is searched from the
-proportional and the modal fit, and from the BCH fit when the error
-matrix can be inverted; a start that does not exist (BCH weights with a
-negative residual variance, a class whose modal units do not vary in a
-covariate) is left out. Its result is reported only at an interior
-maximum of the likelihood. A stationary point whose information is not
-positive definite (a saddle, or coefficients the units do not identify)
-raises \code{latents_singular_information}. A boundary raises
-\code{latents_boundary_fit}: a normal class with no residual variance left, a
-negative-binomial dispersion at zero (the Poisson limit; use
-\code{family = "poisson"}), or a count class whose fitted mean is zero for
-every unit (a class of zero counts), under any method.
-
-BCH weights can be negative, so the weighted mean of a count without
-covariates can be negative too; it is then reported without a standard
-error, an interval or a test, with a \code{latents_bch_out_of_range} warning.
-With \code{confounders}, the BCH means of a normal outcome need no variance,
-so a negative weighted variance does not stop them.
-
-A sandwich variance sums the scores of each independent unit. A term
-whose scores sum to zero within every unit (a covariate that varies in
-one group only) has no estimable variance: its standard error, and its
-tests, are \code{NA}, with a \code{latents_small_classes} warning.
+\code{three_step()} also differs from a joint latent class model with the outcome
+included as an indicator, because here the outcome cannot shift class
+definitions.
 }
 
-\section{Standard errors}{
+\section{How to ask for it}{
 
-The variance is a sandwich over the \code{G} independent units (the groups,
-or the observations under \code{vcov_type = "independent"}) with the
-\code{G / (G - 1)} small-sample factor. It needs more units than classes;
-with as many or fewer, the analysis is refused
-(\code{latents_too_few_groups}). A class carried by one unit (Kish's
-effective number of units carrying it below 1.5) has no standard error:
-its interval and the contrasts involving it are \code{NA}, with a
-\code{latents_small_classes} warning.
+Pass the fitted model \code{x}, \code{data}, and \code{outcome} to \code{three_step()}, adding
+options such as \code{contrast = "pairs"} when needed:
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{three_step(fit, example_data, "y")
+three_step(fit, example_data, "y", contrast = "pairs")
+}\if{html}{\out{</div>}}
+
+All options are described under Arguments.
 }
 
-\section{Step-one uncertainty}{
+\section{Reading the result}{
 
-With \code{step_one = "fixed"} the intervals ignore the uncertainty of the
+The result is a data frame that prints as a formatted table. What one row is
+depends on \code{contrast}:
+\itemize{
+\item \code{"none"}: One row is one class, or one category in a class. Read
+\code{estimate}, the mean or the probability, with its interval from \code{conf_low}
+to \code{conf_high}.
+\item \code{"pairs"}: One row is a pair of classes. \code{estimate} is \code{class} minus
+\code{reference_class}, and \code{p_adjusted} is its p-value after \code{adjust}.
+\item \code{"overall"}: One row holds the Wald test that every class has the same
+mean, or the same category distribution.
+}
+}
+
+\section{Requirements}{
+
+\code{x} must be a supported fitted model without membership covariates, except
+under \code{"lanza"}. \code{data} must match the row order of the fit, and trajectory
+models expect the fitting data. \code{outcome} cannot be an indicator of \code{x},
+cannot contain infinite values, and must be constant within each group for
+\code{level = "groups"} or within each person for trajectory models. Missing
+outcomes require \code{missing = "exclude"} and cannot affect every unit.
+}
+
+\section{Technical details}{
+
+\subsection{How the correction works}{
+
+Start with a small example of one outcome and two classes. If a learner has
+posterior probabilities \code{0.90} for Class A and \code{0.10} for Class B, modal
+assignment puts the learner in Class A with weight \code{1}, while proportional
+weighting uses \code{0.90} and \code{0.10}. When classification errors are estimated
+in step two, \code{"bch"} inverts the error matrix to correct for them.
+}
+
+\subsection{Accepted fits}{
+\itemize{
+\item A profile or class model from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}}, or
+\code{\link[=multilca]{multilca()}} with the default \code{"profiles"} family.
+\item An \code{\link[=lta]{lta()}} fit with homogeneous first-order transitions, invariant
+measurement, and continuous or categorical indicators.
+\item A trajectory model from \code{\link[=mixture_regression]{mixture_regression()}} with
+\code{class_level = "group"}, without \code{membership} covariates or \code{cluster}. A
+growth mixture (\code{random}) must be Gaussian.
+\item A known-class \code{\link[=lpa]{lpa()}} or \code{\link[=lca]{lca()}} fit with shared profiles, that is,
+\code{invariance} set to \code{"full"}, \code{"measurement"}, or \code{"means"}.
+}
+
+These fits are rejected:
+\itemize{
+\item Fits with membership covariates, sampling weights, a sampling design, or a
+noise component.
+\item \code{\link[=lta]{lta()}} fits with a stayer class or ordinal or count indicators.
+\item Mixture regressions that classify observations.
+\item Known-class fits under \code{invariance = "none"}.
+}
+
+When a covariate has direct effects on indicators, classification errors
+vary with that covariate. One error matrix pooled over every unit then reads
+that difference in measurement as a difference between the classes. Under
+\code{"bch"} and \code{"ml"} such a fit gives its means and probabilities with a
+warning, and \code{covariates}, \code{confounders}, and count families are rejected.
+\code{\link[=r3step]{r3step()}} conditions on the direct effects with \code{dif}.
+}
+
+\subsection{Methods and boundary behavior}{
+
+\code{"bch"} and \code{"ml"} are the main bias-corrected estimators, whereas
+\code{"proportional"} and \code{"modal"} serve as uncorrected baselines. Under \code{"ml"},
+the class sizes are fixed at the average posteriors, as in Latent GOLD's
+step-three model. Because \code{"ml"} relies on within-class distributional
+assumptions, skewness or a wrong variance constraint can bias means more
+than \code{"bch"}.
+
+For categorical outcomes, negative BCH weights can push estimated
+probabilities outside \verb{[0, 1]}. Intervals and tests are then omitted with a
+warning. Under \code{"ml"}, probabilities stay in range. Where the BCH shares do
+not, however, the ML maximum usually sits on the bound, and boundary
+solutions omit standard errors with a warning.
+
+On \code{\link[=lta]{lta()}} fits, \code{level = "individuals"} analyzes occasion-level marginal
+associations rather than outcome effects on transitions. It uses one row per
+occasion, and the group-clustered variance accounts for the repeated
+occasions.
+}
+
+\subsection{Transitions as classes}{
+
+With \code{level = "transitions"}, every pair of consecutive occasions at which a
+person was observed is a unit. Each occasion is classified from its own
+indicators. The classification-error matrix of the pair is therefore the
+Kronecker product of the occasion matrix with itself (Di Mari, Oberski and
+Vermunt 2016), a matrix that holds every product of two of its entries.
+
+The fit may have occasion-specific or second-order transitions. It must have
+one group class, invariant measurement, no covariates, and no stayer class.
+\code{covariates}, \code{confounders}, \code{event}, \code{"lanza"}, and
+\code{step_one = "estimated"} are not available here.
+}
+
+\subsection{The Lanza-Tran-Bray method}{
+
+\code{"lanza"} is the approach of Lanza, Tran and Bray (2013), Mplus's former
+DCON and DCAT and Latent GOLD's \code{profile = LTB}. The classes of \code{x} were
+estimated with the outcome among its \code{profile_covariates}. The method takes
+\code{level = "individuals"} without \code{covariates}, \code{confounders}, or \code{family}.
+
+For a numeric outcome, adding its square as a second covariate of \code{x}
+relaxes the equal-variance assumption (Bakk, Oberski and Vermunt 2016). The
+standard errors are the sandwich of the weighted means and ignore that the
+step-one weights are estimated. The sandwich is a variance estimator that
+does not rely on the model for the outcome being right.
+
+For a categorical outcome, the \code{profile_covariates} of \code{x} must be a full
+coding of its categories and nothing else: a 0/1 column for each category
+but one. The outcome must be observed for every unit, and \code{x} must have one
+group class.
+
+Bayes' theorem then gives the probability of each category in each class. It
+starts from the class probabilities given the category and from the sample
+shares of the categories. The standard errors are the delta method on it, a
+first-order approximation, with the sandwich covariance of the step-one
+coefficients (Asparouhov and Muthen 2014). The joint model of class and
+outcome is then saturated, so the estimates are those of the step-one model
+with the outcome as one more nominal indicator.
+}
+
+\subsection{Pseudo-class draws}{
+
+\code{"pseudo_class"} is the method of Wang, Brown and Bandeen-Roche (2005),
+Mplus's former \code{AUXILIARY (e)}. The estimate is the mean over the draws. Its
+variance adds \code{(1 + 1/draws)} times the variance between the draws to the
+mean variance within them, as \code{\link[=pool_imputations]{pool_imputations()}} pools imputed data sets.
+
+The table gains these columns:
+\itemize{
+\item \code{df}: Rubin's degrees of freedom, which the intervals and tests use.
+\item \code{within} and \code{between}: The variance within and between the draws.
+\item \code{fmi}: The fraction of missing information.
+}
+
+Estimates are pooled on the reported scale, so the interval of a probability
+is symmetric and can leave the unit interval.
+
+\code{contrast = "overall"} tests that a numeric outcome has the same mean in
+every class, and is not available for a categorical outcome or with
+\code{covariates}. The class differences are averaged over the draws and their
+covariances are pooled in the same way. The Wald statistic has a chi-square
+distribution with one degree of freedom per class but one.
+
+The method is not available with \code{event}, \code{confounders},
+\code{step_one = "estimated"}, known classes, or trajectory fits.
+}
+
+\subsection{Class regressions and count outcomes}{
+
+With \code{covariates} or count families under \code{"ml"}, step three fits
+class-specific generalized linear models. They are initialized from
+proportional, modal, and (when invertible) BCH fits, and a start that does
+not exist is left out.
+
+The result is reported only at an interior maximum of the likelihood. These
+results are therefore refused:
+\itemize{
+\item A normal class with no residual variance left.
+\item A negative-binomial dispersion at zero; use \code{family = "poisson"}.
+\item A class of zero counts, under any method.
+\item A stationary point that the units do not identify.
+}
+
+Negative BCH weights can make the weighted mean of a count without
+covariates negative. It is then reported without a standard error, an
+interval, or a test, with a warning. With \code{confounders}, BCH means for
+normal outcomes do not require a variance estimate, so negative weighted
+variances do not halt estimation.
+
+A term whose scores sum to zero within every independent unit, such as a
+covariate that varies in one group only, has no estimable variance. Its
+standard error and tests are \code{NA}, with a warning.
+}
+
+\subsection{Inverse propensity weights}{
+
+Under \code{ipw = "class"}, the weighted class means estimate the mean outcome
+had every unit been in each class. This holds provided the confounders are
+all measured, every unit has a positive propensity for every class, and the
+propensity model holds.
+
+Under \code{ipw = "bray"}, one weight serves every class. With certain
+classification it is the inverse propensity of the unit's own class. With
+uncertain classification it mixes the classes' propensities and does not
+balance the confounders between the classes.
+
+For example, take two equally frequent values of a confounder,
+propensities 0.1 and 0.5, four in five units classified correctly, and an
+outcome equal to the confounder in both classes. The means are then 0.634
+and 0.505, where \code{"class"} gives 0.5 and 0.5.
+}
+
+\subsection{Time to an event}{
+
+With \code{event}, the logarithm of time in each class is a location plus a scale
+times an error, as in survival-mixtures. The table has one row per class and
+\code{parameter}, with \code{events}, the weighted events of the class. The values of
+\code{parameter} are:
+\itemize{
+\item \code{"location"}.
+\item \code{"scale"}, which \code{"exponential"} does not have.
+\item \code{"median"}, the median time.
+}
+
+\code{contrast} compares the locations, which are differences of log time. The
+methods differ in what they maximize:
+\itemize{
+\item \code{"ml"} maximizes the step-three likelihood with the class sizes and
+classification errors fixed. \code{variance = "equal"} shares the scale, and is
+refused for \code{"exponential"}, which has none.
+\item \code{"bch"}, \code{"proportional"}, and \code{"modal"} solve each class's weighted
+score. BCH weights can be negative, so a class whose weighted events are
+not positive, or whose weighted log likelihood has no maximum, is refused.
+\item \code{"two_stage"} is the two-stage joint estimator (Bakk and Kuha 2018;
+\code{lcmm::externVar(method = "twoStageJoint")}). It maximizes the joint
+likelihood of the step-one model and the time over the survival model
+alone, with each unit's step-one posterior probabilities as the prior of
+its class. \code{variance = "equal"} with \code{"weibull"} gives the classes
+proportional hazards. The standard errors hold step one fixed.
+}
+
+A class without an event of its own has no survival model under any method
+and is refused. \code{event} cannot be a column that defined the classes. It
+cannot be combined with \code{covariates}, \code{confounders},
+\code{step_one = "estimated"}, \code{"lanza"}, \code{"pseudo_class"}, known classes, or a
+Cox model.
+}
+
+\subsection{Starting values}{
+
+Likelihoods under \code{"ml"} are maximized from fixed starts plus 20 seeded
+random starts. Results therefore do not depend on the caller's seed, though
+a global maximum is not guaranteed.
+}
+
+\subsection{Standard errors and step-one uncertainty}{
+
+Sandwich variances sum scores across \code{G} independent units with the
+\code{G / (G - 1)} small-sample factor and require more units than classes. A
+class carried by a single independent unit has no standard error. This is
+the case when Kish's effective number of units carrying it is below \code{1.5}.
+Its interval and the contrasts involving it are \code{NA}, with a warning.
+
+Under \code{step_one = "fixed"}, the intervals ignore the uncertainty of the
 classification-error probabilities, which lowers their coverage when
-classification is uncertain. \code{"estimated"} adds the first-order
-contribution of the step-one covariance, with the data and modal
-assignments held fixed; the estimates
-are unchanged, the standard errors and intervals grow, and the tests use
-the corrected covariance. The first-stage contribution uses its
-model-based observed information, even when the step-three sandwich is
-clustered; it does not add a robust first-stage covariance for residual
-dependence outside the fitted model. The correction is a large-sample one: in a
-small, poorly separated sample the intervals still cover less than the
-nominal level. The modal method is unaffected, as it uses no posteriors.
-A staged fit or a fit with a held measurement block does not carry the
-measurement covariance needed by this correction; use \code{step_one = "fixed"}
-to report inference conditional on that measurement.
+classification is uncertain.
+
+Setting \code{step_one = "estimated"} adds first-order measurement covariance to
+the step-three covariance while keeping point estimates unchanged, so
+standard errors and intervals grow. It uses model-based observed information
+for the first stage, even when the step-three sandwich is clustered. It is a
+large-sample correction: in a small, poorly separated sample the intervals
+still cover less than the nominal level. The modal method is unaffected, as
+it uses no posteriors.
+
 Neither option includes the uncertainty of having selected the class
 solution.
 }
 
-\section{Known classes}{
+\subsection{Known classes}{
 
-On a fit with known classes the classification errors are pooled over
-the known classes: one error matrix from every classified unit of every
-known class, each unit's posteriors those under its own known class, and
-for ML one set of class sizes, the average posteriors over every unit.
-These are the errors whose inverse Mplus's BCH weights use under
-\code{KNOWNCLASS} (\code{SAVEDATA: SAVE = BCHWEIGHTS}) and whose logits its manual
-three-step model fixes (Asparouhov and Muthen 2014). When the known
-classes are classified with different accuracy, weights conditioned on the
-known class would differ from these; they are not offered.
+For fits with known classes, classification errors are pooled across known
+classes using each unit's posteriors under its own known class, and ML uses
+overall average posteriors as class sizes. These are the errors whose
+inverse Mplus's BCH weights use under \code{KNOWNCLASS} (Asparouhov and Muthen
+2014). Weights conditioned on the known class would differ from these when
+the known classes are classified with different accuracy; they are not
+offered.
 
-The first rows (\code{known_class} \code{NA}) relate the outcome to the profiles
-over every unit. With \code{"bch"}, \code{"proportional"} and \code{"modal"}, the same
-analysis follows on the units of each known class, with the pooled
-errors, as a user of Mplus's BCH weights would run it in each known
-class; contrasts and the \code{adjust} correction are within each set of rows.
-The ML model gives the rows over every unit only: within a known class it
-would also need that class's sizes, which it does not choose. A known
-class has no group classes and no step-one correction:
-\code{level = "groups"} raises \code{latents_bad_argument} and
-\code{step_one = "estimated"} raises \code{latents_unsupported_three_step}. Under
-\code{invariance = "none"} each known class numbers its own profiles, so
-pooling their errors is meaningless, and the fit is refused.
+The table begins with overall rows, whose \code{known_class} is \code{NA}. For
+\code{"bch"}, \code{"proportional"}, and \code{"modal"}, the same rows within each known
+class follow. \code{"ml"} gives only the overall rows, because within a known
+class it would also need that class's sizes. Contrasts and the \code{adjust}
+correction are within each set of rows.
+
+A known class has no group classes, so \code{level = "groups"} is refused, as is
+\code{step_one = "estimated"}. Under \code{invariance = "none"} each known class
+numbers its own profiles, so pooling their errors would be meaningless.
+}
 }
 
 \examples{
@@ -577,6 +631,10 @@ Asparouhov, T., & Muthen, B. (2014). Auxiliary variables in mixture
 modeling: Using the BCH method in Mplus to estimate a distal outcome model
 and an arbitrary secondary model. \emph{Mplus Web Notes}, 21.
 
+Bakk, Z., & Kuha, J. (2018). Two-step estimation of models between latent
+classes and external variables. \emph{Psychometrika}, 83(4), 871-892.
+\doi{10.1007/s11336-017-9592-7}
+
 Bakk, Z., & Vermunt, J. K. (2016). Robustness of stepwise latent class
 modeling with continuous distal outcomes. \emph{Structural Equation Modeling},
 23(1), 20-31.
@@ -590,19 +648,19 @@ Di Mari, R., Oberski, D. L., & Vermunt, J. K. (2016). Bias-adjusted
 three-step latent Markov modeling with covariates. \emph{Structural Equation
 Modeling}, 23(5), 649-660.
 
-Wang, C.-P., Brown, C. H., & Bandeen-Roche, K. (2005). Residual
-diagnostics for growth mixture models: Examining the impact of a
-preventive intervention on multiple trajectories of aggressive behavior.
-\emph{Journal of the American Statistical Association}, 100(471), 1054-1076.
+Wang, C.-P., Brown, C. H., & Bandeen-Roche, K. (2005). Residual diagnostics
+for growth mixture models: Examining the impact of a preventive intervention
+on multiple trajectories of aggressive behavior. \emph{Journal of the American
+Statistical Association}, 100(471), 1054-1076.
 
-Lanza, S. T., Tran, Y., & Bray, B. C. (2013). Inclusion of a distal
-outcome in mixture models: A new approach. \emph{Structural Equation
-Modeling}, 20(1), 1-26.
+Lanza, S. T., Tran, Y., & Bray, B. C. (2013). Inclusion of a distal outcome
+in mixture models: A new approach. \emph{Structural Equation Modeling}, 20(1),
+1-26.
 
 Bray, B. C., Dziak, J. J., Patrick, M. E., & Lanza, S. T. (2019). Inverse
 propensity score weighting with a latent class exposure: Estimating the
-causal effect of reported reasons for alcohol use on problem alcohol use
-16 years later. \emph{Prevention Science}, 20, 394-406.
+causal effect of reported reasons for alcohol use on problem alcohol use 16
+years later. \emph{Prevention Science}, 20, 394-406.
 
 Le, T. T., Clouth, F. J., & Vermunt, J. K. (2025). Causal latent class
 analysis with distal outcomes: A modified three-step method using inverse

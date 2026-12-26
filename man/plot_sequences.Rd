@@ -2,8 +2,7 @@
 % Please edit documentation in R/plot-named.R
 \name{plot_sequences}
 \alias{plot_sequences}
-\title{Plot each unit's sequence of assigned profiles across the occasions as a row
-of coloured cells}
+\title{Plot sequences of assigned profiles}
 \usage{
 plot_sequences(
   x,
@@ -15,62 +14,50 @@ plot_sequences(
 )
 }
 \arguments{
-\item{x}{A fit with ordered occasions:
-\itemize{
-\item a transition fit from \code{\link[=lta]{lta()}}, of either class
-(\code{multilpa_transitions} or \code{multilpa_lta}), except one with
-\code{measurement = "occasion"}, whose profiles differ by occasion;
-\item a profile or class fit from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}} or
-\code{\link[=multilca]{multilca()}} (with or without membership covariates) made with
-\code{time}.
-}}
+\item{x}{A fitted model with ordered occasions. It accepts a transition fit
+from \code{\link[=lta]{lta()}} (except one with \code{measurement = "occasion"}, whose profiles
+vary by occasion) or a profile or class fit from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}},
+\code{\link[=multilpa]{multilpa()}}, or \code{\link[=multilca]{multilca()}} created with \code{time}, with or without
+membership covariates.}
 
-\item{labels}{\code{TRUE} (default) puts the rows in blocks under labelled
-strips: one block per group class when the fit has two or more group
-classes, otherwise one per most frequent profile. \code{FALSE} draws the
-rows in the same order as one block without strips.}
+\item{labels}{Controls whether rows are grouped into labelled strips. When
+\code{TRUE} (the default), the plot uses one block per group class if the fit has
+two or more group classes, and otherwise one block per most frequent
+profile. When \code{FALSE}, all rows appear in one block without strips in the
+same order.}
 
-\item{cell_labels}{\code{TRUE} (default) prints the profile number in each
-cell when the grid has at most 60 rows and 40 occasions; a larger grid
-shows the profiles by colour, with a dash still marking an occasion that
-observed nothing when the grid also has noise or absent occasions.
-\code{FALSE} never prints the numbers.}
+\item{cell_labels}{Controls whether profile numbers are printed inside
+cells. When \code{TRUE} (the default), numbers appear on grids with at most 60
+rows and 40 occasions; larger grids rely on colour, with a dash still
+marking an unobserved occasion when noise or absent occasions are present.
+When \code{FALSE}, numbers are never printed.}
 
-\item{main, subtitle}{Title and subtitle of the plot, each one string;
-\code{NULL} (default) keeps the view's own.}
+\item{main}{Optional plot title as a single string. The default \code{NULL} keeps
+the view's own title.}
 
-\item{time}{For a profile or class fit made without \code{time}, the column of
-the fitted data that orders each group's observations, such as the time
-stamp of each prompt in experience sampling data. Each group's
-observations are drawn in that order at positions 1, 2, 3 and so on,
-so groups need not share occasions. A missing value is allowed only on a
-row that observed nothing, which is then left out. \code{NULL} (default) uses
-the \code{time} of the fit, whose values are occasions shared by the groups.}
+\item{subtitle}{Optional plot subtitle as a single string. The default
+\code{NULL} keeps the view's own subtitle.}
+
+\item{time}{Column name in the fitted data used to order each group's
+observations when a profile or class fit was created without \code{time}, such as
+experience-sampling timestamps. Observations are placed at positions 1, 2,
+3, and so on within each group, so groups need not share occasions; a
+missing value is allowed only on a row with no observation, which is
+omitted. The values must not repeat within a group, and numbers must not be
+stored as text. A fit that already has \code{time} does not take the argument.
+The default \code{NULL} uses the fit's existing \code{time} values shared across
+groups.}
 }
 \value{
-A ggplot object, which draws the plot when printed. Conditions
-raised:
-\itemize{
-\item \code{latents_no_time}: a profile or class fit made without \code{time}, and
-no \code{time} given here;
-\item \code{latents_bad_time}: \code{time} given here for a fit that already has one,
-or naming a column that is missing on an observed row, repeats within
-a group, or holds numbers stored as text;
-\item \code{latents_nothing_to_plot}: a model with no sequence view (an
-\code{\link[=lta]{lta()}} fit with \code{measurement = "occasion"}, a growth mixture, a
-mixture regression, an additive or cross-level fit, pooled
-imputations);
-\item \code{latents_not_a_fit}: \code{x} is not a fitted model.
-}
+A ggplot object that renders the sequence plot when printed.
 }
 \description{
-\code{plot_sequences()} plots each group's (person's) sequence of profiles as a
-row of coloured cells: one row per group, one cell per occasion, coloured by
-the profile the observation at that occasion is assigned to (its most likely
-one). Within a block the rows are sorted by each group's most frequent
-profile, so groups with similar sequences sit together. An occasion at which
-nothing was observed is shown grey, and one absent from the data is left
-blank.
+\code{plot_sequences()} draws each group's sequence of assigned profiles as a row
+of coloured cells. Each row represents one group, and each cell represents
+one occasion coloured by the most likely profile for that observation. Rows
+inside a block are ordered by each group's most frequent profile so similar
+sequences appear together. An occasion without an observation appears in
+grey, and an occasion absent from the data is left blank.
 }
 \examples{
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
@@ -81,9 +68,8 @@ plot_sequences(fit)
 \dontshow{\}) # examplesIf}
 }
 \seealso{
-\code{\link[=plot_transitions]{plot_transitions()}} for the transition matrix. The sequences as
-a table: \code{get_results(x, "sequences")} for a profile or class model and
-a transition fit of class \code{multilpa_transitions};
-\code{get_results(x, "assignments")} (one row per observation, with its
-profile) for a general transition fit of class \code{multilpa_lta}.
+\code{\link[=plot_transitions]{plot_transitions()}} for the transition matrix. For tabular sequences, use
+\code{get_results(x, "sequences")} for profile, class, or basic transition fits,
+and \code{get_results(x, "assignments")}, with one row per observation and its
+profile, for a general transition fit (the extensions listed in \code{\link[=lta]{lta()}}).
 }

@@ -1,453 +1,733 @@
-#' Fit a mixture regression model in which the relationship between an outcome
-#' and its predictors differs across latent classes
+#' Fit a mixture regression model in which the relationship between an outcome and its predictors differs across latent classes
 #'
 #' @description
-#' `mixture_regression()` fits a mixture of class-specific regressions, in
-#' which the relationship between an outcome and its predictors differs across
-#' latent classes. Classes can differ in outcome level, in predictor
-#' associations or in trajectory over time. Regression parameters and class
-#' probabilities are estimated jointly by maximum likelihood.
+#' `mixture_regression()` fits a mixture of class-specific regressions in which
+#' the relationship between an outcome and its predictors differs across latent
+#' classes. Researchers use it when unobserved subgroups have different outcome
+#' levels, different predictor slopes, or different trajectories over time.
+#' Maximum likelihood estimates the regression parameters and class
+#' probabilities jointly. For example, a researcher might study whether study
+#' hours relate differently to exam scores across two unobserved student
+#' groups.
 #'
-#' Predictors in `formula` describe variation within classes; covariates in
-#' `membership` describe who belongs to which class. A coefficient may be
-#' shared by every class (`common`). Class membership can belong to each row
-#' or to every row of a unit (`class_level`); with a time predictor and
-#' shared membership the classes are trajectories, and `random` adds
-#' within-class variation around them (a growth mixture model). Outcomes can
-#' be Gaussian, binomial (logit or probit), Poisson, negative binomial,
-#' ordinal (logit or probit), nominal or censored normal.
+#' @section When to use it:
+#' Use `mixture_regression()` when your outcome data may come from unobserved
+#' subgroups with distinct regression relationships, levels, or trajectories
+#' over time. Predictors in `formula` explain variation within each class,
+#' while covariates in `membership` explain who belongs to which class. A
+#' standard regression assumes one slope and one intercept for everyone,
+#' whereas this model lets both differ across classes.
 #'
-#' @param formula A model formula `outcome ~ predictors` (factors, interactions
-#'   and `offset()` are supported), or a list of them: [multivariate-outcomes].
-#' @param data A data frame.
-#' @param n_classes Number of regression classes; a positive integer. With a
-#'   list of two formulas, two numbers such as `c(3, 2)` give each outcome its
-#'   own class variable: see *A class variable per outcome* in
-#'   [multivariate-outcomes].
-#' @param family The distribution of the outcome within a class:
-#'   `"gaussian"` (default) for a continuous outcome, `"binomial"` for a
-#'   binary outcome or counts of successes and failures, `"poisson"` and
-#'   `"negative_binomial"` for counts (the second more dispersed than a
-#'   Poisson), `"zero_inflated_poisson"` and
-#'   `"zero_inflated_negative_binomial"` for such counts with more zeros,
-#'   `"ordinal"` for ordered categories, `"censored_normal"` for a continuous
-#'   outcome with a floor or ceiling (Tobit; see `censoring`), `"nominal"` for
-#'   unordered categories, `"two_part"` for an amount with zeros
-#'   ([growth-two-part]), `"beta"` for a proportion strictly between 0 and 1;
-#'   or a survival family of [survival-mixtures].
-#'   *Families* gives each link and the accepted outcome codings.
-#' @param id `NULL` (default), or the column identifying the units (persons,
-#'   schools) the rows belong to.
-#' @param class_level What a class is assigned to (see *Nesting*). Under
-#'   `"observation"` (default) each row has its own class, so two rows of one
-#'   unit can differ in class; under `"group"` all rows of a unit share one
-#'   class, so the classes are kinds of units. `"group"` needs `id`.
-#' @param n_group_classes Number of second-level group classes (default 1,
-#'   none). For `class_level = "observation"` with `id`, classes of the
-#'   units: a unit's class sets the class probabilities of its rows. For a
-#'   growth mixture with `cluster`, classes of the clusters. More than one
-#'   needs `id`.
-#' @param common Predictor terms whose coefficients are shared by every
-#'   class, as names (`"age"`) or a one-sided formula (`~ age`). Each term
-#'   must appear in `formula`; the intercept cannot be shared. `NULL`
-#'   (default) lets every coefficient differ between classes.
-#' @param membership Covariates of class membership, a multinomial logit
-#'   with the first class as reference: names or a one-sided formula (`~ 1`,
-#'   the default, for none). Row-level under `"observation"`, constant within
-#'   units under `"group"`.
-#' @param group_membership Covariates of the group class, as names or a
-#'   one-sided formula (`~ 1`, the default, for none); constant within the
-#'   units that carry group classes (the `id` units, or the clusters under
-#'   `cluster`).
-#' @param variance For the Gaussian, negative-binomial and beta families (an
-#'   error with the others), whether the classes share their residual variation.
-#'   `"varying"` (default) gives each class its own residual standard
-#'   deviation (or negative-binomial dispersion, or beta precision); `"equal"`
-#'   shares one, so the classes differ only in their coefficients. With `random` only,
-#'   `"occasion"` gives one residual variance per occasion (a distinct value
-#'   of `residual_time`) shared by the classes, Mplus's default for a growth
-#'   mixture, and `"occasion_by_class"` one per occasion and class (see
-#'   *Growth mixture models*).
-#' @param n_starts Number of random starts (default 10), besides one start
-#'   built from the residuals of a pooled regression (and, with the default
-#'   `search`, half as many informed starts). Each start runs up to 50 EM
-#'   iterations; the better half (at least two) continue to convergence.
-#' @param max_iter Maximum EM iterations per start (default 1000).
-#' @param tol Convergence tolerance (default `1e-8`), per row: EM stops when
-#'   a step changes the log likelihood by no more than `tol` times the number
-#'   of rows of positive weight.
-#' @param min_variance Floor on a Gaussian residual variance, as a fraction
-#'   of the outcome's variance (default `1e-6`). A start in which a class's
-#'   residual variance reaches the floor is excluded from selection. In a
-#'   growth mixture the same floor bounds each random effect's conditional
-#'   variance; a random-effect variance at the floor is kept, with a warning.
-#' @param seed Optional integer seed; when given, the caller's random-number
-#'   state is restored on exit.
-#' @param missing Rows with a missing value in a variable the model uses
-#'   stop the fit under `"error"` (default), which counts them, and are
-#'   dropped under `"omit"`, with a `latents_rows_dropped` warning that
-#'   counts them.
-#' @param select_start Which start is reported: `"likelihood"` (default)
-#'   the highest log likelihood, converged or not, and `"converged"` the
-#'   highest among the converged starts, or among all when none converged.
-#'   Starts in which a class emptied or a residual variance reached its
-#'   floor are set aside under either rule.
-#' @param vcov_type The covariance matrix of the estimates stored with the
-#'   fit, the source of the standard errors and confidence intervals:
-#'   `"observed"` (default, the inverse observed information), `"robust"`
-#'   (the sandwich, clustered on the independent units), `"opg"` (the outer
-#'   product of the scores) or `"none"`. Under `"none"` the fit skips the
-#'   computation, and a table that needs standard errors computes them on
-#'   request (observed information; the sandwich for a weighted fit). A
-#'   weighted fit uses `"robust"` by default and accepts only `"robust"` or
-#'   `"none"`.
-#' @param weights Name of a numeric column holding a sampling weight per
-#'   independent unit (per row without `id`, per unit with it): pseudo
-#'   maximum likelihood with robust standard errors. A unit of weight zero
-#'   is absent from the fit and every criterion but keeps its row and
-#'   posterior. `NULL` (default) weights every unit equally.
-#' @param random `NULL` (default), or the random effects within classes:
-#'   names such as `"time"` (a random intercept and a random slope on time)
-#'   or `"intercept"`, or a one-sided formula such as `~ 1 + time` (`~ 0 +
-#'   time` for a slope alone). With `id` and `class_level = "group"` it fits a growth mixture model (*Growth mixture models*; [growth-integration] for families other than Gaussian); with `class_level = "observation"`,
-#'   `"intercept"` is a random intercept of the units of `id`, whose rows
-#'   are classified one by one ([multilevel-random]).
-#' @param random_covariance With `random`, the covariance matrix of the
-#'   random effects: one per class (`"varying"`, default), one shared
-#'   (`"equal"`, `lcmm::hlme(nwg = FALSE)`), or a shared matrix times a
-#'   class-specific scale, the last class's scale one (`"proportional"`,
-#'   `nwg = TRUE`).
-#' @param random_diagonal With `random`: `FALSE` (default) estimates the
-#'   covariances between the random effects; `TRUE` sets them to zero, so
-#'   the random effects are uncorrelated (`idiag = TRUE` in lcmm).
-#' @param cluster Column grouping the units of `id` into clusters, such as
-#'   schools, for the multilevel growth mixture model (with `random`): each
-#'   cluster belongs to one of `n_group_classes` group classes, which sets
-#'   the trajectory-class probabilities of its persons. The clusters are the
-#'   independent units of the likelihood, the standard errors and the BIC.
-#'   `NULL` (default) has no cluster level. Not combined with `weights`. See
-#'   *Growth mixture models*.
-#' @param residual_correlation With `random`, how the residuals of one unit are
-#'   correlated over time. `"none"` (default) keeps them independent. `"ar"`
-#'   adds a continuous-time autoregressive process with covariance
-#'   `sd^2 * exp(-rate * |t - s|)` between times `t` and `s`
-#'   (`lcmm::hlme(cor = AR(time))`); `"brownian"` adds Brownian motion with
-#'   covariance `sd^2 * min(t, s)` (`cor = BM(time)`). The process is shared by
-#'   the classes. One the data cannot separate from the residual variance or the
-#'   random effects stays on its bound, warns, and has no standard error. These
-#'   fits refine one class placement from the model without the process;
-#'   `n_best_replicated` is `NA`, and `"starts"` reports the correlated fit
-#'   rather than the initialization's replication count.
-#' @param residual_time Numeric time column of the residual process, or,
-#'   with `variance = "occasion"` or `"occasion_by_class"`, the column whose
-#'   distinct values are the occasions; default the first numeric variable
-#'   in `random`, otherwise in the predictors. Brownian motion needs
-#'   non-negative times. Given without `residual_correlation` or an occasion
-#'   `variance`, it is an error.
-#' @param thresholds For the ordinal family (an error with the others):
-#'   thresholds per class (`"varying"`, default), or one set shared by the
-#'   classes (`"equal"`), which then differ in level by a class intercept,
-#'   the first class's zero. The second is Mplus's latent class growth model
-#'   of an ordinal outcome (User's Guide example 8.10). See *Families*.
-#' @param inflation For the zero-inflated families (an error with the
-#'   others): a zero-inflation probability per class (`"varying"`, default)
-#'   or one shared (`"equal"`). See *Families*.
-#' @param inflation_covariates For the zero-inflated families: `NULL`
-#'   (default), or variable names or a one-sided formula (`~ x1 + x2`, or
-#'   `~ time` for a trend over occasions) regressing the logit of the
-#'   zero-inflation probability on covariates. The slopes are shared by the
-#'   classes; the intercept follows `inflation`. See *Families*.
-#' @param defaults Whose defaults fill in the arguments the call leaves out,
-#'   as in [lpa()] (*Program defaults*): `"latents"` (default) or, for a
-#'   growth mixture (`random`), `"mplus"`, Mplus 9.1's growth mixture:
-#'   `variance = "occasion"`, `random_covariance = "equal"` (the random
-#'   effects' covariances free, the matrix shared by the classes) and
-#'   `missing = "omit"` (`variance` only for a family that has one: the
-#'   Gaussian, censored normal and negative binomial; a person's missing
-#'   occasions are left out, as Mplus's
-#'   full-information likelihood does with wide data; Mplus also drops a
-#'   person missing a covariate, latents only that row). An argument given in
-#'   the call wins; `get_results(fit, "defaults")` lists what the preset set.
-#'   Not covered: covariate effects on the growth factors, equal across the
-#'   classes in Mplus, are stated with `common`, and Mplus's MLR standard
-#'   errors are `vcov_type = "robust"` without the factor n/(n - 1).
-#'   `"mplus"` without `random` has no audited default and is refused.
-#' @param search The set of starting partitions. `"random"` is the residual
-#'   start and `n_starts` random partitions of the units, the search of versions
-#'   up to 1.4.19 (with `acceleration = "none"`, their fits exactly).
-#'   `"informed"` (default from 1.4.20) adds `ceiling(n_starts / 2)` informed
-#'   starts, each a k-means clustering of the units on their own data (under
-#'   `class_level = "group"` a person's least-squares level and slopes on the
-#'   class-specific predictors, on the link scale; a row's pooled-regression
-#'   residual otherwise) and the membership covariates, all standardized, plus
-#'   normal noise of standard deviation 0.5. They are screened among themselves
-#'   on their own random-number stream, so the other starts are exactly those of
-#'   `"random"`, and one is reported only where it beats the best other start by
-#'   more than the replication tolerance (1e-6 per observation, within which two
-#'   starts count as one maximum). Random partitions ignore the covariates and
-#'   start every class on one trajectory, so they can all end at one local
-#'   maximum (in a latent class growth model with a class covariate, 300 of 300
-#'   ended 2.3 log-likelihood units below the maximum Mplus and Latent GOLD
-#'   reach). `get_results(fit, "starts")` gives the kind of each start.
-#' @param acceleration How EM is run, as in [multilpa()]. `"squarem"`
-#'   (default from 1.5.7) accelerates it with SQUAREM (Varadhan and Roland,
-#'   2008) in the unconstrained coordinates, which usually needs a half to a
-#'   quarter of the iterations and ends nearer the maximum; a cycle is kept
-#'   only where it ends no lower than two plain EM steps. `"none"` is plain
-#'   EM, which reproduces the fits of versions up to 1.5.6 except
-#'   zero-inflated ones (inner steps changed in 1.5.7; same maxima). A growth
-#'   mixture (`random`) seeds its own EM and quasi-Newton finish with plain
-#'   EM either way.
-#' @param censoring Where a `"censored_normal"` outcome is censored: at
-#'   its observed minimum (`"below"`, the default: a floor), its observed
-#'   maximum (`"above"`: a ceiling) or both. A value at a censoring point says
-#'   only that the outcome lies at or beyond it. Refused with other families.
-#' @param link The link of a `"binomial"` or `"ordinal"` outcome, or of the
-#'   binary part of a `"two_part"` one: `"logit"` (the default) or `"probit"`
-#'   (the response probability is the standard normal distribution function
-#'   of the linear predictor), refused with any other family. Probit
-#'   coefficients have no ratio scale, so their table has no `exp_estimate`.
+#' With repeated measures and a time predictor, the classes become
+#' trajectories, and adding `random` introduces within-class variation around
+#' them as a growth mixture model. You can also share selected slopes across
+#' classes with `common`, or attach membership to a whole unit instead of each
+#' row using `class_level`.
 #'
-#'   With `random` and a `"gaussian"` outcome, `"beta"` or `"splines"`
-#'   estimates a monotone transformation of a curvilinear outcome (a score
-#'   with a ceiling or a floor, say) together with the growth mixture, which
-#'   is then the model of the transformed outcome: the latent process mixed
-#'   model of Proust-Lima, Philipps and Liquet (2017), as `lcmm::lcmm()` fits
-#'   it. `"beta"` is the beta distribution function (two shape parameters)
-#'   of the outcome rescaled to its range, widened at each end by half the
-#'   smallest distance between two values; `"splines"` is a combination of
-#'   integrated quadratic M-splines on five equidistant knots, and
-#'   `"<n>-equi-splines"` or `"<n>-quant-splines"` (lcmm's names) puts `n`
-#'   knots equidistantly or at the quantiles of the outcome. The
-#'   transformed outcome lies between 0 and 1 (the spline one is 0 at the
-#'   smallest outcome and 1 at the largest), so coefficients, variances,
-#'   trajectories and predictions are on that scale, and the log likelihood
-#'   is the outcome's (it includes the Jacobian, and compares with the fit of
-#'   the untransformed outcome).
-#'   `get_results(x, "link")` is the estimated transformation; standard
-#'   errors of the growth parameters carry its estimation. lcmm's
-#'   `"thresholds"` link is `family = "ordinal"` with `link = "probit"`.
-#'   A transformation needs `class_level = "group"`, `variance = "varying"`
-#'   or `"equal"` (lcmm's model is `"equal"`), and no `cluster`, `weights`,
-#'   `known_class`, `constraints`, `residual_correlation` or `dropout`.
-#' @param known_class `NULL` (default), or a column of `data` holding an
-#'   observed grouping of the units of `id` (Mplus `KNOWNCLASS`), the same at
-#'   every occasion of a unit. Needs `id` and `class_level = "group"`; the
-#'   result is a `latents_known_mixture`, described in [known-classes-mixture].
-#' @param invariance With `known_class`, what is equal across the known
-#'   classes: `"measurement"` (default; the class trajectories, class sizes
-#'   free), `"full"`, `"variances"` (trajectories free too, variances and
-#'   random-effect covariance shared) or `"none"`. See [known-classes-mixture].
-#' @param constraints `NULL` (default), or a data frame of fixed and equal
-#'   regression coefficients, one row per coefficient: `class` (`NA` for a
-#'   `common` term), `term` (a design column, e.g. `"(Intercept)"`), and
-#'   `value` or `equal`. See [latents-constraints].
-#' @param restrict `NULL` (default), or a named list of order restrictions on
-#'   the regression effects of a Gaussian, binomial, Poisson or beta mixture
-#'   regression, e.g. `list(x1 = "positive", dose = "increasing")`. A design
-#'   column takes `"positive"` or `"negative"` (the sign of its coefficient);
-#'   a factor predictor takes `"increasing"` or `"decreasing"` (its effect
-#'   across its levels, in their order). A class-specific term is restricted
-#'   in every class. A coefficient estimated on its bound has no standard
-#'   error, and the other standard errors are conditional on the bounds that
-#'   hold; `get_results(fit, "restrictions")` lists the bounds, with `active`
-#'   marking those the estimate is on. The number of parameters is unchanged.
-#' @param integration_points Quadrature points per random effect of a growth
-#'   mixture of a family other than `"gaussian"` ([growth-integration]) or of [multilevel-random].
-#'   For the former also `"montecarlo"`, a Monte Carlo rule of 500 draws, or
-#'   `c(montecarlo = n)` for `n` draws, with any number of random effects
-#'   ([growth-integration], *Monte Carlo integration*).
-#' @param random_membership `TRUE` gives the units of `id` a normal random effect on the class logits of their rows (`class_level = "observation"`), or the clusters of `cluster` one on the class logits of their persons (`class_level = "group"`); `group_membership` then holds covariates of that effect. See [multilevel-random]. Default `FALSE`.
-#' @param training `NULL` (default), or partially known class membership of
-#'   the rows (Mplus `TRAINING`): the name of one column of `data` holding
-#'   class numbers, `NA` where the class is unknown; or one weight per row and
-#'   class, as the names of `n_classes` columns of `data` or as a matrix. A
-#'   weight of 0 excludes the row from that class, so a 0/1 row allows a
-#'   subset of the classes; other non-negative weights are prior weights of
-#'   the row's classes; a row of ones (or of `NA`) is unrestricted. The
-#'   posterior probabilities are multiplied by the weights and renormalised,
-#'   the classes keep the numbers given, and `get_results(fit, "training")`
-#'   lists each row's `status` and weights. With the coefficient of a
-#'   treatment fixed at 0 in one class (`constraints`) and the class known
-#'   for the treated, this is the complier average causal effect mixture.
-#'   Not combined with `id`-level classes, `random`, `cluster`, `weights`,
-#'   `known_class`, several outcomes or the survival families
-#'   (`latents_bad_argument`).
-#' @param cluster_random `"intercept"` gives the clusters of `cluster` a normal random intercept on the growth intercept of their persons, with one variance for all classes, in a Gaussian growth mixture (`id`, `class_level = "group"`, `random`); the growth classes stay with the persons and the cluster effect is integrated by quadrature (`integration_points`, an odd number, default 31). The fit has class `latents_growth_cluster_random`; `as.data.frame(fit, what = )` returns its `"estimates"`, `"persons"`, `"clusters"` and `"fit"` tables. Default `"none"`.
-#'   With it, `random_membership = TRUE` adds an independent normal effect of
-#'   the clusters on the class logits of their persons (a loading per class,
-#'   the first 0; with two classes its square is the variance of the class
-#'   logit between clusters), and `n_group_classes` above 1 gives the clusters
-#'   classes that shift the growth intercept (the first, with the lowest
-#'   intercept, by 0), with `group_membership` their covariates. Both effects
-#'   are then integrated by a product rule of `integration_points` points
-#'   each; without `integration_points` the rule starts at 31 points and is
-#'   doubled (61, 121) for as long as doubling moves the log likelihood at the
-#'   estimates by more than 1e-5. A cluster covariate of the class logits goes
-#'   in `membership`. `variance` may be any of its values.
-#'   `"slope"` gives the clusters a normal random intercept and a normal
-#'   random slope, correlated, on the two growth factors of their persons in
-#'   a growth model with one growth class (`n_classes = 1`, `id`,
-#'   `class_level = "group"`, `random = ~ 1 + time`, one residual variance);
-#'   `n_group_classes` above 1 then gives the clusters classes that shift the
-#'   means of both growth factors (the first, with the lowest intercept, by
-#'   0), with `group_membership` their covariates. Given its class a cluster
-#'   is multivariate normal, so the likelihood is closed form and
-#'   `integration_points` does not apply. `vcov_type` may be `"observed"`,
-#'   `"robust"` (the sandwich with the clusters as the independent units,
-#'   Mplus's MLR) or `"none"`. The cluster classes are searched from
-#'   `n_starts` divisions of the clusters by their effects under one class.
-#'   The table of estimates has the fixed coefficients, the variances of the
-#'   persons' and the clusters' effects, and, with classes of clusters, their
-#'   means of the growth factors (`cluster_class_mean`), shifts, logit
-#'   coefficients and shares; `as.data.frame(fit, what = "clusters")` gains
-#'   `slope_effect` and `slope_sd`.
-#' @param breaks The cut points of the piecewise-constant baseline hazard of
-#'   `family = "piecewise_exponential"` ([survival-mixtures]): positive
-#'   numbers in increasing order. The hazard is constant on `(0, a_1]`,
-#'   `(a_1, a_2]`, ... and beyond the last cut point. `NULL` (default) is one
-#'   interval, a constant baseline hazard. Refused with any other family
-#'   (`latents_bad_argument`).
-#' @param strata,fpc,subpopulation A complex sampling design, as in [multilpa()]: `strata` names the column of each unit's stratum, `fpc` the column of each stratum's finite population correction (sampling fractions when all are at most 1, else population sizes, as `survey::svydesign()` reads them) and `subpopulation` the column marking the rows of the analysed subpopulation (`TRUE` or 1); the model is then estimated from those rows while every sampled unit stays in the design (Mplus `TYPE = COMPLEX` with `STRATIFICATION`, `FINITE` and `SUBPOPULATION`). The sampled units are the rows, or the `id` groups when `id` is given. The estimates are those of the fit without the design; the standard errors are design-based (the sandwich, unit scores centred within strata), the only `vcov_type` being `"robust"`. Fitted for a regression mixture and for a growth mixture with normal random effects (`random`, `family = "gaussian"`), with one group class; `known_class`, `constraints`, `restrict`, `training`, `cluster`, `dropout`, several outcomes, the survival and two-part families and the bootstrap are refused (`latents_bad_argument`).
-#' @param slope_on_intercept `TRUE` regresses the persons' slope factor on their intercept factor within clusters, in place of the covariance of the two, with a coefficient of each cluster class: needs `cluster_random = "slope"` (`latents_bad_argument` otherwise). The intercept factor of a person is their random intercept plus the fixed terms that are constant within the person and vary within their cluster (person covariates); a cluster covariate and the cluster's effects are not part of it. In cluster class `g` the slope of a person is `s_g` times that intercept factor, plus the slope's own fixed terms, the cluster's part and a residual. The table of estimates then has one `slope_on_intercept` row per cluster class, the `random_variance` of the slope is its residual variance given the intercept factor, and the coefficient of a slope-by-person-covariate term is the direct effect, given the intercept factor. With one cluster class the model is a reparameterization of the one with a covariance. This is Mplus's `s | sw ON iw` with a mean of `s` of each between-level class and its variance at 0 (User's Guide example 10.8). Default `FALSE`.
-#' @param replicate_weights,replicate_scale Replicate weights of a complex sample, as in [multilpa()], which documents `replicate_scale` for each replication method: `replicate_weights` names the columns holding one set of sampling weights per replicate, beside the full-sample `weights`, which is then required. The model is fitted again under each set from the fit's estimates as its one start (with the fit's own starts where that start does not converge), each refit's classes are matched to the fit's by their posterior memberships, and the covariance of the estimates is `sum_r scale_r (theta_r - theta) t(theta_r - theta)`, taken on the scale [coef()] reports: [vcov()], [confint()], [summary()] and the tables of [get_results()] then report it (`vcov_type` `"replicate"`), and no other covariance is formed. The replicate weights carry the design, so `strata` and `fpc` are not given with them; `subpopulation` is. The models and the refusals are those of `strata`. A replicate whose fit does not converge or cannot be matched raises `latents_replicate_failed`; replicates whose posterior class probabilities overlap the fit's by less than 0.85 on average (a label switch or another maximum) are counted in a `latents_replicate_far` warning and stay in the covariance. Mplus does not take replicate weights with a mixture model.
-#' @param positive,binary_random The two parts of a `family = "two_part"`
-#'   outcome (an error with the others); see [growth-two-part].
-#' @param residual_covariance,random_cross_covariance With several outcomes, how the Gaussian ones covary: [multivariate-outcomes].
+#' @section How to ask for it:
+#' ```
+#' fit <- mixture_regression(score ~ hours, data = study_hours, n_classes = 2,
+#'                           n_starts = 3, seed = 1)
+#' ```
 #'
-#' @return A fitted model of class `latents_mixture_regression`, or of class
-#'   `latents_growth_mixture` when `random` is given (`latents_growth_integrated`
-#'   for other families, [growth-integration]; `latents_multilevel_random` for random effects of units whose rows are classified, [multilevel-random]). Printing it shows the
-#'   fit, the classes and the coefficients. [get_results()] returns its
-#'   tables by name. `"coefficients"` (also `as.data.frame(fit)`) has one row
-#'   per class and term (and category, for a nominal outcome) with the
-#'   estimate, standard error, confidence limits and p-value. `"classes"` has
-#'   each class's share, assigned rows, average posterior probability and
-#'   residual standard deviation; `"membership"` the membership coefficients;
-#'   `"fit"` the log likelihood, number of parameters, AIC, BIC, SABIC, ICL
-#'   and entropy; `"assignments"` each row's (or unit's) most likely class and
-#'   posteriors; `"starts"` the log likelihood and convergence of every
-#'   start. A regression mixture also has `"fitted"`, `"classification"`,
-#'   `"groups"` and `"group_classes"`; a growth mixture has `"random"` (the
-#'   random-effect variances), `"random_effects"`, `"trajectories"` and
-#'   `"individual"`, and with occasion-specific residual variances
-#'   `"residual_variances"` (one row per occasion, and class). [predict()],
-#'   `plot()` (and [plot_trajectories()], [plot_coefficients()]), `summary()`, `coef()`, `vcov()`, `confint()`,
-#'   `logLik()` and `nobs()` apply. The within-class coefficients are
-#'   conditional associations under the specified model, not causal effects;
-#'   check the starts table and the classification diagnostics before
-#'   reading substance into the classes.
+#' Every option that changes this model is listed under Arguments.
 #'
-#' @section Conditions:
-#' Errors: `latents_bad_argument` for an argument value or combination that
-#' is not accepted (for example `class_level = "group"` without `id`,
-#' `variance` with a family that has none, `thresholds = "equal"` without
-#' `family = "ordinal"`, `link = "probit"` with a family other than
-#' `"binomial"` or `"ordinal"`, `offset()` with `family = "nominal"`, `random` without
-#' `class_level = "group"`, an occasion `variance` without `random` or
-#' with `residual_correlation`, or a `defaults` preset without an audited
-#' default for the model); `latents_bad_data` for a variable that
-#' `data` does not have, an outcome the family cannot take, or occasions
-#' observed on too few persons;
-#' `latents_missing_data` for missing values under `missing = "error"`;
-#' `latents_not_identified` for the models listed under *Families*;
-#' `latents_no_valid_start` when a class emptied or a variance collapsed in
-#' every start; `latents_unsupported_weights` for a weighted fit asked for
-#' a `vcov_type` other than `"robust"` or `"none"`, or combined with
-#' `cluster`.
+#' @section Reading the result:
+#' Printing the fit shows the model summary, classes, and coefficients, while
+#' [get_results()] extracts named tables for closer inspection. The main tables
+#' are `"coefficients"`, `"classes"`, `"membership"`, and `"fit"`.
 #'
-#' Warnings: `latents_unconverged` when the reported start did not
-#' converge; `latents_degenerate_start` when some starts were set aside;
-#' `latents_rows_dropped` for rows left out under `missing = "omit"`;
-#' `latents_random_boundary` for a random-effect variance at its floor.
+#' Each row of `"coefficients"` gives a parameter estimate, standard error,
+#' confidence limits, and p-value for a class, term, and (for nominal outcomes)
+#' category. In `"classes"`, read the class shares, assigned rows, average
+#' posterior probability, and residual standard deviation. In `"fit"`, read the
+#' log likelihood, parameter count, information criteria, and entropy.
 #'
-#' @section Nesting:
-#' \describe{
-#'   \item{`id = NULL`}{Each row is an independent unit.}
-#'   \item{`class_level = "group"`}{All rows of a unit share a class, the
-#'     regression mixture for repeated measures (`flexmix(y ~ x | id)`); a
-#'     unit's likelihood is the product of its rows' densities.}
-#'   \item{`class_level = "observation"` with `id` and
-#'     `n_group_classes >= 2`}{Each row has its own class, and a group class
-#'     of its unit sets the class probabilities. With
-#'     `n_group_classes = 1`, `id` clusters the robust standard errors and
-#'     is the unit of `weights`.}
-#' }
+#' Within-class coefficients represent conditional associations under the
+#' specified model rather than causal effects. Inspect the `"starts"` table and
+#' classification diagnostics before interpreting classes.
 #'
-#' @section Growth mixture models:
-#' With repeated measurements (`id`, `class_level = "group"`) and time in
-#' `formula`, the classes are trajectories: without random effects a latent
-#' class growth model, with `random` a growth mixture model. For unit `i`
-#' in class `k`,
+#' @section Requirements:
+#' The call requires a two-sided `formula` (or list of formulas), a `data`
+#' frame, and a positive integer `n_classes`. When `class_level = "group"`,
+#' `known_class`, or more than one group class is requested, `id` must be
+#' provided. Options that cannot be combined are named with each option under
+#' Arguments and Technical details.
 #'
-#' \deqn{y_i = X_i \beta_k + Z_i b_i + e_i, \quad b_i \sim N(0, G_k), \quad
-#'   e_i \sim N(0, \sigma_k^2 I),}{y_i = X_i beta_k + Z_i b_i + e_i,
-#'   b_i ~ N(0, G_k), e_i ~ N(0, sigma_k^2 I),}
+#' @section Technical details:
+#' ## The model
 #'
-#' with `Z` the design of `random`. Random effects need `id`,
-#' `class_level = "group"` and, for a random intercept, repeated rows in at
-#' least some units; with another family they enter its linear predictor and
-#' are integrated numerically ([growth-integration], which also says when
-#' one row per person identifies a random intercept there). With one row per
-#' person a Gaussian random intercept is refused (`latents_not_identified`):
-#' its variance adds to the residual variance. With `residual_correlation`,
-#' `e_i` also carries the autoregressive or Brownian process over
-#' `residual_time`.
+#' In a mixture regression, each latent class has its own regression
+#' relationship between the outcome and the predictors in `formula`. A
+#' multinomial logit, a regression of the class on covariates with the first
+#' class as reference, models class membership using `membership`.
 #'
-#' With `variance = "occasion"`, `e_i ~ N(0, diag(sigma^2_t))`: each
-#' occasion `t` has its own residual variance, shared by the classes, as
-#' in Mplus's growth mixture (outcomes `y1`, ..., `yT` in wide form are the
-#' occasions); `"occasion_by_class"` gives each class its own as well. The
-#' occasions are the distinct values of `residual_time` (by default the
-#' time variable of `random`), and a person missing an occasion contributes
-#' only the occasions they have. Each occasion must be observed on at least
-#' a tenth of the persons, and on two (Mplus's default minimum coverage):
-#' a time measured almost continuously is refused (`latents_bad_data`).
-#' Occasion variances are not combined with `residual_correlation`
-#' (`latents_bad_argument`); see `get_results(fit, "residual_variances")`.
+#' How rows and units relate depends on `id` and `class_level`:
 #'
-#' With `cluster`, persons are nested in clusters and each cluster belongs
-#' to a group class `h` that sets the trajectory-class logits of its
-#' persons (a class-specific intercept with shared covariate slopes):
+#' * When `id` is `NULL`, each row is an independent unit.
+#' * Under `class_level = "group"`, all rows of a unit share one class. The
+#'   unit likelihood multiplies its rows' densities, as in
+#'   `flexmix(y ~ x | id)`.
+#' * Under `class_level = "observation"` with `id` and `n_group_classes >= 2`,
+#'   each row has its own class, while the unit's group class sets row class
+#'   probabilities.
+#' * With `n_group_classes = 1`, `id` clusters robust standard errors and
+#'   defines the unit of `weights`.
 #'
-#' \deqn{L = \prod_j \sum_h \omega_h \prod_{i \in j} \sum_k \pi_{k|h}
-#'   f_k(y_i)}{L = prod_j sum_h omega_h prod_(i in j) sum_k pi_(k|h) f_k(y_i)}
+#' ## Growth mixtures
 #'
-#' `group_membership` names cluster-level covariates of the group class; the
-#' group classes are in `get_results(fit, "group_classes")` and `"clusters"`.
-#' With `n_group_classes = 1` the fit is comparable by BIC with fits that add
-#' group classes.
+#' With repeated measures (`id`, `class_level = "group"`) and time in
+#' `formula`, classes represent trajectories. Without random effects this is a
+#' latent class growth model; `random` makes it a growth mixture.
 #'
-#' @section Families:
-#' The outcome distributions of `family`, with their links, parameters and
-#' arguments, are described in [mixture-regression-families].
-#' @seealso [enumerate_regressions()] to compare numbers of classes;
-#'   [plot_trajectories()], [plot_coefficients()] and, for fits that classify
-#'   persons, [plot_classification()]; [known-classes-mixture] for
-#'   `known_class`.
+#' For unit `i` in class `k`, the growth mixture writes
+#' `y_i = X_i beta_k + Z_i b_i + e_i`. Here `b_i ~ N(0, G_k)` are the random
+#' effects, `e_i ~ N(0, sigma_k^2 I)` are the residuals, and `Z_i` is the
+#' design of `random`.
+#'
+#' A Gaussian random intercept requires repeated observations in at least some
+#' units so it is distinguishable from residual variance. With another family
+#' the random effects enter its linear predictor and are integrated numerically
+#' (see growth-integration).
+#'
+#' Under occasion-specific variances, `e_i ~ N(0, diag(sigma^2_t))` across
+#' distinct values of `residual_time`, with class-specific values under
+#' `"occasion_by_class"`. Each occasion must appear on at least one-tenth of
+#' persons and at least two persons. A time measured almost continuously is
+#' therefore refused. A person missing an occasion contributes only the
+#' occasions they have. Occasion variances cannot be combined with
+#' `residual_correlation`.
+#'
+#' ## Correlated residuals
+#'
+#' With `residual_correlation`, `e_i` also carries the autoregressive or
+#' Brownian process over `residual_time`. A process that the data cannot
+#' separate from the residual variance or the random effects stays on its
+#' bound, with a warning and no standard error.
+#'
+#' Each fit refines one class placement from the uncorrelated model, sets
+#' `n_best_replicated` to `NA`, and records the correlated fit in `"starts"`.
+#'
+#' ## Classes of clusters
+#'
+#' With `cluster`, the likelihood is
+#' `prod_j sum_h omega_h prod_(i in j) sum_k pi_(k|h) f_k(y_i)`. The group
+#' class `h` of a cluster sets the trajectory-class logits of its persons
+#' through its own intercepts, while covariate slopes are shared.
+#'
+#' The group classes are in `get_results(fit, "group_classes")` and
+#' `"clusters"`. A fit with `n_group_classes = 1` is comparable by BIC with
+#' fits that add group classes.
+#'
+#' ## Random effects of clusters
+#'
+#' `cluster_random` needs a Gaussian growth mixture with `id`,
+#' `class_level = "group"`, `random`, and `cluster`. The growth classes stay
+#' with the persons. `as.data.frame(fit, what = )` returns the `"estimates"`,
+#' `"persons"`, `"clusters"`, and `"fit"` tables.
+#'
+#' Under `"intercept"`, the random intercept of the clusters has one variance
+#' for all classes, and `variance` may take any of its values.
+#' `integration_points` is an odd number, by default 31. Two options extend
+#' this model:
+#'
+#' * `random_membership = TRUE` adds an independent normal effect of the
+#'   clusters on the class logits of their persons. It has a loading per class,
+#'   the first 0. With two classes the squared loading is the variance of the
+#'   class logit between clusters.
+#' * `n_group_classes` above 1 gives the clusters classes that shift the growth
+#'   intercept, with `group_membership` as their covariates. The first class
+#'   has the lowest intercept and a shift of 0.
+#'
+#' Both effects are then integrated by a product rule of `integration_points`
+#' points each. Without `integration_points`, that rule starts at 31 points. It
+#' is doubled (61, 121) for as long as doubling moves the log likelihood at the
+#' estimates by more than `1e-5`. A cluster covariate of the class logits goes
+#' in `membership`.
+#'
+#' Under `"slope"`, the clusters have a correlated normal random intercept and
+#' slope on the two growth factors of their persons. The model needs
+#' `n_classes = 1`, `random = ~ 1 + time`, and one residual variance. Given its
+#' class a cluster is multivariate normal, so `integration_points` does not
+#' apply.
+#'
+#' `n_group_classes` above 1 gives the clusters classes that shift the means of
+#' both growth factors, with the same order and covariates as above. They are
+#' searched from `n_starts` divisions of the clusters by their effects under
+#' one class.
+#'
+#' Under `"slope"`, `vcov_type` may be one of these:
+#'
+#' * `"observed"`.
+#' * `"robust"`, the sandwich with the clusters as independent units, which is
+#'   Mplus's MLR.
+#' * `"none"`.
+#'
+#' The estimates table of a `"slope"` fit holds the fixed coefficients and the
+#' variances of the persons' and the clusters' effects. With classes of
+#' clusters it adds their means of the growth factors (`cluster_class_mean`),
+#' shifts, logit coefficients, and shares. The `"clusters"` table gains
+#' `slope_effect` and `slope_sd`.
+#'
+#' ## Slope regressed on the intercept
+#'
+#' With `slope_on_intercept = TRUE`, the regression of the slope factor
+#' replaces the covariance of the two factors. The intercept factor of a person
+#' is their random intercept plus the fixed terms that are constant within the
+#' person and vary within their cluster. A cluster covariate and the cluster's
+#' effects are not part of it.
+#'
+#' In cluster class `g` the slope of a person is `s_g` times that factor, plus
+#' the slope's own fixed terms, the cluster's part, and a residual. The
+#' estimates table then has one `slope_on_intercept` row per cluster class. The
+#' `random_variance` of the slope is its residual variance given the intercept
+#' factor. The coefficient of a slope-by-person-covariate term is likewise the
+#' direct effect given the intercept factor.
+#'
+#' With one cluster class the model is a reparameterization of the one with a
+#' covariance. This is Mplus's `s | sw ON iw` with a mean of `s` for each
+#' between-level class and its variance at 0 (User's Guide example 10.8).
+#'
+#' ## Transformation of a curvilinear outcome
+#'
+#' A score with a ceiling or a floor can be transformed while the growth
+#' mixture is estimated, and the growth mixture is then the model of the
+#' transformed outcome. This is the latent process mixed model of Proust-Lima,
+#' Philipps and Liquet (2017), as `lcmm::lcmm()` fits it. The options of `link`
+#' are:
+#'
+#' * `"beta"`: The beta distribution function, with two shape parameters, of
+#'   the outcome rescaled to its range. The range is widened at each end by
+#'   half the smallest distance between two values, and by at least a 200th of
+#'   the range.
+#' * `"splines"`: Integrated quadratic M-splines, smooth curves that never
+#'   decrease, on five equidistant knots.
+#' * `"<n>-equi-splines"`: The same with `n` knots placed equidistantly (lcmm's
+#'   name).
+#' * `"<n>-quant-splines"`: The same with `n` knots at the quantiles of the
+#'   outcome (lcmm's name).
+#'
+#' The transformed outcome lies between 0 and 1; the spline one is 0 at the
+#' smallest outcome and 1 at the largest. Coefficients, variances,
+#' trajectories, and predictions are on that scale. The log likelihood is that
+#' of the outcome itself, so it compares with the fit of the untransformed
+#' outcome.
+#'
+#' `get_results(x, "link")` gives the estimated transformation, and the
+#' standard errors of the growth parameters carry its estimation.
+#'
+#' A transformation requires `class_level = "group"` and `variance = "varying"`
+#' or `"equal"`. The model of lcmm is `"equal"`, and its `"thresholds"` link is
+#' `family = "ordinal"` with `link = "probit"`. A transformation cannot be
+#' combined with:
+#'
+#' * `cluster` or `random_membership`.
+#' * `weights` or a sampling design.
+#' * `known_class`, `constraints`, `restrict`, or `training`.
+#' * `residual_correlation` or `dropout`.
+#'
+#' ## Order restrictions and training data
+#'
+#' In `restrict`, a design column takes `"positive"` or `"negative"` for the
+#' sign of its coefficient. A factor predictor takes `"increasing"` or
+#' `"decreasing"` for its effect across its levels, in their order. A
+#' class-specific term is restricted in every class.
+#'
+#' A coefficient on its bound has no standard error, and remaining standard
+#' errors are conditional on active bounds while parameter counts stay
+#' unchanged. `get_results(fit, "restrictions")` lists the bounds, with
+#' `active` marking those the estimate is on.
+#'
+#' In `training`, one column holds class numbers, with `NA` where the class is
+#' unknown. Otherwise there is one weight per row and class:
+#'
+#' * A weight of 0 excludes the row from that class, so a 0/1 row allows a
+#'   subset of the classes.
+#' * Other non-negative weights are prior weights of the row's classes.
+#' * A row of ones, or of `NA`, is unrestricted.
+#'
+#' Posteriors are multiplied by the weights and renormalized, and the classes
+#' keep the numbers given. `get_results(fit, "training")` lists each row's
+#' `status` and weights.
+#'
+#' One use is the complier average causal effect mixture. The coefficient of a
+#' treatment is fixed at 0 in one class with `constraints`, and the class is
+#' known for the treated.
+#'
+#' `training` cannot be combined with:
+#'
+#' * `id`-level classes, `cluster`, or `known_class`.
+#' * `random` or `random_membership`.
+#' * `weights`.
+#' * multiple outcomes or survival families.
+#'
+#' ## Dropout model
+#'
+#' `dropout` serves as a sensitivity analysis for occasions not missing at
+#' random. Occasions are the distinct values of the time variable: the first
+#' numeric variable of `random`, or else of the predictors in `formula`. A
+#' person leaves at the first occasion after the last observed one.
+#'
+#' * `"class"` gives each class its own hazard of leaving at each occasion, the
+#'   probability of leaving then for a person still observed (latent-class
+#'   dropout; Roy, 2003; Muth\enc{é}{e}n et al., 2011).
+#' * `"trend"` gives each class a hazard whose logit is linear in time.
+#' * `"selection"` is the selection model of Diggle and Kenward (1994) with
+#'   classes. The logit also depends on the outcome at the previous occasion
+#'   and on the current one. Where the person has left, the current outcome is
+#'   integrated over its distribution by Gauss-Hermite quadrature. Every person
+#'   must be observed at every occasion up to their last. The model takes no
+#'   offset and no occasion-specific residual variances.
+#'
+#' The returned fit remains the missing-at-random fit, and [get_results()]
+#' returns the dropout summaries:
+#'
+#' * `"dropout"`: The hazards by class and occasion, with standard errors
+#'   except under `"selection"`.
+#' * `"dropout_coefficients"`: The coefficients of the dropout model on the
+#'   logit scale.
+#' * `"dropout_comparison"`: The growth parameters with and without the dropout
+#'   model.
+#' * `"dropout_fit"`: Its log likelihood and convergence.
+#'
+#' ## Sampling design and replicate weights
+#'
+#' The sampled units are the rows, or the `id` groups when `id` is given. This
+#' is Mplus `TYPE = COMPLEX` with `STRATIFICATION`, `FINITE`, and
+#' `SUBPOPULATION`. The estimates are those of the fit without the design, or
+#' of the rows of the subpopulation.
+#'
+#' The standard errors are design-based: the sandwich, with unit scores
+#' centered within strata. `vcov_type` can only be `"robust"` or `"none"`.
+#'
+#' A design is fitted with one group class, for a regression mixture and for a
+#' growth mixture with normal random effects (`random` with
+#' `family = "gaussian"`). It cannot be combined with:
+#'
+#' * `known_class`, `constraints`, `restrict`, or `training`.
+#' * `cluster` or `dropout`.
+#' * several outcomes, or the survival and two-part families.
+#' * the bootstrap.
+#'
+#' With `replicate_weights`, the model is refitted under each set of weights
+#' from the original estimates, or from the fit's own starts where that start
+#' does not converge. Classes are matched by posterior membership. The
+#' covariance is `sum_r scale_r (theta_r - theta) t(theta_r - theta)` on the
+#' `coef()` scale. `vcov()`, `confint()`, `summary()`, and the tables of
+#' [get_results()] then report it, and no other covariance is formed.
+#'
+#' Replicate weights carry the design, so `strata` and `fpc` are not given with
+#' them, while `subpopulation` can be. They take the same models as `strata`.
+#'
+#' A replicate that does not converge or cannot be matched stops the call.
+#' Replicates with average posterior overlap below 0.85 are counted in a
+#' warning and retained in the covariance. Mplus does not take replicate
+#' weights with a mixture model.
+#'
+#' ## Integration
+#'
+#' Numerical integration, approximating an integral by a weighted sum over
+#' chosen points, is used in three cases: non-Gaussian growth mixtures,
+#' multilevel-random fits, and `cluster_random = "intercept"`.
+#' `integration_points` sets the number of points, as described under
+#' Arguments. The page growth-integration describes the first case, and Random
+#' effects of clusters above the third.
+#'
+#' ## Starting values
+#'
+#' Estimation combines a pooled-residual start, informed starts, and `n_starts`
+#' random starts. Each random start runs up to 50 EM iterations, and the better
+#' half (at least two starts) continue to convergence. Informed starts are
+#' screened among themselves. A growth mixture has one more start, built from
+#' the persons' own trajectories.
+#'
+#' Informed starts cluster the units on their own data and on the membership
+#' covariates, all standardized. Under `class_level = "group"` the data of a
+#' person are their least-squares level and slopes on the class-specific
+#' predictors, on the link scale. Otherwise they are the row's residual from
+#' the pooled regression.
+#'
+#' Informed starts are drawn on their own random-number stream, so the other
+#' starts are exactly those of `"random"`. One is reported only when it beats
+#' the best other start by more than `1e-6` per observation, within which two
+#' starts count as one maximum.
+#'
+#' Informed starts can prevent local maxima when covariates predict class
+#' membership, because pure random partitions ignore covariates and start every
+#' class on one trajectory. In a latent class growth model with a class
+#' covariate, 300 of 300 random partitions ended 2.3 log-likelihood units below
+#' the maximum that Mplus and Latent GOLD reach. `get_results(fit, "starts")`
+#' gives the kind of each start.
+#'
+#' ## Convergence
+#'
+#' The fit uses expectation-maximization (EM), an algorithm that alternates
+#' between computing class probabilities and updating parameters. It stops at
+#' `max_iter` or by the rule of `tol`.
+#'
+#' `"squarem"` accelerates EM in the unconstrained coordinates and keeps a
+#' cycle only if it finishes no lower than two plain EM steps. It usually needs
+#' a half to a quarter of the iterations and ends nearer the maximum. Growth
+#' mixtures seed their own EM and quasi-Newton finish with plain EM either way.
+#'
+#' Starts that reach the floor `min_variance` on a class residual variance are
+#' excluded from selection. In a growth mixture the same floor bounds each
+#' random effect's conditional variance, and a random-effect variance at the
+#' floor is kept with a warning.
+#'
+#' ## Standard errors
+#'
+#' `vcov_type` chooses the source of the standard errors, as listed under
+#' Arguments. Under `vcov_type = "none"`, fits omit stored covariance matrices.
+#' Tables that need standard errors then compute them on request, using
+#' observed information, or the sandwich for weighted fits.
+#'
+#' ## Defaults of Mplus
+#'
+#' `defaults = "mplus"` sets the growth mixture of Mplus 9.1. The random
+#' effects covary freely, with one matrix shared by the classes.
+#' `variance = "occasion"` is set only for a family that has a residual
+#' variance or a dispersion. A beta outcome does not take it, so give
+#' `variance` in the call for that family.
+#'
+#' A person's missing occasions are left out, as Mplus's full-information
+#' likelihood does with wide data. Mplus also drops a person missing a
+#' covariate, whereas latents drops only that row.
+#' `get_results(fit, "defaults")` lists what the preset set.
+#'
+#' Two defaults of Mplus are not covered. Covariate effects on the growth
+#' factors, equal across the classes in Mplus, are stated with `common`.
+#' Mplus's MLR standard errors are `vcov_type = "robust"` without the factor
+#' `n/(n - 1)`.
+#'
+#' @param formula A two-sided model formula of the form `outcome ~ predictors`,
+#'   or a list of formulas for several outcomes (see multivariate-outcomes).
+#'   Factors, interactions, and `offset()` are supported.
+#' @param data A data frame containing the outcome, predictors, and any
+#'   grouping or design variables.
+#' @param n_classes A positive integer giving the number of regression classes.
+#'   When `formula` is a list of two formulas, two counts such as `c(3, 2)`
+#'   assign each outcome its own class variable (see multivariate-outcomes).
+#' @param family The outcome distribution within a class. The page
+#'   mixture-regression-families gives the link of each family and the outcome
+#'   codings it accepts.
+#'   * `"gaussian"` (default): Continuous outcomes.
+#'   * `"binomial"`: Binary outcomes, or counts of successes and failures.
+#'   * `"poisson"`, `"negative_binomial"`: Counts, with overdispersion allowed in
+#'     the second.
+#'   * `"zero_inflated_poisson"`, `"zero_inflated_negative_binomial"`: Counts
+#'     with excess zeros.
+#'   * `"ordinal"`: Ordered categories.
+#'   * `"nominal"`: Unordered categories.
+#'   * `"censored_normal"`: Continuous outcomes with a floor or ceiling.
+#'   * `"two_part"`: Amounts with zeros (see growth-two-part).
+#'   * `"beta"`: Proportions strictly between 0 and 1.
+#'   * `"exponential"`, `"weibull"`, `"lognormal"`, `"loglogistic"`, `"cox"`,
+#'     `"discrete_survival"`, `"piecewise_exponential"`: Times to an event (see
+#'     survival-mixtures).
+#' @param link The link function, or the transformation of a curvilinear
+#'   outcome.
+#'   * `"logit"` (default) or `"probit"`: The link of a `"binomial"` outcome, an
+#'     `"ordinal"` outcome, or the binary part of a `"two_part"` outcome. Under
+#'     `"probit"` the response probability is the standard normal distribution
+#'     function of the linear predictor. Probit tables omit `exp_estimate`,
+#'     because probit coefficients have no ratio scale.
+#'   * `"beta"` or `"splines"`: With `random` and `family = "gaussian"`, a
+#'     monotone transformation of the outcome to values between 0 and 1,
+#'     estimated together with the growth mixture. The names `"<n>-equi-splines"`
+#'     and `"<n>-quant-splines"` are also accepted. See Transformation of a
+#'     curvilinear outcome.
+#' @param censoring Where a `"censored_normal"` outcome is censored. Values at
+#'   a censoring boundary indicate that the outcome lies at or beyond that limit.
+#'   The argument applies to this family only.
+#'   * `"below"` (default): A floor at the observed minimum.
+#'   * `"above"`: A ceiling at the observed maximum.
+#'   * `"both"`: A floor and a ceiling.
+#' @param positive The distribution of the positive part of a `"two_part"`
+#'   outcome, `"lognormal"` (default) or `"normal"`. See growth-two-part.
+#' @param binary_random Random effects for the binary part of a `"two_part"`
+#'   outcome, as variable names or a one-sided formula. See growth-two-part.
+#' @param residual_covariance For multivariate outcomes, how the Gaussian
+#'   outcomes covary: `"none"` (default), `"equal"`, or `"varying"`. See
+#'   multivariate-outcomes.
+#' @param random_cross_covariance Logical controlling cross-covariances between
+#'   random effects of multiple outcomes; defaults to `FALSE`. See
+#'   multivariate-outcomes.
+#' @param thresholds For `"ordinal"` outcomes, whether the classes share their
+#'   thresholds. `"equal"` is refused with the other families.
+#'   * `"varying"` (default): Thresholds are estimated per class.
+#'   * `"equal"`: The classes share the thresholds, and class intercepts shift
+#'     their levels, with the first intercept fixed to 0. This is Mplus's latent
+#'     class growth model of an ordinal outcome (User's Guide example 8.10).
+#' @param inflation For zero-inflated families, `"varying"` (default) estimates
+#'   a zero-inflation probability per class, and `"equal"` shares one across
+#'   classes. `"equal"` is refused with the other families.
+#' @param inflation_covariates Optional variable names or a one-sided formula
+#'   (default `NULL`). They regress the logit of the zero-inflation probability
+#'   on covariates, with slopes shared across classes. For example, `~ time`
+#'   gives a trend over occasions. The intercept follows `inflation`.
+#' @param id Optional name of the column identifying the units that rows belong
+#'   to, such as persons or schools. The default is `NULL`.
+#' @param class_level Whether a latent class belongs to each row
+#'   (`"observation"`, the default) or is shared by all rows of an `id` unit. The
+#'   second, `"group"`, requires `id`.
+#' @param n_group_classes Positive integer giving the number of second-level
+#'   group classes (default `1`). Under `class_level = "observation"` with `id`,
+#'   a unit's group class sets the class probabilities of its rows. In a growth
+#'   mixture with `cluster`, they are classes of the clusters. More than one
+#'   requires `id`.
+#' @param common Optional predictor names or a one-sided formula (default
+#'   `NULL`) whose coefficients are shared across every class. Each term must
+#'   appear in `formula`, and the intercept cannot be shared.
+#' @param membership Covariates for class membership in a multinomial logit
+#'   with the first class as reference, given as names or a one-sided formula
+#'   (default `~1`). Values are row-level under `"observation"` and constant
+#'   within units under `"group"`.
+#' @param group_membership Covariates for the group class, as names or a
+#'   one-sided formula (default `~1`). They are constant within the units
+#'   carrying group classes, which are the `id` units, or the clusters under
+#'   `cluster`.
+#' @param known_class Optional name of a column holding an observed grouping of
+#'   `id` units, identical across occasions (Mplus `KNOWNCLASS`). The default is
+#'   `NULL`. It requires `id` and `class_level = "group"`. See
+#'   known-classes-mixture.
+#' @param invariance With `known_class`, which parameters are equal across the
+#'   known classes. See known-classes-mixture.
+#'   * `"measurement"` (default): The class trajectories are equal, and the class
+#'     sizes are free.
+#'   * `"full"`: The class sizes are equal too.
+#'   * `"variances"`: The trajectories are free too, while the variances and the
+#'     random-effect covariance are shared.
+#'   * `"none"`: Nothing is shared.
+#' @param constraints Optional data frame (default `NULL`) specifying fixed or
+#'   equal regression coefficients. Its columns are `class`, which is `NA` for a
+#'   term of `common`; `term`, a design column such as `"(Intercept)"`; and
+#'   `value` or `equal`. See latents-constraints.
+#' @param restrict Optional named list (default `NULL`) of order restrictions
+#'   on the regression effects of a Gaussian, binomial, Poisson, or beta mixture
+#'   regression. An example is `list(x1 = "positive", dose = "increasing")`. See
+#'   Order restrictions and training data.
+#' @param training Optional partially known row membership (Mplus `TRAINING`).
+#'   Give a column name, with `NA` for unknowns, or class-weight columns or a
+#'   matrix. The default is `NULL`. See Order restrictions and training data.
+#' @param random Optional within-class random effects (default `NULL`). Give
+#'   names, such as `"time"` or `"intercept"`, or a one-sided formula, such as
+#'   `~ 1 + time` or `~ 0 + time`. With `id` and `class_level = "group"` it fits
+#'   a growth mixture. With `class_level = "observation"`, `"intercept"` fits a
+#'   random intercept for `id` units, whose rows are classified one by one (see
+#'   multilevel-random).
+#' @param random_covariance With `random`, how the classes share the covariance
+#'   matrix of the random effects.
+#'   * `"varying"` (default): One matrix per class.
+#'   * `"equal"`: One matrix shared across classes, as in
+#'     `lcmm::hlme(nwg = FALSE)`.
+#'   * `"proportional"`: A shared matrix scaled by class, with the last class at
+#'     1, as with `nwg = TRUE`.
+#' @param random_diagonal Logical (default `FALSE`). When `TRUE`, covariances
+#'   among random effects within a class are fixed to zero (`idiag = TRUE` in
+#'   lcmm).
+#' @param variance How residual variation differs across classes, for the
+#'   Gaussian, censored normal, negative binomial, and beta families. The
+#'   zero-inflated negative binomial is included. Weibull, lognormal, and
+#'   loglogistic outcomes also take `"equal"` (see survival-mixtures). The other
+#'   families accept only the default.
+#'   * `"varying"` (default): Each class has its own residual standard deviation,
+#'     dispersion, or beta precision.
+#'   * `"equal"`: The classes share one, so they differ only in their
+#'     coefficients.
+#'   * `"occasion"`: With `random`, one residual variance per occasion, shared
+#'     across classes. This is Mplus's default for a growth mixture. The beta
+#'     family does not take it.
+#'   * `"occasion_by_class"`: With `random`, one residual variance per occasion
+#'     and class. The beta family does not take it.
+#' @param residual_correlation With `random`, the correlation over time of the
+#'   residuals within a unit. The classes share the process. See Correlated
+#'   residuals.
+#'   * `"none"` (default): The residuals are uncorrelated.
+#'   * `"ar"`: A continuous-time autoregressive process with covariance
+#'     `sd^2 * exp(-rate * |t - s|)`, as in `lcmm::hlme(cor = AR(time))`.
+#'   * `"brownian"`: Brownian motion with covariance `sd^2 * min(t, s)`, as with
+#'     `cor = BM(time)`.
+#' @param residual_time Optional numeric time column for residual correlation
+#'   or occasion variances. The default, `NULL`, uses the first numeric variable
+#'   in `random`, or else in the predictors of `formula`. Brownian motion
+#'   requires non-negative times. Giving `residual_time` without a correlation or
+#'   occasion variance is rejected.
+#' @param integration_points Quadrature points per random effect. It applies to
+#'   non-Gaussian growth mixtures (see growth-integration), to multilevel-random
+#'   fits, and to `cluster_random = "intercept"`. Non-Gaussian growth mixtures
+#'   also take `"montecarlo"` (500 draws) or `c(montecarlo = n)`, with any number
+#'   of random effects.
+#' @param cluster Optional name of a column grouping `id` units into clusters,
+#'   such as schools, for multilevel growth mixtures with `random`. The default
+#'   is `NULL`. Each cluster belongs to one of `n_group_classes` group classes,
+#'   which sets the trajectory-class probabilities of its persons. Clusters serve
+#'   as the independent units for likelihood, standard errors, and BIC. The
+#'   option cannot be combined with `weights`.
+#' @param cluster_random Cluster-level random effects in growth mixtures. See
+#'   Random effects of clusters.
+#'   * `"none"` (default): No random effects of the clusters.
+#'   * `"intercept"`: A normal random intercept on the growth intercepts,
+#'     integrated by quadrature.
+#'   * `"slope"`: A correlated normal random intercept and slope, in a
+#'     closed-form growth model with one growth class.
+#' @param slope_on_intercept Logical (default `FALSE`). When `TRUE` with
+#'   `cluster_random = "slope"`, each person's slope factor is regressed on their
+#'   intercept factor within clusters, with a coefficient per cluster class. See
+#'   Random effects of clusters.
+#' @param random_membership Logical (default `FALSE`). When `TRUE`, the class
+#'   logits have a normal random effect, of the `id` units under
+#'   `class_level = "observation"` and of the `cluster` units under
+#'   `class_level = "group"`. `group_membership` then holds covariates of that
+#'   effect. See multilevel-random.
+#' @param dropout Dropout sensitivity analysis for Gaussian growth mixtures.
+#'   See Dropout model.
+#'   * `"none"` (default): No dropout model.
+#'   * `"class"`: Class-specific hazards by occasion.
+#'   * `"trend"`: Logits linear in time.
+#'   * `"selection"`: The Diggle and Kenward selection model.
+#' @param missing What happens to rows with missing values in model variables.
+#'   `"error"` (default) stops with a count of affected rows, and `"omit"` drops
+#'   those rows with a warning that counts them.
+#' @param defaults Preset defaults for omitted arguments, `"latents"` (default)
+#'   or `"mplus"`. The second is for growth mixtures and is rejected without
+#'   `random`. It sets `variance = "occasion"` (when applicable),
+#'   `random_covariance = "equal"`, and `missing = "omit"`, unless the call gives
+#'   them. See Defaults of Mplus.
+#' @param weights Optional name of a numeric column giving sampling weights for
+#'   pseudo maximum likelihood, one per independent unit. The unit is the row
+#'   without `id` and the `id` unit with it. Units with weight zero are excluded
+#'   from the fit and criteria while retaining their row and posterior. `NULL`
+#'   (default) weights every unit equally.
+#' @param strata Optional column name naming each unit's stratum in a complex
+#'   sampling design. See Sampling design and replicate weights.
+#' @param fpc Optional column name naming each stratum's finite population
+#'   correction. The values are sampling fractions if all are at most 1, and
+#'   otherwise population sizes, as `survey::svydesign()` reads them.
+#' @param subpopulation Optional column marking rows in the target
+#'   subpopulation (`TRUE` or `1`) while keeping all sampled units in the design.
+#' @param replicate_weights Optional column names holding one set of sampling
+#'   weights per replicate alongside the full-sample `weights`, which is then
+#'   required. See Sampling design and replicate weights.
+#' @param replicate_scale Scaling factors for `replicate_weights`, documented
+#'   under [multilpa()] for each replication method.
+#' @param vcov_type Source of the covariance matrix for standard errors and
+#'   confidence intervals. Weighted fits default to `"robust"` and accept only
+#'   `"robust"` or `"none"`; replicate-weight fits report `"replicate"`.
+#'   * `"observed"` (default): The inverse observed information.
+#'   * `"robust"`: The sandwich clustered on independent units.
+#'   * `"opg"`: The outer product of the scores.
+#'   * `"none"`: No covariance matrix is stored.
+#' @param n_starts Non-negative integer (default `10`) giving the number of
+#'   random starts in addition to the pooled-residual start and informed starts.
+#' @param search How starting partitions are found. See Starting values.
+#'   * `"informed"` (default from 1.4.20): Adds `ceiling(n_starts / 2)` k-means
+#'     starts on the standardized data of the units, with normal noise of
+#'     standard deviation 0.5.
+#'   * `"random"`: Uses only the residual start and random partitions, the search
+#'     of versions up to 1.4.19.
+#' @param acceleration Whether the EM algorithm is accelerated. See
+#'   Convergence.
+#'   * `"squarem"` (default from 1.5.7): Accelerates EM with the SQUAREM method
+#'     of Varadhan and Roland (2008).
+#'   * `"none"`: Uses plain EM, which reproduces the fits of versions up to 1.5.6
+#'     except zero-inflated ones.
+#' @param max_iter Non-negative integer (default `1000`) setting the maximum EM
+#'   iterations per start.
+#' @param tol Positive convergence tolerance per row (default `1e-8`). EM stops
+#'   when a step changes the log likelihood by at most `tol` times the count of
+#'   positive-weight rows.
+#' @param min_variance Positive floor on Gaussian residual variance as a
+#'   fraction of outcome variance (default `1e-6`). See Convergence.
+#' @param select_start Rule for selecting the reported start. Starts with an
+#'   empty class or a residual variance at the floor are set aside under both
+#'   rules.
+#'   * `"likelihood"` (default): The highest log likelihood, converged or not.
+#'   * `"converged"`: The highest among converged starts, or among all if none
+#'     converged.
+#' @param seed Optional integer seed (default `NULL`); when supplied, the
+#'   caller's random-number state is restored on exit.
+#' @param breaks Positive increasing cut points for the piecewise-constant
+#'   baseline hazard of `"piecewise_exponential"`. The hazard is constant on
+#'   `(0, a_1]`, `(a_1, a_2]`, and so on, and beyond the last cut point. `NULL`
+#'   (default) uses one interval, a constant baseline hazard.
+#' @return
+#' A fitted model object whose class reflects the chosen specification, such as
+#' regression mixture, growth mixture, integrated growth mixture, or multilevel
+#' random fit. [get_results()] extracts named tables:
+#'
+#' * `"coefficients"`, also returned by `as.data.frame(fit)`: Estimates,
+#'   standard errors, confidence limits, and p-values by class, term, and (for
+#'   nominal outcomes) category.
+#' * `"classes"`: Class shares, assigned rows, average posterior probability,
+#'   and residual standard deviation.
+#' * `"membership"`: Membership regression coefficients.
+#' * `"fit"`: Log likelihood, parameter count, AIC, BIC, SABIC, ICL, and
+#'   entropy.
+#' * `"assignments"`: Most likely class and posterior probabilities per row or
+#'   unit.
+#' * `"starts"`: Log likelihood and convergence status for every start.
+#' * Regression-mixture extras: `"fitted"`, `"classification"`, `"groups"`, and
+#'   `"group_classes"`.
+#' * Growth-mixture extras: `"random"`, `"random_effects"`, `"trajectories"`,
+#'   `"individual"`, and (for occasion variances) `"residual_variances"`.
+#'
+#' Standard generics including `predict()`, `plot()`, [plot_trajectories()],
+#' [plot_coefficients()], `summary()`, `coef()`, `vcov()`, `confint()`,
+#' `logLik()`, and `nobs()` apply.
 #' @references
-#' Allman, E. S., Matias, C., & Rhodes, J. A. (2009). Identifiability of parameters in latent structure models with many observed variables. The Annals of Statistics, 37(6A), 3099-3132.
+#' Allman, E. S., Matias, C., & Rhodes, J. A. (2009). Identifiability of
+#' parameters in latent structure models with many observed variables. The
+#' Annals of Statistics, 37(6A), 3099-3132.
 #'
 #' Bliss, C. I. (1934). The method of probits. Science, 79(2037), 38-39.
 #'
-#' Ferrari, S., & Cribari-Neto, F. (2004). Beta regression for modelling rates and proportions. Journal of Applied Statistics, 31(7), 799-815.
+#' Diggle, P., & Kenward, M. G. (1994). Informative drop-out in longitudinal
+#' data analysis. Applied Statistics, 43(1), 49-93. \doi{10.2307/2986113}
 #'
-#' Greene, W. H. (1994). Accounting for excess zeros and sample selection in Poisson and negative binomial regression models. NYU Working Paper EC-94-10.
+#' Ferrari, S., & Cribari-Neto, F. (2004). Beta regression for modelling rates
+#' and proportions. Journal of Applied Statistics, 31(7), 799-815.
 #'
-#' Kruskal, J. B. (1977). Three-way arrays: Rank and uniqueness of trilinear decompositions, with application to arithmetic complexity and statistics. Linear Algebra and its Applications, 18(2), 95-138.
+#' Greene, W. H. (1994). Accounting for excess zeros and sample selection in
+#' Poisson and negative binomial regression models. NYU Working Paper EC-94-10.
 #'
-#' Lambert, D. (1992). Zero-inflated Poisson regression, with an application to defects in manufacturing. Technometrics, 34(1), 1-14.
+#' Kruskal, J. B. (1977). Three-way arrays: Rank and uniqueness of trilinear
+#' decompositions, with application to arithmetic complexity and statistics.
+#' Linear Algebra and its Applications, 18(2), 95-138.
 #'
-#' McFadden, D. (1974). Conditional logit analysis of qualitative choice behavior. In P. Zarembka (Ed.), Frontiers in Econometrics (pp. 105-142). Academic Press.
+#' Lambert, D. (1992). Zero-inflated Poisson regression, with an application to
+#' defects in manufacturing. Technometrics, 34(1), 1-14.
 #'
-#' Proust-Lima, C., Philipps, V., & Liquet, B. (2017). Estimation of extended mixed models using latent classes and latent processes: The R package lcmm. Journal of Statistical Software, 78(2), 1-56. \doi{10.18637/jss.v078.i02}
+#' McFadden, D. (1974). Conditional logit analysis of qualitative choice
+#' behavior. In P. Zarembka (Ed.), Frontiers in Econometrics (pp. 105-142).
+#' Academic Press.
 #'
-#' Ramsay, J. O. (1988). Monotone regression splines in action. Statistical Science, 3(4), 425-441.
+#' Muth\enc{é}{e}n, B., Asparouhov, T., Hunter, A. M., & Leuchter, A. F.
+#' (2011). Growth modeling with nonignorable dropout: Alternative analyses of
+#' the STAR*D antidepressant trial. Psychological Methods, 16(1), 17-33.
+#' \doi{10.1037/a0022634}
 #'
-#' Tobin, J. (1958). Estimation of relationships for limited dependent variables. Econometrica, 26(1), 24-36.
+#' Proust-Lima, C., Philipps, V., & Liquet, B. (2017). Estimation of extended
+#' mixed models using latent classes and latent processes: The R package lcmm.
+#' Journal of Statistical Software, 78(2), 1-56. \doi{10.18637/jss.v078.i02}
 #'
-#' Varadhan, R., & Roland, C. (2008). Simple and globally convergent methods for accelerating the convergence of any EM algorithm. Scandinavian Journal of Statistics, 35(2), 335-353.
+#' Ramsay, J. O. (1988). Monotone regression splines in action. Statistical
+#' Science, 3(4), 425-441.
 #'
+#' Roy, J. (2003). Modeling longitudinal data with nonignorable dropouts using
+#' a latent dropout class model. Biometrics, 59(4), 829-836.
+#' \doi{10.1111/j.0006-341x.2003.00097.x}
+#'
+#' Tobin, J. (1958). Estimation of relationships for limited dependent
+#' variables. Econometrica, 26(1), 24-36.
+#'
+#' Varadhan, R., & Roland, C. (2008). Simple and globally convergent methods
+#' for accelerating the convergence of any EM algorithm. Scandinavian Journal
+#' of Statistics, 35(2), 335-353.
+#' @seealso
+#' [enumerate_regressions()] to compare numbers of classes;
+#' [plot_trajectories()], [plot_coefficients()] and, for fits that classify
+#' persons, [plot_classification()]; known-classes-mixture for `known_class`.
 #' @examples
 #' fit <- mixture_regression(score ~ hours, data = study_hours, n_classes = 2,
 #'                           n_starts = 3, seed = 1)
@@ -1807,149 +2087,229 @@ mixture_regression <- function(formula, data, n_classes,
 #' Outcome families of a mixture regression
 #'
 #' @description
-#' The outcome distributions `mixture_regression()` fits with `family`, their
-#' links and parameters, and the arguments each one takes.
+#' This reference explains the outcome distributions that
+#' [mixture_regression()] fits through the `family` argument. It covers link
+#' functions, model parameters, and family-specific options for continuous,
+#' count, proportion, censored, ordinal, and nominal outcomes. For example, a
+#' researcher studying student persistence might compare latent classes using a
+#' binary pass-fail outcome or an ordinal engagement rating. The family
+#' `"two_part"` is described in [growth-two-part], and the families of a time
+#' to an event in [survival-mixtures].
 #'
-#' @section Families:
-#' `"gaussian"`: identity link, a residual standard deviation per class or
-#' one shared. `"binomial"`: logit link, or with `link = "probit"` the probit
-#' \eqn{P(Y = 1 \mid x, k) = \Phi(x'\beta_k)}{P(Y = 1 | x, k) = pnorm(x' beta_k)}
-#' (Bliss, 1934); the outcome is 0/1, logical, a
-#' two-level factor (second level the success) or `cbind(successes,
-#' failures)`. `"poisson"`: log link, `offset()` honoured.
-#' `"negative_binomial"`: log link, NB2 (variance `mu + alpha * mu^2`) with a
-#' dispersion per class or one shared; a dispersion estimated at zero is the
-#' Poisson limit, reported with a warning and no standard error.
-#' `"zero_inflated_poisson"`: in each class a count is a structural zero with
-#' probability `inflation`, and otherwise Poisson with a log link (Lambert,
-#' 1992), so the class mean is `(1 - inflation) * exp(eta)`. Each class has
-#' its own `inflation`, or all share one (`inflation = "equal"`). One
-#' estimated at 0 is a class with no excess zeros, reported with a warning
-#' and no standard error. A probability per class needs several outcomes per
-#' class assignment (`id` with `class_level = "group"`) or a `membership`
-#' covariate; otherwise the fit is refused with `latents_not_identified`.
-#' `inflation_covariates` regresses the logit of the probability on
-#' covariates, with slopes shared by the classes: `logit(inflation) = a_k +
-#' w * g` for one covariate `w` with slope `g`, and `a_k` the class's (or
-#' the shared) intercept. This is the default of Mplus (`u#1 ON x` in
-#' `\%OVERALL\%`, the inflation intercept
-#' equal across classes as `inflation = "equal"`; User's Guide examples 7.2
-#' and 8.11). `get_results(fit, "inflation")` gives the logits; the classes
-#' table gives each class's probability averaged over its rows.
-#' `"zero_inflated_negative_binomial"`: the same structural zero over NB2
-#' counts (Greene, 1994), with the dispersion of `"negative_binomial"`.
+#' @section When to use it:
+#' Researchers use these families when an outcome is not a plain continuous
+#' score, or when distinct latent classes follow different response rules. Each
+#' family matches a measurement scale, such as counts, proportions, censored
+#' scores, ordered categories, or unordered categories.
 #'
-#' `"beta"`: a proportion strictly between 0 and 1 with mean `mu =
-#' plogis(eta)` (logit link) and a precision `phi` per class or one shared
-#' (`variance = "equal"`): `y ~ Beta(mu * phi, (1 - mu) * phi)`, variance `mu
-#' * (1 - mu) / (1 + phi)` (Ferrari and Cribari-Neto, 2004), the model of
-#' `betareg::betareg()` and, with classes, `betareg::betamix()`. With `id` and
-#' `class_level = "group"` it is a group-based trajectory model of
-#' proportions. The classes table gives each class's `precision`. A class
-#' that fits its rows exactly has no maximum (its precision rises without
-#' bound); the precision is held at a ceiling, `1 + phi` at most 1e6 times
-#' `m * (1 - m) / v` for the outcome's mean `m` and variance `v`, and a start
-#' that ends there is set aside with a `latents_degenerate_start` warning, as
-#' a Gaussian class at `min_variance` is. Values of 0 or 1 are refused
-#' (`latents_bad_data`). With `random` the persons have normal random effects
-#' on the logit of the mean ([growth-integration]); `known_class`, `restrict`
-#' and a list of several outcomes take a beta outcome as they take the others.
+#' Compared with a single-class regression, a mixture regression allows
+#' parameters to differ across unobserved classes. Compared with a basic latent
+#' class model that ignores covariates, these families let class responses
+#' depend on predictors, longitudinal trajectories, or random effects.
 #'
-#' `"censored_normal"`: a latent normal outcome with an identity link and a
-#' residual standard deviation per class or one shared (`variance`),
-#' observed at the censoring point when it lies beyond it (Tobin, 1958): a
-#' value at the point contributes the probability of lying beyond it, any
-#' other value the normal density. The points are the observed minimum and
-#' maximum, as Mplus takes them (`CENSORED ARE y (b)` and `(a)`), on the
-#' sides `censoring` names. The coefficients and the residual standard
-#' deviation are those of the latent outcome; the class mean (fitted values)
-#' is the mean of the censored outcome. With a time predictor, `id` and
-#' `class_level = "group"` it is the censored-normal trajectory model of
-#' PROC TRAJ (`CNORM`).
+#' @section How to ask for it:
+#' Pass a family name to `family` inside [mixture_regression()], for example
+#' `mixture_regression(..., family = "binomial")`.
 #'
-#' `"ordinal"`: a cumulative-logit (proportional-odds) regression within each
-#' class, \eqn{P(Y \le c \mid x, k) = \mathrm{plogis}(t_{kc}
-#' - x'\beta_k)}{P(Y <= c | x, k) = plogis(t_kc - x' beta_k)}, with ordered thresholds per class in place of the intercept
-#' and the sign convention of `MASS::polr()`: a positive slope raises the
-#' probability of a higher category. The outcome is an ordered factor, a
-#' factor (levels in order) or whole numbers; the categories are those
-#' observed, at least two. The formula keeps its intercept, which the
-#' thresholds replace. Thresholds appear in the
-#' coefficient table as `"threshold:<lower>|<upper>"`, and `exp_estimate` of a
-#' slope is a cumulative odds ratio. The class mean of an ordinal outcome
-#' (fitted values, trajectories) is the expected category score with
-#' categories scored 1 to C; `predict(type = "probabilities")` gives the
-#' category probabilities. With `link = "probit"` it is the ordered probit,
-#' \eqn{P(Y \le c \mid x, k) = \Phi(t_{kc} - x'\beta_k)}{P(Y <= c | x, k) =
-#' pnorm(t_kc - x' beta_k)}, the parameterization of `MASS::polr(method =
-#' "probit")`, of Mplus's `LINK = PROBIT` (whose thresholds are these) and of
-#' Latent GOLD's `probit` dependent variables.
+#' * `family`: Selects the outcome distribution, such as `"gaussian"`,
+#'   `"binomial"`, `"poisson"`, `"negative_binomial"`,
+#'   `"zero_inflated_poisson"`, `"zero_inflated_negative_binomial"`, `"beta"`,
+#'   `"censored_normal"`, `"ordinal"`, or `"nominal"`.
+#' * `link`: Chooses the link function where supported, such as `"probit"` for
+#'   `"binomial"` or `"ordinal"`.
+#' * `variance`: Controls whether the residual standard deviation, dispersion,
+#'   or precision is class-specific or, with `"equal"`, shared across classes.
+#' * `inflation`: Controls whether structural-zero probabilities in the
+#'   zero-inflated families are class-specific or shared via
+#'   `inflation = "equal"`.
+#' * `inflation_covariates`: Adds covariates to model structural-zero
+#'   probabilities in the zero-inflated families.
+#' * `censoring`: Names the sides on which a `"censored_normal"` outcome is
+#'   censored.
+#' * `thresholds`: Controls whether `"ordinal"` thresholds are class-specific
+#'   or shared via `thresholds = "equal"`.
 #'
-#' `"nominal"`: a multinomial (baseline-category) logit regression within
-#' each class (McFadden, 1974), \eqn{\log P(Y = c \mid x, k) / P(Y = 1 \mid
-#' x, k) = x'\beta_{kc}}{log P(Y = c | x, k) / P(Y = 1 | x, k) = x' beta_kc}
-#' for every category \eqn{c}{c} but the first, which is the reference, as in
-#' `nnet::multinom()`. The outcome is a factor (levels in order), text
-#' (sorted) or whole numbers; the categories are those observed, at least
-#' two, and none may contain `:`, which separates category and term in a
-#' coefficient's name. A class has a coefficient for every term and category but the
-#' first, and a `common` term one per category, shared by the classes; the
-#' coefficient table has a `category` column naming the category each row
-#' compares with the reference, and `exp_estimate` of a slope is that odds
-#' ratio. `offset()` is refused: it would have no single linear predictor
-#' to enter. A nominal outcome has no class mean: `predict()` gives each
-#' row's category probabilities (`type = "response"`, under its class
-#' mixture; `"class_response"` and `"probabilities"`, under every class),
-#' `get_results(fit, "fitted")` the observed and most probable categories
-#' with the posterior-weighted probability of the observed one, and `plot()`
-#' the classes' category probabilities along a numeric predictor
-#' (trajectory views are refused with `latents_bad_argument`).
+#' @section Reading the result:
+#' The main outputs are the coefficient table, the classes table, fitted or
+#' predicted values, and plots. In a coefficient table, one row represents a
+#' model term or threshold for a class, and `exp_estimate` reports
+#' exponentiated effects where applicable.
 #'
-#' With `thresholds = "equal"` the classes share the thresholds and differ in
-#' level, \eqn{P(Y \le c \mid x, k) = \mathrm{plogis}(t_c - a_k -
-#' x'\beta_k)}{P(Y <= c | x, k) = plogis(t_c - a_k - x' beta_k)} with
-#' \eqn{a_1 = 0}{a_1 = 0}: \eqn{C - 1 + K - 1}{C - 1 + K - 1} threshold and
-#' level parameters instead of \eqn{(C - 1) K}{(C - 1) K}. The shared
-#' thresholds appear once, under class `"common"`, and each class but the
-#' first has an `"(Intercept)"`, its level against the first class's; a
-#' positive intercept raises the probability of a higher category. With a
-#' time predictor and `class_level = "group"` this is Mplus's latent class
-#' growth model of an ordinal outcome, whose thresholds are held equal across
-#' classes and whose last class has the zero level.
+#' In `"zero_inflated_poisson"`, `get_results(fit, "inflation")` returns
+#' logits, while the classes table reports each class's inflation probability
+#' averaged over its rows. In `"beta"`, the classes table reports each class
+#' `precision`. In `"censored_normal"`, coefficients and residual standard
+#' deviations describe the latent outcome, while class means are the censored
+#' outcome means. In `"ordinal"`, thresholds appear as
+#' `"threshold:<lower>|<upper>"`, shared thresholds appear under `"common"`,
+#' and classes after the first report `"(Intercept)"` as a relative level. In
+#' `"nominal"`, the coefficient table includes a `category` column, `predict()`
+#' returns category probabilities, and `get_results(fit, "fitted")` returns the
+#' observed and most probable categories with the posterior-weighted
+#' probability of the observed one.
 #'
-#' Identification. Call the thing that carries a class the unit: a row, or
-#' an `id` group under `class_level = "group"`. An ordinal mixture whose
-#' units have one outcome each and no predictors is not identified (a
-#' mixture of categorical distributions is itself one) and is refused, as is
-#' such a nominal mixture. A
-#' binary mixture with one trial per unit (rows of zero trials aside), and an ordinal or nominal one with one
-#' outcome per unit and two categories, are refused too: whether such a
-#' model is identified depends on the covariate design, which the package
-#' does not assess. Give each unit several
-#' outcomes (`class_level = "group"`) or, for binomial, counts with more than
-#' one trial per row. A single-level ordinal or nominal mixture is also refused when it
-#' has more free parameters than the distinct covariate patterns of its rows
-#' of positive weight can identify. Groups of one row each count as rows.
-#' Repeated binary, ordinal or nominal outcomes without predictors must also have
-#' enough distinct response-count patterns to identify the class parameters,
-#' and repeated ordinal or nominal ones at least three outcomes from some
-#' unit: with two, the class probabilities are not identified (Kruskal,
-#' 1977; Allman, Matias and Rhodes, 2009).
-#' A growth model is refused when its random-effects and residual covariance
-#' components cannot be separated by the observed designs. With class-specific
-#' residual variances, two common waves do not identify an unrestricted random
-#' intercept and slope covariance. A diagonal covariance can be identified
-#' there, as can proportional class covariances with a shared residual variance.
+#' @section Requirements:
+#' Outcomes must match the chosen family and contain at least two observed
+#' categories for ordinal and nominal models. The categories are those
+#' observed. Values of `0` or `1` are refused for `"beta"`. For `"nominal"`,
+#' category labels cannot contain `:`, which separates category and term in a
+#' coefficient's name, and `offset()` is refused.
 #'
-#' Unused factor levels in membership and random-effects formulas are dropped
-#' before fitting. In output tables, an identifier whose name conflicts with
-#' a result column is prefixed with `id_` or `cluster_` (for example, an
-#' `id = "class"` column is returned as `id_class`, beside the latent `class`).
-#' A numeric suffix is added if that name is also occupied.
+#' Identification requires enough information per unit, where a unit is a row
+#' or an `id` group under `class_level = "group"`. Single-outcome ordinal or
+#' nominal mixtures without predictors are refused because they are not
+#' identified: a mixture of categorical distributions is itself a categorical
+#' distribution. Binary mixtures with one trial per unit, aside from zero-trial
+#' rows, are refused. Ordinal or nominal mixtures with one outcome per unit and
+#' two categories are also refused. In both cases, whether they are identified
+#' depends on the covariate design, which the package does not assess. Give
+#' each unit several outcomes, or for a binomial outcome counts with more than
+#' one trial per row. Single-level ordinal or nominal mixtures are refused when
+#' they have more free parameters than the distinct covariate patterns of their
+#' rows of positive weight can identify. Growth models are refused when
+#' random-effects and residual covariances cannot be separated.
 #'
-#' Every refusal and warning is a classed condition; [latents-conditions]
-#' lists them.
-#' @return Nothing; this page documents [mixture_regression()].
-#' @seealso [mixture_regression()]
+#' @section Technical details:
+#' ## The model
+#'
+#' * `"gaussian"` uses an identity link with a residual standard deviation per
+#'   class or one shared across classes.
+#' * `"binomial"` uses a logit link by default, or a probit link when
+#'   `link = "probit"` with `P(Y = 1 | x, k) = pnorm(x' beta_k)` (Bliss, 1934).
+#'   Outcomes may be `0/1`, logical, a two-level factor with the second level
+#'   as success, or `cbind(successes, failures)`.
+#' * `"poisson"` uses a log link and honours `offset()`.
+#' * `"negative_binomial"` uses a log link with an NB2 variance of
+#'   `mu + alpha * mu^2` and class-specific or shared dispersion. A dispersion
+#'   estimated at zero corresponds to the Poisson limit and is reported with a
+#'   warning and no standard error.
+#' * `"zero_inflated_poisson"` treats each count in a class as a structural
+#'   zero with probability `inflation`, and otherwise uses a log-link Poisson
+#'   model (Lambert, 1992). The class mean is `(1 - inflation) * exp(eta)`.
+#'   Classes may have separate `inflation` values or share one with
+#'   `inflation = "equal"`. A zero estimate means that the class has no excess
+#'   zeros and is reported with a warning and no standard error. Estimating
+#'   class-specific `inflation` requires several outcomes per class assignment
+#'   via `id` with `class_level = "group"`, a `membership` covariate, or
+#'   `inflation_covariates`; otherwise the fit is refused.
+#'   `inflation_covariates` models `logit(inflation) = a_k + w * g` with
+#'   covariate `w`, slope `g` shared across classes, and intercept `a_k` of the
+#'   class or shared by all. With `inflation = "equal"` this matches the Mplus
+#'   defaults, `u#1 ON x` in `%OVERALL%` (User's Guide examples 7.2 and 8.11).
+#' * `"zero_inflated_negative_binomial"` combines a structural zero probability
+#'   with NB2 counts (Greene, 1994), using the dispersion structure of
+#'   `"negative_binomial"`.
+#' * `"beta"` models proportions strictly between `0` and `1` with mean
+#'   `mu = plogis(eta)`, a logit link, and precision `phi` per class or shared
+#'   when `variance = "equal"`. Its parameterization is
+#'   `y ~ Beta(mu * phi, (1 - mu) * phi)` with variance
+#'   `mu * (1 - mu) / (1 + phi)` (Ferrari and Cribari-Neto, 2004), matching
+#'   `betareg::betareg()` and, with classes, `betareg::betamix()`. With `id`
+#'   and `class_level = "group"`, it fits a group-based trajectory model for
+#'   proportions. A class that fits its rows exactly has no maximum, because
+#'   its precision rises without bound, so `1 + phi` is capped at
+#'   `1e6 * m * (1 - m) / v` using outcome mean `m` and variance `v`. Starts
+#'   hitting that ceiling are set aside with a warning, like Gaussian classes
+#'   at `min_variance`. With `random`, persons receive normal random effects on
+#'   the logit of the mean, as described in [growth-integration], and
+#'   `known_class`, `restrict`, and multi-outcome lists work as in other
+#'   families.
+#' * `"censored_normal"` models a latent normal outcome with an identity link
+#'   and class-specific or shared residual standard deviation (`variance`). It
+#'   is observed at the censoring bound when beyond it (Tobin, 1958). Values at
+#'   a bound contribute the tail probability, and other values contribute the
+#'   normal density. Bounds are the observed minimum and maximum on sides named
+#'   by `censoring`, matching Mplus `CENSORED ARE y (b)` and `(a)`. With a time
+#'   predictor, `id`, and `class_level = "group"`, it gives the censored-normal
+#'   trajectory model of PROC TRAJ (`CNORM`).
+#' * `"ordinal"` fits cumulative-logit (proportional-odds) models within
+#'   classes, `P(Y <= c | x, k) = plogis(t_kc - x' beta_k)` using ordered
+#'   thresholds per class in place of an intercept and the `MASS::polr()` sign
+#'   convention where positive slopes raise higher-category probabilities.
+#'   Outcomes may be ordered factors, factors with their levels taken in order,
+#'   or whole numbers. Formulas keep their intercept, which thresholds replace,
+#'   and `exp_estimate` on a slope is a cumulative odds ratio. The class mean
+#'   (fitted values, trajectories) is the expected category score with
+#'   categories scored `1` to `C`, and `predict(type = "probabilities")`
+#'   returns category probabilities. With `link = "probit"`, it fits ordered
+#'   probit, `P(Y <= c | x, k) = pnorm(t_kc - x' beta_k)`, matching
+#'   `MASS::polr(method = "probit")`, Mplus `LINK = PROBIT`, and Latent GOLD
+#'   probit outcomes. With `thresholds = "equal"`, classes share thresholds and
+#'   differ in level via `P(Y <= c | x, k) = plogis(t_c - a_k - x' beta_k)`
+#'   with `a_1 = 0`, giving `C - 1 + K - 1` parameters instead of
+#'   `(C - 1) * K`. Shared thresholds appear once, under class `"common"`, and
+#'   every class but the first reports an `"(Intercept)"`, its level relative
+#'   to class `1`. A positive intercept raises the probability of a higher
+#'   category. With time and `class_level = "group"`, this matches Mplus
+#'   ordinal latent class growth models with equal thresholds and zero level in
+#'   the last class.
+#' * `"nominal"` fits multinomial baseline-category logit models (McFadden,
+#'   1974), `log P(Y = c | x, k) / P(Y = 1 | x, k) = x' beta_kc`, using the
+#'   first category as reference as in `nnet::multinom()`. Outcomes may be
+#'   factors (levels in order), text (sorted), or whole numbers. Classes have
+#'   coefficients for each non-reference category and term, plus one shared
+#'   parameter per category for `common` terms, and `exp_estimate` on a slope
+#'   is an odds ratio against the reference. Because no single linear predictor
+#'   applies, `offset()` is refused. Nominal outcomes have no class mean.
+#'   `predict()` returns category probabilities: `"response"` under the
+#'   mixture, and `"class_response"` and `"probabilities"` by class. `plot()`
+#'   shows the classes' category probabilities along a numeric predictor and
+#'   refuses trajectory views.
+#'
+#' ## Identification
+#'
+#' Groups of one row each count as rows. Repeated binary, ordinal, or nominal
+#' outcomes without predictors need enough distinct response-count patterns to
+#' identify class parameters. Ordinal or nominal cases without predictors need
+#' at least three outcomes from some unit (Kruskal, 1977; Allman, Matias, and
+#' Rhodes, 2009). Growth models are refused when random-effects and residual
+#' covariances cannot be separated. With class-specific residual variances, two
+#' common waves do not identify an unrestricted random intercept-slope
+#' covariance. Diagonal covariances or proportional class covariances with a
+#' shared residual variance can be identified.
+#'
+#' ## Bookkeeping and output naming
+#'
+#' Unused factor levels in `membership` and random-effects formulas are dropped
+#' before fitting. Identifier names that collide with result columns receive an
+#' `id_` or `cluster_` prefix, such as `id = "class"` becoming `id_class`
+#' alongside latent `class`, plus a numeric suffix if that name is also taken.
+#'
+#' ## Standard errors
+#'
+#' Zero dispersion estimates in `"negative_binomial"` and zero estimates of a
+#' class's inflation probability in `"zero_inflated_poisson"` have no standard
+#' error.
+#'
+#' @return
+#' Nothing; this page documents [mixture_regression()].
+#' @references
+#' Allman, E. S., Matias, C., & Rhodes, J. A. (2009). Identifiability of
+#' parameters in latent structure models with many observed variables. The
+#' Annals of Statistics, 37(6A), 3099-3132.
+#'
+#' Bliss, C. I. (1934). The method of probits. Science, 79(2037), 38-39.
+#'
+#' Ferrari, S., & Cribari-Neto, F. (2004). Beta regression for modelling rates
+#' and proportions. Journal of Applied Statistics, 31(7), 799-815.
+#'
+#' Greene, W. H. (1994). Accounting for excess zeros and sample selection in
+#' Poisson and negative binomial regression models. NYU Working Paper EC-94-10.
+#'
+#' Kruskal, J. B. (1977). Three-way arrays: Rank and uniqueness of trilinear
+#' decompositions, with application to arithmetic complexity and statistics.
+#' Linear Algebra and its Applications, 18(2), 95-138.
+#'
+#' Lambert, D. (1992). Zero-inflated Poisson regression, with an application to
+#' defects in manufacturing. Technometrics, 34(1), 1-14.
+#'
+#' McFadden, D. (1974). Conditional logit analysis of qualitative choice
+#' behavior. In P. Zarembka (Ed.), Frontiers in Econometrics (pp. 105-142).
+#' Academic Press.
+#'
+#' Tobin, J. (1958). Estimation of relationships for limited dependent
+#' variables. Econometrica, 26(1), 24-36.
+#' @seealso
+#' [mixture_regression()]
 #' @name mixture-regression-families
 NULL

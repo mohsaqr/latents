@@ -2,176 +2,146 @@
 % Please edit documentation in R/report.R
 \name{diagnostics}
 \alias{diagnostics}
-\title{Diagnose a fitted model: convergence, replication, class sizes, separation
-and local independence}
+\title{Diagnose a fitted model: convergence, replication, class sizes, separation and local independence}
 \usage{
 diagnostics(x, data = NULL, plots = TRUE, by = c("profile", "overall"), ...)
 }
 \arguments{
-\item{x}{A fitted model: a profile or class fit (\code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}},
-\code{\link[=multilpa]{multilpa()}}, \code{\link[=multilca]{multilca()}}, with or without membership covariates, or
-with known classes), a
-transition fit (\code{\link[=lta]{lta()}}), an additive or cross-level fit, a mixture
-regression or a growth mixture (\code{\link[=mixture_regression]{mixture_regression()}}). Anything else,
-including pooled imputations and enumeration grids, raises
-\code{latents_not_a_fit}.}
+\item{x}{A fitted model object, such as a profile or class fit (\code{\link[=lpa]{lpa()}},
+\code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}}, or \code{\link[=multilca]{multilca()}} with or without covariates or known
+classes), a transition fit (\code{\link[=lta]{lta()}}), an additive or cross-level fit, a
+mixture regression, or a growth mixture with a normal outcome
+(\code{\link[=mixture_regression]{mixture_regression()}}). Passing anything else, including pooled
+imputations, enumeration grids, or an \code{\link[=lpa]{lpa()}} fit with a \code{distribution}
+other than the normal, is rejected.}
 
-\item{data}{The data frame the model was fitted to, used for the
-bivariate residuals. \code{NULL} (default) uses the columns stored in the
-fit.}
+\item{data}{The data frame used to fit the model, used for the bivariate
+residuals. The default \code{NULL} reuses the columns stored inside \code{x}.}
 
-\item{plots}{Whether to draw the classification plots as well:
-\itemize{
-\item \code{TRUE} (default): for a profile or class fit and an \code{\link[=lta]{lta()}} fit of
-class \code{multilpa_transitions}, draws the views of
-\code{\link[=plot_diagnostics]{plot_diagnostics()}}: effective profile sizes, the posterior
-probability of each observation's assigned profile, each
-observation's entropy and the average posterior probability matrix,
-and the same four for the groups of a fit with two or more group
-classes. For any other model a message says that it has no
-classification plots here, and the tables are returned without
-them. Without the ggplot2 package a message says so, and the tables
-are returned;
-\item \code{FALSE}: returns the tables and draws nothing.
-}}
+\item{plots}{Controls whether classification plots are drawn during the
+call. When \code{TRUE} (the default), profile and class fits, and \code{\link[=lta]{lta()}} fits
+with homogeneous first-order transitions, invariant measurement, continuous
+or categorical indicators, and no covariates, weights or stayer class, draw
+the views from \code{\link[=plot_diagnostics]{plot_diagnostics()}}: effective profile sizes, posterior
+probability of each assigned profile, per-unit entropy, and average
+posterior probabilities, plus the same four views for group classes when at
+least two group classes exist. A fit with one profile or a noise component
+draws fewer of them. Other model families or missing \code{ggplot2} print a
+message and return the tables without plots; when \code{FALSE}, no plots are
+drawn.}
 
-\item{by}{How the bivariate residuals are assessed:
-\itemize{
-\item \code{"profile"} (default): within each profile separately, one row per
-profile and pair of indicators;
-\item \code{"overall"}: pooled over the profiles, one row per pair of
-indicators.
-}}
+\item{by}{Sets how bivariate residuals are grouped. Use \code{"profile"} (the
+default) for one row per profile and indicator pair, or \code{"overall"} for one
+row per indicator pair pooled across profiles.}
 
-\item{...}{Not used. Any further argument to \code{diagnostics()}, or to
-\code{plot()} of its result, raises \code{latents_bad_argument}; style the
-returned plots with ggplot2.}
+\item{...}{Unused extra arguments. Passing additional arguments to
+\code{diagnostics()} or to \code{plot()} on its result is rejected; customize plots
+with \code{ggplot2} instead.}
 }
 \value{
-An object of class \code{multilpa_diagnostics}. It prints the checks
-grouped by domain, with those that need review marked. Its tables are
-data frames read with \code{\link[=get_results]{get_results()}}:
+An object holding the tables. Printing it shows checks grouped by domain
+with items needing review marked; \code{summary()} returns the object itself, and
+\code{plot()} calls \code{\link[=plot_diagnostics]{plot_diagnostics()}} on the fit to return a list of \code{ggplot}
+objects that draw on print. Extract tables with \code{\link[=get_results]{get_results()}}:
 \itemize{
-\item \code{"entropy"} (the default, also \code{as.data.frame()}): one row per
-level of classification: \code{level}, \code{n_classes}, \code{n_units},
-\code{entropy_sum}, \code{relative_entropy};
-\item \code{"classification"}: one row per level and class: \code{level}, \code{class},
-\code{n_modal}, \code{proportion_modal}, \code{estimated_n},
-\code{estimated_proportion}, \code{average_posterior},
-\code{odds_correct_classification};
-\item \code{"average_posteriors"}: for the units assigned to each class, their
-mean posterior probability of every class: \code{level},
-\code{assigned_class}, \code{class}, \code{n_assigned}, \code{average_posterior};
-\item \code{"residuals"}: the bivariate residuals, one row per pair of
-indicators (and per profile under \code{by = "profile"}): \code{profile},
-\code{indicator_1}, \code{indicator_2}, \code{kind}, \code{observed}, \code{expected},
-\code{residual}, \code{effective_n}, \code{statistic}, \code{df}, \code{p_value},
-\code{p_adjusted} (Benjamini-Hochberg);
-\item \code{"replication"}: one row on the starts: \code{n_starts}, \code{n_screened},
-\code{n_converged}, \code{n_failed}, \code{n_best_replicated}, \code{share},
-\code{tolerance}, \code{best_start}, \code{log_likelihood};
-\item \code{"checks"}: one row per check: \code{domain}, \code{check}, \code{level}, \code{value}
-(numeric), \code{display} (the value formatted), \code{criterion}, \code{status}
-(\code{"ok"}, \code{"check"}, \code{"fail"}, \code{"info"} or \code{"n/a"}), \code{detail} and
-\code{reference};
-\item \code{"all"}: a named list of the tables above.
+\item \code{"entropy"} (default, also \code{as.data.frame()}): One row per classification
+level with \code{level}, \code{n_classes}, \code{n_units}, \code{entropy_sum}, and
+\code{relative_entropy}.
+\item \code{"classification"}: One row per level and class with \code{level}, \code{class},
+\code{n_modal}, \code{proportion_modal}, \code{estimated_n}, \code{estimated_proportion},
+\code{average_posterior}, and \code{odds_correct_classification}.
+\item \code{"average_posteriors"}: Mean posterior probability of every class for
+units assigned to each class, with \code{level}, \code{assigned_class}, \code{class},
+\code{n_assigned}, and \code{average_posterior}.
+\item \code{"residuals"}: Bivariate residuals by indicator pair (and profile under
+\code{by = "profile"}), with \code{profile}, \code{indicator_1}, \code{indicator_2}, \code{kind},
+\code{observed}, \code{expected}, \code{residual}, \code{effective_n}, \code{statistic}, \code{df},
+\code{p_value}, and \code{p_adjusted} (Benjamini-Hochberg).
+\item \code{"replication"}: One row summarizing starts, with \code{n_starts},
+\code{n_screened}, \code{n_converged}, \code{n_failed}, \code{n_best_replicated}, \code{share},
+\code{tolerance}, \code{best_start}, and \code{log_likelihood}.
+\item \code{"checks"}: One row per check, with \code{domain}, \code{check}, \code{level}, \code{value},
+\code{display}, \code{criterion}, \code{status}, \code{detail}, and \code{reference}.
+\item \code{"all"}: Named list of the tables above.
 }
 
-\code{"residuals"} exists for profile and class fits and for \code{\link[=lta]{lta()}} fits
-of class \code{multilpa_transitions}. Any other model (an \code{\link[=lta]{lta()}} fit of
-class \code{multilpa_lta}, an additive or cross-level fit, a mixture
-regression, a growth mixture) has no such table: it is left out of
-\code{"all"}, and asking for it by name raises \code{latents_bad_argument}. A
-fit with a noise component has none either, and asking for it raises
-\code{latents_unsupported_noise}.
-
-\code{plot()} of the result is \code{\link[=plot_diagnostics]{plot_diagnostics()}} of the fit: a
-\code{latents_plots} list of ggplot objects, which draws every plot when
-printed. \code{summary()} returns the result itself.
+The \code{"residuals"} table is omitted from \code{"all"} and rejected if requested by
+name for all other \code{\link[=lta]{lta()}} fits than those described under \code{plots}, and for
+additive, cross-level, mixture regression, and growth mixture fits, as well
+as fits with a noise component.
 }
 \description{
-\code{diagnostics()} examines the estimation and interpretation of a fitted
-mixture model. It assesses convergence and replication across starting
-values, describes the size and separation of the latent classes, and,
-where supported, examines associations between indicators that are not
-adequately represented by the model.
+\code{diagnostics()} checks the estimation and interpretation of a fitted mixture
+model. It helps researchers verify whether the numerical search settled on a
+stable solution, whether classes are well separated, and whether indicator
+pairs still show unexplained association.
 
-Convergence and likelihood replication indicate whether different starting
-values lead to the same numerical solution. Class sizes and posterior
-membership probabilities describe how observations are distributed across
-classes and how uncertain their classification remains. Bivariate residuals
-compare observed indicator associations with those implied by the fitted
-model, helping identify departures from the measurement specification.
-
-The function brings these results together in diagnostic tables and, where
-available, classification plots. For multilevel models, classification
-summaries distinguish observation-level profiles from group-level classes.
-Conditions such as incomplete convergence, estimates at parameter bounds,
-and classes with no assigned observations are identified for further
-examination.
+The function gathers convergence, replication, class size, classification
+precision, and bivariate residuals into diagnostic tables and, when
+available, classification plots. For multilevel models, these summaries
+separate observation-level profiles from group-level classes. It also flags
+conditions that need attention, such as incomplete convergence, estimates on
+parameter boundaries, or classes with no assigned units.
 }
 \details{
-The checks are grouped in five domains:
+A converged solution can still have weak separation, and sharp separation
+can still hide an inadequate measurement model.
+\subsection{Checks and domains}{
 \itemize{
-\item \strong{Estimation}: convergence of the selected solution; replication of the
-best log likelihood across completed starts; failed or
-unfinished starts; and estimates at parameter bounds. Preliminary
-screening starts are reported separately from full optimisation runs.
-\item \strong{Class size}, at each level the fit classifies: the smallest class,
-the largest gap between modal and model-estimated class proportions, and
-classes to which no unit is assigned.
-\item \strong{Classification}: relative entropy, which
-describes classification precision and is not a criterion for the number
-of classes; the lowest average posterior
-probability of the assigned class and the lowest odds of correct
-classification.
-\item \strong{Bivariate residuals}: discrepancies between observed and model-implied
-indicator associations, reported under the \code{"Local independence"} domain.
-Where tests are available, pairs are flagged at 0.05 after
-Benjamini-Hochberg adjustment. Residuals
+\item Estimation: Checks convergence of the chosen solution, replication of the
+best log likelihood across completed starts, failed or unfinished starts,
+and estimates on parameter bounds. Preliminary screening starts are
+reported separately from full optimization runs.
+\item Class size: At each classified level, reports the smallest class, the
+largest gap between modal and model-estimated class shares, and any class
+with no assigned units.
+\item Classification: Reports relative entropy (a measure of classification
+precision, not a rule for choosing the number of classes), the lowest
+average posterior probability of the assigned class, and the lowest odds
+of correct classification.
+\item Bivariate residuals: Compares observed and model-implied indicator
+associations under \code{"Local independence"}. Where a test is available,
+pairs are flagged at \code{0.05} after Benjamini-Hochberg adjustment; residuals
 without an available test are reported descriptively.
-\item \strong{Information}: log likelihood, number of parameters and BIC, for
-comparison with other fitted models using \code{\link[=compare_models]{compare_models()}}.
+\item Information: Reports log likelihood, parameter count, and BIC for
+comparison with other models via \code{\link[=compare_models]{compare_models()}}.
+}
 }
 
-The status labels are \code{"fail"} for a non-converged selected solution or a
-class with effective membership below one; \code{"check"} for conditions requiring
-review, including failed or unfinished starts, active parameter bounds,
-classes with no modal assignments or residual indicator dependence; \code{"ok"}
-when the checked condition is absent; \code{"info"} for a descriptive quantity;
-and \code{"n/a"} for an unavailable or inapplicable quantity. An \code{"ok"} status
-applies only to the specified check and does not establish overall model
-adequacy. Classification summaries use the fitted posterior probabilities,
-eligible observations and sampling weights. The available diagnostics depend
-on the model family.
+\subsection{Status labels and scope}{
 
-Entropy, classification and average-posterior tables are supplied at the
-classification levels supported by each family, together with a summary of
-replication across starts (\code{"replication"}).
-Group-classified regressions report the group level; hierarchical regression
-and growth models report both levels. All-empty transition rows follow the
-fitted \code{drop_empty} policy, and zero-weight units are never classified.
-Bivariate residuals are gathered for families that support them.
+Status labels mark each check as \code{"fail"} (non-converged selected solution
+or effective membership below one), \code{"check"} (conditions to review, such as
+failed or unfinished starts, active bounds, empty modal assignments, or
+residual dependence), \code{"ok"} (condition absent), \code{"info"} (descriptive
+value), or \code{"n/a"} (unavailable or inapplicable). An \code{"ok"} label only
+clears that specific check and does not confirm overall model fit.
 
-A fit with known classes (\code{\link[=lpa]{lpa()}} or \code{\link[=lca]{lca()}} with \code{known_class}) is
-diagnosed in every known class, from each unit's posterior given its
-known class, and every table has a leading \code{known_class} column. Rows with
-\code{known_class} \code{NA} pool all units: the entropy (relative to \code{log K}, as
-Mplus's entropy for the latent class variable) and, unless \code{invariance = "none"} (where profile 1 differs between known classes), the
-classification and average posteriors. The residuals are those of each
-known class, adjusted (Benjamini-Hochberg) over all known classes. The
-estimation checks are those of the estimating fit, one per known class
-under \code{"none"}. It takes no \code{data} and has no plots (\code{plot()} of the
-result raises \code{latents_no_plot}).
+Summaries use fitted posterior probabilities, eligible observations, and
+sampling weights; zero-weight units are never classified, and empty
+transition rows follow the fitted \code{drop_empty} rule. Group-classified
+regressions report the group level, while hierarchical regression and growth
+models report both levels.
+}
+
+\subsection{Known-class fits}{
+
+For \code{\link[=lpa]{lpa()}} or \code{\link[=lca]{lca()}} fits with \code{known_class}, diagnostics are computed
+within each known class from posteriors conditional on that class, and every
+table gains a leading \code{known_class} column. Rows with \code{known_class} equal to
+\code{NA} pool all units for entropy (relative to \verb{log K}, matching Mplus) and,
+except under \code{invariance = "none"} where profile 1 differs across known
+classes, classification and average posteriors. Residuals come from each
+known class with Benjamini-Hochberg adjustment across all known classes, and
+estimation checks reflect the estimating fit (one per known class under
+\code{"none"}). These fits do not take \code{data} and have no plots.
+}
 }
 \section{Interpretation}{
 
 Numerical convergence, classification separation, and measurement fit
-address different aspects of a model. A converged solution may contain
-poorly separated classes, while sharply separated classes may arise under
-an inadequate measurement specification. The diagnostics should therefore
-be interpreted jointly, with attention to the study design and the
-substantive meaning of the estimated classes.
+address distinct parts of a model. Read them together alongside your study
+design and the substantive meaning of the estimated classes.
 }
 
 \examples{
@@ -189,8 +159,7 @@ pooled <- diagnostics(fit, by = "overall", plots = FALSE)
 get_results(pooled, what = "residuals")
 }
 \seealso{
-\code{\link[=get_results]{get_results()}} for these and the other tables, \code{\link[=get_checks]{get_checks()}}
-for the checks alone, \code{\link[=plot_diagnostics]{plot_diagnostics()}} for the plots,
-\code{\link[=descriptives]{descriptives()}} for the variables before fitting, and \code{\link[=summary]{summary()}} for
-the estimates.
+\code{\link[=get_results]{get_results()}} for these and the other tables, \code{\link[=get_checks]{get_checks()}} for the
+checks alone, \code{\link[=plot_diagnostics]{plot_diagnostics()}} for the plots, \code{\link[=descriptives]{descriptives()}} for the
+variables before fitting, and \code{summary()} for the estimates.
 }

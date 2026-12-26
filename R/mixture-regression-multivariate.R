@@ -1986,236 +1986,322 @@
        clustered_on = if (clustered) spec$id else NA_character_)
 }
 
-#' Mixture regression with several outcomes: multivariate outcomes and
-#' parallel-process (multi-trajectory) mixtures
+#' Multivariate outcomes and parallel-process mixtures
 #'
 #' @description
-#' `mixture_regression()` with a list of formulas, one per outcome, fits one
-#' set of latent classes to several dependent variables at once. Each
-#' outcome has its own formula, its own family and its own class-specific
-#' or class-invariant coefficients. With repeated measures (`id`,
-#' `class_level = "group"`) and time in the formulas, the classes are sets of
-#' trajectories, one per outcome: the group-based multi-trajectory model of
-#' Nagin, Jones, Passos and Tremblay (2018) and, with `random`, the
-#' parallel-process growth mixture model.
+#' Calling [mixture_regression()] with a list of formulas fits one set of
+#' latent classes to several dependent variables at once. Each outcome keeps
+#' its own formula, family, and class-specific or class-invariant coefficients.
+#' For example, a researcher might group students by their trajectories of test
+#' scores and questions asked across weeks. With repeated measures (`id` and
+#' `class_level = "group"`) and a time predictor, the classes represent sets of
+#' trajectories, one per outcome. This covers the group-based multi-trajectory
+#' model of Nagin, Jones, Passos, and Tremblay (2018), and the parallel-process
+#' growth mixture model when random effects are included.
 #'
-#' @details
-#' Given the class, the outcomes are independent:
-#' \deqn{L = \prod_u \sum_k \pi_{uk} \prod_j \prod_{i \in u} f_{jk}(y_{ij}),}{
-#'   L = prod_u sum_k pi_uk prod_j prod_(i in u) f_jk(y_ij),}
-#' with \eqn{u} a unit (a row, or the rows of one `id` under
-#' `class_level = "group"`), \eqn{\pi_{uk}}{pi_uk} the multinomial logit of
-#' `membership`, and \eqn{f_{jk}}{f_jk} the density of outcome \eqn{j} under
-#' the regression of class \eqn{k}, of any family of [mixture_regression()].
-#' A row that lacks an outcome (or one of its predictors) is left out of
-#' that outcome only (`missing = "omit"`), so outcomes may be measured on
-#' different occasions, and an outcome measured once per person (a distal
-#' outcome) is given on one of the person's rows, or on all of them: an
-#' outcome with the formula `u ~ 1` (and no `common` or `random` of its own)
-#' whose rows agree within every unit of `id` under `class_level = "group"`
-#' is one observation per unit, not one per row. When its rows differ within
-#' some unit they are repeated measures, independent given the class, so a
-#' once-measured outcome must not vary within a person. An outcome may be on few
-#' rows, as long as they can carry its own coefficients. A unit without any
-#' informative response (every outcome missing; a binomial outcome with zero
-#' trials is no response) is left out of the fit: of `nobs()`, the
-#' information criteria and the assignments.
+#' @section When to use it:
+#' Use this setup when your research question asks whether people or groups
+#' share unobserved profiles across several outcomes at once. It fits both
+#' longitudinal trajectories and distal outcomes measured once per person.
+#' Unlike a single-outcome model, it links the outcomes through shared latent
+#' classes, covariances of random effects, residual covariances, or a second
+#' class variable regressed on the first.
 #'
-#' The Gaussian outcomes can be related beyond that:
-#' \describe{
-#'   \item{`residual_covariance`}{`"none"` (default) keeps their residuals
-#'     independent. `"equal"` estimates the covariance matrix of the
-#'     residuals of the Gaussian outcomes of one row, shared by the classes
-#'     (Mplus's default for `y1 WITH y2`); `"varying"` one matrix per class.
-#'     The residual variances are then part of that matrix, so `variance`
-#'     follows it.}
-#'   \item{`random`}{Random effects of a Gaussian outcome, as names or a
-#'     one-sided formula applied to every Gaussian outcome, or a list with
-#'     one entry per outcome (`NULL` for none). Each outcome has its own
-#'     random effects; `random_covariance` (`"varying"` or `"equal"`) and
-#'     `random_diagonal` are as for one outcome.}
-#'   \item{`random_cross_covariance`}{`FALSE` (default): the random effects
-#'     of different outcomes are uncorrelated, as in `lcmm::mpjlcmm()`.
-#'     `TRUE`: they covary freely, as the growth factors of Mplus's
-#'     parallel-process model do by default.}
-#' }
-#' For person \eqn{i} in class \eqn{k} the stacked Gaussian outcomes are
-#' then normal with mean \eqn{X_i \beta_k} and covariance
-#' \eqn{Z_i G_k Z_i' + R_{ik}}{Z_i G_k Z_i' + R_ik}, with \eqn{Z_i} the
-#' outcomes' random-effect designs side by side, \eqn{G_k} the covariance
-#' matrix of all random effects and \eqn{R_{ik}}{R_ik} the residual
-#' covariance. Random effects of a non-Gaussian outcome are not available
-#' with several outcomes.
+#' @section How to ask for it:
+#' ```
+#' fit <- mixture_regression(list(score ~ week, questions ~ week),
+#'                           data = study_hours, n_classes = 2,
+#'                           family = c("gaussian", "poisson"), id = "student",
+#'                           class_level = "group", n_starts = 2, seed = 1)
+#' ```
 #'
-#' @section Arguments per outcome:
-#' `formula` is a list of two-sided formulas; its names (by default the
-#' response variables) name the outcomes in every table. `family`,
-#' `variance`, `thresholds`, `inflation`, `censoring` and `link` take one
-#' value, for every outcome they apply to, one per outcome in order, or
-#' values named by outcome, as in `family = c(questions = "poisson")` (the
-#' other outcomes keep the default). `common`, `random` and
-#' `inflation_covariates` take names or a formula, applied to every outcome
-#' (`random` to the Gaussian ones, `inflation_covariates` to the
-#' zero-inflated ones), a list with one entry per outcome in order, or a
-#' list named by outcome, as in `common = list(maths = ~ age)`. Names are
-#' all given or none, and each is an outcome, once; a value given for an
-#' outcome it does not apply to is refused. `membership`, `id`,
-#' `class_level`, `n_starts`, `seed`, `missing`, `select_start` and
-#' `vcov_type` are as for one outcome; with a class per row, `id` names the
-#' groups the robust standard errors sum the scores within. Sampling
-#' weights, group classes, known classes (`invariance`), coefficient
-#' constraints, correlated residuals over time and `acceleration` are not
-#' available with several outcomes (`latents_bad_argument`,
-#' `latents_unsupported_weights`).
+#' * `formula`: Supply a list of two-sided formulas, one per outcome. By
+#'   default, the response variables name the outcomes in every table.
+#' * `family`, `variance`, `thresholds`, `inflation`, `censoring`, `link`:
+#'   Supply one value for every outcome that accepts the option, one value per
+#'   outcome in order, or a vector named by outcome such as
+#'   `family = c(questions = "poisson")`. Unmentioned outcomes keep their
+#'   default.
+#' * `common`, `random`, `inflation_covariates`: Supply variable names or a
+#'   one-sided formula applied to every eligible outcome, a list in outcome
+#'   order, or a list named by outcome such as `common = list(maths = ~ age)`.
+#'   `random` applies to Gaussian outcomes, with `NULL` in the list for none,
+#'   and `inflation_covariates` to zero-inflated outcomes.
+#' * `residual_covariance`: Choose `"none"` (default), `"equal"` for one shared
+#'   Gaussian residual covariance matrix across classes, or `"varying"` for one
+#'   per class.
+#' * `random_covariance` and `random_diagonal`: Control Gaussian random-effect
+#'   covariance structures (`"varying"` or `"equal"`) as in single-outcome
+#'   fits.
+#' * `random_cross_covariance`: Set `FALSE` (default) to keep random effects
+#'   uncorrelated across outcomes, or `TRUE` to let them covary.
+#' * `residual_time`: Names the occasion variable for `variance = "occasion"`
+#'   or `"occasion_by_class"` on Gaussian outcomes with random effects.
+#' * `n_classes`: Supply one count for shared classes, or two counts (such as
+#'   `n_classes = c(3, 2)`) for sequential classes where the second regresses
+#'   on the first.
+#' * `membership`, `id`, `class_level`, `n_starts`, `seed`, `missing`,
+#'   `select_start`, `vcov_type`: Follow single-outcome rules; with one class
+#'   per row, `id` groups scores for robust standard errors.
 #'
-#' @section A distal outcome in a growth mixture:
-#' An outcome measured once per person, given on one of the person's rows
-#' (or repeated unchanged on all of them) with its own formula `u ~ 1` and `family = "binomial"`, `"ordinal"` or
-#' `"nominal"`, has one distribution per class and is independent of the
-#' trajectory given the class. Beside a Gaussian trajectory with `random`
-#' this is the growth mixture with a categorical distal outcome estimated in
-#' one step (Mplus User's Guide example 8.6), as in
-#' `mixture_regression(list(y = y ~ time, u = u ~ 1), family = c("gaussian", "binomial"), random = list(y = ~ time), variance = c(y = "occasion"), id = , class_level = "group", missing = "omit")`:
-#' the classes are those of the trajectory and of the distal outcome
-#' together, where [three_step()] keeps the classes of the trajectory alone.
-#' `variance = "occasion"` gives a Gaussian outcome with `random` one
-#' residual variance per occasion, shared by the classes (Mplus's default
-#' for a growth model), and `"occasion_by_class"` one per occasion and
-#' class; the occasions are the distinct values of `residual_time`, by
-#' default the outcome's first numeric random term or predictor, each
-#' observed on at least a tenth of the units (`latents_bad_data`). Occasion
-#' variances are not combined with `residual_covariance`.
+#' @section Reading the result:
+#' Start with [get_results()] to inspect the main tables. The `coefficients`
+#' table (also via `as.data.frame(fit)`) lists one row per outcome, class, and
+#' term with the estimate, standard error, confidence limits, and p-value. Use
+#' `classes`, `residual`, and `random` to read class sizes, residual standard
+#' deviations, dispersions, precisions of a beta outcome, and residual
+#' covariances and correlations, and the variances, covariances, and
+#' correlations of the random effects by outcome and term.
 #'
-#' For every binary (one trial), ordinal (class-specific thresholds) or
-#' nominal outcome whose formula is `~ 1`, [get_results()] has three more
-#' tables. `"probabilities"`: one row per outcome, class and category with
-#' the probability (`estimate`), its delta-method standard error and an
-#' interval formed on the logit scale. `"probability_differences"`: one row
-#' per outcome, pair of classes (`class` minus `reference_class`) and
-#' category with the difference of the probabilities, its standard error,
-#' Wald test (`p_adjusted` by Benjamini-Hochberg over the table) and
-#' interval, and the `odds_ratio` of the two classes with
-#' `odds_ratio_std_error` and an interval formed on the log scale
-#' (`odds_ratio_low`, `odds_ratio_high`); `odds` says which odds: those of
-#' the category against the others, or for an ordinal outcome those of the
-#' category or a higher one against the lower ones (missing for the lowest
-#' category). `"probability_tests"`: per outcome the Wald chi-square test,
-#' on the scale of the outcome's parameters, that the classes share one
-#' distribution (`statistic`, `df`, `p_value`, `boundary`). A class in which a category
-#' is empty is a boundary estimate (`boundary`, with `latents_separation` at
-#' the fit): its probabilities have no standard error, its odds ratios are
-#' missing and the test is not formed. A category is empty when the log
-#' likelihood with its probability at zero is within 0.01 of the maximum
-#' (the class expects it, and the units showing it count, less than a
-#' hundredth of once), whatever logit the search stopped at.
+#' For distal outcomes with formula `~ 1` in binary (one trial), ordinal, or
+#' nominal form, check `probabilities`, `probability_differences`, and
+#' `probability_tests`. In sequential-process fits with two class counts, check
+#' `transitions` for the probability of each class of the second outcome, `to`,
+#' given the class of the first, `from`. Use `assignments`, with one row per
+#' unit, for classifications and `trajectories` for predicted curves over time.
 #'
-#' @section A class variable per outcome:
-#' With two formulas and two numbers in `n_classes`, as in `n_classes = c(3, 2)`,
-#' each outcome has its own latent classes and the classes of the second are
-#' regressed on those of the first: the sequential-process growth mixture of
-#' Mplus User's Guide example 8.7 (`CLASSES = c1 (3) c2 (2); c2 ON c1;`), for
-#' two developmental periods, or two processes, linked by their classes. The
-#' outcomes are Gaussian and belong to the persons of `id`
-#' (`class_level = "group"`); `random` with `random_cross_covariance`,
-#' `variance` and `common` are as above, and the classes share the covariance
-#' matrix of the random effects (`random_covariance = "equal"`). Covariates of
-#' the classes and `residual_covariance` are refused (`latents_bad_argument`).
-#' The outcomes need not be measured on the same rows: `missing = "omit"`
-#' leaves a row out of the outcome it lacks.
+#' @section Requirements:
+#' Each outcome must have a two-sided formula in a list. When an option has
+#' values per outcome, names must be all present or all absent, each outcome
+#' may appear once, and values for inapplicable outcomes are not accepted.
 #'
-#' The fit has class `latents_sequential_growth`. [get_results()] returns
-#' `"coefficients"`, `"transitions"` (the probability of each class of the
-#' second outcome, `to`, given the class of the first, `from`), `"classes"`,
-#' `"residual"`, `"random"`, `"fit"`, `"assignments"`, `"trajectories"` and
-#' `"starts"`; a pair of classes nobody is in has no standard error
-#' (`latents_boundary`). [compare_models()] compares numbers of classes.
+#' A unit must have at least one informative response, or fitting drops it from
+#' the fit, `nobs()`, information criteria, and assignments. A once-measured
+#' outcome must not vary within a person. Sampling weights, group classes,
+#' known classes (`invariance`), coefficient constraints, correlated residuals
+#' over time, and `acceleration` are not available with several outcomes.
 #'
-#' @section Estimation:
-#' Every start is a partition of the units: random ones and, under
-#' `search = "informed"`, k-means partitions of each unit's outcome levels
-#' (and slopes over the first numeric predictor). EM is run under
-#' conditional independence with the M-steps of the single-outcome models;
-#' with a residual covariance or random effects, each continued start is
-#' then finished on the full likelihood by quasi-Newton with analytic
-#' gradients, each coordinate in the units of its outcome, so the fit does
-#' not depend on those units. The reported start is taken to a stationary
-#' point by Newton steps and its curvature examined: from a saddle the
-#' search restarts along the direction of ascent, and a saddle it cannot
-#' leave is reported as not converged (`latents_unconverged`). Starts in
-#' which a class empties, a variance collapses or the residual covariance
-#' matrix becomes singular are set aside (`latents_degenerate_start`).
-#' Standard errors come from the observed information (the Jacobian of the
-#' analytic score), its sandwich over the independent units (`"robust"`) or
-#' the outer product of the scores (`"opg"`). Classes are numbered by
-#' decreasing size and, at equal size, by their coefficients. A `seed`
-#' leaves the caller's `.Random.seed` as it was; a normal draw that the
-#' Box-Muller generator holds in reserve is not kept (base R does not expose
-#' it), as for every seeded verb of the package.
+#' @section Technical details:
+#' ## The model
 #'
-#' @section Identification and boundary estimates:
-#' A covariance structure the design cannot identify is refused before the
-#' fit (`latents_not_identified`): a residual covariance of two outcomes
-#' never observed on the same row, random effects of an outcome observed too
-#' few times per person to separate them from the residual, a covariance of
-#' the random effects of outcomes observed on different persons. So is a
-#' model of categorical outcomes without predictors that has more
-#' parameters than their joint table has free cells. The single-outcome
-#' checks that count one outcome's parameters do not apply to an outcome
-#' that is one of several. Other models are examined at the estimate: when
-#' the information matrix is singular and no unit's likelihood changes along
-#' some direction of the parameters, the fit warns (`latents_unidentified`),
-#' `identified` in the `"fit"` table is `FALSE` and no standard error is
-#' reported. A random effect's variance on its floor or a singular
-#' random-effects covariance matrix (`latents_random_boundary`), a
-#' dispersion or zero-inflation probability on its bound, and the
-#' coefficients of a class in which a binary, count or categorical outcome
-#' takes one value only (separation, `latents_separation`) are boundary
-#' estimates: `boundary` is `TRUE` and they have no standard error or Wald
-#' test, the others' being conditional on them.
+#' Conditional on the latent class, the outcomes are independent. The
+#' likelihood is `L = prod_u sum_k pi_uk prod_j prod_(i in u) f_jk(y_ij)`. Here
+#' `u` is a unit, `pi_uk` is the multinomial logit of `membership`, and `f_jk`
+#' is the density of outcome `j` in class `k` under any family of
+#' [mixture_regression()]. A unit is a row, or the rows of one `id` under
+#' `class_level = "group"`.
 #'
-#' @return `mixture_regression()` then returns a
-#'   `latents_multivariate_regression` fit. [get_results()] returns its
-#'   tables: `"coefficients"` (also `as.data.frame(fit)`), one row per
-#'   outcome, class and term with the estimate, standard error, confidence
-#'   limits and p-value; `"classes"`; `"residual"` (residual standard
-#'   deviations, dispersions, and residual covariances and correlations);
-#'   `"random"` (variances, covariances and correlations of the random
-#'   effects, by outcome and term); `"inflation"`; `"probabilities"`,
-#'   `"probability_differences"` and `"probability_tests"` (see *A distal
-#'   outcome in a growth mixture*); `"membership"`; `"fit"`;
-#'   `"assignments"` (one row per unit); `"trajectories"`; and `"starts"`.
-#'   The trajectories are each class's `linear_predictor` (offset included,
-#'   with its interval) and `response` along the time variable, other
-#'   numeric predictors at their means and factors at their first level:
-#'   `response` is the mean of the outcome (for a censored outcome that of
-#'   the observed, censored values; for a zero-inflated count with its zero
-#'   inflation and inflation covariates, the count part's mean in
-#'   `count_mean`; for an ordinal outcome the expected category, 1 to C; a
-#'   nominal outcome has a row per `category` with its probability).
-#'   `print()`, `summary()`, `plot()`, [plot_trajectories()] (one panel per
-#'   outcome), [plot_coefficients()], `coef()`, `vcov()`, `confint()`,
-#'   `logLik()`, `nobs()` and `predict()` apply. `predict(fit, newdata, type)` returns a
-#'   data frame: `type = "response"` the mean of every outcome on every row
-#'   over the classes' prior probabilities (`outcome`, `row`, `fitted`),
-#'   `"class_response"` the same per class with the `prior`, `"posterior"`
-#'   each unit's class, its probability and every class's posterior, and
-#'   `"class"` each unit's most likely class. For `"posterior"` and `"class"`
-#'   `newdata` holds the outcomes; one that is absent or missing is left out,
-#'   as in the fit.
+#' ## Missing data
 #'
+#' A row missing an outcome or one of its predictors is omitted from that
+#' outcome only (`missing = "omit"`). Outcomes can therefore be measured on
+#' different occasions, and an outcome can appear on few rows as long as those
+#' rows can carry its own coefficients.
+#'
+#' A unit with no informative response is dropped from the fit, including
+#' `nobs()`, information criteria, and assignments. This is a unit with every
+#' outcome missing, or a binomial outcome with zero trials.
+#'
+#' ## Outcomes measured once
+#'
+#' A once-measured (distal) outcome can appear on one row per person or
+#' repeated unchanged across a person's rows. With formula `u ~ 1` and no
+#' `common` or `random` of its own, rows that agree within every `id` unit
+#' under `class_level = "group"` count as one observation per unit. If rows
+#' differ within a unit, they are treated as independent repeated measures
+#' given the class, so a once-measured outcome must not vary within a person.
+#'
+#' ## Relating Gaussian outcomes
+#'
+#' Gaussian outcomes can be linked beyond conditional independence, through
+#' their residuals and through their random effects.
+#'
+#' `residual_covariance = "none"`, the default, keeps residuals independent.
+#' `"equal"` estimates one covariance matrix for the Gaussian residuals of a
+#' row, shared across classes, which is Mplus's default for `y1 WITH y2`.
+#' `"varying"` estimates one matrix per class. Residual variances then belong
+#' to that matrix, so `variance` follows it.
+#'
+#' `random` sets random effects for Gaussian outcomes. Each outcome keeps its
+#' own random effects, and `random_covariance` (`"varying"` or `"equal"`) and
+#' `random_diagonal` work as for one outcome.
+#'
+#' `random_cross_covariance = FALSE`, the default, leaves random effects of
+#' different outcomes uncorrelated, as in `lcmm::mpjlcmm()`. `TRUE` lets them
+#' covary freely, as the growth factors of Mplus's parallel-process model do by
+#' default.
+#'
+#' For person `i` in class `k`, stacked Gaussian outcomes are normal with mean
+#' `X_i beta_k` and covariance `Z_i G_k Z_i' + R_ik`. Here `Z_i` places the
+#' outcomes' random-effect designs side by side, `G_k` is the covariance matrix
+#' of all random effects, and `R_ik` is the residual covariance. Random effects
+#' for non-Gaussian outcomes are not available with several outcomes.
+#'
+#' ## Residual variances by occasion
+#'
+#' For a Gaussian outcome with `random`, `variance = "occasion"` estimates one
+#' residual variance per occasion shared across classes, which is Mplus's
+#' default for a growth model. `"occasion_by_class"` estimates one per occasion
+#' and class.
+#'
+#' Occasions are the distinct values of `residual_time`, by default the
+#' outcome's first numeric random term or predictor. Each must be observed on
+#' at least one tenth of the units and on at least two. Occasion variances
+#' cannot be combined with `residual_covariance`.
+#'
+#' ## Distal outcomes in a growth mixture
+#'
+#' A distal outcome measured once per person can be estimated in one step
+#' alongside a trajectory using `u ~ 1` and `family = "binomial"`, `"ordinal"`,
+#' or `"nominal"`. With a Gaussian trajectory and `random`, the classes reflect
+#' the trajectory and the distal outcome together, whereas [three_step()] keeps
+#' the classes of the trajectory alone. This is the model of Mplus User's Guide
+#' example 8.6, as in:
+#'
+#' ```
+#' mixture_regression(list(y = y ~ time, u = u ~ 1),
+#'                    family = c("gaussian", "binomial"),
+#'                    random = list(y = ~ time), variance = c(y = "occasion"),
+#'                    id = , class_level = "group", missing = "omit")
+#' ```
+#'
+#' For binary (one trial), ordinal (class-specific thresholds), or nominal
+#' outcomes with formula `~ 1`, [get_results()] adds three tables:
+#'
+#' * `probabilities`: Gives one row per outcome, class, and category with the
+#'   probability (`estimate`), delta-method standard error, and a logit-scale
+#'   interval.
+#' * `probability_differences`: Gives one row per outcome, class pair (`class`
+#'   minus `reference_class`), and category with the difference, standard
+#'   error, Wald test, and interval. `p_adjusted` is the Benjamini-Hochberg
+#'   p-value across the table. `odds_ratio` comes with `odds_ratio_std_error`
+#'   and the log-scale bounds `odds_ratio_low` and `odds_ratio_high`. `odds`
+#'   indicates the category against the others, or for ordinal outcomes the
+#'   category or higher against lower ones (missing for the lowest category).
+#' * `probability_tests`: Gives per outcome a Wald chi-square test
+#'   (`statistic`, `df`, `p_value`, `boundary`) that classes share one
+#'   distribution.
+#'
+#' A class with an empty category is a boundary estimate (`boundary` is
+#' `TRUE`). Its probabilities have no standard error, its odds ratios are
+#' missing, and the test is not formed. A category counts as empty when the
+#' log-likelihood with its probability at zero is within `0.01` of the maximum,
+#' whatever logit the search stopped at.
+#'
+#' ## A class variable per outcome
+#'
+#' With two formulas and two numbers in `n_classes`, for example
+#' `n_classes = c(3, 2)`, each outcome has its own latent classes and the
+#' second outcome's classes are regressed on the first's. This links two
+#' developmental periods, or two processes, by their classes.
+#'
+#' It implements the sequential-process growth mixture of Mplus User's Guide
+#' example 8.7 (`CLASSES = c1 (3) c2 (2); c2 ON c1;`). The outcomes must be
+#' Gaussian and belong to `id`, with `class_level = "group"`.
+#'
+#' Here `random`, `random_cross_covariance`, `variance`, and `common` follow
+#' the rules above, and classes share the covariance matrix of the random
+#' effects (`random_covariance = "equal"`). Class covariates and
+#' `residual_covariance` are not allowed. The outcomes need not be measured on
+#' the same rows: `missing = "omit"` leaves a row out of the outcome it lacks.
+#'
+#' The result has the tables `coefficients`, `transitions`, `classes`,
+#' `residual`, `random`, `fit`, `assignments`, `trajectories`, and `starts`. A
+#' class pair with no members has no standard error. Use [compare_models()] to
+#' compare class counts.
+#'
+#' ## Starting values
+#'
+#' Each start partitions the units, either randomly or, under
+#' `search = "informed"`, via k-means on outcome levels and slopes over the
+#' first numeric predictor. EM runs under conditional independence using
+#' single-outcome M-steps. With residual covariance or random effects,
+#' continued starts finish on the full likelihood by quasi-Newton with analytic
+#' gradients scaled to each outcome's units.
+#'
+#' Starts where a class empties, a variance collapses, or the residual
+#' covariance becomes singular are set aside.
+#'
+#' Classes are ordered by decreasing size, then by coefficients on ties.
+#' Setting `seed` restores the caller's `.Random.seed` except for any reserve
+#' Box-Muller normal draw, which base R does not expose.
+#'
+#' ## Convergence
+#'
+#' Newton steps take the reported start to a stationary point and inspect
+#' curvature. From a saddle, search restarts along an ascent direction. An
+#' inescapable saddle is reported as not converged.
+#'
+#' ## Standard errors
+#'
+#' Standard errors come from the observed information (Jacobian of the analytic
+#' score), its sandwich over independent units, or the outer product of scores.
+#' The last two are chosen with `"robust"` and `"opg"`.
+#'
+#' ## Identification and boundary estimates
+#'
+#' Covariance structures that the design cannot identify are rejected before
+#' fitting:
+#'
+#' * residual covariance between outcomes never observed on the same row;
+#' * random effects with too few observations per person to separate from
+#'   residuals;
+#' * random-effect covariances across outcomes observed on different persons;
+#' * unpredicted categorical models with more parameters than free joint-table
+#'   cells.
+#'
+#' Single-outcome parameter-count checks do not apply inside multi-outcome
+#' fits.
+#'
+#' At the estimate, the information matrix can be singular, with no unit's
+#' likelihood changing along a parameter direction. This brings a warning,
+#' marks `identified` as `FALSE` in `fit`, and omits standard errors.
+#'
+#' Boundary estimates set `boundary` to `TRUE` and omit their standard errors
+#' and Wald tests, with other estimates conditional on them. They are a
+#' random-effect variance on its floor or singular `G_k`, a dispersion or
+#' zero-inflation on a bound, and separation. Separation means that a category
+#' of a discrete outcome is empty in a class or its counts there are all zero.
+#'
+#' @return
+#' [mixture_regression()] returns the fitted model. Besides the tables above,
+#' [get_results()] provides `inflation`, `membership`, `fit`, and `starts`.
+#'
+#' Trajectories report each class's `linear_predictor` (with offset and
+#' interval) and `response` along the time variable, holding other numeric
+#' predictors at their means and factors at their first level. `response` gives
+#' the mean of the outcome:
+#'
+#' * for censored outcomes, the mean of the observed, censored values;
+#' * for zero-inflated counts, the mean with its zero inflation and inflation
+#'   covariates, and the count part's mean in `count_mean`;
+#' * for ordinal outcomes, expected category `1` to `C`;
+#' * for nominal outcomes, one row per `category` with its probability.
+#'
+#' Methods `print()`, `summary()`, `plot()`, [plot_trajectories()] (one panel
+#' per outcome), [plot_coefficients()], `coef()`, `vcov()`, `confint()`,
+#' `logLik()`, `nobs()`, and `predict()` work on the fit.
+#' `predict(fit, newdata, type)` returns a data frame:
+#'
+#' * `"response"` gives the mean of every outcome on every row over the
+#'   classes' prior probabilities (`outcome`, `row`, `fitted`).
+#' * `"class_response"` gives class-specific means with `prior`.
+#' * `"posterior"` gives each unit's class, probability, and class posteriors.
+#' * `"class"` gives each unit's most likely class.
+#'
+#' For `"posterior"` and `"class"`, absent or missing outcomes in `newdata` are
+#' omitted as in fitting.
 #' @references
-#' Gruen, B., & Leisch, F. (2008). FlexMix version 2: finite mixtures with concomitant variables and varying and constant parameters. Journal of Statistical Software, 28(4), 1-35.
+#' Gruen, B., & Leisch, F. (2008). FlexMix version 2: finite mixtures with
+#' concomitant variables and varying and constant parameters. Journal of
+#' Statistical Software, 28(4), 1-35.
 #'
-#' Muthen, B., & Shedden, K. (1999). Finite mixture modeling with mixture outcomes using the EM algorithm. Biometrics, 55(2), 463-469.
+#' Muthen, B., & Shedden, K. (1999). Finite mixture modeling with mixture
+#' outcomes using the EM algorithm. Biometrics, 55(2), 463-469.
 #'
-#' Nagin, D. S., Jones, B. L., Passos, V. L., & Tremblay, R. E. (2018). Group-based multi-trajectory modeling. Statistical Methods in Medical Research, 27(7), 2015-2023.
+#' Nagin, D. S., Jones, B. L., Passos, V. L., & Tremblay, R. E. (2018).
+#' Group-based multi-trajectory modeling. Statistical Methods in Medical
+#' Research, 27(7), 2015-2023.
 #'
-#' Proust-Lima, C., Philipps, V., & Liquet, B. (2017). Estimation of extended mixed models using latent classes and latent processes: the R package lcmm. Journal of Statistical Software, 78(2), 1-56.
+#' Proust-Lima, C., Philipps, V., & Liquet, B. (2017). Estimation of extended
+#' mixed models using latent classes and latent processes: the R package lcmm.
+#' Journal of Statistical Software, 78(2), 1-56.
 #'
-#' Wedel, M., & DeSarbo, W. S. (1995). A mixture likelihood approach for generalized linear models. Journal of Classification, 12(1), 21-55.
-#'
-#' @seealso [mixture_regression()]; [growth-integration] for random effects
-#'   of a single non-Gaussian outcome.
+#' Wedel, M., & DeSarbo, W. S. (1995). A mixture likelihood approach for
+#' generalized linear models. Journal of Classification, 12(1), 21-55.
+#' @seealso
+#' [mixture_regression()]; growth-integration for random effects of a single
+#' non-Gaussian outcome.
 #' @examples
 #' # Two classes of students, each with a score trajectory and a trajectory
 #' # of the number of questions asked:

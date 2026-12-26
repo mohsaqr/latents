@@ -2,58 +2,61 @@
 % Please edit documentation in R/wildcards.R
 \name{get_best}
 \alias{get_best}
-\title{Get the converged candidate with the lowest value of each information
-criterion}
+\title{Get the converged candidate with the lowest value of each information criterion}
 \usage{
 get_best(x)
 }
 \arguments{
-\item{x}{An enumeration grid from \code{\link[=enumerate_lpa]{enumerate_lpa()}}, \code{\link[=enumerate_lca]{enumerate_lca()}}
-or \code{\link[=enumerate_classes]{enumerate_classes()}}. A regression grid from
-\code{\link[=enumerate_regressions]{enumerate_regressions()}} has no such table and is refused; its
-\code{\link[=get_candidates]{get_candidates()}} table marks the lowest BIC in \code{best_bic}. Or a
-Monte Carlo study from \code{\link[=monte_carlo]{monte_carlo()}}.}
+\item{x}{The fitted object to summarize. It can be an enumeration grid from
+\code{\link[=enumerate_lpa]{enumerate_lpa()}}, \code{\link[=enumerate_lca]{enumerate_lca()}}, or \code{\link[=enumerate_classes]{enumerate_classes()}}, a
+distribution enumeration grid, a transition grid, a grid of group-class
+families, or a Monte Carlo study from \code{\link[=monte_carlo]{monte_carlo()}}. A regression grid
+from \code{\link[=enumerate_regressions]{enumerate_regressions()}} has no such table, so \code{get_best()} rejects
+it; its \code{\link[=get_candidates]{get_candidates()}} table marks the lowest BIC in \code{best_bic}.}
 }
 \value{
-A data frame.
-
-On a profile or class grid it has one row per criterion and sample
-size, with the columns:
+A data frame whose layout matches the input:
 \itemize{
-\item \code{criterion}: \code{aic}, \code{kic}, \code{aic3}, \code{bic}, \code{sabic}, \code{caic}, \code{awe}, \code{icl} or
-\code{clc};
-\item \code{convention}: \code{"groups"} or \code{"individuals"}, the sample size the
-criterion uses; \code{NA} for AIC and KIC, which use none;
-\item \code{candidate}: the name of the converged candidate with the lowest
-value;
-\item \code{n_profiles}, \code{n_group_classes}, \code{model}: that candidate's numbers
-of classes and covariance structure;
-\item \code{value}: its value of the criterion.
+\item Profile or class grid: one row per criterion and sample size, with
+\code{criterion} (\code{aic}, \code{kic}, \code{aic3}, \code{bic}, \code{sabic}, \code{caic}, \code{awe}, \code{icl},
+or \code{clc}), \code{convention} (the sample size the criterion uses, \code{"groups"} or
+\code{"individuals"}, or \code{NA} for AIC, KIC, and AIC3, which use none),
+\code{candidate} (lowest-value converged candidate), \code{n_profiles},
+\code{n_group_classes}, \code{model} (covariance structure), and \code{value} (its value
+of the criterion).
+\item Profile grid over distributions: one row per criterion (\code{aic}, \code{bic},
+\code{sabic}) and scope (\code{among} as \code{"all"} or a distribution), with
+\code{candidate}, \code{n_profiles}, \code{distribution}, \code{model}, and \code{value} of the
+converged candidate with the lowest value in that scope.
+\code{unfinished_below} names the lowest candidate that did not converge but
+has a lower value still, and is \code{NA} when there is none.
+\item Transition or group-class family grid: one row, taken from the converged
+candidate with the lowest BIC in \code{get_results(x, "candidates")}.
+\item Monte Carlo study: one row per criterion (\code{aic}, \code{bic}, \code{sabic}, and \code{lrt}
+with an \code{lrt} pair) and analysis model, with \code{model}, \code{n_classes},
+\code{chosen} (the number of replications in which the criterion chose the
+model), \code{proportion} (its share of the valid replications), \code{n_valid}, and
+\code{n_invalid}. A replication is valid when every compared model was fitted
+and converged or, for \code{lrt}, gave a test. The \code{lrt} proportion of the
+unrestricted model is the power of the test. A study over several sample
+sizes has these rows for each size, with a first column \code{n}, the
+confidence limits \code{conf_low} and \code{conf_high} of the proportion, and
+\code{correct}, which marks the population's number of classes.
 }
-
-On a profile grid over distributions it has one row per criterion
-(\code{aic}, \code{bic}, \code{sabic}) and scope: \code{among} is \code{"all"} or a distribution,
-and \code{candidate}, \code{n_profiles}, \code{distribution}, \code{model} and \code{value}
-describe the converged candidate with the lowest value in that scope.
-
-On a transition grid or a grid of group-class families it is one row:
-the row of \code{get_results(x, "candidates")} with the lowest BIC.
-
-On a Monte Carlo study it has one row per criterion and analysis model:
-\code{criterion} (\code{aic}, \code{bic}, \code{sabic}, and \code{lrt} with an \code{lrt} pair),
-\code{model}, \code{n_classes}, \code{chosen} (the number of replications in which
-the criterion chose the model), \code{proportion} (of the \code{n_valid}
-replications in which every model compared was fitted). The
-unrestricted model's \code{lrt} proportion is the power of the test.
-
-Errors: \code{latents_bad_argument} for a regression grid, naming the
-tables it has; \code{latents_not_a_fit} when \code{x} is not an enumeration
-grid.
 }
 \description{
-\code{get_best()} returns, for each information criterion of an enumeration grid,
-the converged candidate with the lowest value. Several criteria may name the
-same candidate, and no criterion chooses a model on its own.
+\code{get_best()} returns the converged candidate model with the lowest value on
+each information criterion from an enumeration grid. For a Monte Carlo
+study, it returns how often each criterion chose each model. Several
+criteria can point to the same candidate, and no single criterion chooses a
+model on its own.
+}
+\details{
+How \code{get_best()} summarizes \code{x} depends on the type of grid or study you
+supply. On profile or class grids, criteria can be evaluated under different
+sample-size conventions, and only converged candidates are eligible. On a
+Monte Carlo study, selection counts summarize how often each criterion picks
+a model across valid replications.
 }
 \examples{
 grid <- enumerate_lpa(faithful, c("eruptions", "waiting"),
@@ -62,6 +65,6 @@ grid <- enumerate_lpa(faithful, c("eruptions", "waiting"),
 get_best(grid)
 }
 \seealso{
-\code{\link[=get_candidates]{get_candidates()}} for every candidate and criterion;
-\code{\link[=get_deltas]{get_deltas()}}, \code{\link[=get_knees]{get_knees()}}; \code{\link[=plot_criteria]{plot_criteria()}}.
+\code{\link[=get_candidates]{get_candidates()}} for every candidate and criterion; \code{\link[=get_deltas]{get_deltas()}},
+\code{\link[=get_knees]{get_knees()}}; \code{\link[=plot_criteria]{plot_criteria()}}.
 }

@@ -1,455 +1,574 @@
-#' Get any table of a fitted model, grid, comparison, test or diagnostics result
-#' as a data frame
+#' Get results as data frames
 #'
 #' @description
-#' `get_results()` returns the results of an object of this package as data
-#' frames. Every fitted model, enumeration grid, model comparison, bootstrap
-#' test, starting-value set and diagnostics result holds a set of named
-#' tables, and `what` chooses among them. Many tables also have a verb of
-#' their own that takes any object, such as [get_entropy()], [get_best()] or
-#' [get_tree()].
+#' `get_results()` extracts named result tables from a fitted model,
+#' enumeration grid, model comparison, bootstrap test, starting-value set,
+#' diagnostics result, or pooled imputations as data frames. Each object stores
+#' several tables, so researchers can inspect parameter estimates,
+#' classifications, or fit checks without writing custom extraction code. For
+#' example, a researcher studying student engagement across courses might first
+#' read the profile means and then check how sharp the classification is. Many
+#' tables also have dedicated functions that accept the same objects, such as
+#' [get_entropy()], [get_best()], or [get_tree()].
 #'
-#' @param x A fitted model, an enumeration grid, a model comparison, a
-#'   bootstrap test, a starting-value set, a diagnostics result or pooled
-#'   imputations; or the `summary()` of a fitted model, of a profile or
-#'   class grid or of a bootstrap test, which holds the same tables.
-#' @param what Which table to return. `NULL` (default) is the object's
-#'   primary table, the same as `as.data.frame(x)` and the first listed for
-#'   the object below; a profile or class fit without continuous indicators
-#'   returns the first of `"responses"`, `"ordinal"`, `"count_means"` and
-#'   `"censored"` it has, and a general transition fit (class `multilpa_lta`)
-#'   `"transitions"`. A table name is matched in full, never by its first
-#'   letters. `"all"` returns every table the object builds by default.
-#' @param ... Arguments of the requested table, named in its entry below
-#'   and described there or under *Table arguments*.
+#' @section When to use it:
+#' Use `get_results()` when you already have a fitted model, a grid of
+#' candidate models, a comparison, or a diagnostics result and want its tables
+#' in standard data-frame form. The tables answer practical questions: which
+#' indicators define each class, how strongly classes separate, how well
+#' assignments agree with known labels, or which candidate model has the lowest
+#' criterion.
 #'
-#' @return For one table, a data frame: the table's entry below gives what
-#'   one row is and the columns. For `what = "all"`, a named list of data
-#'   frames in the order of the entries, each built with its default
-#'   arguments. The list leaves out the tables this object cannot produce
-#'   (the sequence tables of a fit made without `time`, for example) and
-#'   those built only when asked for (`"lmr"`, `"recovery"`, and
-#'   `"group_posteriors"` of a fit with fewer than two group classes).
+#' @section How to ask for it:
+#' ```
+#' get_results(fit)
+#' get_results(fit, what = "profile_probabilities")
+#' ```
 #'
-#'   A table prints rounded, under readable headers, without its empty and
-#'   repeated columns; `as.data.frame()` on it gives every column unrounded.
-#'   `print(x, html = TRUE)` opens it as a page, and a knitted document sets it
-#'   as a table. The caller's `data` and the `assignments` print as they are.
+#' The first call returns the primary table and the second a table by its name.
+#' The names are listed under Technical details.
 #'
-#'   `latents_bad_argument` is raised when `what` is not a table of the
-#'   object (the message lists those it has), `...` holds an argument the
-#'   table does not take, or `x` is not an object of this package; the
-#'   warning `latents_unused_argument` when such an argument goes to a table
-#'   of a cross-level fit or of a transition or family grid;
-#'   `latents_no_time` for a sequence table of a fit made without `time`;
-#'   `latents_no_local_dependence` and `latents_no_direct_effects` for the
-#'   table of those terms on a fit without them; `latents_unsupported_noise`
-#'   for the classification errors, BCH weights or residuals of a noise fit.
+#' @section Reading the result:
+#' For a quick check, `get_results(fit)` returns the primary table, and
+#' `get_results(fit, what = "all")` returns the default collection. In most
+#' tables, one row represents one unit, one class or profile, one pair, or one
+#' candidate model, and columns name the relevant indices and estimates.
 #'
-#' @section Tables of a profile, class or transition fit:
-#' A fit from [lpa()], [lca()], [multilpa()] or [multilca()], with or without
-#' membership covariates, and the basic transition model of [lta()] (class
-#' `multilpa_transitions`) have these tables; other [lta()] fits (class
-#' `multilpa_lta`) are under *Tables of the other model families*.
-#' \describe{
-#'   \item{`"profiles"`}{The Gaussian measurement model, one row per profile
-#'     and continuous indicator: `profile`, `indicator`, `mean`, `variance`,
-#'     `standard_deviation`, `mean_standard_error`,
-#'     `variance_standard_error`. Takes `scale` and `data`.}
-#'   \item{`"responses"`}{The categorical measurement model, one row per
-#'     profile, indicator and category: `profile`, `indicator`, `category`,
-#'     `probability`, `threshold` (`qlogis(P(y <= category))`, `NA` for the
-#'     last category), `probability_standard_error`. Takes `data`.}
-#'   \item{`"covariances"`}{One row per profile and ordered pair of continuous
-#'     indicators: `profile`, `indicator`, `indicator_2`, `covariance` (exact
-#'     zeros off the diagonal under a diagonal structure).}
-#'   \item{`"ordinal"`, `"count_means"`}{Only for fits with ordinal or
-#'     count indicators. `"ordinal"` has one row per profile, indicator and
-#'     category: `profile`, `indicator`, `category`, `probability`,
-#'     `location` (the profile's location on the indicator's latent scale),
-#'     under `ordinal_model = "cumulative"` the profile's own `threshold`
-#'     (shared threshold minus location, `NA` for the last category), and
-#'     `location_standard_error`. `"count_means"` has one row per
-#'     profile and indicator: `profile`, `indicator`, `mean`,
-#'     `standard_error`, and under a negative-binomial or zero-inflated
-#'     `count_model` also `dispersion`, `inflation` (the probability of a
-#'     structural zero) and their standard errors. Take `data`.}
-#'   \item{`"censored"`}{Only for fits with `censored` indicators. One row
-#'     per profile and indicator: `profile`, `indicator`, `censoring`,
-#'     `lower` and `upper` (the censoring points, infinite on an uncensored
-#'     side), and the `mean` and `variance` of the latent normal variable with
-#'     `standard_error` and `variance_standard_error`. Takes `data`.}
-#'   \item{`"local_dependence"`, `"direct_effects"`}{For fits with those
-#'     arguments. Local dependence has `pair`, `kind`, `profile`, `item_1`,
-#'     `category_1`, `item_2`, `category_2`, `probability`, `independent`,
-#'     `ratio`, `covariance`, `correlation`: a categorical pair has one row per
-#'     profile and category combination with the joint `probability`, the
-#'     product of the marginals (`independent`) and their `ratio`; a continuous
-#'     pair one row per profile with `covariance` and `correlation`. Direct
-#'     effects have one row per effect: `indicator`, `covariate`, `estimate`,
-#'     `standard_error`, `statistic`, `p_value`, `conf_low`, `conf_high`.
-#'     An effect on a categorical indicator has one row per non-reference
-#'     category, in a `category` column after `covariate` (`NA` for a
-#'     continuous indicator), whose log odds against the first category the
-#'     effect moves; that indicator's `"responses"` are at covariate zero.}
-#'   \item{`"separation"`}{For a profile or class fit: effect sizes between
-#'     every pair of profiles, with delta-method standard errors and confidence
-#'     intervals from [parameter_inference()]: `from`, `to`, `indicator`,
-#'     `measure`, `estimate`, `standard_error`, `conf_low`, `conf_high`; an
-#'     effect size is of `to` against `from`. With continuous indicators, first
-#'     one row per pair and indicator (`measure = "smd"`), the standardised mean
-#'     difference
-#'     `(mean_to - mean_from) / sqrt((variance_from + variance_to) / 2)`, and one
-#'     row per pair (`measure = "mahalanobis"`, `indicator` missing), the
-#'     Mahalanobis distance over all indicators on the average of the two
-#'     profiles' covariances. After these rows, per pair: for each continuous
-#'     indicator the overlapping coefficient of its two normal densities, the
-#'     area under the smaller of the two (`"overlap"`; with equal variances
-#'     `2 * pnorm(-abs(smd) / 2)`), and over all continuous indicators the
-#'     Bhattacharyya coefficient of the two multivariate normal densities, the
-#'     integral of the root of their product (`"bhattacharyya"`, `indicator`
-#'     missing; 1 for the same density twice, never below the overlap of the
-#'     two); for each categorical indicator of two categories the log odds
-#'     ratio, the odds ratio and the risk difference of its second category
-#'     (`"log_odds_ratio"`, `"odds_ratio"`, `"risk_difference"`), and for one
-#'     of more categories the total variation distance, half the sum of the
-#'     absolute differences of the response probabilities
-#'     (`"total_variation"`; for two categories it would be the absolute risk
-#'     difference). An ordinal indicator, and a categorical one with direct
-#'     effects or joined to another by `local_dependence`, has no row. Takes
-#'     `data`, `level` (the confidence level, default 0.95) and `vcov_type`; not
-#'     part of `"all"`. The interval of a difference or a log odds ratio is
-#'     symmetric; that of a distance or an odds ratio is formed on the log
-#'     scale, and that of an overlap, a Bhattacharyya coefficient or a total
-#'     variation distance on the logit scale. A standardised mean difference
-#'     is skewed in small samples, where a bootstrap interval is the better
-#'     one; a total variation distance has no delta-method error where two
-#'     response probabilities are equal. An overlap or a Bhattacharyya
-#'     coefficient computed from estimates is biased downward in small
-#'     samples (in simulations with 145 persons and 19 parameters, by a
-#'     quarter to half of its standard error, with interval coverage 0.90 to
-#'     0.97), because estimated profiles lie further apart than the true
-#'     ones.}
-#'   \item{`"counts"`}{Effective class sizes (summed posteriors), one row
-#'     per level and class: `level`, `class`, `effective_count`,
-#'     `effective_proportion`.}
-#'   \item{`"model"`, `"information_criteria"`}{One row describing the
-#'     fit: dimensions, likelihood, parameter counts, criteria, convergence
-#'     and boundary status; `"information_criteria"` has the same columns
-#'     for every family and takes `format` and `definitions` (see
-#'     *Information criteria*).}
-#'   \item{`"posteriors"`}{One row per observation and profile: `row`,
-#'     `group`, `profile`, `posterior`, `modal`. Takes `format`. Excluded
-#'     observations keep their rows with `NA`.}
-#'   \item{`"group_posteriors"`}{One row per group and group class: `group`,
-#'     `group_size`, `log_likelihood`, `group_class`, `posterior`, `modal`.
-#'     Takes `format`.}
-#'   \item{`"assignments"`}{One row per observation: the columns of the
-#'     fitted data or `data` (one named like a class column becomes
-#'     `<name>_data`), `profile`, any `group_class`, `uncertainty` (one minus
-#'     the assigned posterior), a `posterior_profile_*` column per profile,
-#'     and `posterior_noise` for a noise fit (profile 0). Takes `data` and
-#'     `truth` (a recovery table; *Table arguments*). Under `drop_empty =
-#'     TRUE` a row with no observed indicator has `NA` profile and keeps a
-#'     group class supported by other rows.}
-#'   \item{`"classification"`}{One row per level and class: `level`, `class`,
-#'     `n_modal`, `proportion_modal`, `estimated_n`, `estimated_proportion`,
-#'     `average_posterior`, `odds_correct_classification` (see *Classification
-#'     quality*). Takes `level`.}
-#'   \item{`"average_posteriors"`}{For the units assigned to each class,
-#'     their mean posterior for every class: `level`, `assigned_class`,
-#'     `class`, `n_assigned`, `average_posterior`; rows sum to one within
-#'     an assigned class. Takes `level`.}
-#'   \item{`"classification_errors"`, `"bch_weights"`}{The probability
-#'     that a unit of one true class is assigned to another (`level`,
-#'     `true_class`, `assigned_class`, `probability`), and the BCH weights
-#'     that invert that matrix (`level`, `unit`, `assigned_class`, `class`,
-#'     `weight`). Take `level`. Marginal over the units on a covariate fit.}
-#'   \item{`"identification"`}{The identification check of a plain `lpa()`
-#'     or `lca()` fit, one row per evaluation point (`point`: `"estimate"`, then
-#'     `"random_1"`, ...): `n_parameters`, `rank` of the Jacobian of the
-#'     response-pattern probabilities (latent class) or of the unit scores
-#'     (profile) with respect to the free parameters, `deficiency`,
-#'     `identified`, the three smallest singular values `singular_1` to
-#'     `singular_3`, `singular_max` and `null_parameters`, the coordinates that
-#'     load on a null direction. Takes `n_points` (default 5 random parameter
-#'     values), `seed` and `tol` (default `1e-8`, relative to the largest
-#'     singular value). Not part of `"all"`.}
-#'   \item{`"unit_log_likelihood"`}{One row per unit of a plain
-#'     `lpa()` or `lca()` fit: `unit` (the row of the data) and its
-#'     `log_likelihood` contribution; they sum to the fit's log likelihood. Not
-#'     part of `"all"`.}
-#'   \item{`"influence"`}{One row per unit of a plain `lpa()` or `lca()`
-#'     fit: `unit`, `log_likelihood`, `likelihood_displacement` (twice the drop
-#'     of the full-data log likelihood at the estimate without the unit),
-#'     `cooks_distance` (the move of the estimate without the unit, in the
-#'     metric of the observed information; not divided by the number of
-#'     parameters; measured in the free coordinates of the fit, which are
-#'     means, log variances and logits, and the value depends on that choice
-#'     beyond first order) and `method`. Takes `method`: `"one_step"` (default, from the
-#'     unit's score and the information) or `"exact"` (every leave-one-out
-#'     estimate solved, for small samples). Not part of `"all"`.}
-#'   \item{`"entropy"`}{One row per level: `level`, `n_classes`,
-#'     `n_units`, `entropy_sum`, `relative_entropy`.}
-#'   \item{`"replication"`}{One row: the numbers of starts run, screened,
-#'     converged and failed, and `n_best_replicated`, the starts within
-#'     `tolerance` of the best log likelihood. See [get_replication()].}
-#'   \item{`"starts"`}{One row per start: `start`, `log_likelihood`,
-#'     `converged`, `iterations`, `error`, `boundary` where recorded, and
-#'     under `search = "emEM"` `kind`, `stage` (`"final"` or `"screened"`)
-#'     and `screened_log_likelihood`; under `bayes_constants()` also
-#'     `log_posterior`, and `screened_log_posterior` in its place.}
-#'   \item{`"residuals"`}{Bivariate residuals of every indicator pair:
-#'     `profile`, `indicator_1`, `indicator_2`, `kind`, `observed`, `expected`,
-#'     `residual`, `effective_n`, `statistic`, `df`, `p_value`, `p_adjusted`.
-#'     One row per pair and profile, or per pair under `by = "overall"`. Takes
-#'     `data`, `by` and `adjust`. See *Bivariate residuals*.}
-#'   \item{`"gaussian_diagnostics"`}{Fits with continuous indicators. One
-#'     row per Gaussian component: `context`, `profile`, `gaussian_mass`,
-#'     `positive_rows`, `weight_effective_n`, `min_variance_ratio`,
-#'     `min_standardized_eigenvalue`, `boundary`; the component's posterior
-#'     mass, concentration and variances relative to the data. Descriptive,
-#'     with no cutoff and no effect on start selection.}
-#'   \item{`"sequences"`, `"sequence_summary"`}{Fits with `time`: the
-#'     assignments in occasion order (`group`, `group_class`, `time`,
-#'     `profile`; takes `format`) and one row per group class
-#'     (`group_class`, `groups`, `observations`, `mean_length`,
-#'     `median_length`, `shortest`, `longest`, `complete`, `gaps`).}
-#'   \item{`"data"`}{The data frame the model was fitted to: every row and
-#'     column, used by the model or not. A saved fit contains it; one saved
-#'     before 1.4.28 returns the columns the model used.}
-#'   \item{`"profile_probabilities"`, `"stages"`}{A fit without membership
-#'     covariates or transitions: one row per group class and profile
-#'     (`group_class`, `profile`, `probability`, `group_class_probability`),
-#'     and one row per estimation stage (`stage`, `group_classes`, `fixed`,
-#'     `log_likelihood`, `parameters`, `parameters_with_measurement`,
-#'     `converged`; two rows for a [fit_staged()] result).}
-#'   \item{`"coefficients"`}{A fit with membership covariates
-#'     (`profile_covariates` or `group_covariates`): one row per membership
-#'     coefficient (`level` `"profile"` or `"group"`, `outcome`, `term`,
-#'     `parameter`, always `"logit"`, `estimate`); standard errors come from
-#'     [parameter_inference()].}
-#'   \item{`"transitions"`, `"initial"`, `"sequence_lengths"`}{An [lta()]
-#'     fit: one row per group class and ordered pair of profiles
-#'     (`group_class`, `from`, `to`, `probability`, `expected_count`,
-#'     `origin_expected_count`, `supported`, `stable`, `estimated`,
-#'     `group_class_probability`; takes `estimated` and `stable`); one row
-#'     per group class and profile (`group_class`, `profile`, `probability`,
-#'     `prevalence`, `group_class_probability`); one row per group (`group`,
-#'     `group_class`, `occasions`, `observations`, `complete`).}
-#' }
-#' Under sampling weights every population quantity here and in the grid
-#' tables is weighted (effective and estimated counts and proportions,
-#' average posteriors, odds of correct classification, entropy,
-#' classification errors, BCH weights, criteria, the tree's `mass`). Modal
-#' counts count the units of positive weight, unweighted; a unit of weight
-#' zero keeps its row and posteriors but enters no statistic.
+#' Output tables print rounded under readable headers, with empty and repeated
+#' columns hidden. Calling `as.data.frame()` on a returned table preserves
+#' every column without rounding. Calling `print(x, html = TRUE)` opens the
+#' table as a page, and knitted documents format it as a table. The caller's
+#' `data` and the `assignments` print as they are.
 #'
-#' A fit with `known_class` has the profile tables, each with a `known_class`
-#' column, and `"known_classes"` (`n`, `proportion`); under `invariance =
-#' "none"` profiles are numbered separately in each known class. A mixture
-#' regression or growth mixture with `known_class` has its tables stacked the
-#' same way, with `"known_classes"`; see [known-classes-mixture].
+#' With `what = "all"`, tables are returned using default arguments. It leaves
+#' out:
 #'
-#' @section Tables of an enumeration grid:
-#' A profile or class grid from [enumerate_lpa()], [enumerate_lca()] or
-#' [enumerate_classes()] has the tables below. [get_candidates()],
-#' [get_best()], [get_deltas()], [get_knees()] and [get_tree()] return them
-#' too, and their pages describe the columns one by one.
-#' \describe{
-#'   \item{`"candidates"`}{One row per candidate, failed ones included:
-#'     `candidate`, class counts, `model`, log likelihood, parameter count,
-#'     every criterion under both conventions, both entropies, each level's
-#'     AvePP summaries, convergence, boundary, replication, the Gaussian
-#'     diagnostics, `warnings`, `error`. Takes `cutoff` (default 0.8) for
-#'     `avepp_below`, which counts a class with no assigned unit.
-#'     [get_candidates()] drops the columns empty in every row.}
-#'   \item{`"best"`}{One row per criterion and sample-size convention, with
-#'     the converged candidate that has the lowest value. `"criteria"` is
-#'     its older name, still in `"all"`.}
-#'   \item{`"classification"`}{One row per fitted candidate, level and
-#'     class: `candidate`, its class counts and `model`, the columns of a
-#'     fit's `"classification"` table and the level's `relative_entropy`.}
-#'   \item{`"deltas"`, `"knees"`}{Model-selection evidence on `using`, one
-#'     criterion (default `"bic_groups"`); neither selects a model. `"deltas"`:
-#'     per candidate, the criterion's decrease from the converged candidate
-#'     with one profile (`delta_profile`) or group class (`delta_group_class`)
-#'     fewer, positive when this candidate is lower, `NA` without that
-#'     neighbour. `"knees"`: per line of the grid
-#'     (along profiles, group classes or parameters), the candidate furthest
-#'     below the line's chord (`knee_candidate`, a simplified Kneedle rule);
-#'     a knee needs three candidates and `stable` four.}
-#'   \item{`"tree"`}{The flows of [plot_tree()], one row per pair of classes
-#'     in consecutive rows of a tree, with `mass`, the share of all units
-#'     the two classes share (summed over the products of their
-#'     posteriors). Takes the arguments of [plot_tree()]: `n_group_classes`,
-#'     `n_profiles` (`n_classes` on a regression grid), `model`,
-#'     `candidates`, `from`, `to` and `level` (default `"individuals"`).}
-#'   \item{`"lmr"`}{The Vuong-Lo-Mendell-Rubin and adjusted Lo-Mendell-Rubin
-#'     tests, one row per pair of converged candidates differing by one
-#'     profile or one group class at the same structure: `direction`,
-#'     `null_candidate`, `alternative_candidate`, the alternative's class
-#'     counts and `model`, `n_units`, `parameters_added`, `lr`, `vlmr_p`,
-#'     `adjusted_lr` (`lr / (1 + 1 / (parameters_added * log(n_units)))`),
-#'     `almr_p`, `reference_mean`, `reference_sd` and `note`. The reference
-#'     is a chi-square weighted by the eigenvalues of Vuong's matrix, by
-#'     Imhof's method; a pair with a singular information matrix or a
-#'     boundary candidate has `NA` and the reason in `note`. Built only when
-#'     asked for.}
-#' }
-#' A transition grid (`enumerate_classes(time = )`) or a family grid
-#' (`enumerate_classes(family = )`) has three tables:
-#' \describe{
-#'   \item{`"candidates"`}{One row per candidate, with `model`, `warnings`,
-#'     `error` and the columns [get_candidates()] lists for the grid.}
-#'   \item{`"best"`}{One row: the row of `"candidates"` with the lowest
-#'     value of one criterion among the converged candidates. Takes
-#'     `criterion`: `"bic"` (default), `"aic"` or `"bic_individual"`.}
-#'   \item{`"tree"`}{As for a profile or class grid. Not in `"all"`.}
-#' }
-#' A regression grid from [enumerate_regressions()] has:
-#' \describe{
-#'   \item{`"fit"`}{One row per candidate, with the columns
-#'     [get_candidates()] lists for a regression grid and `note`; `best_bic`
-#'     is `TRUE` for the converged candidate with the lowest BIC.}
-#'   \item{`"tree"`}{As for a profile or class grid, with `n_classes` in
-#'     place of `n_profiles`.}
-#'   \item{`"model"`}{Not a table: the fitted model of one candidate, chosen
-#'     with `n_classes` and `n_group_classes` (default 1). Not in `"all"`.}
-#' }
-#' The fitted models of the other grids and of a comparison are extracted
-#' with [get_candidate()].
+#' * Tables the object cannot produce, such as sequence tables when `time` was
+#'   not supplied.
+#' * `"group_posteriors"` when a fit has fewer than two group classes.
+#' * Tables made only on demand. These are the tables marked below as excluded
+#'   from `"all"`, and `"recovery"` in other model families.
 #'
-#' @section Tables of the other objects:
-#' \describe{
-#'   \item{A [compare_models()] result}{`"comparison"`: one row per model,
-#'     with the columns [compare_models()] lists. `"classification"`: one
-#'     row per model, level and class, with the columns of a fit's
-#'     `"classification"` table and `relative_entropy`; only when every
-#'     model compared is a profile, class, covariate or transition model.}
-#'   \item{A [bootstrap_lrt()] result}{`"test"`: one row, the test.
-#'     `"replicates"`: one row per simulated data set.}
-#'   \item{A starting-value set ([starting_values()])}{`"profiles"`,
-#'     `"responses"`, `"profile_probabilities"` and `"covariances"`: the
-#'     rows of a fit's tables of those names, with the estimates only (no
-#'     standard errors or thresholds).}
-#'   \item{A [diagnostics()] result}{`"entropy"`, `"classification"`,
-#'     `"average_posteriors"`, `"residuals"` and `"replication"`, each as
-#'     the table of that name of a fit, and `"checks"`, one row per check
-#'     (columns in [get_checks()]). `"residuals"` exists only for a profile,
-#'     class or `multilpa_transitions` fit.}
-#' }
+#' @section Requirements:
+#' `x` must be one of the supported objects, and `what` must be the full name
+#' of one of its tables. A table-specific argument that the table does not
+#' accept is refused. The exceptions are a cross-level fit and a transition or
+#' family grid, which ignore it with a warning.
 #'
-#' @section Tables of the other model families:
-#' The tables of mixture regressions, growth mixtures, factor mixtures,
-#' survival mixtures and the other families are listed in [get-results-
-#' models].
-#' @section Table arguments:
-#' \describe{
-#'   \item{`data`}{One row per observation of the fit, in the fitted order;
-#'     `NULL` uses the columns the fit carries. The standard errors of
-#'     `"profiles"` and `"responses"` come from [parameter_inference()] on
-#'     these data; where it fails they are `NA` with a message when `data` is
-#'     omitted, and the condition is raised when it is given.}
-#'   \item{`scale`}{For `"profiles"`: `"raw"` (default) or
-#'     `"standardized"`, each indicator's deviation from its grand mean in
-#'     units of the observed population standard deviation (a weighted mean
-#'     and spread, without zero-weight rows, for a weighted fit).}
-#'   \item{`format`}{For the posterior tables and `"sequences"`, `"long"`
-#'     (default, one row per unit and class) or `"wide"` (one row per unit).
-#'     For `"information_criteria"`, `"wide"` (default, one row) or `"long"`
-#'     (one row per criterion and convention).}
-#'   \item{`level`}{For the classification tables of a profile, class or
-#'     transition fit, `"individuals"`, `"groups"` or `"both"`; `NULL`
-#'     (default) is `"both"` with two or more group classes, else
-#'     `"individuals"`. In the other families, the confidence level (default 0.95).}
-#'   \item{`truth`}{For `"assignments"`, columns of `data` (or of the
-#'     fitted data) holding known labels. The table then crosses the model's
-#'     labels with them, one row per class and truth value: `assignment`
-#'     (`group_class` for a truth constant within every group of a fit with
-#'     group classes, `profile` otherwise), `class`, `truth`, `value`, `n`
-#'     and `proportion`, the share of units with that value in that class.
-#'     Excluded units appear under `class = NA`. Labels are arbitrary, so a
-#'     value assigned mostly to a differently labelled class is relabelling.}
-#'   \item{`by`, `adjust`}{For `"residuals"`: `by` is `"profile"` (default, each
-#'     profile separately) or `"overall"` (pooled over the profiles), and
-#'     `adjust` is the multiplicity correction across the pairs: `"BH"`
-#'     (default), `"none"` or another `stats::p.adjust()` method.}
-#'   \item{`definitions`}{For `"information_criteria"` in long format,
-#'     `TRUE` adds each criterion's formula and reference; `FALSE`
-#'     (default) leaves them out.}
-#'   \item{`estimated`, `stable`}{For `"transitions"` of a
-#'     `multilpa_transitions` fit, `NULL` (default) keeps every row. `TRUE`
-#'     keeps the rows estimated from observed occupancy (`estimated`) or the
-#'     diagonal, staying cells (`stable`), and `FALSE` the others.}
-#' }
-#' `cutoff`, `using`, `criterion` and the tree arguments belong to the grid
-#' tables and are described with them.
+#' @section Technical details:
+#' The first eight sections describe the tables of fits from [lpa()], [lca()],
+#' [multilpa()], or [multilca()], with or without membership covariates, and of
+#' the basic transition model from [lta()]. Other [lta()] fits and other model
+#' families (mixture regressions, growth mixtures, factor mixtures, survival
+#' mixtures) have tables of their own, documented in [get-results-models].
 #'
-#' @section Information criteria:
-#' With `q` free parameters, `n` the sample size and `EN` the entropy of the
-#' classification: `deviance = -2L`, `aic = -2L + 2q`, `bic = -2L + q log(n)`,
-#' `sabic = -2L + q log((n + 2) / 24)`, `caic = -2L + q (log(n) + 1)`,
-#' `awe = -2(L - EN) + 2q (1.5 + log(n))`, `icl = -2L + q log(n) + 2 EN`,
-#' `kic = -2L + 3(q + 1)` (as tidyLPA computes it), `aic3 = -2L + 3q` (Latent
-#' GOLD's AIC3) and `clc = -2L + 2 EN` (on
-#' the entropy sum, so not comparable with tidyLPA's CLC on relative entropy).
-#' `EN` is the soft entropy of the complete-data classification, as in ICL, AWE
-#' and CLC; in a two-level model it is the group-class entropy plus each row's
-#' profile entropy within its group class.
+#' ## Measurement tables
 #'
-#' A criterion with a sample size is reported with `n` the number of groups
-#' (`"groups"`) and of rows (`"individuals"`), equal in a single-level model;
-#' use one convention across candidates. A transition fit keeps one entropy
-#' per level, since its profiles form a chain within a person. Rows with no
-#' observed indicator, groups of only such rows and units of weight zero
-#' enter no sample size and no entropy.
+#' These tables describe the profiles.
 #'
-#' @section Classification quality:
-#' The odds of correct classification of a class is
-#' `(p / (1 - p)) / (r / (1 - r))`, with `p` the average posterior in the
-#' assigned class and `r` the estimated class proportion. Near one the
-#' classification is no better than the class proportions; five is a
-#' conventional benchmark, not a test. It is `NA` when `p` is missing or zero or `r` is
-#' zero or one (always for a single class), and `Inf` when `p` is one at an
-#' interior `r`. `relative_entropy` is `1 - entropy_sum / (n log K)`, with
-#' `entropy_sum` the level's own entropy, between zero and one, higher meaning
-#' sharper classification; `NA` for a level with one class. A fit without group
-#' classes reports individuals only.
+#' * `"profiles"`: Gaussian measurement parameters, with one row per profile
+#'   and continuous indicator. Columns: `profile`, `indicator`, `mean`,
+#'   `variance`, `standard_deviation`, `mean_standard_error`, and
+#'   `variance_standard_error`. Accepts `scale` and `data`.
+#' * `"responses"`: Categorical measurement parameters, with one row per
+#'   profile, indicator, and category. Columns: `profile`, `indicator`,
+#'   `category`, `probability`, `threshold`, and `probability_standard_error`.
+#'   The threshold is `qlogis(P(y <= category))`, and `NA` for the last
+#'   category. Accepts `data`.
+#' * `"covariances"`: Pairwise indicator covariances, with one row per profile
+#'   and ordered pair of continuous indicators. Columns: `profile`,
+#'   `indicator`, `indicator_2`, and `covariance`. Under a diagonal structure
+#'   the values off the diagonal are exact zeros.
+#' * `"ordinal"`: Measurement parameters of ordinal indicators, with one row
+#'   per profile, indicator, and category. Columns: `profile`, `indicator`,
+#'   `category`, `probability`, `location`, and `location_standard_error`.
+#'   `location` is the profile's location on the indicator's latent scale.
+#'   Under `ordinal_model = "cumulative"` there is also `threshold`, the shared
+#'   threshold minus the location, `NA` for the last category. Accepts `data`.
+#' * `"count_means"`: Measurement parameters of count indicators, with one row
+#'   per profile and indicator. Columns: `profile`, `indicator`, `mean`, and
+#'   `standard_error`. Under a negative-binomial or zero-inflated `count_model`
+#'   it adds `dispersion`, `inflation` (the structural-zero probability), and
+#'   their standard errors. Accepts `data`.
+#' * `"censored"`: Parameters of `censored` indicators, with one row per
+#'   profile and indicator. Columns: `profile`, `indicator`, `censoring`,
+#'   `lower`, `upper`, `mean`, `variance`, `standard_error`, and
+#'   `variance_standard_error`. `lower` and `upper` are the censoring points,
+#'   infinite on uncensored sides. `mean` and `variance` are those of the
+#'   latent normal. Accepts `data`.
 #'
-#' @section Bivariate residuals:
-#' `"residuals"` checks, pair by pair, that the indicators are independent
-#' within a profile, weighting each observation by its posterior. For two
-#' Gaussian indicators (`kind = "gaussian"`) `observed` is the
-#' posterior-weighted residual correlation, `expected` the one the fitted
-#' covariance implies, and `statistic` the difference of their Fisher
-#' transforms times `sqrt(effective_n - 3)`, referred to the normal. For two
-#' categorical or ordinal indicators (`"categorical"`) `statistic` is the
-#' Pearson chi-square of the posterior-weighted two-way table against the
-#' model's (Latent GOLD's bivariate residual times `df = (R - 1)(C - 1)`),
-#' and `observed` and `expected` are the tables' Cramer's V; the reference
-#' ignores that the model's table is estimated from the same data and can be
-#' conservative. For a mixed pair or one with a count (`"mixed"`, `"count"`)
-#' `observed` is the posterior-weighted correlation of the values (category
-#' numbers for a categorical indicator; an indicator with direct effects as
-#' departures from its row's class expectation), `expected` zero, no test.
-#' A pair of a Gaussian and a categorical indicator has, under
-#' `by = "overall"` in a profile fit on one level without covariates, direct
-#' effects or sampling weights, the score `statistic` of the effects of the
-#' categories on the mean of the Gaussian indicator that the model leaves
-#' out, `sum_m g_m^2 / (-h_mm)` with `g_m` and `h_mm` the first and second
-#' derivative of the log likelihood in the effect of category `m` at zero,
-#' and `df`, the categories less one (Latent GOLD's bivariate residual of
-#' such a pair times `df`); the categories are taken one at a time, so it
-#' has no exact chi-square reference and no p-value.
-#' `p_adjusted` applies `adjust` across the tested pairs. A weighted fit
-#' reports the descriptive columns only.
+#' ## Associations, covariates, and class proportions
 #'
-#' @seealso [as.data.frame()] for the primary table, `summary()` for every
-#'   table, [diagnostics()] for the classification tables with their checks, and
-#'   the verbs [get_checks()], [get_entropy()], [get_classification()],
-#'   [get_avepp()], [get_residuals()], [get_replication()], [get_candidates()],
-#'   [get_best()], [get_deltas()], [get_knees()] and [get_tree()].
+#' * `"local_dependence"`: Within-profile indicator associations when requested
+#'   on the fit. Every row has `pair`, `kind`, `profile`, `item_1`, and
+#'   `item_2`.
+#'   * A categorical pair has one row per profile and category combination,
+#'     named by `category_1` and `category_2`. `probability` is the joint
+#'     probability, `independent` the product of the marginals, and `ratio`
+#'     their ratio.
+#'   * A continuous pair has one row per profile with `covariance` and
+#'     `correlation`.
+#' * `"direct_effects"`: Covariate effects on indicators when requested on the
+#'   fit, with one row per effect. Columns: `indicator`, `covariate`,
+#'   `estimate`, `standard_error`, `statistic`, `p_value`, `conf_low`, and
+#'   `conf_high`.
+#'   * Effects on categorical indicators have one row per non-reference
+#'     category, named in `category` after `covariate`. They are log odds
+#'     against the first category, and `"responses"` is then evaluated at
+#'     covariate zero. `category` is `NA` for continuous indicators.
+#'   * Effects that vary by class have one row per class, with `profile` in the
+#'     first column.
+#' * `"coefficients"`: Membership covariate estimates, for fits with
+#'   `profile_covariates` or `group_covariates`. Columns: `level`, `outcome`,
+#'   `term`, `parameter` (fixed to `"logit"`), and `estimate`. Standard errors
+#'   come from [parameter_inference()].
+#' * `"profile_probabilities"`: Class-profile probabilities, for fits without
+#'   membership covariates or transitions. Columns: `group_class`, `profile`,
+#'   `probability`, and `group_class_probability`.
+#' * `"data"`: The data frame passed to the model, including unused columns. A
+#'   saved fit contains this data; fits saved before `1.4.28` return only
+#'   columns used by the model.
+#'
+#' ## Classification tables
+#'
+#' * `"assignments"`: Observation-level assignments. It holds the columns of
+#'   the fitted data or of `data`, and adds these:
+#'   * `profile`, any `group_class`, and `uncertainty`, one minus the assigned
+#'     posterior.
+#'   * `posterior_profile_*` columns.
+#'   * `posterior_noise` for noise fits, where the noise component is profile
+#'     `0`.
+#' * `"posteriors"`: Posterior probabilities, with one row per observation and
+#'   profile. Columns: `row`, `group`, `profile`, `posterior`, and `modal`.
+#'   Excluded rows remain with `NA`. Accepts `format`.
+#' * `"group_posteriors"`: Group-level posterior probabilities, with one row
+#'   per group and group class. Columns: `group`, `group_size`,
+#'   `log_likelihood`, `group_class`, `posterior`, and `modal`. Accepts
+#'   `format`.
+#' * `"counts"`: Effective class sizes from summed posteriors, with one row per
+#'   level and class. Columns: `level`, `class`, `effective_count`, and
+#'   `effective_proportion`.
+#' * `"classification"`: Classification summaries, with one row per level and
+#'   class. Columns: `level`, `class`, `n_modal`, `proportion_modal`,
+#'   `estimated_n`, `estimated_proportion`, `average_posterior`, and
+#'   `odds_correct_classification`. Accepts `level`.
+#' * `"average_posteriors"`: The mean posterior for every class among the units
+#'   assigned to each class, summing to `1` within each assigned class.
+#'   Columns: `level`, `assigned_class`, `class`, `n_assigned`, and
+#'   `average_posterior`. Accepts `level`.
+#' * `"classification_errors"`: The probability that a unit of one true class
+#'   is assigned to another. Columns: `level`, `true_class`, `assigned_class`,
+#'   and `probability`. Accepts `level`.
+#' * `"bch_weights"`: BCH adjustment weights, which invert the classification
+#'   errors. Columns: `level`, `unit`, `assigned_class`, `class`, and `weight`.
+#'   Accepts `level`.
+#' * `"entropy"`: Classification entropy by level. Columns: `level`,
+#'   `n_classes`, `n_units`, `entropy_sum`, and `relative_entropy`.
+#'
+#' In `"assignments"`, a fitted column named like one of the added columns
+#' becomes `<name>_data`; a `data` with such a column is refused. The table
+#' accepts `data` and `truth`. With `drop_empty = TRUE`, empty rows receive
+#' `NA` profile while keeping a group class supported by other rows.
+#'
+#' Under covariates, `"classification_errors"` and `"bch_weights"` are marginal
+#' over units. Neither table, nor `"residuals"`, is available for a fit with a
+#' noise component.
+#'
+#' ## Fit and starting-value tables
+#'
+#' * `"model"`: One-row fit summary covering dimensions, likelihood, parameter
+#'   counts, criteria, convergence, and boundary status.
+#' * `"information_criteria"`: One row of fit criteria in a common layout
+#'   across families. Accepts `format` and `definitions`.
+#' * `"replication"`: One-row start summary reporting runs, screened,
+#'   converged, failed, and `n_best_replicated`, the starts within `tolerance`
+#'   of the best log likelihood.
+#' * `"starts"`: Per-start optimization log. Columns: `start`,
+#'   `log_likelihood`, `converged`, `iterations`, `error`, and the recorded
+#'   `boundary`.
+#'   * Under `search = "emEM"` it adds `kind`, `stage` (`"final"` or
+#'     `"screened"`), and `screened_log_likelihood`.
+#'   * Under [bayes_constants()] it adds `log_posterior`, and
+#'     `screened_log_posterior` replaces `screened_log_likelihood`.
+#' * `"stages"`: Estimation stages, for fits without membership covariates or
+#'   transitions, with two rows for [fit_staged()]. Columns: `stage`,
+#'   `group_classes`, `fixed`, `log_likelihood`, `parameters`,
+#'   `parameters_with_measurement`, and `converged`.
+#' * `"gaussian_diagnostics"`: For fits with continuous indicators, one row per
+#'   Gaussian component. It describes the component's posterior mass,
+#'   concentration, and variances relative to the data, with no cutoff or
+#'   effect on start selection. Columns: `context`, `profile`, `gaussian_mass`,
+#'   `positive_rows`, `weight_effective_n`, `min_variance_ratio`,
+#'   `min_standardized_eigenvalue`, and `boundary`.
+#'
+#' ## Sequence and transition tables
+#'
+#' Fits with `time` have two tables:
+#'
+#' * `"sequences"`: Occasion-ordered assignments, with `group`, `group_class`,
+#'   `time`, and `profile`. Accepts `format`.
+#' * `"sequence_summary"`: Summaries per group class. Columns: `group_class`,
+#'   `groups`, `observations`, `mean_length`, `median_length`, `shortest`,
+#'   `longest`, `complete`, and `gaps`.
+#'
+#' [lta()] fits have three more:
+#'
+#' * `"transitions"`: Transition probabilities and counts, with one row per
+#'   group class and ordered pair of profiles. Columns: `group_class`, `from`,
+#'   `to`, `probability`, `expected_count`, `origin_expected_count`,
+#'   `supported`, `stable`, `estimated`, and `group_class_probability`. Accepts
+#'   `estimated` and `stable`.
+#' * `"initial"`: Initial states, with one row per group class and profile.
+#'   Columns: `group_class`, `profile`, `probability`, `prevalence`, and
+#'   `group_class_probability`.
+#' * `"sequence_lengths"`: One row per group. Columns: `group`, `group_class`,
+#'   `occasions`, `observations`, and `complete`.
+#'
+#' ## Separation of the profiles
+#'
+#' `"separation"` gives pairwise profile effect sizes, for a profile or class
+#' fit without membership covariates. Delta-method standard errors and
+#' confidence intervals come from [parameter_inference()]. Columns: `from`,
+#' `to`, `indicator`, `measure`, `estimate`, `standard_error`, `conf_low`, and
+#' `conf_high`, for `to` against `from`. It accepts `data`, `level` (default
+#' `0.95`), and `vcov_type`, and is excluded from `"all"`.
+#'
+#' Continuous indicators have these values of `measure`:
+#'
+#' * `"smd"`: The standardized mean difference
+#'   `(mean_to - mean_from) / sqrt((variance_from + variance_to) / 2)`, per
+#'   pair and indicator.
+#' * `"mahalanobis"`: The distance on the average of the two profiles'
+#'   covariances, with `indicator` missing.
+#' * `"overlap"`: The area under the smaller of the two normal densities, per
+#'   pair and indicator. It equals `2 * pnorm(-abs(smd) / 2)` for equal
+#'   variances.
+#' * `"bhattacharyya"`: The integral of the root of the product of densities,
+#'   with `indicator` missing. It is `1` for identical densities and never
+#'   below overlap.
+#'
+#' Categorical indicators have these:
+#'
+#' * `"log_odds_ratio"`, `"odds_ratio"`, and `"risk_difference"`: For an
+#'   indicator with two categories, about the second category.
+#' * `"total_variation"`: For more than two categories, half the sum of
+#'   absolute probability differences. For two categories it would be the
+#'   absolute risk difference.
+#'
+#' Some indicators have no rows: ordinal indicators, categorical indicators
+#' with direct effects, and indicators in `local_dependence`. The table is not
+#' available for a fit with direct effects on a continuous, ordinal, or count
+#' indicator.
+#'
+#' The intervals are formed on different scales:
+#'
+#' * Difference and log-odds-ratio intervals are symmetric.
+#' * Distance and odds-ratio intervals are formed on the log scale.
+#' * Overlap, Bhattacharyya, and total-variation intervals are formed on the
+#'   logit scale.
+#'
+#' Three cautions apply:
+#'
+#' * Small-sample `smd` is skewed, so bootstrap intervals are preferable.
+#' * `total_variation` lacks a delta-method error when probabilities tie.
+#' * Estimated overlap or Bhattacharyya values are biased downward in small
+#'   samples, because estimated profiles separate more than true ones. In
+#'   simulations with 145 persons and 19 parameters, the bias was a quarter to
+#'   half of their standard error, and coverage was 0.90 to 0.97.
+#'
+#' ## Identification and influence
+#'
+#' These three tables are for plain [lpa()] or [lca()] fits and are excluded
+#' from `"all"`.
+#'
+#' `"identification"` checks whether the data can tell the parameters apart,
+#' with one row per evaluation point: `"estimate"`, then `"random_1"`, and so
+#' on. `rank` is that of the Jacobian, the matrix of first derivatives with
+#' respect to the free parameters. The derivatives are those of the
+#' response-pattern probabilities in a latent class model, and of the unit
+#' scores in a profile model. Its columns are:
+#'
+#' * `point`, `n_parameters`, `rank`, `deficiency`, and `identified`.
+#' * `singular_1` to `singular_3`, the three smallest singular values, and
+#'   `singular_max`.
+#' * `null_parameters`, the coordinates that load on a null direction.
+#'
+#' It accepts `n_points` (default `5` random parameter values), `seed`, and
+#' `tol` (default `1e-8`, relative to the largest singular value).
+#'
+#' `"unit_log_likelihood"` has the log-likelihood contribution of each unit.
+#' Its columns are `unit` (the row of the data) and `log_likelihood`, which
+#' sums to the total log likelihood.
+#'
+#' `"influence"` shows how much the fit depends on each unit, by leaving one
+#' unit out at a time. Its columns are:
+#'
+#' * `unit` and `log_likelihood`.
+#' * `likelihood_displacement`: Twice the drop of the full-data log likelihood
+#'   at the estimate without the unit.
+#' * `cooks_distance`: The parameter shift in the observed-information metric,
+#'   without dividing by the parameter count. It is computed in the free
+#'   coordinates, which are means, log variances, and logits, so values depend
+#'   on the parameterization beyond first order.
+#' * `method`.
+#'
+#' Its argument `method` takes one of two values:
+#'
+#' * `"one_step"` (default): Works from the unit's score and the information.
+#' * `"exact"`: Solves every leave-one-out estimate, for small samples.
+#'
+#' ## Bivariate residuals
+#'
+#' `"residuals"` tests, pair by pair, whether indicators are independent within
+#' a profile, using posterior weights. There is one row per pair and profile,
+#' or per pair with `by = "overall"`. It accepts `data`, `by`, and `adjust`.
+#' Its columns are:
+#'
+#' * `profile`, `indicator_1`, `indicator_2`, and `kind`.
+#' * `observed`, `expected`, `residual`, and `effective_n`.
+#' * `statistic`, `df`, `p_value`, and `p_adjusted`.
+#'
+#' The test depends on the `kind` of the pair:
+#'
+#' * `"gaussian"`: Compares posterior-weighted and model-implied residual
+#'   correlations. The statistic is the difference of their Fisher transforms
+#'   times `sqrt(effective_n - 3)`, referred to the normal distribution.
+#' * `"categorical"`: Categorical or ordinal pairs. The statistic is the
+#'   Pearson chi-square of the posterior-weighted table against the model's,
+#'   and `observed` and `expected` are Cramer's V. The statistic is the
+#'   bivariate residual of Latent GOLD times `df = (R - 1)(C - 1)`. The
+#'   reference ignores that the model's table is estimated from the same data
+#'   and can be conservative.
+#' * `"mixed"` and `"count"`: Report posterior-weighted correlations of the
+#'   values against zero, without a test. A categorical indicator enters by its
+#'   category numbers, and an indicator with direct effects by its departures
+#'   from the row's class expectation.
+#'
+#' One case differs. Under `by = "overall"` for a single-level profile fit
+#' without covariates, direct effects, or weights, a Gaussian-categorical pair
+#' reports a score statistic. It concerns the effects of the categories on the
+#' mean of the Gaussian indicator that the model leaves out.
+#'
+#' The statistic is `sum_m g_m^2 / (-h_mm)` with `df = categories - 1` and no
+#' `p_value`. Here `g_m` and `h_mm` are the first and second derivative of the
+#' log likelihood in the effect of category `m` at zero. It is the bivariate
+#' residual of Latent GOLD times `df`. The categories are taken one at a time,
+#' so there is no exact chi-square reference.
+#'
+#' Adjusted `p_adjusted` values apply across tested pairs, and weighted fits
+#' return descriptive columns only.
+#'
+#' ## Weights and known classes
+#'
+#' Under sampling weights, population quantities across fit and grid tables use
+#' the weights:
+#'
+#' * Counts, proportions, average posteriors, and odds of correct
+#'   classification.
+#' * Entropy, classification errors, and BCH weights.
+#' * Criteria, and the `mass` of the tree.
+#'
+#' Modal counts count positive-weight units unweighted. Zero-weight units keep
+#' rows and posteriors without entering statistics.
+#'
+#' With `known_class` in [lpa()] or [lca()], the profile and classification
+#' tables add a `known_class` column. The table `"known_classes"` holds `n` and
+#' `proportion`. Under `invariance = "none"` the profiles are numbered
+#' separately. Such a fit has no `"counts"`, `"classification_errors"`,
+#' `"bch_weights"`, or `"residuals"` table. Mixture regressions and growth
+#' mixtures stack tables similarly (see [known-classes-mixture]).
+#'
+#' ## Enumeration grids
+#'
+#' Grids from [enumerate_lpa()], [enumerate_lca()], or [enumerate_classes()]
+#' provide these tables. [get_candidates()], [get_best()], [get_deltas()],
+#' [get_knees()], and [get_tree()] give the tables of the same names directly.
+#'
+#' * `"candidates"`: One row per candidate, including failures. Accepts
+#'   `cutoff` (default `0.8`) for `avepp_below`, which counts a class with no
+#'   assigned unit. [get_candidates()] drops the columns that are empty in
+#'   every row. The table holds:
+#'   * `candidate`, class counts, `model`, log likelihood, and parameter count.
+#'   * Criteria under both conventions, both entropies, and each level's AvePP
+#'     summaries.
+#'   * Convergence, boundary, replication, and Gaussian diagnostics.
+#'   * `warnings` and `error`.
+#' * `"best"`: The lowest-criterion converged candidate per criterion and
+#'   sample-size convention. Its older alias `"criteria"` is still in `"all"`.
+#' * `"classification"`: Candidate classification rows with `candidate`, class
+#'   counts, `model`, fit classification columns, and `relative_entropy`.
+#' * `"deltas"`: The decrease of one criterion from the converged candidate
+#'   with one fewer profile (`delta_profile`) or group class
+#'   (`delta_group_class`). It is positive when this candidate is lower and
+#'   `NA` without that neighbour.
+#' * `"knees"`: For each line of the grid along profiles, group classes, or
+#'   parameters, the candidate furthest below the chord of the line
+#'   (`knee_candidate`). This is a simplified Kneedle rule. It needs three
+#'   candidates for a knee and four for `stable`.
+#' * `"tree"`: The class flows of [plot_tree()], with one row per pair of
+#'   classes in consecutive rows of a tree. `mass` is the share of all units
+#'   the two classes share, summed over the products of their posteriors.
+#'   Accepts `n_group_classes`, `n_profiles` (`n_classes` on regression grids),
+#'   `model`, `candidates`, `from`, `to`, and `level` (default
+#'   `"individuals"`).
+#' * `"lmr"`: Vuong-Lo-Mendell-Rubin and adjusted Lo-Mendell-Rubin tests,
+#'   described below. Excluded from `"all"`.
+#'
+#' `"deltas"` and `"knees"` take the criterion in `using` (default
+#' `"bic_groups"`). They are evidence on that one criterion, and neither
+#' selects a model.
+#'
+#' `"lmr"` has one row per pair of converged candidates that differ by one
+#' profile or one group class at the same structure. Its columns are:
+#'
+#' * `direction`, `null_candidate`, `alternative_candidate`, and the
+#'   alternative's class counts and `model`.
+#' * `n_units`, `parameters_added`, `lr`, and `vlmr_p`.
+#' * `adjusted_lr`, which is
+#'   `lr / (1 + 1 / (parameters_added * log(n_units)))`, and `almr_p`.
+#' * `reference_mean`, `reference_sd`, and `note`.
+#'
+#' The reference distribution is a chi-square weighted by the eigenvalues of
+#' Vuong's matrix, computed with Imhof's method. A pair with a singular
+#' information matrix or a boundary candidate has `NA` and the reason in
+#' `note`.
+#'
+#' Other grids have fewer tables:
+#'
+#' * Transition grids (`enumerate_classes(time = )`) and family grids
+#'   (`enumerate_classes(family = )`) have `"candidates"`, `"best"`, and
+#'   `"tree"`, which is not in `"all"`. `"best"` has one row and accepts
+#'   `criterion`: `"bic"` (default), `"aic"`, or `"bic_individual"`.
+#' * Regression grids from [enumerate_regressions()] have three tables:
+#'   * `"fit"`: One row per candidate, with `note` and with `best_bic`, which
+#'     is `TRUE` for the converged candidate with the lowest BIC.
+#'   * `"tree"`: As above, using `n_classes`.
+#'   * `"model"`: The fitted model object selected by `n_classes` and
+#'     `n_group_classes` (default `1`), not in `"all"`. Other grids and
+#'     comparisons give models through [get_candidate()].
+#'
+#' ## Other objects
+#'
+#' * [compare_models()]: `"comparison"`, with one row per model, and
+#'   `"classification"`, only when all models are profile, class, covariate, or
+#'   transition fits.
+#' * [bootstrap_lrt()]: `"test"`, with one row, and `"replicates"`, with one
+#'   row per simulated dataset.
+#' * [starting_values()]: `"profiles"`, `"responses"`,
+#'   `"profile_probabilities"`, and `"covariances"`. They contain estimates
+#'   only, without standard errors or thresholds.
+#' * [diagnostics()]: `"entropy"`, `"classification"`, `"average_posteriors"`,
+#'   `"replication"`, `"checks"` (from [get_checks()]), and `"residuals"`. The
+#'   last is for profile, class, or basic transition fits, with or without
+#'   known classes.
+#'
+#' ## Table arguments
+#'
+#' * `data`: Observation-level data in fitted order; `NULL` uses stored
+#'   columns. Standard errors for `"profiles"` and `"responses"` come from
+#'   [parameter_inference()] on these data. Where they cannot be computed, they
+#'   are `NA` when `data` is omitted, and the call is refused when it is given.
+#' * `scale`: For `"profiles"`.
+#'   * `"raw"` (default): The values as fitted.
+#'   * `"standardized"`: Deviations from the grand mean in population
+#'     standard-deviation units, weighted without zero-weight rows when
+#'     weighted.
+#' * `format`: The layout of a table.
+#'   * For posterior tables and `"sequences"`: `"long"` (default) has one row
+#'     per unit and class, and `"wide"` one row per unit.
+#'   * For `"information_criteria"`: `"wide"` (default) has one row, and
+#'     `"long"` one row per criterion and convention.
+#' * `level`: `"individuals"`, `"groups"`, or `"both"` for classification
+#'   tables. `NULL` gives `"both"` with at least two group classes, and
+#'   otherwise `"individuals"`. For `"separation"` and in other model families
+#'   it is the confidence level (default `0.95`).
+#' * `truth`: Known label columns for `"assignments"`, which then returns a
+#'   cross-tabulation, described below.
+#' * `by`: For `"residuals"`, `"profile"` (default) or `"overall"`.
+#' * `adjust`: For `"residuals"`, the `stats::p.adjust()` correction across the
+#'   pairs. The default is `"BH"`, and `"none"` applies no correction.
+#' * `definitions`: For long `"information_criteria"`, `TRUE` adds formulas and
+#'   references (default `FALSE`).
+#' * `estimated` and `stable`: For `"transitions"` of a basic transition fit.
+#'   `NULL` keeps all rows, and `FALSE` keeps the rows that `TRUE` leaves out.
+#'   * `estimated = TRUE`: Keeps the rows estimated from observed occupancy.
+#'   * `stable = TRUE`: Keeps the diagonal staying cells.
+#'
+#' With `truth`, there is one row per class and truth value, with `assignment`,
+#' `class`, `truth`, `value`, `n`, and `proportion`. `proportion` is the share
+#' of units with that value in that class. Excluded units stand under
+#' `class = NA`. The `assignment` is `group_class` for a truth constant within
+#' every group of a fit with group classes, and `profile` otherwise. Labels are
+#' arbitrary, so a value assigned mostly to a differently labelled class is
+#' relabelling.
+#'
+#' ## Information criteria
+#'
+#' The formulas use `q` free parameters, sample size `n`, log likelihood `L`,
+#' and classification entropy `EN`:
+#'
+#' * `deviance = -2L`
+#' * `aic = -2L + 2q`
+#' * `bic = -2L + q log(n)`
+#' * `sabic = -2L + q log((n + 2) / 24)`
+#' * `caic = -2L + q (log(n) + 1)`
+#' * `awe = -2(L - EN) + 2q (1.5 + log(n))`
+#' * `icl = -2L + q log(n) + 2 EN`
+#' * `kic = -2L + 3(q + 1)`, computed as in tidyLPA
+#' * `aic3 = -2L + 3q`, the AIC3 of Latent GOLD
+#' * `clc = -2L + 2 EN`, which uses the entropy sum, so it is not comparable
+#'   with the CLC of tidyLPA
+#'
+#' `EN` is complete-data soft entropy. In two-level fits it is the group-class
+#' entropy plus the within-group profile entropy.
+#'
+#' Sample-size criteria are reported with `n` the number of groups (`"groups"`)
+#' and with `n` the number of rows (`"individuals"`). The two are equal in a
+#' single-level model. Use one convention across candidates; transition fits
+#' keep one entropy per level. Empty rows, empty groups, and zero-weight units
+#' do not enter `n` or entropy.
+#'
+#' ## Classification quality
+#'
+#' Odds of correct classification equal `(p / (1 - p)) / (r / (1 - r))` from
+#' average posterior `p` and estimated proportion `r`. Near one, the
+#' classification is no better than the class proportions. Five is a
+#' conventional benchmark, not a test. The odds are `NA` for missing or zero
+#' `p` or for `r` of zero or one, and `Inf` for `p = 1` at interior `r`.
+#'
+#' Relative entropy is `1 - entropy_sum / (n log K)` in `[0, 1]`, higher
+#' meaning sharper classification. It is `NA` for one class. The
+#' `"classification"` table reports individuals only when there are no group
+#' classes.
+#'
+#' @param x The object whose table you want to extract. It accepts a fitted
+#'   model, an enumeration grid, a model comparison, a bootstrap test, a
+#'   starting-value set, a diagnostics result, or pooled imputations. It also
+#'   accepts the `summary()` output of a fitted model, profile or class grid, or
+#'   bootstrap test. A `summary()` object holds the tables that `"all"` returns,
+#'   and these take no further arguments.
+#' @param what The name of the table to return. Names must match in full rather
+#'   than by prefix.
+#'   * `NULL` (default): The object's primary table, which matches
+#'     `as.data.frame(x)` and is the first table listed for that object below. A
+#'     general transition fit returns `"transitions"`. A profile or class fit
+#'     without continuous indicators returns the first available table among
+#'     `"responses"`, `"ordinal"`, `"count_means"`, `"censored"`, `"positive"`,
+#'     and `"proportion"`.
+#'   * `"all"`: A named list of every default table the object builds.
+#' @param ... Additional arguments forwarded to the requested table. Each
+#'   table's entry below and the Table arguments section list the accepted names
+#'   and their effects. A name the table does not accept is refused, except that
+#'   a cross-level fit and a transition or family grid ignore it with a warning.
+#' @return
+#' For a single table, a data frame structured as described above. For
+#' `what = "all"`, a named list of data frames built with default arguments,
+#' omitting unavailable and on-demand tables.
+#' @seealso
+#' `as.data.frame()`, `summary()`, [diagnostics()], [get_checks()],
+#' [get_entropy()], [get_classification()], [get_avepp()], [get_residuals()],
+#' [get_replication()], [get_candidates()], [get_best()], [get_deltas()],
+#' [get_knees()], [get_tree()].
 #' @examples
 #' fit <- multilpa(
 #'   course_engagement,
@@ -1410,198 +1529,202 @@ get_results.summary_multilpa_bootstrap_lrt <-function(x, what = NULL, ...) {
 #' Tables of regression, growth, factor and survival mixtures
 #'
 #' @description
-#' The tables `get_results()` returns for fits other than profile, class and
-#' transition models, by the class of the fit.
+#' The [get_results()] function returns summary and diagnostic tables for model
+#' fits other than profile, class, and transition models. This page documents
+#' those tables by model family and fit class.
 #'
-#' @section Tables of the other model families:
-#' Each family has its own tables; the first is the primary one. Tables
-#' with intervals take `level` (the confidence level, default 0.95) and
-#' `vcov_type` (`"observed"`, `"robust"` or `"opg"`; `NULL` reuses the type
-#' stored with a regression fit).
+#' @details
+#' Each model family provides its own set of tables, and the first table listed
+#' for each family is the primary one. Tables that report intervals, except
+#' those of pooled imputations, accept `level` (the confidence level,
+#' defaulting to `0.95`) and `vcov_type` (`"observed"`, `"robust"`, or `"opg"`;
+#' `NULL` reuses the variance-covariance type stored with a regression fit).
 #'
-#' A mixture regression ([mixture_regression()]):
-#' \describe{
-#'   \item{`"coefficients"`}{One row per class and term: `class`, `term`,
-#'     `estimate`, `std_error`, `statistic`, `p_value`, `conf_low`, `conf_high`,
-#'     `p_adjusted` (Benjamini-Hochberg over the non-intercepts) and, for an odds
-#'     or rate ratio link, `exp_estimate` (`NA` for intercepts).}
-#'   \item{`"classes"`}{One row per class: `class`, `share`, `count`, `n_assigned`,
-#'     `mean_posterior`, `prior`, `prior_std_error`, and for a Gaussian or censored-normal
-#'     model the residual standard deviation `sigma` with `sigma_std_error`.}
-#'   \item{`"membership"`}{One row per coefficient of the class
-#'     membership model: the logit `estimate` against a `reference` class,
-#'     with its standard error, test, interval and `odds_ratio`.}
-#'   \item{`"group_classes"`}{Two-level fits (empty otherwise): one row per group class
-#'     and class, the `probability` of the class within it and `group_share`.}
-#'   \item{`"inflation"`}{Zero-inflated families (empty otherwise): one row per coefficient
-#'     of the structural-zero logit, `class` (`class_k`, `all` if shared, `common` for
-#'     `inflation_covariates` slopes), `term`, its test, interval and `odds_ratio`.}
-#'   \item{`"fit"`}{One row: the family, nesting, class counts, numbers of
-#'     observations and groups, log likelihood, number of parameters, `aic`,
-#'     `bic` (on the rows under observation nesting, on the groups under
-#'     group or two-level nesting), `bic_rows`, `sabic`, `icl`, `entropy`,
-#'     `group_entropy`, `smallest_share`, convergence and replication.}
-#'   \item{`"assignments"`}{One row per observation: `row`, the identifier,
-#'     `class`, `posterior` and one `probability_class_*` column per class.}
-#'   \item{`"groups"`}{Fits with `id` (empty otherwise): one row per group,
-#'     with its number of rows, its class or group class and the
-#'     posterior probabilities.}
-#'   \item{`"fitted"`}{One row per observation: `row`, `observed`,
-#'     `fitted`, `fitted_modal`, `residual`, `class`. An ordinal outcome
-#'     is scored `1,...,C`.}
-#'   \item{`"starts"`}{One row per start: `start`, `kind`,
-#'     `log_likelihood`, `converged`, `iterations`, `stage` (`"screened"`
-#'     or `"completed"`), `degenerate`, `selected`.}
-#'   \item{`"classification"`}{For the units assigned to each class,
-#'     their mean posterior of every class: `assigned`, `class`,
-#'     `mean_posterior`, `n_assigned`.}
-#'   \item{`"recovery"`}{The assigned classes against known ones: one row
-#'     per assigned class and truth value, with `n` and `share`. Needs
-#'     `data` and `truth` (one column of `data`), and takes
-#'     `by = "class"` (default) or `"group_class"`. Not in `"all"`.}
-#'   \item{`"standardized"`}{For a Gaussian fit with `variance = "varying"`
-#'     or `"equal"` and no random effects, the standardized intercept, slopes
-#'     and residual variance of each class: `class`, `parameter`, `term`,
-#'     `standardization` (`"stdyx"`, by the model standard deviation of the
-#'     response in the class and the predictor's standard deviation in the class,
-#'     rows weighted by their posterior probabilities;
-#'     `"stdy"`, by the response alone; `"std"`, the estimate itself),
-#'     `unstandardized`, `estimate`, `std_error` (delta method), `statistic`,
-#'     `p_value`, `conf_low`, `conf_high`. Not in `"all"`.}
-#' }
-#' Identifier columns that collide with output names use an `id_` or
-#' `cluster_` prefix, with a unique suffix if needed.
+#' When an identifier column collides with an output column name, the output
+#' uses an `id_` or `cluster_` prefix, adding a unique suffix if needed.
 #'
-#' A growth mixture ([mixture_regression()] with `random`):
-#' \describe{
-#'   \item{`"coefficients"`}{One row per class and term of the growth
-#'     curve, with standard error, test and interval.}
-#'   \item{`"classes"`}{One row per class: `share` with its standard error
-#'     and interval, `expected_persons`, `assigned_persons`,
-#'     `average_posterior`, `residual_sd` (`NA` with occasion-specific
-#'     residual variances).}
-#'   \item{`"random"`}{Variances, standard deviations and correlations of
-#'     the random effects, one row per class and parameter, with intervals
-#'     on the log and Fisher scales.}
-#'   \item{`"membership"`}{The coefficients of the class membership model.}
-#'   \item{`"fit"`}{One row: class count, persons, observations, the
-#'     random-effect structure, number of parameters, log likelihood, `aic`,
-#'     `bic`, `bic_rows`, `sabic`, `icl`, `entropy`, `smallest_share`,
-#'     convergence and replication. In a multilevel growth mixture `bic` is
-#'     on the clusters and `bic_persons` on the persons.}
-#'   \item{`"assignments"`}{One row per person: the identifier, `class`,
-#'     `probability` and one `posterior_*` column per class.}
-#'   \item{`"random_effects"`}{One row per person: the identifier,
-#'     `class` and the predicted random effects.}
-#'   \item{`"trajectories"`, `"individual"`}{Each class's mean curve with
-#'     its band (`class`, the time variable, `estimate`, `std_error`,
-#'     `conf_low`, `conf_high`), and each person's curve (the identifier,
-#'     the time variable, `class`, `observed`, `class_mean`, `predicted`).
-#'     Both take `time`, the name of the numeric time variable.}
-#'   \item{`"starts"`}{One row per start, as for a mixture regression.}
-#'   \item{`"group_classes"`, `"clusters"`}{Only in a multilevel growth
-#'     mixture: its group classes and its clusters.}
-#'   \item{`"residual_variances"`}{Only under `variance = "occasion"` or
-#'     `"occasion_by_class"`: one row per occasion (and class, when each has
-#'     its own) with `class` (`"all"` when shared), `occasion`, the time
-#'     column's value, `n_observations`, the variance as `estimate`,
-#'     `std_error`, `conf_low`, `conf_high` (log scale) and `boundary`.}
-#'   \item{`"recovery"`}{As for a mixture regression, without `by`. Not
-#'     in `"all"`.}
-#' }
+#' ## Mixture regression ([mixture_regression()])
 #'
-#' An additive fit (`multilpa()` with `family = "additive"`, `"dispersion"`
-#' or `"additive_dispersion"`):
-#' \describe{
-#'   \item{`"parameters"`}{Class means, between- and within-group
-#'     variances and class weights: `level`, `group_class`, `indicator`,
-#'     `parameter`, `estimate`, `standard_error`, `statistic`, `p_value`,
-#'     `p_adjusted`, `conf_low`, `conf_high`. Variance intervals are
-#'     formed on the log scale and weight intervals on the logit scale.
-#'     Takes `adjust` (`"none"` by default).}
-#'   \item{`"group_classes"`}{One row per group class: `group_class`,
-#'     `weight`, `count`, `n_assigned`, `mean_posterior` and
-#'     `effective_groups`, the number of perfectly classified groups that
-#'     would estimate the weight as precisely (below 50, intervals warn).}
-#'   \item{`"groups"`}{One row per group: the identifier, `n`, `group_class`,
-#'     `posterior` and one `probability_group_class_*` column per group class.}
-#'   \item{`"intercepts"`, `"conditional_intercepts"`}{The predicted
-#'     intercept of each group on each indicator (`intercept_mean`,
-#'     `intercept_variance`): one row per group and indicator, and one row
-#'     per group, indicator and group class.}
-#'   \item{`"assignments"`}{One row per observation, with the group class
-#'     of its group.}
-#'   \item{`"classification"`}{For the groups assigned to each group
-#'     class, their mean posterior of every group class.}
-#'   \item{`"fit"`, `"starts"`, `"data"`}{One row describing the fit; one row
-#'     per start; the fitted data, every column.}
-#'   \item{`"recovery"`}{The assigned group classes against known ones.
-#'     Needs `data` and `truth`. Not in `"all"`.}
-#' }
+#' * `"coefficients"`: One row per class and term, with `class`, `term`,
+#'   `estimate`, `std_error`, `statistic`, `p_value`, `conf_low`, `conf_high`,
+#'   `p_adjusted` (Benjamini-Hochberg adjustment over non-intercept terms),
+#'   and, for a link with an odds or rate ratio, `exp_estimate` (`NA` for
+#'   intercepts).
+#' * `"classes"`: One row per class, with `class`, `share`, `count`,
+#'   `n_assigned`, `mean_posterior`, `prior`, `prior_std_error`, and residual
+#'   standard deviation `sigma` with `sigma_std_error` for Gaussian or
+#'   censored-normal models.
+#' * `"membership"`: One row per coefficient of the class membership model,
+#'   giving the logit `estimate` against a `reference` class together with its
+#'   standard error, test statistic, interval, and `odds_ratio`.
+#' * `"group_classes"`: Empty unless the fit has two levels; otherwise one row
+#'   per group class and class with within-group `probability` and
+#'   `group_share`.
+#' * `"inflation"`: Empty unless the fit uses a zero-inflated family; otherwise
+#'   one row per structural-zero logit coefficient with `class` (`"class_k"`,
+#'   `"all"` when shared, or `"common"` for `inflation_covariates` slopes),
+#'   `term`, test statistic, interval, and `odds_ratio`.
+#' * `"fit"`: One row reporting the family, nesting, class counts, observation
+#'   and group counts, log likelihood, parameter count, `aic`, `bic` (on rows
+#'   under observation nesting, or on groups under group or two-level nesting),
+#'   `bic_rows`, `sabic`, `icl`, `entropy`, `group_entropy`, `smallest_share`,
+#'   convergence, and replication.
+#' * `"assignments"`: One row per observation, with `row`, the identifier,
+#'   `class`, `posterior`, and one `probability_class_*` column per class.
+#' * `"groups"`: Empty unless the fit includes `id` and its classes or group
+#'   classes are those of the groups; otherwise one row per group with its row
+#'   count, class or group class, and posterior probabilities.
+#' * `"fitted"`: One row per observation, with `row`, `observed`, `fitted`,
+#'   `fitted_modal`, `residual`, and `class`, where an ordinal outcome is
+#'   scored `1, ..., C`.
+#' * `"starts"`: One row per start, with `start`, `kind`, `log_likelihood`,
+#'   `converged`, `iterations`, `stage` (`"screened"` or `"completed"`),
+#'   `degenerate`, and `selected`.
+#' * `"classification"`: For units assigned to each class, their mean posterior
+#'   probability for every class, with `assigned`, `class`, `mean_posterior`,
+#'   and `n_assigned`.
+#' * `"recovery"`: Compares assigned classes against known ones with `n` and
+#'   `share` per assigned class and truth value; requires `data` and `truth`
+#'   (one column of `data`), accepts `by = "class"` (default) or
+#'   `"group_class"`, and is not returned by `"all"`.
+#' * `"standardized"`: For Gaussian fits with `variance = "varying"` or
+#'   `"equal"` and no random effects, reports standardized intercepts, slopes,
+#'   and residual variances per class (`class`, `parameter`, `term`,
+#'   `standardization`, `unstandardized`, `estimate`, `std_error` via delta
+#'   method, `statistic`, `p_value`, `conf_low`, `conf_high`). The column
+#'   `standardization` is `"stdyx"` (by the model standard deviation of the
+#'   response in the class and the standard deviation of the predictor in the
+#'   class, with rows weighted by posterior probabilities), `"stdy"` (by the
+#'   response alone), or `"std"` (the estimate itself). Not returned by
+#'   `"all"`.
 #'
-#' A cross-level fit (`multilpa(family = "restricted_cross_level")` or
-#' `"full_cross_level"`):
-#' \describe{
-#'   \item{`"profiles"`}{The profiles, then the group classes' means of
-#'     the group means: `level`, `profile`, `indicator`, `mean`,
-#'     `variance`, `prevalence`.}
-#'   \item{`"group_classes"`}{One row per group class: `group_class`,
-#'     `weight`, `count`, `n_assigned`.}
-#'   \item{`"composition"`}{The share of each profile within each group class
-#'     (`group_class`, `profile`, `share`): model-implied for the full family, a
-#'     posterior-weighted description for the restricted one.}
-#'   \item{`"groups"`, `"assignments"`}{One row per group, and one row per
-#'     observation, with their classes and posterior probabilities.}
-#'   \item{`"fit"`, `"starts"`, `"gaussian_diagnostics"`, `"data"`}{One row
-#'     describing the fit; the record of the starts (for the restricted family,
-#'     one row per part of the search); one row per Gaussian component; the data.}
-#' }
-#' The criteria of a cross-level fit come from a working likelihood and do
-#' not choose the number of group classes or the form; see [multilpa()].
+#' ## Growth mixture ([mixture_regression()] with `class_level = "group"` and `random`)
 #'
-#' A general transition fit, the [lta()] fit of class `multilpa_lta` that
-#' the extensions of the basic transition model listed in [lta()] return:
-#' \describe{
-#'   \item{`"transitions"`, `"initial"`}{The transition and initial
-#'     probabilities the model implies, averaged over the groups and the
-#'     occasions they apply to. `"transitions"` has one row per group class,
-#'     occasion (`NA` when the transitions do not differ by occasion) and
-#'     ordered pair of profiles: `group_class`, `occasion`, `from`, `to`,
-#'     `probability`, `origin_expected_count`, `supported`, `estimated`.
-#'     `"initial"` has `group_class`, `profile`, `probability`.}
-#'   \item{`"transition_coefficients"`, `"initial_coefficients"`}{The same
-#'     parameters as log odds, one row per coefficient, with standard error,
-#'     test, interval and `odds_ratio`.} \item{`"second_order_transitions"`,
-#'     `"second_order_coefficients"`}{Only for `order = 2`.} \item{`"profiles"`,
-#'     `"covariances"`, `"responses"`, `"ordinal"`, `"count_means"`,
-#'     `"censored"`}{The measurement model, each with an `occasion` column:
-#'     profile means and variances, covariances (under `covariance_model =
-#'     "full"`), and the categorical, ordinal, count and censored models of
-#'     fits with such indicators.}
-#'   \item{`"group_classes"`}{One row per group class: `group_class`, `weight`,
-#'     `count`.} \item{`"assignments"`, `"posteriors"`, `"entropy"`,
-#'     `"information_criteria"`}{As for the other transition fits, with the same
-#'     arguments.}
-#'   \item{`"fit"`, `"starts"`, `"gaussian_diagnostics"`, `"data"`}{One row
-#'     describing the fit; one row per start; for continuous indicators, one
-#'     row per Gaussian component; the fitted data, every column.}
-#' }
-#' `profile` is `"profile_1"`, ... in `"profiles"`, `"responses"` and the
-#' transition tables of a general transition fit, and the profile's number
-#' in its other tables.
+#' * `"coefficients"`: One row per class and growth-curve term, including
+#'   standard error, test statistic, and interval.
+#' * `"classes"`: One row per class, reporting `share` with its standard error
+#'   and interval, `expected_persons`, `assigned_persons`, `average_posterior`,
+#'   and `residual_sd` (`NA` when residual variances are occasion-specific).
+#' * `"random"`: Variances, standard deviations, and correlations of the random
+#'   effects, one row per class and parameter, with intervals on the log and
+#'   Fisher scales.
+#' * `"membership"`: Coefficients of the class membership model.
+#' * `"fit"`: One row with class count, persons, observations, random-effect
+#'   structure, parameter count, log likelihood, `aic`, `bic`, `bic_rows`,
+#'   `sabic`, `icl`, `entropy`, `smallest_share`, convergence, and replication;
+#'   in multilevel growth mixtures, `bic` is computed on clusters and
+#'   `bic_persons` on persons.
+#' * `"assignments"`: One row per person, with the identifier, `class`,
+#'   `probability`, and one `posterior_*` column per class.
+#' * `"random_effects"`: One row per person, with the identifier, `class`, and
+#'   predicted random effects.
+#' * `"trajectories"` and `"individual"`: Both require `time` (the name of the
+#'   numeric time variable); `"trajectories"` gives each class's mean curve and
+#'   band (`class`, time variable, `estimate`, `std_error`, `conf_low`,
+#'   `conf_high`), and `"individual"` gives each person's curve (identifier,
+#'   time variable, `class`, `observed`, `class_mean`, `predicted`).
+#' * `"starts"`: One row per start, matching mixture regression.
+#' * `"group_classes"` and `"clusters"`: Returned only for multilevel growth
+#'   mixtures, providing group classes and clusters.
+#' * `"residual_variances"`: Returned only under `variance = "occasion"` or
+#'   `"occasion_by_class"`, with one row per occasion (and class when separate)
+#'   containing `class` (`"all"` when shared), `occasion`, time column value,
+#'   `n_observations`, variance as `estimate`, `std_error`, `conf_low`,
+#'   `conf_high` (log scale), and `boundary`.
+#' * `"recovery"`: Matches mixture regression recovery without `by`, and is not
+#'   returned by `"all"`.
 #'
-#' Pooled imputations ([pool_imputations()]):
-#' \describe{
-#'   \item{`"estimates"`}{One row per pooled parameter: `level`, `outcome`,
-#'     `term`, `parameter`, `estimate`, `standard_error`, `statistic`,
-#'     `p_value`, `p_adjusted`, `conf_low`, `conf_high`, `df`, and the
-#'     `within` and `between` variances with `riv` and `fmi`.}
-#'   \item{`"imputations"`}{Each imputation's aligned estimates, one row
-#'     per imputation and parameter.}
-#'   \item{`"fits"`}{One row per imputation: `imputation`, `log_likelihood`,
-#'     `n_parameters`, `converged` and the label orders used to align it.}
-#' }
-#' @return Nothing; this page documents [get_results()].
-#' @seealso [get_results()]
+#' ## Additive fit ([multilpa()] with `family = "additive"`, `"dispersion"`, or `"additive_dispersion"`)
+#'
+#' * `"parameters"`: Class means, between- and within-group variances, and
+#'   class weights (`level`, `group_class`, `indicator`, `parameter`,
+#'   `estimate`, `standard_error`, `statistic`, `p_value`, `p_adjusted`,
+#'   `conf_low`, `conf_high`), with log-scale variance intervals and
+#'   logit-scale weight intervals. The table takes the argument `adjust`
+#'   (`"none"` by default).
+#' * `"group_classes"`: One row per group class, with `group_class`, `weight`,
+#'   `count`, `n_assigned`, `mean_posterior`, and `effective_groups` (the
+#'   number of perfectly classified groups that would estimate the weight as
+#'   precisely; below `50`, intervals warn).
+#' * `"groups"`: One row per group, with identifier, `n`, `group_class`,
+#'   `posterior`, and one `probability_group_class_*` column per group class.
+#' * `"intercepts"` and `"conditional_intercepts"`: Predicted group intercepts
+#'   on each indicator (`intercept_mean`, `intercept_variance`), one row per
+#'   group and indicator or per group, indicator, and group class.
+#' * `"assignments"`: One row per observation, carrying its group's group
+#'   class.
+#' * `"classification"`: Mean posterior probability of every group class for
+#'   groups assigned to each group class.
+#' * `"fit"`, `"starts"`, and `"data"`: One row describing the fit, one row per
+#'   start, and all columns of the fitted data.
+#' * `"recovery"`: Compares assigned group classes against known ones; requires
+#'   `data` and `truth`, and is not returned by `"all"`.
+#'
+#' ## Cross-level fit (`multilpa(family = "restricted_cross_level")` or `"full_cross_level"`)
+#'
+#' * `"profiles"`: Profiles followed by group classes' means of group means
+#'   (`level`, `profile`, `indicator`, `mean`, `variance`, `prevalence`).
+#' * `"group_classes"`: One row per group class, with `group_class`, `weight`,
+#'   `count`, and `n_assigned`.
+#' * `"composition"`: Share of each profile within each group class
+#'   (`group_class`, `profile`, `share`), model-implied for the full family and
+#'   a posterior-weighted description for the restricted family.
+#' * `"groups"` and `"assignments"`: One row per group and one row per
+#'   observation, each with classes and posterior probabilities.
+#' * `"fit"`, `"starts"`, `"gaussian_diagnostics"`, and `"data"`: One row
+#'   describing the fit, the start record (one row per part of the search for
+#'   the restricted family), one row per Gaussian component, and the data.
+#'
+#' Criteria for a cross-level fit come from a working likelihood and do not
+#' select the number of group classes or model form; see [multilpa()].
+#'
+#' ## General transition fit ([lta()])
+#'
+#' This is the fit that [lta()] returns for the extensions of the basic
+#' transition model listed on its page. In `"profiles"`, `"covariances"`,
+#' `"responses"`, `"gaussian_diagnostics"`, and the transition and initial
+#' tables, profiles are named `"profile_1"`, and so on; in the other tables,
+#' `profile` is the profile number.
+#'
+#' * `"transitions"` and `"initial"`: Model-implied transition and initial
+#'   probabilities averaged over applicable groups and occasions.
+#'   `"transitions"` has one row per group class, occasion (`NA` when invariant
+#'   across occasions), and ordered profile pair (`group_class`, `occasion`,
+#'   `from`, `to`, `probability`, `origin_expected_count`, `supported`,
+#'   `estimated`). `"initial"` has `group_class`, `profile`, and `probability`.
+#' * `"transition_coefficients"` and `"initial_coefficients"`: The same
+#'   parameters as log odds, one row per coefficient with standard error, test
+#'   statistic, interval, and `odds_ratio`.
+#' * `"second_order_transitions"` and `"second_order_coefficients"`: Returned
+#'   only when `order = 2`.
+#' * `"profiles"`, `"covariances"`, `"responses"`, `"ordinal"`,
+#'   `"count_means"`, and `"censored"`: Measurement-model tables with an
+#'   `occasion` column, covering profile means and variances, covariances (when
+#'   `covariance_model = "full"`), and categorical, ordinal, count, and
+#'   censored indicator models.
+#' * `"group_classes"`: One row per group class, with `group_class`, `weight`,
+#'   and `count`.
+#' * `"assignments"`, `"posteriors"`, `"entropy"`, and
+#'   `"information_criteria"`: Same structure and arguments as the other
+#'   transition fits.
+#' * `"fit"`, `"starts"`, `"gaussian_diagnostics"`, and `"data"`: One row
+#'   describing the fit, one row per start, one row per Gaussian component for
+#'   continuous indicators, and all columns of the fitted data.
+#'
+#' ## Pooled imputations ([pool_imputations()])
+#'
+#' * `"estimates"`: One row per pooled parameter, with `level`, `outcome`,
+#'   `term`, `parameter`, `estimate`, `standard_error`, `statistic`, `p_value`,
+#'   `p_adjusted`, `conf_low`, `conf_high`, `df`, `within` and `between`
+#'   variances, `riv`, and `fmi`.
+#' * `"imputations"`: Aligned estimates for each imputation, one row per
+#'   imputation and parameter.
+#' * `"fits"`: One row per imputation, with `imputation`, `log_likelihood`,
+#'   `n_parameters`, `converged`, and the label orders used for alignment.
+#'
+#' @return
+#' Nothing; this page documents [get_results()].
+#' @seealso
+#' [get_results()]
 #' @name get-results-models
 NULL

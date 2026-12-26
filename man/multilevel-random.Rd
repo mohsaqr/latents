@@ -5,242 +5,298 @@
 \alias{latents_multilevel_random}
 \title{Mixtures with normal random effects of the clusters}
 \value{
-The fitting functions return an object of class
-\code{latents_multilevel_random}: a list with the estimates (\code{theta}), the log
-likelihood, the units' class posteriors, the clusters' random-effect
-posteriors and scores, and the tables above through \code{get_results()}.
+The fitting functions return a list containing the estimates (\code{theta}), log
+likelihood, unit class posteriors, cluster random-effect posteriors and
+scores, and the tables described above through \code{\link[=get_results]{get_results()}}.
 }
 \description{
-A two-level mixture in which the clusters differ by a normally distributed
-random effect rather than, or besides, by latent group classes: the
-parametric multilevel latent class model (Vermunt, 2003; Mplus User's Guide
-example 10.6; Latent GOLD's group-level continuous factor) and the
-two-level regression mixture with a random intercept (Muthen & Asparouhov,
-2009; User's Guide example 10.1). The units (rows) of a cluster are
-classified one by one; the random effects belong to the cluster.
+This model family fits two-level mixtures where clusters differ by a
+normally distributed random effect, alone or alongside latent group classes.
+It covers the parametric multilevel latent class model (Vermunt, 2003; Mplus
+User's Guide example 10.6; Latent GOLD's group-level continuous factor). It
+also covers the two-level regression mixture with a random intercept (Muthen
+& Asparouhov, 2009; User's Guide example 10.1). For example, a researcher
+can study whether students in the same school share a school-level shift in
+engagement profiles or test scores. Rows in a cluster are classified one by
+one, while the random effects belong to the cluster.
 }
-\details{
+\section{When to use it}{
+
+A random effect is an unobserved cluster-level shift that varies across
+clusters and creates dependence among the units inside each cluster. Use
+this family when rows inside a cluster share such a shift. If two students
+in the same school share a school-level boost in class membership or
+outcome, their rows are not independent, although different schools remain
+independent of one another. A single-level mixture treats every row as
+independent.
 \itemize{
-\item \code{\link[=multilpa]{multilpa()}} and \code{\link[=multilca]{multilca()}} with \code{random_membership = TRUE}: the
-logits of the profiles have a random effect of the groups of \code{id}.
-\item \code{\link[=mixture_regression]{mixture_regression()}} with \code{id}, \code{class_level = "observation"} and
-\code{random = "intercept"} (a random intercept of the outcome among the
-units of \code{id}), \code{random_membership = TRUE} (a random effect on the class
-logits), or both. \code{family = "gaussian"}.
-\item \code{\link[=mixture_regression]{mixture_regression()}} with \code{id} (the persons), \code{class_level = "group"},
-\code{cluster} (the clusters of the persons) and \code{random_membership = TRUE}:
-a two-level latent class growth model, see the section below.
+\item Use \code{\link[=multilpa]{multilpa()}} and \code{\link[=multilca]{multilca()}} with \code{random_membership = TRUE} when the
+logits of the profiles have a random effect across the groups in \code{id}.
+\item Use \code{\link[=mixture_regression]{mixture_regression()}} with \code{id}, \code{class_level = "observation"}, and
+\code{family = "gaussian"} when you want \code{random = "intercept"},
+\code{random_membership = TRUE}, or both.
+\item Use \code{\link[=mixture_regression]{mixture_regression()}} with \code{id} for persons, \code{class_level = "group"},
+\code{cluster} for clusters of persons, and \code{random_membership = TRUE} for a
+two-level latent class growth model.
+}
 }
 
-Unit \eqn{i} of cluster \eqn{j} is in class \eqn{k} with probability
-\deqn{P(c_{ij} = k \mid u_j) = \frac{\exp(\eta_{ijk})}{\sum_l \exp(\eta_{ijl})},
-  \quad \eta_{ijk} = \gamma_k + z_{ij}'a_k + \lambda_k (u_j + w_j'b),
-  \quad u_j \sim N(0, 1),}{P(c_ij = k | u_j) = exp(eta_ijk) / sum_l exp(eta_ijl),
-  eta_ijk = gamma_k + z_ij' a_k + lambda_k (u_j + w_j' b), u_j ~ N(0, 1),}
-with the reference class's \eqn{\eta} zero (the last profile in
-\code{\link[=multilpa]{multilpa()}}, the first class in \code{\link[=mixture_regression]{mixture_regression()}}), \eqn{z} the
-membership covariates (\code{profile_covariates}, \code{membership}) and \eqn{w} the
-cluster-level covariates of the random effect (\code{group_covariates},
-\code{group_membership}). One random effect serves every logit through its
-loading \eqn{\lambda_k}: the logit of class \eqn{k} against the reference
-has between-cluster variance \eqn{\lambda_k^2}, and two logits correlate
-perfectly (Mplus's \verb{f BY c#1 c#2}, Latent GOLD's \code{Class <- 1 + GCFactor}).
-With two classes this is a random intercept of the logit with variance
-\eqn{\lambda^2}. With \code{n_group_classes} above one the intercepts
-\eqn{\gamma_{gk}} depend on the cluster's group class as well.
+\section{How to ask for it}{
 
-In a regression, the outcome of a unit in class \eqn{k} is
-\deqn{y_{ij} = x_{ij}'\beta_k + c_{ij}'\beta_c + \tau v_j + e_{ij}, \quad
-  v_j \sim N(0, 1), \quad e_{ij} \sim N(0, \sigma_k^2),}{y_ij = x_ij' beta_k +
-  c_ij' beta_c + tau v_j + e_ij, v_j ~ N(0, 1), e_ij ~ N(0, sigma_k^2),}
-a random intercept with variance \eqn{\tau^2} shared by the classes,
-independent of \eqn{u_j}. The likelihood of a cluster is the integral over
-its random effects of the product of its units' mixture densities (summed
-over the group classes), so the units of a cluster are dependent and the
-clusters are the independent units.
-}
-\section{Estimation}{
 
-The integral is taken by adaptive Gauss-Hermite quadrature (Liu & Pierce,
-1994; Pinheiro & Bates, 1995): each cluster's rule of \code{integration_points}
-nodes per random effect (default 15) is
-centred at the mode of the cluster's integrand and spread by its curvature
-there, placed afresh at every evaluation. A cluster's integrand is a
-product of its units' mixtures and can have several modes far apart
-(small clusters, such as dyads, with well separated classes and a random
-intercept), which a rule centred on one of them misses whatever its
-number of points. At the start and at the end of every search the rule is
-therefore compared with one over every mode found by a scan of the
-integrand on a fixed grid (the modes' normal approximations mixed as the
-proposal); when the two differ by more than 1e-6 in the log likelihood
-the fit uses the rule over every mode (\code{multimodal_clusters} in \code{"fit"})
-and, when they differ by more than 0.01, warns
-(\code{latents_quadrature_multimodal}).
-
-The model without random effects is fitted first, by the entry point's
-own search with \code{n_starts} starts; it is the model at a variance of zero,
-and its log likelihood is kept (\code{baseline_log_likelihood} in \code{"fit"}). The
-adaptive log likelihood is then maximized by quasi-Newton steps with
-analytic scores from starts of four kinds (\code{kind} in \code{"starts"}): that
-model with a positive standard deviation (\code{"baseline"}); \code{n_starts}
-perturbations of it with standard deviations of either sign
-(\code{"perturbed"}); half as many with larger noise and standard deviations
-of two to several times the first start's (\code{"wide"}); and, with a random
-intercept, the classes of the outcome centred within its clusters, what
-separates the clusters given to the random intercept (\code{"centred"}). The
-perturbed and wide starts are screened for 20 iterations and the best of
-each finished (a quarter, at least two and one); the others are always
-finished. A start has converged when a Newton step with the differenced
-gradient and curvature of the adaptive log likelihood would gain no more
-than \code{tol} per unit (at least 1e-4). \code{select_start} chooses the reported
-start as in the other fits: \code{"likelihood"} (default) the highest log
-likelihood whether or not that start converged (the fit then warns),
-\code{"converged"} the highest among the converged ones (the fit warns when a
-start that did not converge ended higher). A wide or centred start is
-reported only when it ends above the others by more than 1e-6 per unit.
-The accuracy of the integration is reported as \code{quadrature_change}, the
-change of the log likelihood under four more points per random effect
-(every node of both rules is used). It shows the size of the error, not a
-bound: with a large spread of the random logit the error was about twice
-the change.
-
-Standard errors are from the observed information (central differences of
-the score, the nodes following the point); \code{vcov_type = "robust"} in
-\code{get_results()} and \code{type = "robust"} in \code{vcov()} give the sandwich with
-the clusters' scores and the factor \eqn{G / (G - 1)}, \code{"opg"} the outer
-product. The sign of each random effect is not identified: the largest
-loading and \eqn{\tau} are reported non-negative. The standard deviations
-of the random effects (\eqn{\lambda_k}, \eqn{\tau}) have no Wald statistic
-or p-value, since zero is the boundary of a variance; \eqn{\tau} and a
-single loading have their interval on the log scale.
-
-A random effect is on the boundary of its variance when the log
-likelihood with its standard deviations at zero (the other estimates as
-they are) is within the convergence gain (\code{tol} per unit, at least 1e-4)
-of the maximum: the fit warns, those standard deviations are reported as
-zero without a standard error, and the model is the one without the
-effect. \code{"fit"} gives the likelihood-ratio statistic against the model
-without random effects (the higher of its own search's maximum and its
-likelihood at this fit's other estimates); its p-value is the 50:50
-mixture of zero and a chi-square with one degree of freedom (Self &
-Liang, 1987) when one variance is added, and not given otherwise. The
-number of parameters, AIC and BIC count a standard deviation held at zero.
-
-The covariates of the random effect enter through it, \eqn{\lambda_k (u_j
-+ w_j'b)} (Mplus's \code{f ON w} with the factor's residual variance one), so
-they move the logit of class \eqn{k} by \eqn{\lambda_k b} per unit, which
-\code{"membership"} reports with a delta-method error. When the effect has no
-residual spread beside its covariates, \eqn{\lambda} goes to zero and
-\eqn{b} to infinity with their product finite: the two are then not
-identified and the fit is refused (\code{latents_not_identified}); the
-covariates then belong among the membership covariates of the model
-without the random effect.
-
-The clusters are the independent units. They must outnumber the
-cluster-level parameters (the standard deviations, the slopes of the
-effect's covariates, and the means they vary about), and some cluster
-must have more than one row.
-
-}
-
-\section{Persons with a trajectory within clusters}{
-
-With \code{class_level = "group"} the units classified are the persons of
-\code{id}, each with several rows (occasions), and the random effect belongs
-to the clusters of \code{cluster}: occasions within persons within clusters
-(Mplus User's Guide example 10.11; Latent GOLD's group-level continuous
-factor on the classes of cases with replications). A person's rows follow
-the regression of its class on the predictors of the formula (time),
-without random effects within the class, and are independent given the
-class: a latent class growth model. \code{family} is \code{"binomial"},
-\code{"ordinal"}, \code{"gaussian"} or \code{"poisson"}; \code{thresholds = "equal"} gives an
-ordinal outcome one set of thresholds and every class but the first an
-intercept; \code{common}, \code{membership} (covariates of the persons),
-\code{group_membership} (cluster-level covariates of the random effect),
-\code{variance} and \code{link} apply. A cluster's likelihood is the integral over
-\eqn{u_j} of the product of its persons' mixture densities,
-\deqn{L_j = \int \prod_{i \in j} \sum_k P(c_{ij} = k \mid u)
-  \prod_t f_k(y_{ijt}) \, \phi(u) \, du,}{L_j = int prod_i sum_k
-  P(c_ij = k | u) prod_t f_k(y_ijt) phi(u) du,}
-the model without the random effect being the latent class growth model
-of \code{\link[=mixture_regression]{mixture_regression()}} with \code{class_level = "group"}. In the tables a
-unit is a person: \code{"assignments"} has one row per person with its
-cluster, and \code{"trajectories"} gives each class's linear predictor and
-expected outcome over the observed values of the first numeric predictor
-(\code{"thresholds"} an ordinal outcome's thresholds in every class).
-\code{n_group_classes} stays one.
-}
-
-\section{Tables}{
-
-\code{get_results()} (\code{as.data.frame()} gives \code{"coefficients"}) returns one
-tidy data frame per name; the class column is \code{profile} for \code{\link[=multilpa]{multilpa()}}
-and \code{class} for \code{\link[=mixture_regression]{mixture_regression()}}.
+\if{html}{\out{<div class="sourceCode">}}\preformatted{fit <- multilpa(course_engagement, activity, "student", n_profiles = 2,
+                random_membership = TRUE, n_starts = 2, seed = 1)
+}\if{html}{\out{</div>}}
 \itemize{
-\item \code{"coefficients"}: one row per free parameter (\code{parameter}, \code{block},
-class, \code{group_class}, \code{term}) with \code{estimate}, \code{standard_error},
-\code{statistic}, \code{p_value}, \code{conf_low}, \code{conf_high}. Standard deviations of
-the outcome are on the log scale (\code{log_sd}), category probabilities as
-logits against the first category.
-\item \code{"random_effects"}: one row per loading \eqn{\lambda_k} and for
-\eqn{\tau}: \code{standard_deviation}, its error, the \code{variance} and its
-standard error and interval (on the log scale).
-\item \code{"membership"}: the class logits' intercepts and slopes (\code{effect}
-\code{"logit"}), the slopes \eqn{b} of the random effect on cluster
-covariates (\code{"random_effect"}) and the slopes \eqn{\lambda_k b} they
-give the logits (\code{"logit_through_random_effect"}).
-\item \code{"classes"}: the model-implied class proportions (averaged over the
-units, group classes and random effect) with delta-method errors, the
-expected sizes and the modal counts.
-\item \code{"responses"} (categorical indicators), \code{"profiles"} (continuous ones:
-means and standard deviations), \code{"residual_variances"} (a regression)
-and \code{"group_classes"} (with group classes).
-\item \code{"clusters"}: one row per cluster: its units, the posterior mean and
-standard deviation of each random effect (\code{membership_effect} in
-standard units, \code{intercept_effect} in the outcome's units), the group
-class posterior and the cluster's log likelihood.
-\item \code{"assignments"} (one row per unit, with the data), \code{"posteriors"},
-\code{"entropy"}, \code{"information_criteria"}, \code{"fit"}, \code{"starts"} and \code{"data"}.
+\item \code{random_membership = TRUE}: Adds a random effect to the class logits
+across clusters.
+\item \code{random = "intercept"}: Adds a random intercept on the outcome within \code{id}
+in \code{\link[=mixture_regression]{mixture_regression()}} with \code{class_level = "observation"}.
+\item \code{class_level = "group"} with \code{cluster}: Classifies persons across
+occasions inside clusters for a two-level latent class growth model.
+\item \code{n_group_classes}: Sets the number of latent group classes for clusters;
+must stay \code{1} when using cluster covariates of the random effect or
+trajectory models with \code{random_membership = TRUE}.
+\item \code{integration_points}: Sets the number of quadrature nodes per random
+effect, from \code{3} to \code{100}, with default \code{15}.
+\item \code{n_starts}: Sets the number of starting values for the baseline model and
+the perturbed starts.
+\item \code{select_start}: Chooses \code{"likelihood"} (default) for the highest log
+likelihood or \code{"converged"} for the highest converged fit.
+\item \code{vcov_type}: In \code{\link[=get_results]{get_results()}}, selects \code{"robust"} for cluster-level
+sandwich covariances with the \code{G / (G - 1)} factor, or \code{"opg"} for the
+outer product.
+}
 }
 
-\code{print()}, \code{summary()}, \code{plot()} (each cluster's random effects with their
-posterior intervals), \code{coef()}, \code{vcov()}, \code{confint()}, \code{logLik()} and
-\code{nobs()} apply. \code{bic} and \code{sabic} count the clusters, as \code{nobs()} and
-\code{stats::BIC()} do; \code{bic_individual} counts the units, as Mplus does.
-\code{simulate()} draws each cluster's group class and standard normal
-effects, each unit's class given them, and the unit's data: a class or
-profile model returns the fitted data with the indicators drawn,
-\code{true_class} and, with classes of clusters, \code{true_group_class}, the data
-sets stacked under \code{sim}; a regression or a latent class growth model one
-column per draw (\code{sim_1}, ...). \code{predict()} is not implemented.
+\section{Reading the result}{
 
+Call \code{\link[=get_results]{get_results()}} to get one tidy data frame per requested table name;
+\code{as.data.frame()} returns \code{"coefficients"}. The class column is \code{profile}
+for \code{\link[=multilpa]{multilpa()}} and \code{class} for \code{\link[=mixture_regression]{mixture_regression()}}.
+\itemize{
+\item \code{"coefficients"}: One row per free parameter (\code{parameter}, \code{block}, class,
+\code{group_class}, \code{term}) with \code{estimate}, \code{standard_error}, \code{statistic},
+\code{p_value}, \code{conf_low}, and \code{conf_high}. Outcome standard deviations are on
+the log scale (\code{log_sd}), and category probabilities are logits against
+the first category.
+\item \code{"random_effects"}: One row per loading \code{lambda_k} and for \code{tau}, showing
+\code{standard_deviation}, its error, \code{variance}, its standard error, and an
+interval formed on the log scale.
+\item \code{"membership"}: Class logit intercepts and slopes, cluster-covariate
+slopes \code{b}, and implied logit slopes \code{lambda_k * b}. The column \code{effect}
+names them \code{"logit"}, \code{"random_effect"}, and
+\code{"logit_through_random_effect"}.
+\item \code{"classes"}: Model-implied class proportions averaged over units, group
+classes, and random effects, with delta-method errors, expected sizes, and
+modal counts.
+\item \code{"clusters"}: One row per cluster with unit count, posterior mean and
+standard deviation of each random effect, group-class posterior, and
+cluster log likelihood. \code{membership_effect} is in standard units and
+\code{intercept_effect} in outcome units.
+\item \code{"assignments"}, \code{"posteriors"}, \code{"entropy"}, \code{"information_criteria"},
+\code{"fit"}, \code{"starts"}, \code{"data"}: Unit assignments with data, posterior
+probabilities, entropy, information criteria, fit diagnostics,
+starting-value summaries, and input data. For persons with a trajectory,
+\code{"assignments"} has one row per person and holds the person and the
+cluster instead of the data, and there is no \code{"data"} table.
+\item \code{"responses"}, \code{"profiles"}, \code{"residual_variances"}, \code{"group_classes"}:
+Categorical indicator tables, continuous means and standard deviations,
+residual variances of a regression or a Gaussian trajectory, and
+group-class summaries when applicable.
+\item \code{"trajectories"}, \code{"thresholds"}: For persons with a trajectory, linear
+predictors and expected outcomes over observed values of the first numeric
+predictor, and ordinal thresholds per class.
+}
 }
 
-\section{Conditions}{
+\section{Requirements}{
 
-Errors: \code{latents_bad_argument} for an option this model does not take
-(it names the options it takes), \code{integration_points} outside 3 to 100, a
-\code{random} other than the intercept, a family other than \code{"gaussian"}
-(rows classified) or outside the four of a trajectory, \code{random} with
-\code{class_level = "group"}, several outcomes, or an enumeration
-(\code{\link[=enumerate_classes]{enumerate_classes()}}, \code{\link[=enumerate_regressions]{enumerate_regressions()}}); \code{latents_bad_data}
-for a covariate of the random effect that varies within clusters, has
-missing values or is not numeric, or a person in several clusters; \code{latents_not_identified} when every
-cluster is a single row, or the random effect has no spread beside its
-covariates; \code{latents_too_few_groups} for no more clusters than
-cluster-level parameters, or a robust covariance with no more clusters
-than parameters; \code{latents_no_converge} from \code{vcov()} of a fit that did
-not converge; \code{latents_unsupported_prediction}. Warnings: \code{latents_no_converge} when
-the reported start did not converge, or a higher one was passed over;
-\code{latents_random_boundary} for a random effect without spread or a
-variance on its floor; \code{latents_boundary} for response probabilities at
-0 or 1 (in a trajectory: a class with an empty category or without counts,
-judged by what the likelihood could still gain; its coefficients and
-thresholds are held, without standard errors);
-\code{latents_quadrature_inaccurate} when four more points change the
-log likelihood by more than 0.01; \code{latents_quadrature_multimodal} when
-integrating clusters over several modes changes it by as much;
-\code{latents_singular_information} when the information matrix is singular.
+The model takes one outcome and is not available in \code{\link[=enumerate_classes]{enumerate_classes()}} or
+\code{\link[=enumerate_regressions]{enumerate_regressions()}}. Clusters are the independent units and must
+outnumber cluster-level parameters, and at least one cluster must contain
+more than one row.
+
+Cluster-level covariates of the random effect, given in \code{group_covariates}
+or \code{group_membership}, must be complete and constant within clusters,
+\code{group_covariates} must name numeric columns, and both arguments need
+\code{n_group_classes = 1}. For \code{\link[=mixture_regression]{mixture_regression()}} with
+\code{random = "intercept"}, use \code{id}, \code{class_level = "observation"}, and
+\code{family = "gaussian"}. For trajectory models with \code{class_level = "group"},
+every person belongs to one cluster, supported families are \code{"binomial"},
+\code{"ordinal"}, \code{"gaussian"}, and \code{"poisson"}, and \code{n_group_classes} stays \code{1}.
+}
+
+\section{Technical details}{
+
+\subsection{The model}{
+
+For unit \code{i} in cluster \code{j}, the probability of class \code{k} given the random
+effect \code{u_j} is:
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{P(c_ij = k | u_j) = exp(eta_ijk) / sum_l exp(eta_ijl)
+eta_ijk = gamma_k + z_ij' a_k + lambda_k (u_j + w_j' b), u_j ~ N(0, 1)
+}\if{html}{\out{</div>}}
+
+The reference class has \code{eta} equal to zero: the last profile in
+\code{\link[=multilpa]{multilpa()}}, and the first class in \code{\link[=mixture_regression]{mixture_regression()}}. Here \code{z} holds
+the membership covariates, given in \code{profile_covariates} or \code{membership},
+and \code{w} holds the cluster-level covariates of the random effect, given in
+\code{group_covariates} or \code{group_membership}.
+
+One random effect enters every logit through loading \code{lambda_k}, so the
+between-cluster logit variance is \code{lambda_k^2} and any two logits correlate
+perfectly. This is \verb{f BY c#1 c#2} in Mplus and \code{Class <- 1 + GCFactor} in
+Latent GOLD. With two classes, this reduces to a random logit intercept with
+variance \code{lambda^2}. When \code{n_group_classes} is greater than one, intercepts
+\code{gamma_gk} also depend on the cluster's group class.
+
+In a regression, the outcome of unit \code{i} in class \code{k} is:
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{y_ij = x_ij' beta_k + c_ij' beta_c + tau v_j + e_ij
+}\if{html}{\out{</div>}}
+
+Here \code{v_j ~ N(0, 1)} gives a random intercept with variance \code{tau^2} shared
+across classes and independent of \code{u_j}, and \code{e_ij ~ N(0, sigma_k^2)}. The
+cluster likelihood integrates the product of its units' mixture densities
+over the random effects, summing over group classes when present.
+}
+
+\subsection{Persons with a trajectory within clusters}{
+
+With \code{class_level = "group"}, the classified units are persons in \code{id}, each
+spanning multiple occasions, nested inside \code{cluster}. This is Mplus User's
+Guide example 10.11, and Latent GOLD's group-level continuous factor on the
+classes of cases with replications.
+
+A person's rows follow the class regression on formula predictors, such as
+time, without within-class random effects, and they are independent given
+class membership. Without the random effect, this is the latent class growth
+model of \code{\link[=mixture_regression]{mixture_regression()}} with \code{class_level = "group"}.
+
+Supported families are \code{"binomial"}, \code{"ordinal"}, \code{"gaussian"}, and
+\code{"poisson"}. \code{thresholds = "equal"} shares thresholds across classes and
+adds a class intercept after the first. Options \code{common}, \code{membership},
+\code{group_membership}, \code{variance}, and \code{link} apply, and \code{n_group_classes}
+stays \code{1}.
+
+The cluster likelihood is:
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{L_j = int prod_i sum_k P(c_ij = k | u) prod_t f_k(y_ijt) phi(u) du
+}\if{html}{\out{</div>}}
+}
+
+\subsection{Integration}{
+
+Integration uses adaptive Gauss-Hermite quadrature, a way of computing an
+integral as a weighted sum over nodes (Liu & Pierce, 1994; Pinheiro & Bates,
+1995). It uses \code{integration_points} nodes per random effect. Each cluster's
+nodes are centred at the mode of its integrand, spread by the curvature
+there, and placed afresh at every evaluation.
+
+A rule centred on one mode misses the other modes of a cluster's integrand.
+Such modes arise in small clusters, such as dyads, with well separated
+classes and a random intercept. The rule at the start and end of each search
+is therefore compared against a multi-mode grid scan. If log likelihoods
+differ by more than \code{1e-6}, the multi-mode rule is used
+(\code{multimodal_clusters} in \code{"fit"}). A difference above \code{0.01} triggers a
+warning.
+
+Accuracy is reported as \code{quadrature_change}, the log-likelihood change with
+four extra points per effect. It shows the size of the error, not a bound:
+with wide random-logit spread, error was about twice that change.
+}
+
+\subsection{Starting values}{
+
+The zero-variance baseline model is fitted first with \code{n_starts} starts
+(\code{baseline_log_likelihood} in \code{"fit"}). Quasi-Newton optimization with
+analytic scores then runs from four kinds of start, named in the column
+\code{kind} of \code{"starts"}:
+\itemize{
+\item \code{"baseline"}: the zero-variance model with a positive standard deviation.
+\item \code{"perturbed"}: \code{n_starts} starts that vary the baseline start, with
+standard deviations of either sign.
+\item \code{"wide"}: half as many starts, with larger noise and standard deviations
+of two to several times the baseline start's.
+\item \code{"centred"}: for random intercepts only. It takes the classes of the
+outcome centred within its clusters and gives what separates the clusters
+to the random intercept.
+}
+
+Perturbed and wide starts are screened for \code{20} iterations before the top
+fraction is finished: a quarter, with at least two perturbed starts and one
+wide start.
+
+Under \code{select_start}, \code{"likelihood"} (the default) reports the highest log
+likelihood, with a warning if that start is unconverged. \code{"converged"} picks
+the highest converged fit, with a warning if an unconverged start is higher.
+Wide or centred starts are reported only when they beat the others by more
+than \code{1e-6} per unit.
+}
+
+\subsection{Convergence}{
+
+A start has converged when a differenced Newton step gains at most \code{tol} per
+unit (at least \code{1e-4} in total).
+}
+
+\subsection{Identification and boundaries}{
+
+Random-effect signs are unidentified, so the largest loading and \code{tau} are
+reported as non-negative. Standard deviations have no Wald statistic or
+p-value because zero is a boundary, and \code{tau} or a single loading uses a
+log-scale interval.
+
+A random effect's zero-variance log likelihood can be within the convergence
+gain (\code{tol} per unit, at least \code{1e-4} in total) of the maximum. Its standard
+deviations are then held at zero without standard errors, and a warning is
+issued. Parameters, AIC, and BIC still count standard deviations held at
+zero.
+
+\code{"fit"} reports the likelihood-ratio test against the model without the
+random effect. The p-value uses the 50:50 mixture of zero and chi-square(1)
+(Self & Liang, 1987) only when one variance is added. The log likelihood of
+the model without the random effect is the higher of its own search's
+maximum and its value at this fit's other estimates.
+
+Covariates in \verb{lambda_k (u_j + w_j' b)} shift logits by \code{lambda_k * b} per
+unit, with delta-method errors. If \code{lambda} goes to zero while \code{b} grows
+infinite, the two are not identified and the fit is refused. The covariates
+then belong among the membership covariates of the model without the random
+effect.
+
+Some estimates are held without standard errors. These are variances on
+their floor, response probabilities at 0 or 1, and the coefficients and
+thresholds of a trajectory class with an empty category or without counts.
+}
+
+\subsection{Standard errors}{
+
+Standard errors come from the observed information, by central differences
+of the score with moving nodes. A fit that did not converge has none.
+
+\code{"robust"} applies a cluster-level sandwich covariance with the
+\code{G / (G - 1)} factor, and \code{"opg"} uses the outer product. They are chosen
+with \code{vcov_type} in \code{\link[=get_results]{get_results()}} and with \code{type} in \code{vcov()}, as in
+\code{vcov_type = "robust"} and \code{type = "robust"}. Both need more clusters than
+free parameters.
+}
+
+\subsection{Methods and simulation}{
+
+\code{print()}, \code{summary()}, \code{plot()}, \code{coef()}, \code{vcov()}, \code{confint()},
+\code{logLik()}, and \code{nobs()} are supported, while \code{predict()} is not
+implemented. \code{plot()} shows the cluster random effects with posterior
+intervals. \code{bic} and \code{sabic} count clusters, matching \code{nobs()} and
+\code{stats::BIC()}, while \code{bic_individual} counts units like Mplus.
+
+\code{simulate()} draws cluster group classes, standard normal effects, unit
+classes, and outcomes. The draws are stacked under \code{sim} for class and
+profile models, and named \code{sim_1}, ... for regressions and growth models. A
+class or profile model returns the fitted data with the indicators drawn,
+\code{true_class}, and, with group classes, \code{true_group_class}.
+}
 }
 
 \examples{
@@ -272,19 +328,18 @@ get_results(growth, "trajectories")
 }
 \references{
 Asparouhov, T., & Muthen, B. (2008). Multilevel mixture models. In G. R.
-Hancock & K. M. Samuelsen (Eds.), Advances in latent variable mixture
-models (pp. 27-51). Information Age.
+Hancock & K. M. Samuelsen (Eds.), Advances in latent variable mixture models
+(pp. 27-51). Information Age.
 
 Liu, Q., & Pierce, D. A. (1994). A note on Gauss-Hermite quadrature.
 Biometrika, 81(3), 624-629.
 
-Muthen, B., & Asparouhov, T. (2009). Multilevel regression mixture
-analysis. Journal of the Royal Statistical Society: Series A, 172(3),
-639-657.
+Muthen, B., & Asparouhov, T. (2009). Multilevel regression mixture analysis.
+Journal of the Royal Statistical Society: Series A, 172(3), 639-657.
 
-Pinheiro, J. C., & Bates, D. M. (1995). Approximations to the
-log-likelihood function in the nonlinear mixed-effects model. Journal of
-Computational and Graphical Statistics, 4(1), 12-35.
+Pinheiro, J. C., & Bates, D. M. (1995). Approximations to the log-likelihood
+function in the nonlinear mixed-effects model. Journal of Computational and
+Graphical Statistics, 4(1), 12-35.
 
 Self, S. G., & Liang, K.-Y. (1987). Asymptotic properties of maximum
 likelihood estimators and likelihood ratio tests under nonstandard
@@ -295,8 +350,7 @@ Vermunt, J. K. (2003). Multilevel latent class models. Sociological
 Methodology, 33(1), 213-239.
 }
 \seealso{
-\code{\link[=multilca]{multilca()}} and \code{\link[=multilpa]{multilpa()}} for group classes, the
-nonparametric alternative; \code{\link[=mixture_regression]{mixture_regression()}} with
-\code{class_level = "group"} and \code{random} for a growth mixture, where the
-units themselves are classified.
+\code{\link[=multilca]{multilca()}} and \code{\link[=multilpa]{multilpa()}} for group classes, the nonparametric
+alternative; \code{\link[=mixture_regression]{mixture_regression()}} with \code{class_level = "group"} and
+\code{random} for a growth mixture, where the units themselves are classified.
 }

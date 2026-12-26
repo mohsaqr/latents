@@ -2,74 +2,74 @@
 % Please edit documentation in R/wildcards.R
 \name{plot_heatmap}
 \alias{plot_heatmap}
-\title{Plot profile means as tiles of profiles by indicators, or a grid's criterion
-as tiles of candidates}
+\title{Plot profile means as tiles of profiles by indicators, or a grid's criterion as tiles of candidates}
 \usage{
 plot_heatmap(x, main = NULL, subtitle = NULL)
 }
 \arguments{
-\item{x}{One of:
-\itemize{
-\item a profile or class fit from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}} or
-\code{\link[=multilca]{multilca()}}, with or without covariates;
-\item a transition fit from \code{\link[=lta]{lta()}} of class \code{multilpa_transitions}. The
-general transition fits (class \code{multilpa_lta}) have no heat map and
-are refused; \code{class(x)} tells which one \code{\link[=lta]{lta()}} returned;
-\item an enumeration grid from \code{\link[=enumerate_lpa]{enumerate_lpa()}}, \code{\link[=enumerate_lca]{enumerate_lca()}},
-\code{\link[=enumerate_classes]{enumerate_classes()}} or \code{\link[=enumerate_regressions]{enumerate_regressions()}}. A grid of
-group-class families (\code{enumerate_classes(family = )}) is refused;
-\item a \code{\link[=diagnostics]{diagnostics()}} result, which is drawn from the fit it checked.
-}}
+\item{x}{Supply a fitted model or grid object from the package. Accepted
+inputs are a profile or class fit from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}}, or
+\code{\link[=multilca]{multilca()}} (with or without covariates), a transition fit from \code{\link[=lta]{lta()}}
+that uses none of the extensions listed in \code{\link[=lta]{lta()}}, an enumeration grid from
+\code{\link[=enumerate_lpa]{enumerate_lpa()}}, \code{\link[=enumerate_lca]{enumerate_lca()}}, \code{\link[=enumerate_classes]{enumerate_classes()}}, or
+\code{\link[=enumerate_regressions]{enumerate_regressions()}} (excluding grids of group-class families and grids
+over distributions), or a \code{\link[=diagnostics]{diagnostics()}} result drawn from its underlying
+fit. You can check which kind of transition object \code{\link[=lta]{lta()}} returned by
+inspecting its class. A fit with only count or censored indicators has no
+heat map.}
 
-\item{main, subtitle}{Title and subtitle of the plot. \code{NULL} (default)
-keeps the view's own text.}
+\item{main}{Sets the main title of the plot. The default is \code{NULL}, which
+keeps the view's own title text. Changing it replaces that default heading.}
+
+\item{subtitle}{Sets the subtitle of the plot. The default is \code{NULL}, which
+keeps the view's own subtitle text. Changing it replaces that default
+subheading.}
 }
 \value{
-A ggplot object.
-
-Errors:
-\itemize{
-\item \code{latents_nothing_to_plot} when the package returned \code{x} but this
-function has no plot of it: an additive or cross-level fit, a mixture
-regression, a growth mixture, a general transition fit or a grid of
-group-class families. For an object of the wrong kind, the message names
-the plot functions that apply to it;
-\item \code{latents_not_a_fit} when \code{x} is not a fit, grid or other result of the
-package, for example a data frame;
-\item \code{latents_missing_package} when ggplot2 is not installed.
-}
+A \code{ggplot} object.
 }
 \description{
-\code{plot_heatmap()} plots a grid of tiles: for a profile, class or transition
-fit, one row per profile and one column per indicator; for an enumeration
-grid, one tile per candidate, showing how far its information criterion is
-above the lowest.
+\code{plot_heatmap()} draws a grid of tiles to summarize latent-variable models
+or enumeration grids at a glance. For a profile, class, or transition fit,
+the rows show profiles or classes and the columns show indicators. For an
+enumeration grid, each tile represents one candidate model and shows how far
+its information criterion sits above the lowest value in the grid.
 }
 \details{
-\strong{A fit with continuous indicators.} Each tile is the profile's mean of
-the indicator minus the indicator's observed mean, in observed standard
-deviations (weighted ones for a fit with sampling weights). The value is
-printed in the tile. Tiles below the mean are red, tiles above it blue,
-and a tile at the mean is white. Categorical, ordinal and count
-indicators of such a fit are not drawn; a caption names them.
+\subsection{Continuous indicators}{
 
-\strong{A fit with categorical or ordinal indicators only.} The tiles are
-response probabilities, darker for higher values. When every indicator
-has two categories, the tile is the probability of the last category.
-When an indicator has more, there is one panel per profile, with the
-indicators in rows and the categories in columns.
+For a fit with continuous indicators, each tile shows the profile mean minus
+the observed mean, expressed in observed standard deviations. When the fit
+uses sampling weights, weighted means and standard deviations are used. The
+numerical value is printed inside the tile, with red below the mean, blue
+above it, and white at the mean. Categorical, ordinal, count, and censored
+indicators are omitted from these tiles and named in a caption.
+}
 
-\strong{An enumeration grid.} The x-axis is the number of classes and the
-y-axis the number of group classes. Each tile is one candidate, labelled
-with how far its criterion is above the lowest in the grid (\code{+12}); the
-lowest candidate is labelled \code{lowest}, and a candidate that was not
-fitted or did not converge is marked \code{x}. The fill is darker the closer
-the candidate is to the lowest. The criterion is \code{bic_groups} (BIC with
-the number of groups as the sample size) on a profile or class grid and
-\code{bic} on a transition or regression grid. A grid with several covariance
-structures has one panel per structure.
-\code{plot_selection(x, what = "heatmap", using = )} draws the same view with
+\subsection{Categorical or ordinal indicators}{
+
+For a fit with only categorical or ordinal indicators, tiles display
+response probabilities, with darker shading for higher probabilities. When
+every indicator has two categories, each tile shows the probability of the
+last category. When any indicator has more than two categories, the plot
+creates one panel per profile, placing indicators in rows and categories in
+columns. An indicator with two categories still shows only its last one
+there.
+}
+
+\subsection{Enumeration grids}{
+
+For an enumeration grid, the horizontal axis shows the number of classes and
+the vertical axis shows the number of group classes. Each tile labels how
+far the candidate's criterion sits above the lowest value, such as \code{+12},
+marks the lowest candidate as \code{lowest}, and marks unfitted or non-converged
+candidates with \code{x}. Darker shading indicates values closer to the lowest.
+Profile or class grids use \code{bic_groups} (BIC with the number of groups as
+the sample size), while transition or regression grids use \code{bic}. Grids with
+multiple covariance structures split into one panel per structure, and
+\code{plot_selection(x, what = "heatmap", using = )} draws the same layout with
 another criterion.
+}
 }
 \examples{
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
@@ -90,7 +90,7 @@ plot_heatmap(grid)
 \dontshow{\}) # examplesIf}
 }
 \seealso{
-\code{\link[=plot_profiles]{plot_profiles()}}, \code{\link[=plot_bars]{plot_bars()}} and \code{\link[=plot_responses]{plot_responses()}} for
-other views of the same means and probabilities; \code{\link[=plot_selection]{plot_selection()}}
-and \code{\link[=plot_enumeration]{plot_enumeration()}} for the other views of a grid.
+\code{\link[=plot_profiles]{plot_profiles()}}, \code{\link[=plot_bars]{plot_bars()}}, and \code{\link[=plot_responses]{plot_responses()}} for other views of
+the same means and probabilities; \code{\link[=plot_selection]{plot_selection()}} and
+\code{\link[=plot_enumeration]{plot_enumeration()}} for the other views of a grid.
 }

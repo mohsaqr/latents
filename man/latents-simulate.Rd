@@ -38,91 +38,109 @@
 \method{simulate}{latents_fmm_structural}(object, nsim = 1, seed = NULL, n = NULL, ...)
 }
 \arguments{
-\item{object}{A fitted model from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}},
-\code{\link[=multilca]{multilca()}}, \code{\link[=fmm]{fmm()}} or \code{\link[=lta]{lta()}}.}
+\item{object}{A fitted model returned by \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}},
+\code{\link[=multilca]{multilca()}}, \code{\link[=fmm]{fmm()}}, or \code{\link[=lta]{lta()}}. It supplies the fitted parameters,
+conditioning variables, and data structure for drawing new samples.}
 
-\item{nsim}{Number of data sets to draw.}
+\item{nsim}{The number of simulated data sets to draw and stack in the
+output. The default is \code{1}, and increasing it returns more replicates in one
+table.}
 
-\item{seed}{\code{NULL} (the current random stream) or a whole number for
-\code{\link[=set.seed]{set.seed()}}. With a seed, the caller's random stream is restored
-afterwards.}
+\item{seed}{A random seed for reproducible draws. By default it is \code{NULL},
+which continues the current random stream, whereas a whole number sets the
+seed and restores the caller's stream afterward.}
 
-\item{n}{\code{NULL} (the fitted sample) or the number of units of each data
-set: rows of a single-level model, groups of a multilevel one, persons of
-a transition model (its clusters, each with all its persons, when the
-group classes are classes of clusters: \code{\link[=lta]{lta()}} with \code{cluster}). Units of
-the fitted design are drawn at random, each at most \code{ceiling(n / N)}
-times and each time with its own draw, and are renumbered \verb{1..n}.}
+\item{n}{The number of units in each simulated data set. By default it is
+\code{NULL}, which keeps the fitted sample size; a supplied value sets the count
+of rows of a single-level model, groups of a multilevel one, persons of a
+transition model, or its clusters (each with all its persons when the group
+classes of \code{\link[=lta]{lta()}} are classes of clusters). The \code{N} units of the fitted
+design are sampled at random, each at most \code{ceiling(n / N)} times with a
+separate draw each time, and renumbered \verb{1..n}.}
 
-\item{...}{Not used.}
+\item{...}{Not used. An argument given here raises a warning.}
 }
 \value{
-A data frame with one row per row of each data set, the data sets
-stacked:
+The function returns a data frame that stacks all simulated data sets row by
+row.
 \itemize{
-\item \code{sim}: the data set, \verb{1..nsim};
-\item the columns of the fitted data, with every indicator drawn (missing
-values of the fitted data are drawn too) and the other columns as
-fitted; a person a continuous-time transition model left out, having
-no observed indicator, keeps missing indicators and has no class;
-\item \code{true_class}: the class (profile, or state of a transition model) the
-row was drawn from; absent for a model with group classes only
-(\code{family = "additive"});
-\item \code{true_group_class}: the group class, for a model with more than one.
+\item \code{sim}: Identifies the simulated data set from \code{1} to \code{nsim}.
+\item Fitted data columns: Contain every indicator drawn from the model, also
+where the fitted data are missing, alongside the other columns as fitted.
+A person excluded by a continuous-time transition model, having no
+observed indicator, keeps missing indicators and has no class.
+\item \code{true_class}: Records the class, profile, or transition state from which
+the row was drawn. It is omitted when a model has only group classes
+(\code{family = "additive"}).
+\item \code{true_group_class}: Records the group class when the model has more than
+one group class.
 }
 
-The attribute \code{"seed"} records the random state, as \code{\link[stats:simulate]{stats::simulate()}}
-does. A drawn column has the type of the data's column; a count beyond
-the integer range is returned as a double. Errors:
-\code{latents_bad_argument} for \code{nsim}, \code{n} or \code{seed};
-\code{latents_unsupported_simulation} for a cross-level family, a fit with a
-noise component and a fit of person-centred or person-scaled
-indicators; \code{latents_bad_data} when the fitted data already have a
-column named \code{sim}, \code{true_class} or \code{true_group_class};
-\code{latents_incomplete_fit} for a fit that stores no data.
+The fitted data may not already have a column named \code{sim}, \code{true_class}, or
+\code{true_group_class}.
+
+A \code{seed} attribute records the random state, matching standard \code{simulate()}
+behaviour. Column types match the fitted data, except counts outside the
+integer range, which are returned as doubles.
 }
 \description{
-\code{simulate()} draws new data sets from a fitted model: the classes from
-the fitted class probabilities, then every indicator from its class's
-fitted distribution. The design the model conditions on is kept as it was
-fitted: the units and their group sizes, the occasions of a transition
-model, the covariates of class membership, of transitions and of direct
-effects, and the known classes of a model with known classes. The classes
-each row was drawn from are returned beside the data, so a data set can be
-refitted and its estimated classes compared with the true ones.
+The \code{simulate()} method draws new data sets from a fitted model. It first
+draws the classes from the fitted class probabilities, and then it draws
+every indicator from that class's fitted distribution.
+
+The simulation keeps the conditioning design of the original fit. That
+design includes the units and group sizes, the occasions of a transition
+model, the covariates for membership, transitions, and direct effects, and
+any known classes. The returned table includes the class each row came from,
+so you can refit the data and compare estimated and true classes.
 }
 \details{
-Every indicator type is drawn from its own distribution: normal (with the
-fit's covariance structure, chosen covariances and direct effects),
-nominal and binary, ordinal (adjacent-category or cumulative), count
-(Poisson, negative binomial and their zero-inflated forms) and censored
-normal; two items with a local dependence are drawn jointly. A fit with
-constraints draws from its constrained estimates. A factor mixture from
-\code{\link[=fmm]{fmm()}} draws from each profile's implied covariance. A random-intercept
-transition model draws each person's intercept from the standard normal.
-A continuous-time transition model draws each state from the transition
-probabilities of the fitted intensities over the gap to the next
-observation, at the observation times and covariates of the data. A factor
-mixture of categorical indicators draws each row's factor and then its
-responses; one with membership covariates, factor regressions or direct
-effects draws the profile from its covariates' multinomial logit and the
-indicators from the profile's structural equations.
+\subsection{Indicator and model distributions}{
 
-Three models with effects of clusters take \code{nsim} and \code{seed} (not \code{n})
-and draw the clusters first: a class or profile model with a random class
-logit (\code{random_membership}) and a transition model with random logits
-(\code{random_logits}) draw each cluster's standard normal effects, then the
-classes given them; a two-level factor mixture (\code{\link[=fmm]{fmm()}} with \code{cluster})
-draws each cluster's factor and logit effect, or its class of clusters,
-and returns the cluster column with the drawn indicators (a binary one as
-0 and 1, 1 the higher of its two fitted values).
+Each indicator type is drawn from its fitted distribution. Continuous
+indicators follow normal or censored normal distributions with the fit's
+covariance structure, chosen covariances, and direct effects, and two items
+with a local dependence are drawn jointly. Categorical and count indicators
+use nominal, binary, ordinal (adjacent-category or cumulative), Poisson,
+negative binomial, or zero-inflated distributions.
 
-The draws are on the scale of the data the model was fitted to: a fit with
-\code{centering = "grand"} or \code{scaling = "grand"} is drawn on its transformed
-scale and put back with the fitted offsets and scales, so that fitting the
-same model to a draw centres and scales it as the fit did. A fit of
-person-centred or person-scaled indicators is refused: it models each
-unit's deviations from its own mean, which independent draws are not.
+Constraints from the fitted model carry through to the draws. A factor
+mixture from \code{\link[=fmm]{fmm()}} draws from each profile's implied covariance.
+Transition models with a random intercept draw each person's intercept from
+the standard normal. Continuous-time models draw each state from the
+transition probabilities of the fitted intensities over the gap to the next
+observation, at the observation times and covariates of the data. Factor
+mixtures of categorical indicators draw each row's factor before its
+responses. Factor mixtures with membership covariates, factor regressions,
+or direct effects draw the profile from its covariates' multinomial logit
+and the indicators from the profile's structural equations.
+
+A cross-level family, a fit with a noise component, and a fit whose data are
+not stored and cannot be rebuilt are not simulated.
+}
+
+\subsection{Cluster-level effects}{
+
+Three cluster-effect specifications accept \code{nsim} and \code{seed} without \code{n},
+and they draw clusters first. Class and profile models with a random class
+logit (\code{random_membership}) and transition models with random logits
+(\code{random_logits}) draw standard normal cluster effects before classes. A
+two-level factor mixture (\code{\link[=fmm]{fmm()}} with \code{cluster}) draws cluster factors and
+logit effects, or cluster classes, and returns the cluster column with the
+drawn indicators, binary ones coded as \code{0} and \code{1} (\code{1} for the higher
+fitted value).
+}
+
+\subsection{Scaling and centering}{
+
+Simulated values stay on the scale of the fitted data. Models fitted with
+\code{centering = "grand"} or \code{scaling = "grand"} draw on the transformed scale
+and map back with the fitted offsets and scales, so that fitting the same
+model to a draw centres and scales it as the fit did. Models with
+person-centred or person-scaled indicators are not simulated because such a
+model describes each unit's deviations from its own mean, which independent
+draws are not.
+}
 }
 \examples{
 fit <- lpa(faithful, c("eruptions", "waiting"), n_profiles = 2,
@@ -131,6 +149,6 @@ simulated <- simulate(fit, nsim = 2, seed = 1)
 head(simulated)
 }
 \seealso{
-\code{\link[=monte_carlo]{monte_carlo()}} simulates and refits many data sets;
-\code{\link[=bootstrap_lrt]{bootstrap_lrt()}} simulates from a fitted null model.
+\code{\link[=monte_carlo]{monte_carlo()}} simulates and refits many data sets; \code{\link[=bootstrap_lrt]{bootstrap_lrt()}}
+simulates from a fitted null model.
 }

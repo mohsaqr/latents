@@ -627,40 +627,140 @@
 # ---------------------------------------------------------------------------
 # The verb.
 
-#' Fit a factor mixture model: latent profiles whose indicators share common
-#' factors within each profile
+#' Fit a factor mixture model: latent profiles whose indicators share common factors within each profile
 #'
 #' @description
 #' `fmm()` fits a factor mixture model to continuous, binary, ordinal or count
 #' indicators. It is a latent profile model in which, within each profile, the
 #' indicators are explained by one or more continuous common factors and a
 #' unique variance for each indicator. The profiles describe differences in
-#' kind between people, and the factors differences in degree within a
-#' profile. The model lies between latent profile analysis ([lpa()]), which
-#' has profiles and no factors, and factor analysis, which has factors and a
-#' single profile (Lubke and Muthén, 2005).
+#' kind between people, and the factors differences in degree within a profile.
+#' The model lies between latent profile analysis ([lpa()]), which has profiles
+#' and no factors, and factor analysis, which has factors and a single profile
+#' (Lubke and Muth\enc{é}{e}n, 2005).
 #'
-#' Two families of models are fitted, both described under *Models*:
+#' Two families of models are fitted, both described under _Models_:
+#'
 #' * a mixture of factor analysers (McNicholas and Murphy, 2008), the default,
 #'   in which each profile has its own indicator means and the factors
 #'   describe, with few parameters, how the indicators correlate within it;
 #' * the factor mixture models of Clark et al. (2013), in which the profiles
 #'   differ in the means and variances of the factors. In the more restricted
-#'   of them the profiles share one measurement model, so they can be
-#'   compared on one factor scale.
+#'   of them the profiles share one measurement model, so they can be compared
+#'   on one factor scale.
 #'
 #' The same function fits factor mixtures of binary, ordinal and count
 #' indicators ([fmm-categorical]), two-level models of people in clusters
 #' ([fmm-two-level]), models with covariates ([fmm-covariates]), and factors
-#' and residuals with heavy tails or a skew ([fmm-distribution]). Estimates
-#' at the edge of their range, such as a variance of zero, are treated alike
-#' in all of them ([fmm-boundary]).
+#' and residuals with heavy tails or a skew ([fmm-distribution]). Estimates at
+#' the edge of their range, such as a variance of zero, are treated alike in
+#' all of them ([fmm-boundary]).
 #'
 #' A better fit with more profiles does not show that distinct groups exist:
 #' profiles can also reproduce a single factor whose distribution is skewed or
-#' otherwise not normal (Bauer and Curran, 2004). Compare the model with
-#' factor analysis (one profile) and with latent profile models, as
-#' [enumerate_fmm()] and [enumerate_lpa()] do.
+#' otherwise not normal (Bauer and Curran, 2004). Compare the model with factor
+#' analysis (one profile) and with latent profile models, as [enumerate_fmm()]
+#' and [enumerate_lpa()] do.
+#'
+#' @section Models:
+#' Within profile `k`, the continuous indicators are normal with mean `mu_k`
+#' and covariance
+#'
+#' `Sigma_k = Lambda_k Phi_k Lambda_k' + Psi_k`,
+#'
+#' where `Lambda_k` holds the loadings, `Phi_k` the factor covariances and
+#' `Psi_k` the unique variances on its diagonal.
+#'
+#' In a mixture of factor analysers the factors have mean zero and variance
+#' one, and every profile has its own means `mu_k`. The factors of a
+#' confirmatory model are correlated: `Phi_k` is one correlation matrix, the
+#' same in every profile. With equal loadings this is the usual confirmatory
+#' model, with the scale of each factor set by its variance and not by a
+#' reference loading. Exploratory factors need no correlations, because a
+#' rotation of the loadings gives the same covariances. With no factors this is
+#' the latent profile model of [lpa()] with a diagonal covariance.
+#'
+#' In the models of Clark et al. (2013) the means are
+#' `mu_k = nu_k + Lambda_k alpha_k`, with intercepts `nu_k` and factor means
+#' `alpha_k`. Their models run from latent class factor analysis to measurement
+#' that differs across profiles:
+#'
+#' | Model | `intercepts` | `factor_variances` | `loadings` | Factor means |
+#' | --- | --- | --- | --- | --- |
+#' | FMM-1 | `"equal"` | `"zero"` | `"equal"` | differ |
+#' | FMM-2 | `"equal"` | `"varying"` | `"equal"` | differ |
+#' | FMM-2E | `"equal"` | `"equal"` | `"equal"` | differ |
+#' | FMM-3 | `"varying"` | `"varying"` | `"equal"` | zero |
+#' | FMM-4 | `"varying"` | `"varying"` | `"varying"` | zero |
+#'
+#' FMM-1 asks whether the profiles are points on a continuum; FMM-2 and FMM-2E
+#' whether people also vary around those points; FMM-3 and FMM-4 whether the
+#' indicators themselves work differently in each profile. FMM-2E is FMM-2 with
+#' factor covariances equal across profiles, a model Clark et al. describe
+#' without numbering it. Each model has unique variances equal across profiles;
+#' `variance_model = "varying"` lets them differ and adds `R` to the code.
+#' FMM-4 with one factor or exploratory factors is the mixture of factor
+#' analysers UCU; with a list of two or more factors it also lets the factor
+#' correlations differ across profiles.
+#'
+#' @section Rotation:
+#' Loadings are identified only up to a rotation of the factors. An exploratory
+#' model is estimated, and by default reported, in one identified form:
+#' loadings of zero above the diagonal for a mixture of factor analysers, and
+#' one reference indicator per factor for the models of Clark et al., so the
+#' order of `vars` decides the form. `rotation` reports it under a geomin,
+#' oblimin, varimax or target rotation instead, with standard errors, with or
+#' without covariates or a sampling design, and for binary, ordinal and count
+#' indicators too. A confirmatory model is not rotated: its zero loadings
+#' already fix the form. [fmm-rotation] describes the forms, the criteria and
+#' their settings.
+#'
+#' @section Estimation and standard errors:
+#' The model is estimated by the EM algorithm of the profile models,
+#' accelerated by SQUAREM. For a mixture of factor analysers each M-step
+#' alternates between the loadings and the unique variances (Ghahramani and
+#' Hinton, 1997; McNicholas and Murphy, 2008); the correlations of confirmatory
+#' factors are estimated as a free covariance matrix whose scale is then moved
+#' into the loadings (parameter expansion; Liu et al., 1998). For the models of
+#' Clark et al. it is an expectation-conditional maximization (Meng and Rubin,
+#' 1993), which raises the likelihood in every cycle. Unique variances are kept
+#' at or above `min_variance`. Where the variances or correlations of the
+#' factors are estimated, so is the variance the factors give the indicators in
+#' each of its directions (the nonzero eigenvalues of `Lambda Phi Lambda'`);
+#' with covariates or a `distribution` other than `"normal"`, the bound is on
+#' the factor variances themselves.
+#'
+#' Mixtures whose loadings or unique variances differ across profiles have
+#' spurious maxima with a small profile of nearly collinear rows, so check the
+#' profile sizes (`get_results(fit, "profile_probabilities")`) and the starts.
+#' With two or more starts and profiles, the last start begins from the
+#' profiles of [lpa()] with a full covariance matrix, which reaches maxima that
+#' the other starts can miss; the starts table calls it `"lpa"`.
+#'
+#' Standard errors come from the observed information, or from the sandwich
+#' with `vcov_type = "robust"` ([parameter_inference()]). The bootstrap
+#' (`parameter_inference(fit, method = "bootstrap")`), [bootstrap_lrt()] and
+#' [sensitivity()] refit the model with its own arguments. `plot()` plots the
+#' profile means and the loadings.
+#'
+#' @section Factor scores and standardized estimates:
+#' A factor score is the expected value of a factor given the row's indicators
+#' and covariates within a profile, the regression method (Thomson, 1951), with
+#' its conditional standard deviation. `"factor_scores"` gives one row per
+#' observation and factor: `score` weights the scores of the profiles by the
+#' row's posterior probabilities, as Mplus saves them, and `profile_score` is
+#' the score in the row's most likely profile. `"class_factor_scores"` gives
+#' the score in every profile, with the posterior probability of that profile.
+#' A row without observed indicators has no score.
+#'
+#' `"standardized"` gives Mplus's three standardizations by profile: `"stdyx"`
+#' divides by the model's standard deviations of the factors, indicators and
+#' covariates, `"stdy"` by those of the factors and indicators, and `"std"` by
+#' those of the factors only. A variance becomes its share of the variable's
+#' variance (under `"std"` a unique variance stays as it is), and a covariance
+#' of factors their correlation. `"r_squared"` is the share of each indicator's
+#' and each regressed factor's variance that the model explains. Their standard
+#' errors come from the delta method.
 #'
 #' @param data A data frame with one row per observation, holding the
 #'   indicators and any covariate, cluster, weight or design columns.
@@ -668,63 +768,68 @@
 #'   numeric; binary, ordinal and count indicators are also named in
 #'   `categorical`, `ordinal` or `count`. A list of character vectors of equal
 #'   length gives repeated blocks of binary items, such as the same items on
-#'   several occasions or rated by several raters, with a random effect for
-#'   each block ([fmm-categorical]).
-#' @param n_profiles Number of profiles (default 2). One profile gives the
-#'   factor analysis model, as [stats::factanal()] fits it.
+#'   several occasions or rated by several raters, with a random effect for each
+#'   block ([fmm-categorical]).
+#' @param n_profiles Number of profiles (default 2). One profile gives factor
+#'   analysis; with continuous indicators and a number in `n_factors` it is the
+#'   model of `stats::factanal()`, which analyses the correlations and by default
+#'   rotates the loadings.
 #' @param n_factors Number of factors within each profile (default 1), in one
 #'   of two forms:
 #'   * a number gives an exploratory model, in which every indicator loads on
-#'     every factor. `d` indicators identify `q` such factors when
-#'     `(d - q)^2 >= d + q`. Latent class factor analysis (FMM-1) is
-#'     identified by the differences between the profiles instead, and needs
-#'     at least `q + 1` profiles. In an exploratory model of Clark et al. with
-#'     two or more factors, the first indicators in `vars` set the scale of the
-#'     factors, so put an indicator of each factor first: when they measure the
-#'     same factor, the factors are nearly identical and the fit may not
-#'     converge;
-#'   * a named list gives a confirmatory model: each element names the
-#'     indicators of one factor, as in
+#'     every factor. `d` indicators can identify `q` such factors only when
+#'     `(d - q)^2 >= d + q`. Latent class factor analysis (FMM-1) is identified
+#'     by the differences between the profiles instead, and needs at least
+#'     `q + 1` profiles. In an exploratory model of Clark et al. with two or more
+#'     factors, the first indicators in `vars` set the scale of the factors, so
+#'     put an indicator of each factor first: when they measure the same factor,
+#'     the factors are nearly identical and the fit may not converge;
+#'   * a named list gives a confirmatory model: each element names the indicators
+#'     of one factor, as in
 #'     `list(cognition = c("a", "b", "c"), motivation = c("d", "e", "f"))`, and
-#'     the other loadings are zero. An indicator may belong to more than one
-#'     factor. The factors are correlated (`factor_variances`). Latent class
-#'     factor analysis with such factors needs two profiles when each
-#'     indicator has one factor.
+#'     the other loadings are zero. Each factor needs at least two indicators;
+#'     the first one named must belong to that factor only, the others may belong
+#'     to more than one. The factors are correlated (`factor_variances`). Latent
+#'     class factor analysis with such factors needs only two profiles when each
+#'     indicator has one factor, because the zero loadings separate the factors;
+#'     the two profiles must then differ in mean on every factor.
 #'
 #'   Binary, ordinal and count indicators take both forms ([fmm-categorical]).
 #' @param loadings Whether the loadings differ across profiles:
-#'   * `"equal"` (default): the same loadings in every profile, so a factor
-#'     measures the same thing in each;
+#'   * `"equal"` (default): the same loadings in every profile, so a factor has
+#'     the same scale in each; the intercepts and unique variances may still
+#'     differ;
 #'   * `"varying"`: each profile has its own loadings;
-#'   * `"rasch"`: for binary and ordinal indicators only, every loading is
-#'     one, which gives a Rasch model in each profile.
+#'   * `"rasch"`: for binary and ordinal indicators only, every loading is one,
+#'     which gives a Rasch model in each profile (for ordinal indicators the
+#'     partial credit model, but not with `ordinal_model = "cumulative"`).
 #' @param variance_model Whether the unique variances differ across profiles:
-#'   `"equal"` (default), the same in every profile, or `"varying"`, each
-#'   profile its own. A mixture of factor analysers (the default `intercepts`,
-#'   `factor_variances` `"equal"` or `"uncorrelated"`, continuous indicators,
-#'   no covariates and no rotation) also takes four more restricted
-#'   structures (McNicholas and Murphy, 2010), which save parameters when
-#'   there are many indicators:
+#'   `"equal"` (default), the same in every profile, or `"varying"`, each profile
+#'   its own. A mixture of factor analysers (the default `intercepts`,
+#'   `factor_variances` `"equal"` or `"uncorrelated"`, continuous indicators, no
+#'   covariates and no rotation) also takes four more restricted structures
+#'   (McNicholas and Murphy, 2010), which save parameters when there are many
+#'   indicators:
 #'   * `"isotropic"`: one unique variance for every indicator and profile;
 #'   * `"isotropic_varying"`: one unique variance per profile, shared by its
 #'     indicators;
 #'   * `"proportional"`: each profile's unique variances are a multiple of one
 #'     common set;
-#'   * `"equal_volume"`: each profile has its own unique variances, with the
-#'     same product in every profile.
+#'   * `"equal_volume"`: each profile has its own unique variances, with the same
+#'     product in every profile.
 #'
 #'   Crossed with `loadings`, these are the twelve structures of the pgmm
 #'   package: CCU, CUU, CCC, CUC, CCUU and CUCU with equal loadings, and UCU,
 #'   UUU, UCC, UUC, UCUU and UUCU with varying loadings.
-#' @param intercepts Whether the profiles differ in their indicator means or
-#'   in their factor means:
+#' @param intercepts Whether the profiles differ in their indicator means or in
+#'   their factor means:
 #'   * `"varying"` (default): each profile has its own indicator means, and its
 #'     factors have mean zero, as in a mixture of factor analysers;
 #'   * `"equal"`: the profiles share the intercepts and differ in their factor
 #'     means, the first profile's being zero. This needs `loadings = "equal"`,
 #'     because factor means can be compared only on one scale.
-#' @param factor_variances Whether the variances and covariances of the
-#'   factors differ across profiles:
+#' @param factor_variances Whether the variances and covariances of the factors
+#'   differ across profiles:
 #'   * `"equal"` (default): the same in every profile. The factors of a list in
 #'     `n_factors` are correlated, with the same correlations in every profile;
 #'   * `"varying"`: each profile has its own variances and covariances;
@@ -732,75 +837,75 @@
 #'     are points on the factors (latent class factor analysis). This needs
 #'     `intercepts = "equal"`;
 #'   * `"uncorrelated"`: factors with variance one and correlations of zero in
-#'     every profile. This needs a list of two or more factors in `n_factors`
-#'     and `intercepts = "varying"`. A factor of two indicators is then refused
-#'     when each indicator has its own unique variance: its two loadings are
-#'     told apart from the unique variances only through its correlation with
-#'     another factor, which is now zero. Give such a factor a third indicator.
+#'     every profile. This needs a list of two or more factors in `n_factors` and
+#'     `intercepts = "varying"`. A factor of two indicators is then refused when
+#'     each indicator has its own unique variance: its two loadings are told
+#'     apart from the unique variances only through its correlation with another
+#'     factor, which is now zero. Give such a factor a third indicator.
 #'
 #'   With `intercepts = "varying"`, `"equal"` fixes the factor variances at one
 #'   and estimates every loading; `"varying"` fixes the first loading of each
 #'   factor at one and estimates the variances. When `loadings = "varying"` as
 #'   well, each profile's loadings carry the scale of its factors, so for one
 #'   factor, or for exploratory factors, the two are the same model in two
-#'   parameterizations. For a list of two or more factors they are not:
-#'   `"equal"` keeps one set of correlations for all profiles, and `"varying"`
-#'   gives each profile its own.
+#'   parameterizations. For a list of two or more factors they are not: `"equal"`
+#'   keeps one set of correlations for all profiles, and `"varying"` gives each
+#'   profile its own.
 #' @param ... Controls of the search, shared with [lpa()] and described in
 #'   [multilpa()]: `n_starts` (default 30), `seed`, `max_iter`, `tol`,
-#'   `min_variance` (the lower bound of every unique and factor variance),
-#'   `missing` (`"fiml"` uses the rows with missing indicators), `weights`,
-#'   `search` (default `"emEM"`), `n_screen`, `screen_iter`, `select_start`
-#'   (default `"converged"`), `boundary` (default `"exclude"`),
-#'   `acceleration`, `cores` and `finish` (default `TRUE`).
+#'   `min_variance` (the lower bound of the variances, described under
+#'   _Estimation and standard errors_), `missing` (`"fiml"` uses the rows with
+#'   missing indicators), `weights`, `search` (default `"emEM"`), `n_screen`,
+#'   `screen_iter`, `select_start` (default `"converged"`), `boundary` (default
+#'   `"exclude"`), `acceleration`, `cores` and `finish` (default `TRUE`).
 #'
 #'   The likelihood of a factor mixture model has many local maxima, and when
-#'   variances differ across profiles it grows without bound as a profile of
-#'   a few rows shrinks a variance to zero. EM stops a little short of a
-#'   maximum, so with `finish = TRUE` each start that is run to the end is
-#'   carried on to its maximum by a quasi-Newton search, and the reported
-#'   start by Newton steps until the scores vanish; `converged` is that
-#'   search's verdict, and `finish = FALSE` reports where EM stopped. A
-#'   variance that the search leaves all but on its bound is put on the bound
-#'   (a Heywood case: a unique or factor variance of zero; [fmm-boundary])
-#'   and EM continues from there; a start that EM then takes to a higher maximum away from the
-#'   bound is reported at that maximum. A start that stays on the bound is set
-#'   aside under the default `boundary = "exclude"`, because in these models
-#'   such a maximum is usually a profile of a few rows whose variance has
-#'   shrunk to zero, not a solution to interpret. With `boundary = "allow"` it
-#'   remains a candidate, as in Mplus. When every start ends on a bound, the
-#'   best of them is reported with a warning.
+#'   variances differ across profiles it grows without bound as a profile of a
+#'   few rows shrinks a variance to zero. EM stops a little short of a maximum,
+#'   so with `finish = TRUE` each start that is run to the end is carried on to
+#'   its maximum by a quasi-Newton search, and the reported start by Newton steps
+#'   until the first derivatives of the log likelihood are zero; `converged` is
+#'   that search's verdict, and `finish = FALSE` reports where EM stopped. A
+#'   variance that the search leaves all but on its bound is put on the bound (a
+#'   Heywood case: a unique or factor variance of zero; [fmm-boundary]) and EM
+#'   continues from there; a start that EM then takes to a higher maximum away
+#'   from the bound is reported at that maximum. A start that stays on the bound
+#'   is set aside under the default `boundary = "exclude"`, because when loadings
+#'   or variances differ across profiles such a maximum is usually a profile of a
+#'   few rows whose variance has shrunk to zero, not a solution to interpret;
+#'   when they are equal, it is an ordinary Heywood case. With
+#'   `boundary = "allow"` it remains a candidate, as in Mplus. When every start
+#'   ends on a bound, the best of them is reported with a warning.
 #'
-#'   With three or more profiles, and neither `n_starts` nor `n_screen` given,
-#'   a second pool of 350 random starts is screened and its best 20 are run to
-#'   the end beside the first 30. A start is a division of the rows into
-#'   profiles; so that starts with the same division differ, every other
-#'   start of the second pool, and with one profile every start after the
-#'   first, also moves the loadings and variances at random. The reported
-#'   solution is the best converged start with no variance at its bound.
-#'   Before reporting a model, refit it with more starts, such as
-#'   `n_starts = 100`, and check in `get_results(fit, "starts")` that several
-#'   starts reach the best log likelihood.
+#'   With three or more profiles, and neither `n_starts` nor `n_screen` given, a
+#'   second pool of 350 random starts is screened and its best 20 are run to the
+#'   end beside the first 30. A start is a division of the rows into profiles; so
+#'   that starts with the same division differ, every second start of the second
+#'   pool, and with one profile every start after the first, also moves the
+#'   loadings and variances at random. The reported solution is the best
+#'   converged start with no variance at its bound. Before reporting a model,
+#'   refit it with more starts, such as `n_starts = 100`, and check in
+#'   `get_results(fit, "starts")` that several starts reach the best log
+#'   likelihood.
 #'
 #'   Binary, ordinal and count indicators take the controls listed in
 #'   [fmm-categorical]. A `distribution` other than `"normal"` takes `df` and
 #'   `skew` ([fmm-distribution]) and every control above but `weights` and
 #'   `finish`.
-#' @param categorical,ordinal,count Indicators that are binary (two
-#'   categories, of any type), ordinal (an ordered factor or whole numbers) or
-#'   counts. Naming any of them fits a factor mixture of such indicators
-#'   ([fmm-categorical]), and every indicator must then be named in one of
-#'   them.
-#' @param profile_covariates Names of numeric columns, without missing
-#'   values, that predict profile membership through a multinomial logit
-#'   estimated together with the model, the last profile being the reference,
-#'   as in [lpa()]. Continuous indicators only.
+#' @param categorical,ordinal,count Indicators that are binary (two categories,
+#'   of any type), ordinal (an ordered factor or whole numbers) or counts. Naming
+#'   any of them fits a factor mixture of such indicators ([fmm-categorical]),
+#'   and every indicator must then be named in one of them.
+#' @param profile_covariates Names of numeric columns, without missing values,
+#'   that predict profile membership through a multinomial logit estimated
+#'   together with the model, the last profile being the reference, as in
+#'   [lpa()]. Continuous indicators only.
 #' @param factor_regressions Regressions of the factors, each written
 #'   `"factor ~ predictor + predictor"`. A predictor is a numeric column of
 #'   `data` without missing values (a MIMIC model) or another factor (a
-#'   structural regression among factors). A character vector gives effects
-#'   equal across profiles; a list named by the terms, with values `"equal"`
-#'   or `"varying"`, lets the `"varying"` ones differ across profiles, as in
+#'   structural regression among factors). A character vector gives effects equal
+#'   across profiles; a list named by the terms, with values `"equal"` or
+#'   `"varying"`, lets the `"varying"` ones differ across profiles, as in
 #'   `list("f2 ~ f1" = "varying")`. Factors are called by the names in
 #'   `n_factors`, or `factor_1`, `factor_2`, ... when `n_factors` is a number.
 #' @param direct_effects Effects of covariates on indicators that do not pass
@@ -809,256 +914,166 @@
 #' @param rotation The rotation of an exploratory solution with two or more
 #'   factors: `"none"` (default, the form in which the model is estimated),
 #'   `"geomin"`, `"oblimin"`, `"varimax"` or `"target"`, or a list with the
-#'   `method` and its settings ([fmm-rotation]). The loadings are then
-#'   reported rotated, with standard errors, and the fit gains the tables
-#'   `"factor_correlations"` and `"rotation"`; a fit of binary, ordinal or
-#'   count indicators also gains `"standardized"`. With `cluster` the factors
-#'   of the person are rotated ([fmm-two-level]). Not available for latent
-#'   class factor analysis (`factor_variances = "zero"`).
+#'   `method` and its settings ([fmm-rotation]). The loadings are then reported
+#'   rotated, with standard errors, and the fit gains the tables
+#'   `"factor_correlations"` and `"rotation"`; a fit of binary, ordinal or count
+#'   indicators also gains `"standardized"`. With `cluster` the factors of the
+#'   person are rotated ([fmm-two-level]). Not available for latent class factor
+#'   analysis (`factor_variances = "zero"`).
 #' @param cluster `NULL` (default), or the column of `data` that names the
 #'   cluster of every observation, such as the school of each student, for a
 #'   two-level factor mixture ([fmm-two-level]). This models the differences
-#'   between clusters, with parameters of its own; it does not add
-#'   cluster-robust standard errors to the one-level model.
+#'   between clusters, with parameters of its own; it does not add cluster-robust
+#'   standard errors to the one-level model.
 #' @param n_group_classes With `cluster`, the number of classes of clusters.
-#'   The default, 1, gives the clusters a continuous factor instead.
+#'   The default, 1, gives each cluster a score on a continuous factor of the
+#'   clusters instead, with loadings of its own.
 #' @param strata,fpc,subpopulation A complex sampling design, as in
 #'   [multilpa()]. `strata` names the column of each row's stratum, `fpc` the
-#'   column of each stratum's finite population correction (sampling
-#'   fractions when all are at most 1, otherwise population sizes) and
-#'   `subpopulation` the column marking the rows to analyse (`TRUE` or 1). The
-#'   model is estimated from those rows while every sampled row stays in the
-#'   design. The estimates are those of the fit without the design, and the
-#'   standard errors are design-based (robust only), those of a `rotation`
-#'   included. Not available with `cluster` or the bootstrap.
+#'   column of each stratum's finite population correction (sampling fractions
+#'   when all are at most 1, otherwise population sizes) and `subpopulation` the
+#'   column marking the rows to analyse (`TRUE` or 1). The model is estimated
+#'   from those rows while every sampled row stays in the design. The estimates
+#'   are those of the fit without the design, and the standard errors are
+#'   design-based (robust only), those of a `rotation` included. Not available
+#'   with `cluster` or the bootstrap.
 #' @param replicate_weights,replicate_scale Replicate weights of a complex
-#'   sample. `replicate_weights` names the columns holding one set of
-#'   sampling weights per replicate, beside the full-sample `weights`, which
-#'   are then required; [multilpa()] describes `replicate_scale` for each
-#'   replication method. The model is refitted under each set of weights,
-#'   starting from the estimates, and the standard errors come from the
-#'   spread of the refits (`vcov_type = "replicate"`). Continuous indicators
-#'   only, without covariates, `cluster`, `strata` or `fpc` (`subpopulation`
-#'   is allowed). A refit that fails stops the fit. Refits whose profiles
-#'   overlap the fit's by less than 0.85 on average, because they reached
-#'   another maximum or switched the profiles, are kept and counted in a
-#'   warning.
+#'   sample. `replicate_weights` names the columns holding one set of sampling
+#'   weights per replicate, beside the full-sample `weights`, which are then
+#'   required; [multilpa()] describes `replicate_scale` for each replication
+#'   method. The model is refitted under each set of weights, starting from the
+#'   estimates, and the standard errors come from the spread of the refits
+#'   (`vcov_type = "replicate"`). Continuous indicators only, without covariates,
+#'   `cluster`, `strata` or `fpc` (`subpopulation` is allowed). A refit that
+#'   fails stops the fit. The profiles of each refit are first matched to the
+#'   fit's. Refits whose posterior probabilities then overlap the fit's by less
+#'   than 0.85 on average (1 is full agreement), because they reached another
+#'   maximum or switched the profiles, are kept and counted in a warning.
 #' @param group_covariates With `cluster` and `n_group_classes` of 2 or more,
-#'   numeric columns that predict the class of each cluster through a
-#'   multinomial logit, such as the size of a school. Each must have one value
-#'   per cluster, because it describes the cluster.
+#'   numeric columns that predict the class of each cluster through a multinomial
+#'   logit, such as the size of a school. Each must have one value per cluster,
+#'   because it describes the cluster.
 #' @param distribution The distribution of the factors and residuals within a
 #'   profile, with the names [lpa()] uses:
 #'   * `"normal"` (default): the models described here;
-#'   * `"t"`: heavy tails. Each profile has its own degrees of freedom, and
-#'     rows far from its centre count less in its estimates. Choose it when a
-#'     few extreme rows would otherwise be given a small profile of their own;
-#'   * `"skew_normal"`: a skew, a longer tail on one side, with tails as light
-#'     as the normal ones;
+#'   * `"t"`: heavy tails. Each profile has its own degrees of freedom, and rows
+#'     far from its centre count less in its estimates. Choose it when a few
+#'     extreme rows would otherwise be given a small profile of their own;
+#'   * `"skew_normal"`: a skew, a longer tail on one side, with tails as light as
+#'     the normal ones;
 #'   * `"skew_t"`: a skew and heavy tails.
 #'
 #'   A skewed or heavy-tailed profile is often fitted by two or more normal
-#'   profiles, so these distributions can need fewer profiles; compare the
-#'   BIC of the fits (`get_results(fit, "information_criteria")`). They need
-#'   continuous indicators without `cluster` and take `profile_covariates`,
-#'   but no other covariates, `rotation`, sampling design or restricted
-#'   `variance_model`. [fmm-distribution] describes the model, its controls
-#'   and how to read the estimates.
-#' @return A fitted model. What it takes depends on the model:
-#'   * continuous indicators without covariates: every verb of an [lpa()] fit,
-#'     the bootstrap, [bootstrap_lrt()] and [sensitivity()] included. Printing
-#'     it shows the log likelihood, convergence, profile sizes and profile
-#'     means;
-#'   * `profile_covariates`, `factor_regressions`, `direct_effects` or a
-#'     `distribution` other than `"normal"`: [print()], [summary()], [coef()],
-#'     [vcov()], [logLik()], [nobs()], [plot()] (the loadings) and
-#'     [as.data.frame()]. Its main table, `"coefficients"`, lists every free
-#'     parameter with its estimate, standard error, test and confidence
-#'     interval, the membership logits as for [lpa()];
-#'   * binary, ordinal or count indicators, and two-level models: the verbs
-#'     that [fmm-categorical] and [fmm-two-level] describe.
+#'   profiles, so these distributions can need fewer profiles; compare the BIC of
+#'   the fits (`get_results(fit, "information_criteria")`). They need continuous
+#'   indicators without `cluster` and take `profile_covariates`, but no other
+#'   covariates, `rotation`, sampling design or restricted `variance_model`.
+#'   [fmm-distribution] describes the model, its controls and how to read the
+#'   estimates.
+#' @return
+#' A fitted model. What it takes depends on the model:
 #'
-#'   The last two kinds take [predict()] (posterior probabilities and the
-#'   most likely profile of each row, for new data too except in two-level
-#'   models), [confint()] and [parameter_inference()] (Wald intervals from
-#'   the observed or robust standard errors), and [compare_models()], which
-#'   compares two fits of the same kind on their information criteria. The
-#'   bootstrap and the verbs that refit [lpa()] fits do not take them.
+#' * continuous indicators without covariates: every verb of an [lpa()] fit
+#'   except [polish()] and [score_tests()], the bootstrap, [bootstrap_lrt()]
+#'   and [sensitivity()] included. Printing it shows the log likelihood,
+#'   convergence, profile sizes and profile means;
+#' * `profile_covariates`, `factor_regressions`, `direct_effects` or a
+#'   `distribution` other than `"normal"`: `print()`, `summary()`, `coef()`,
+#'   `vcov()`, `logLik()`, `nobs()`, `plot()` (the loadings) and
+#'   `as.data.frame()`. Its main table, `"coefficients"`, lists every free
+#'   parameter with its estimate, standard error, test and confidence interval,
+#'   the membership logits as for [lpa()];
+#' * binary, ordinal or count indicators, and two-level models: the verbs that
+#'   [fmm-categorical] and [fmm-two-level] describe.
 #'
-#'   [get_results()] returns the tables of an [lpa()] fit and these:
-#'   * `"loadings"`: one row per profile, indicator and factor, with the
-#'     `loading` and its `standard_error`, in the form *Rotation* describes;
-#'   * `"unique_variances"`: one row per profile and indicator, with the
-#'     `unique_variance` and its `standard_error`;
-#'   * for the models of Clark et al., `"intercepts"` (one row per profile and
-#'     indicator) and `"factor_means"` (one row per profile and factor), each
-#'     with its standard error;
-#'   * for those models and for correlated factors, `"factor_covariances"`:
-#'     one row per profile and pair of factors, a variance where `factor` and
-#'     `with` are the same, with its standard error. Where the factor variances
-#'     are fixed at one, the covariances are correlations;
-#'   * without covariates, `"profiles"` and `"covariances"`: the profile means
-#'     and the covariances the model implies;
-#'   * `"factor_scores"`, `"class_factor_scores"`, `"standardized"` and
-#'     `"r_squared"`: described under *Factor scores and standardized
-#'     estimates*. A `distribution` other than `"normal"` has none of them
-#'     ([fmm-distribution]);
-#'   * with covariates, also `"factor_regressions"` and `"direct_effects"`.
+#' The last two kinds take `predict()` (posterior probabilities and the most
+#' likely profile of each row, for new data too except in two-level models),
+#' `confint()` and [parameter_inference()] (Wald intervals from the observed or
+#' robust standard errors), and [compare_models()], which compares two fits of
+#' the same kind on their information criteria. The bootstrap and the verbs
+#' that refit [lpa()] fits do not take them.
 #'
-#'   A value that is fixed, such as a reference loading or the first
-#'   profile's factor means, has no standard error. The factor tables take
-#'   `vcov_type`: `"observed"` for standard errors from the observed
-#'   information, or `"robust"` for sandwich errors (Mplus's MLR); a fit with
-#'   `weights` uses `"robust"` by default.
+#' [get_results()] returns the tables of an [lpa()] fit and these:
 #'
-#'   The fit records its structure as a code followed by the number of
-#'   factors. A mixture of factor analysers has the pgmm code of its loadings
-#'   and unique variances, so `"CUU-2"` has equal loadings, unique variances
-#'   that differ across profiles, and two factors; `cor` follows the letters
-#'   when the factors of a list are correlated, and the indicators of each
-#'   factor follow in parentheses, by their position in `vars`:
-#'   `"CCUcor-2(1,2,3|4,5,6)"`. It counts its parameters as McNicholas and
-#'   Murphy (2008) do: each loading matrix has `d q - q (q - 1) / 2` free
-#'   values, because the factors can be rotated. A model of Clark et al. has
-#'   its number, with `R` when the unique variances differ across profiles,
-#'   as in `"FMM2-1"`, `"FMM2E-1"` and `"FMM4R-2"`, and counts its free
-#'   loadings, intercepts, factor means and factor covariances as Mplus does.
-#' @section Models:
-#' Within profile \eqn{k}, the continuous indicators are normal with mean
-#' \eqn{\mu_k} and covariance
-#' \deqn{\Sigma_k = \Lambda_k \Phi_k \Lambda_k^\top + \Psi_k,}{Sigma_k = Lambda_k Phi_k Lambda_k' + Psi_k,}
-#' where \eqn{\Lambda_k} holds the loadings, \eqn{\Phi_k} the factor
-#' covariances and \eqn{\Psi_k} the unique variances on its diagonal.
+#' * `"loadings"`: one row per profile, indicator and factor, with the
+#'   `loading` and its `standard_error`, in the form _Rotation_ describes;
+#' * `"unique_variances"`: one row per profile and indicator, with the
+#'   `unique_variance` and its `standard_error`;
+#' * for the models of Clark et al., `"intercepts"` (one row per profile and
+#'   indicator) and `"factor_means"` (one row per profile and factor), each
+#'   with its standard error;
+#' * for those models and for correlated factors, `"factor_covariances"`: one
+#'   row per profile and pair of factors, a variance where `factor` and `with`
+#'   are the same, with its standard error. Where the factor variances are
+#'   fixed at one, the covariances are correlations;
+#' * without covariates, `"profiles"` and `"covariances"`: the profile means
+#'   and the covariances the model implies;
+#' * `"factor_scores"`, `"class_factor_scores"`, `"standardized"` and
+#'   `"r_squared"`: described under _Factor scores and standardized estimates_.
+#'   A `distribution` other than `"normal"` has none of them
+#'   ([fmm-distribution]);
+#' * with covariates, also `"factor_regressions"` and `"direct_effects"`.
 #'
-#' In a mixture of factor analysers the factors have mean zero and variance
-#' one, and every profile has its own means \eqn{\mu_k}. The factors of a
-#' confirmatory model are correlated: \eqn{\Phi_k} is one correlation matrix,
-#' the same in every profile. With equal loadings this is the usual
-#' confirmatory model, with the scale of each factor set by its variance and
-#' not by a reference loading. Exploratory factors need no correlations,
-#' because a rotation of the loadings gives the same covariances. With no
-#' factors this is the latent profile model of [lpa()] with a diagonal
-#' covariance.
+#' A value that is fixed, such as a reference loading or the first profile's
+#' factor means, has no standard error. The factor tables take `vcov_type`:
+#' `"observed"` for standard errors from the observed information, or
+#' `"robust"` for sandwich errors (Mplus's MLR); a fit with `weights` uses
+#' `"robust"` by default.
 #'
-#' In the models of Clark et al. (2013) the means are
-#' \eqn{\mu_k = \nu_k + \Lambda_k \alpha_k}{mu_k = nu_k + Lambda_k alpha_k},
-#' with intercepts \eqn{\nu_k} and factor means \eqn{\alpha_k}. Their models
-#' run from latent class factor analysis to measurement that differs across
-#' profiles:
-#'
-#' | Model | `intercepts` | `factor_variances` | `loadings` | Factor means |
-#' |:------|:-------------|:-------------------|:-----------|:-------------|
-#' | FMM-1 | `"equal"` | `"zero"` | `"equal"` | differ |
-#' | FMM-2 | `"equal"` | `"varying"` | `"equal"` | differ |
-#' | FMM-2E | `"equal"` | `"equal"` | `"equal"` | differ |
-#' | FMM-3 | `"varying"` | `"varying"` | `"equal"` | zero |
-#' | FMM-4 | `"varying"` | `"varying"` | `"varying"` | zero |
-#'
-#' FMM-1 asks whether the profiles are points on a continuum; FMM-2 and
-#' FMM-2E whether people also vary around those points; FMM-3 and FMM-4
-#' whether the indicators themselves work differently in each profile. FMM-2E
-#' is FMM-2 with factor covariances equal across profiles, a model Clark et
-#' al. describe without numbering it. Each model has unique variances equal
-#' across profiles; `variance_model = "varying"` lets them differ and adds `R`
-#' to the code. FMM-4 with one factor or exploratory factors is the mixture of
-#' factor analysers UCU; with a list of two or more factors it also lets the
-#' factor correlations differ across profiles.
-#' @section Rotation:
-#' Loadings are identified only up to a rotation of the factors. An
-#' exploratory model is estimated, and by default reported, in one identified
-#' form: loadings of zero above the diagonal for a mixture of factor
-#' analysers, and one reference indicator per factor for the models of Clark
-#' et al., so the order of `vars` decides the form. `rotation` reports it
-#' under a geomin, oblimin, varimax or target rotation instead, with standard
-#' errors, with or without covariates or a sampling design, and for binary,
-#' ordinal and count indicators too. A confirmatory model is not rotated: its
-#' zero loadings already fix the form. [fmm-rotation] describes the forms,
-#' the criteria and their settings.
-#' @section Estimation and standard errors:
-#' The model is estimated by the EM algorithm of the profile models,
-#' accelerated by SQUAREM. For a mixture of factor analysers each M-step
-#' alternates between the loadings and the unique variances (Ghahramani and
-#' Hinton, 1997; McNicholas and Murphy, 2008); the correlations of
-#' confirmatory factors are estimated as a free covariance matrix whose scale
-#' is then moved into the loadings (parameter expansion; Liu et al., 1998).
-#' For the models of Clark et al. it is an expectation-conditional
-#' maximization (Meng and Rubin, 1993), which raises the likelihood in every
-#' cycle. Unique variances, and the variance the factors give the indicators
-#' in each of its directions (the nonzero eigenvalues of
-#' \eqn{\Lambda \Phi \Lambda^\top}{Lambda Phi Lambda'}), are kept above
-#' `min_variance`.
-#'
-#' Mixtures whose loadings or unique variances differ across profiles have
-#' spurious maxima with a small profile of nearly collinear rows, so check
-#' the profile sizes (`get_results(fit, "profile_probabilities")`) and the
-#' starts. With two or more starts and profiles, the last start begins from
-#' the profiles of [lpa()] with a full covariance matrix, which reaches maxima
-#' that the other starts can miss; the starts table calls it `"lpa"`.
-#'
-#' Standard errors come from the observed information, or from the sandwich
-#' with `vcov_type = "robust"` ([parameter_inference()]). The bootstrap
-#' (`parameter_inference(fit, method = "bootstrap")`), [bootstrap_lrt()] and
-#' [sensitivity()] refit the model with its own arguments. [plot()] plots the
-#' profile means and the loadings.
-#' @section Factor scores and standardized estimates:
-#' A factor score is the expected value of a factor given the row's
-#' indicators and covariates within a profile, the regression method
-#' (Thomson, 1951), with its conditional standard deviation.
-#' `"factor_scores"` gives one row per observation and factor: `score`
-#' weights the scores of the profiles by the row's posterior probabilities,
-#' as Mplus saves them, and `profile_score` is the score in the row's most
-#' likely profile. `"class_factor_scores"` gives the score in every profile,
-#' with the posterior probability of that profile. A row without observed
-#' indicators has no score.
-#'
-#' `"standardized"` gives Mplus's three standardizations by profile:
-#' `"stdyx"` divides by the model's standard deviations of the factors,
-#' indicators and covariates, `"stdy"` by those of the factors and
-#' indicators, and `"std"` by those of the factors only. A variance becomes
-#' its share of the variable's variance, and a covariance of factors their
-#' correlation. `"r_squared"` is the share of each indicator's and each
-#' regressed factor's variance that the model explains. Their standard errors
-#' come from the delta method.
+#' The fit records its structure as a code followed by the number of factors. A
+#' mixture of factor analysers has the pgmm code of its loadings and unique
+#' variances, so `"CUU-2"` has equal loadings, unique variances that differ
+#' across profiles, and two factors; `cor` follows the letters when the factors
+#' of a list are correlated, and the indicators of each factor follow in
+#' parentheses, by their position in `vars`: `"CCUcor-2(1,2,3|4,5,6)"`. It
+#' counts its parameters as McNicholas and Murphy (2008) do: each exploratory
+#' loading matrix has `d q - q (q - 1) / 2` free values, because the factors
+#' can be rotated, and a confirmatory model counts its free loadings and its
+#' factor correlations. A model of Clark et al. has its number, with `R` when
+#' the unique variances differ across profiles, as in `"FMM2-1"`, `"FMM2E-1"`
+#' and `"FMM4R-2"`, and counts its free loadings, intercepts, factor means and
+#' factor covariances as Mplus does.
 #' @references
 #' Bauer, D. J., & Curran, P. J. (2004). The integration of continuous and
 #' discrete latent variable models: Potential problems and promising
-#' opportunities. *Psychological Methods, 9*(1), 3-29.
+#' opportunities. _Psychological Methods, 9_(1), 3-29.
 #' \doi{10.1037/1082-989X.9.1.3}
 #'
-#' Clark, S. L., Muthén, B., Kaprio, J., D'Onofrio, B. M., Viken, R., & Rose,
-#' R. J. (2013). Models and strategies for factor mixture analysis: An example
-#' concerning the structure underlying psychological disorders. *Structural
-#' Equation Modeling, 20*(4), 681-703. \doi{10.1080/10705511.2013.824786}
+#' Clark, S. L., Muth\enc{é}{e}n, B., Kaprio, J., D'Onofrio, B. M., Viken, R.,
+#' & Rose, R. J. (2013). Models and strategies for factor mixture analysis: An
+#' example concerning the structure underlying psychological disorders.
+#' _Structural Equation Modeling, 20_(4), 681-703.
+#' \doi{10.1080/10705511.2013.824786}
 #'
-#' Ghahramani, Z., & Hinton, G. E. (1997). *The EM algorithm for mixtures of
-#' factor analyzers* (Technical Report CRG-TR-96-1). University of Toronto.
+#' Ghahramani, Z., & Hinton, G. E. (1997). _The EM algorithm for mixtures of
+#' factor analyzers_ (Technical Report CRG-TR-96-1). University of Toronto.
 #'
-#' Liu, C., Rubin, D. B., & Wu, Y. N. (1998). Parameter expansion to
-#' accelerate EM: The PX-EM algorithm. *Biometrika, 85*(4), 755-770.
+#' Liu, C., Rubin, D. B., & Wu, Y. N. (1998). Parameter expansion to accelerate
+#' EM: The PX-EM algorithm. _Biometrika, 85_(4), 755-770.
 #' \doi{10.1093/biomet/85.4.755}
 #'
-#' Lubke, G. H., & Muthén, B. (2005). Investigating population heterogeneity
-#' with factor mixture models. *Psychological Methods, 10*(1), 21-39.
-#' \doi{10.1037/1082-989X.10.1.21}
+#' Lubke, G. H., & Muth\enc{é}{e}n, B. (2005). Investigating population
+#' heterogeneity with factor mixture models. _Psychological Methods, 10_(1),
+#' 21-39. \doi{10.1037/1082-989X.10.1.21}
 #'
 #' McNicholas, P. D., & Murphy, T. B. (2008). Parsimonious Gaussian mixture
-#' models. *Statistics and Computing, 18*(3), 285-296.
+#' models. _Statistics and Computing, 18_(3), 285-296.
 #' \doi{10.1007/s11222-008-9056-0}
 #'
 #' McNicholas, P. D., & Murphy, T. B. (2010). Model-based clustering of
 #' microarray expression data via latent Gaussian mixture models.
-#' *Bioinformatics, 26*, 2705-2712.
+#' _Bioinformatics, 26_, 2705-2712.
 #'
 #' Meng, X.-L., & Rubin, D. B. (1993). Maximum likelihood estimation via the
-#' ECM algorithm: A general framework. *Biometrika, 80*, 267-278.
+#' ECM algorithm: A general framework. _Biometrika, 80_, 267-278.
 #'
-#' Thomson, G. H. (1951). *The factorial analysis of human ability* (5th
-#' ed.). University of London Press.
-#' @seealso [enumerate_fmm()] to compare numbers of profiles, numbers of
-#'   factors and structures; [lpa()] for profiles without factors;
-#'   [fmm-categorical], [fmm-two-level], [fmm-covariates], [fmm-distribution],
-#'   [fmm-rotation] and [fmm-boundary] for the models and options those pages
-#'   describe.
+#' Thomson, G. H. (1951). _The factorial analysis of human ability_ (5th ed.).
+#' University of London Press.
+#' @seealso
+#' [enumerate_fmm()] to compare numbers of profiles, numbers of factors and
+#' structures; [lpa()] for profiles without factors; [fmm-categorical],
+#' [fmm-two-level], [fmm-covariates], [fmm-distribution], [fmm-rotation] and
+#' [fmm-boundary] for the models and options those pages describe.
 #' @examples
 #' scores <- c("cognitive_strategies", "intrinsic_value", "self_efficacy",
 #'             "self_regulation", "test_anxiety")
@@ -1775,229 +1790,316 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
 #' Factor mixtures of binary, ordinal and count indicators
 #'
 #' @description
-#' Factor mixture models with `categorical`, `ordinal` or `count` indicators
-#' in `fmm()`: the model, its estimation and what is refused.
+#' This page documents factor mixture models with binary, ordinal, and count
+#' indicators in [fmm()]. These models combine latent profiles with continuous
+#' factors to capture both subgroup differences and within-group variation. For
+#' example, a researcher might test whether students fall into distinct
+#' study-habit profiles while still differing in anxiety within each profile.
+#' The page explains how to specify these models, how estimation runs, and
+#' which configurations are refused.
 #'
-#' @section Categorical indicators:
-#'   Within profile `k` one factor `f` is normal with mean `alpha_k` and
-#'   variance `psi_k`, and an indicator responds to `lambda_kj f` through its
-#'   thresholds `tau_kjc`: a binary one with `logit P(u = 2) = lambda f -
-#'   tau`, an ordinal one with `logit P(u > c) = lambda f - tau_c` under
-#'   `ordinal_model = "cumulative"` (the graded response model, Mplus's
-#'   thresholds) or `log P(u = c + 1) / P(u = c) = lambda f - tau_c` under
-#'   the default `"adjacent"` (the generalized partial credit model), a count
-#'   as Poisson with log mean `nu + lambda f`. The arguments set:
+#' @section When to use it:
+#' Use this model when your outcomes are binary answers, ordered categories, or
+#' counts, and you suspect both discrete respondent profiles and continuous
+#' within-profile dimensions. Unlike standard latent class analysis, which
+#' assumes independence within each class, this model allows a continuous
+#' factor to explain remaining correlation inside a profile. Unlike a
+#' single-group factor or item response model, it lets thresholds, factor
+#' means, loadings, or factor variances differ across profiles.
 #'
-#'   | Argument | Value | Model |
-#'   |---|---|---|
-#'   | `intercepts` | `"varying"` | thresholds in every profile, factor means zero |
-#'   | | `"equal"` | thresholds shared, factor means free (the first zero) |
-#'   | `loadings` | `"equal"`, `"varying"` | loadings shared, or in every profile |
-#'   | | `"rasch"` | every loading one |
-#'   | `factor_variances` | `"equal"` | variance one (Rasch: one free variance) |
-#'   | | `"varying"` | a variance in every profile; the first indicator's loading one |
+#' @section How to ask for it:
+#' ```
+#' irt <- fmm(answers, questions, n_profiles = 2, loadings = "equal",
+#'            categorical = questions, seed = 1)
+#' ```
 #'
-#'   Mixture IRT as in Mplus (User's Guide ex7.27) is `loadings = "varying",
-#'   factor_variances = "varying"`; the mixed Rasch model (Rost, 1990) by
-#'   marginal likelihood is `loadings = "rasch"`; the random-effect latent
-#'   class model of Qu, Tan and Kutner (1996) is `loadings = "equal"` (and
-#'   `"varying"` for randomLCA's `byclass = TRUE`; its `constload = TRUE` is
-#'   `loadings = "rasch"`). `variance_model` and `factor_variances = "zero"`
-#'   are refused.
+#' * `intercepts`: Sets how indicator thresholds and factor means vary across
+#'   profiles (`"varying"` or `"equal"`).
+#' * `loadings`: Sets how factor loadings are constrained across profiles or
+#'   items (`"equal"`, `"varying"`, or `"rasch"`).
+#' * `factor_variances`: Sets whether factor variances and covariances are
+#'   shared or vary across profiles (`"equal"`, `"varying"`, or
+#'   `"uncorrelated"`).
+#' * `n_factors`: Sets one factor, multiple exploratory factors (`2` or
+#'   higher), or a confirmatory list of indicator groups.
+#' * `vars`: Accepts a character vector of indicators or, for repeated blocks
+#'   of binary items, a list of equal-length character vectors.
+#' * `rotation`: Requests geomin, oblimin, varimax, or target rotation for
+#'   exploratory multi-factor solutions.
+#' * `vcov_type`: Selects observed-information Wald intervals or sandwich
+#'   intervals (`"robust"`).
 #'
-#'   Several factors. `n_factors = 2` (or more) fits an exploratory model,
-#'   in which every indicator loads on every factor. A list fits a
-#'   confirmatory model, in which each indicator loads only on the factors
-#'   that name it: `n_factors = list(f1 = c("u1", "u2", "u3"), f2 = c("u4",
-#'   "u5", "u6"))`. The other arguments keep their meaning. With
-#'   `factor_variances = "equal"` the factors have unit variances; in a
-#'   confirmatory model they share one correlation matrix across profiles,
-#'   and in an exploratory model they are uncorrelated. With `"varying"` each
-#'   profile has its own factor covariance matrix, and the first indicator of
-#'   each factor has a loading of one. `"uncorrelated"` fixes the correlations
-#'   of a confirmatory model at zero. `loadings = "rasch"` needs the list.
-#'   `intercepts = "equal"` frees the factor means in every profile but the
-#'   first. [get_results()] gives the factor variances and covariances as
-#'   `"factor_covariances"`, and the loadings, factor means and factor scores
-#'   have a row for each factor.
+#' @section Reading the result:
+#' Call [get_results()] to inspect model outputs by table name.
 #'
-#'   The loadings of an exploratory model are reported in the form in which
-#'   they are estimated, which is chosen for computing and not for reading.
-#'   `rotation` reports them under a geomin, oblimin, varimax or target
-#'   rotation instead, with standard errors, together with the factor means,
-#'   factor covariances and factor scores of the rotated factors
-#'   ([fmm-rotation]).
+#' * Parameter and structure tables: `"coefficients"` (every free parameter
+#'   with its standard error, interval, and test), `"thresholds"`,
+#'   `"intercepts"` for counts, `"loadings"`, `"factor_means"`, and
+#'   `"factor_covariances"`.
+#' * Profile and marginal summaries: `"profile_probabilities"`, `"responses"`,
+#'   `"ordinal"`, and `"count_means"`. The last three give each profile's
+#'   response distribution averaged over its factor.
+#' * Subject-level and fit summaries: `"assignments"`, `"posteriors"`,
+#'   `"factor_scores"` (posterior mean and standard deviation per row),
+#'   `"entropy"`, `"information_criteria"`, `"fit"`, and `"starts"`.
+#' * Standard methods `print()`, `summary()`, `coef()`, `vcov()`, `logLik()`,
+#'   `plot()` (loadings), and `as.data.frame()` also work on the fit.
 #'
-#'   The factors are integrated out by adaptive Gauss-Hermite quadrature (Liu
-#'   & Pierce, 1994), and the number of points is raised until the log
-#'   likelihood no longer changes; `"fit"` reports the points used per
-#'   factor. The search does not run EM here: from each start it runs
-#'   quasi-Newton steps on the marginal likelihood, within the bound of
-#'   `min_variance`, and Newton steps finish it as with one factor; the
-#'   iterations that `screen_iter` and `max_iter` count are those
-#'   quasi-Newton steps, as they are with blocks of repeated items. A fit
-#'   takes longer than with one factor: minutes for a few
-#'   thousand rows. From ten factors on, or by choice, `integration_points =
-#'   "montecarlo"` integrates by simulation instead. If a loading grows
-#'   without bound, which happens in small samples with few indicators per
-#'   factor, the integral cannot be settled: the fit warns and is reported as
-#'   not converged. With several factors the response table is asked whether
-#'   it can tell the parameters apart when it has up to 4096 cells (two
-#'   factors) or 1024 (three or four); it is not asked with five or more
-#'   factors, nor with a count indicator. A model that was not asked is
-#'   fitted, and `identification_checked` in the fit is `FALSE`. Such a
-#'   model can have parameters that the data cannot determine (a factor of
-#'   two indicators that is uncorrelated with the others has one): missing or
-#'   very large standard errors, and starts that reach the same log
-#'   likelihood with different estimates, are its signs. Blocks of repeated
-#'   items take one factor only.
+#' @section Requirements:
+#' With several factors, `loadings = "rasch"` requires a confirmatory factor
+#' list. Repeated blocks of binary items require equal-length character vectors
+#' in `vars` and one factor only. They accept `loadings = "equal"` or
+#' `"rasch"`, `intercepts = "varying"`, and `factor_variances = "equal"`. The
+#' call must also avoid refused specifications: `variance_model`,
+#' `factor_variances = "zero"`, and the combination of `intercepts = "equal"`
+#' with `loadings = "varying"`.
 #'
-#'   With few indicators per factor the likelihood has two kinds of maxima.
-#'   In one the profiles are the groups of respondents. In the other the
-#'   factors take up the differences between the groups, and the factor
-#'   correlation comes out with the wrong sign. Half of the starts therefore
-#'   begin from a latent class solution, which leads the search to the first
-#'   kind; with `intercepts = "equal"` the profiles differ in their factor
-#'   means instead, and every start is random. In samples of a thousand or two the second kind is now and then
-#'   the slightly higher maximum, and the default search does not report it:
-#'   a fit with more starts (`n_starts`, `n_screen`) shows whether there is
-#'   one.
+#' @section Technical details:
+#' ## The model
 #'
-#'   Repeated blocks of binary items (the same items on several occasions,
-#'   or by several raters) are given as `vars`, a list of character vectors
-#'   of one length, one per block, the same item at each position. Each
-#'   subject then has, beside `f`, a normal block factor `g_b` for each block,
-#'   of one free variance `omega` (`"block"` in `"factor_covariances"`), and
-#'   item `j` at position `l` of block `b` has
-#'   `logit P(u = 2) = lambda_l (f + g_b) - tau_kj`:
-#'   a loading per position, shared by blocks and profiles,
-#'   and thresholds in every profile. This is the latent class model with a
-#'   random effect at a second level, randomLCA's `level2 = TRUE` (Beath,
-#'   2017; its `constload = TRUE` is `loadings = "rasch"`) and, on one row
-#'   per block, Mplus's `TYPE = TWOLEVEL MIXTURE` with a between-level class
-#'   variable and one factor at each level with equal loadings. It takes
-#'   `loadings = "equal"` or `"rasch"`, `intercepts = "varying"` and
-#'   `factor_variances = "equal"`; a block a subject did not answer is
-#'   missing (`missing = "fiml"`). The block factors are integrated by an
-#'   inner equally spaced rule within the subject factor's adaptive one, and
-#'   quasi-Newton runs on the marginal likelihood take the place of EM. Each
-#'   random start is first improved by a few EM iterations of the latent
-#'   class model of the items, with both factors weak, as randomLCA starts
-#'   from the latent class model: from profiles that are nearly the same the
-#'   subject factor takes up their difference and the climb ends where the
-#'   profiles coincide.
+#' Within latent profile `k`, a factor mixture model assumes a normal
+#' continuous factor `f` with mean `alpha_k` and variance `psi_k`. Each
+#' indicator responds to `lambda_kj * f` through its thresholds `tau_kjc`.
 #'
-#'   Where two profiles have the same parameters the model is the one with a
-#'   profile fewer, and the likelihood does not change with how people are
-#'   split between the two, so a search can stop there. A search that ends
-#'   with every threshold, loading, factor mean and log factor variance of two
-#'   profiles within `1e-3` of each other (with several factors, their factor
-#'   correlations too) is reported with a warning: the fit
-#'   is a boundary fit, marked `coincident_profiles` in its `"fit"` table, and
-#'   has no Wald standard errors. Fit fewer profiles, or search from more
-#'   starts.
+#' Binary indicators follow `logit P(u = 2) = lambda * f - tau`. Ordinal
+#' indicators follow `logit P(u > c) = lambda * f - tau_c` under
+#' `ordinal_model = "cumulative"` (the graded response model, using Mplus
+#' thresholds). Under the default `ordinal_model = "adjacent"`, they follow
+#' `log P(u = c + 1) / P(u = c) = lambda * f - tau_c` (the generalized partial
+#' credit model). Count indicators follow a Poisson model with log mean
+#' `nu + lambda * f`.
 #'
-#'   The intervals are Wald intervals, and with blocks the data can say
-#'   little about a threshold or a variance, so in samples of moderate size
-#'   the standard errors from the observed information are somewhat too
-#'   small. In 1000 samples at each of four sizes (four blocks of two items,
-#'   Rasch loadings) they averaged 0.94 of the standard deviation of the
-#'   estimates with 2000 subjects, 0.96 with 4000, 0.97 with 8000 and 0.99
-#'   with 32000, and the 95% intervals covered the generating values in
-#'   0.935, 0.944, 0.946 and 0.948 of the samples on average; for single
-#'   parameters, in 0.90 to 0.96 with 2000 subjects and in 0.94 to 0.96 with
-#'   32000. The intervals of the sandwich (`vcov_type = "robust"`) covered in
-#'   0.95 on average at every size (0.92 to 0.97 for single parameters with
-#'   2000 subjects), and the likelihood ratio test of the generating values
-#'   rejected in 0.055 of the samples of 2000 subjects at the 5% level. The
-#'   shortfall belongs to the sample size and not to the computation: Mplus
-#'   and randomLCA give the same standard errors on the same data. With 2000
-#'   subjects a threshold ran off without bound in 7 of the 1000 samples,
-#'   where a profile is estimated to answer an item in one way only; such a
-#'   fit is reported as a boundary fit, that threshold without a Wald
-#'   standard error, and these samples are left out of the figures above.
+#' With `intercepts = "varying"`, each profile estimates its own thresholds and
+#' factor means are fixed to zero. With `intercepts = "equal"`, thresholds are
+#' shared across profiles and factor means are free, with the first profile
+#' fixed to zero.
 #'
-#'   The factor is integrated out of each response pattern in each profile by
-#'   adaptive quadrature, equally spaced nodes at the pattern's posterior
-#'   mean and spread (Naylor & Smith, 1982), doubled until two further
-#'   doublings no longer move the log likelihood and the nodes lie closer
-#'   together than the steepest indicator's response curve is wide (Trefethen
-#'   & Weideman, 2014). Estimation is EM over the profiles and the factor
-#'   (Bock & Aitkin, 1981), each step halved where it would lower the
-#'   likelihood, then Newton steps on the marginal likelihood, whose observed
-#'   information gives the standard errors (`vcov_type = "robust"` for the
-#'   sandwich). Cumulative thresholds are searched as the first one and the
-#'   logs of the gaps between them, so they stay in order. A gap that closes
-#'   or a response probability below `1e-6` (a category with no probability
-#'   in a profile) and a factor variance on `min_variance`
-#' are at the edge of their range: they are held there without a standard
-#' error, and the other parameters have theirs conditional on that
-#' ([fmm-boundary]). A count mean of zero in a
-#' profile is treated in the same way. With several factors that have their
-#' own variances, `min_variance` is the least variance of each factor on its
-#' own, in whichever order the factors are given. Two factors correlated at
-#' one are at the edge as well: a factor counts as explained by the others
-#' when they leave it less than the share `min_variance` of its variance. The
-#' correlation is then held, and the variances of the factors keep their
-#' standard errors.
-#' A
-#'   model of categorical and ordinal indicators whose parameters the
-#'   response table cannot tell apart is refused with an error
-#'   (tables of up to 4096 cells are judged, by the rank of the Jacobian of
-#'   their probabilities). The controls in `...` are `n_starts` (default 4)
-#'   and `n_screen` (default `5 * n_starts`) random starts screened by
-#'   `screen_iter` (default 10) EM iterations, Mplus's `STARTS = 20 4` and
-#'   `STITERATIONS = 10` (raise them for a model that will be reported, and
-#'   check that the best log likelihood is replicated in
-#'   `get_results(fit, "starts")`); `seed`, `max_iter` (the most iterations of a
-#'   start, default 1000: EM iterations with one factor, quasi-Newton steps
-#'   with several factors and with blocks; `0` evaluates the starts and moves
-#'   nothing), `tol`
-#'   (the largest score per observed value at a maximum, default `1e-8`: the
-#'   Newton steps stop below it), `min_variance`
-#'   (the lower bound of each factor's variance, default `1e-4`), `missing`
-#'   (`"fiml"` integrates missing responses out), `ordinal_model` and
-#'   `select_start`; with several factors also `integration_points`. The
-#'   fit, of class `latents_fmm_categorical`, has
-#'   [print()], [summary()], [coef()], [vcov()], [logLik()], [plot()] (the
-#'   loadings) and [as.data.frame()]; [get_results()] returns the tables
-#'   `"coefficients"` (the primary table: every free parameter with its
-#'   standard error, interval and test), `"thresholds"`, `"intercepts"`
-#'   (counts), `"loadings"`, `"factor_means"`, `"factor_covariances"`,
-#'   `"profile_probabilities"`, `"responses"`, `"ordinal"` and
-#'   `"count_means"` (each profile's response distribution averaged over its
-#'   factor), `"assignments"`, `"posteriors"`, `"factor_scores"` (the
-#'   factor's posterior mean and standard deviation per row), `"entropy"`,
-#'   `"information_criteria"`, `"fit"` and `"starts"`.
+#' With `loadings = "equal"`, loadings are shared across profiles. With
+#' `loadings = "varying"`, each profile estimates its own loadings. With
+#' `loadings = "rasch"`, every loading is fixed to one, which requires a
+#' confirmatory factor list when using several factors.
+#'
+#' With `factor_variances = "equal"`, factors have unit variance, or one free
+#' variance in a Rasch model. With `factor_variances = "varying"`, each profile
+#' estimates its own factor variance or covariance matrix, and the first
+#' indicator's loading is fixed to one. With
+#' `factor_variances = "uncorrelated"`, correlations in a confirmatory
+#' multi-factor model are fixed to zero.
+#'
+#' Several traditions map onto these options. Mixture IRT (Mplus User's Guide
+#' ex7.27) uses `loadings = "varying"` and `factor_variances = "varying"`.
+#' Mixed Rasch models (Rost, 1990) by marginal likelihood use
+#' `loadings = "rasch"`. Random-effect latent class models (Qu, Tan, &
+#' Kutner, 1996) correspond to `loadings = "equal"`, or `"varying"` for
+#' `byclass = TRUE` and `"rasch"` for `constload = TRUE` in `randomLCA`.
+#'
+#' Refused specifications include `variance_model`,
+#' `factor_variances = "zero"`, and `intercepts = "equal"` combined with
+#' `loadings = "varying"`.
+#'
+#' ## Several factors
+#'
+#' Setting `n_factors = 2` or higher fits an exploratory model where every
+#' indicator loads on every factor. Passing a list such as
+#' `n_factors = list(f1 = c("u1", "u2", "u3"), f2 = c("u4", "u5", "u6"))` fits
+#' a confirmatory model where each indicator loads only on the listed factors.
+#'
+#' In multi-factor models with `factor_variances = "equal"`, factors have unit
+#' variance. Confirmatory models share one correlation matrix across profiles,
+#' while exploratory models keep factors uncorrelated. With Rasch loadings,
+#' `"equal"` instead means one free factor covariance matrix shared by the
+#' profiles. With `"varying"`, each profile has its own factor covariance
+#' matrix and the first indicator of each factor has loading one. In an
+#' exploratory model, these are the first indicators in `vars`, one per factor,
+#' and each loads on its own factor only. With `intercepts = "equal"`, factor
+#' means are free in all profiles except the first. In [get_results()], factor
+#' variances and covariances appear under `"factor_covariances"`, while
+#' loadings, factor means, and factor scores have one row per factor.
+#'
+#' Exploratory loadings are estimated in a form suited for computation rather
+#' than interpretation. Use `rotation` to request geomin, oblimin, varimax, or
+#' target rotation with standard errors, rotated factor means, rotated factor
+#' covariances, and rotated factor scores (see [fmm-rotation]).
+#'
+#' ## Repeated blocks of items
+#'
+#' Repeated blocks of binary items, such as the same items across occasions or
+#' raters, are passed in `vars` as a list of equal-length character vectors
+#' matching items by position. Each subject then receives, alongside `f`, a
+#' normal block factor `g_b` per block with one shared variance `omega`
+#' (`"block"` in `"factor_covariances"`). Item `j` at position `l` of block `b`
+#' follows `logit P(u = 2) = lambda_l * (f + g_b) - tau_kj`, sharing loadings
+#' across blocks and profiles while keeping profile-specific thresholds.
+#'
+#' This corresponds to `level2 = TRUE` in `randomLCA` (Beath, 2017), where
+#' `constload = TRUE` matches `loadings = "rasch"`. It also corresponds, with
+#' one row per block, to `TYPE = TWOLEVEL MIXTURE` in Mplus with a
+#' between-level class variable, one factor per level, and equal loadings.
+#' Blocks accept `loadings = "equal"` or `"rasch"`, `intercepts = "varying"`,
+#' and `factor_variances = "equal"`. Unanswered blocks use `missing = "fiml"`,
+#' and blocks take one factor only.
+#'
+#' ## Integration
+#'
+#' Quadrature is a way of computing an integral as a weighted sum over a few
+#' points. For one factor, adaptive quadrature places equally spaced nodes at
+#' each response pattern's posterior mean and spread within each profile
+#' (Naylor & Smith, 1982). It doubles node counts until two doublings leave the
+#' log likelihood unchanged and nodes sit closer than the steepest indicator
+#' response curve (Trefethen & Weideman, 2014).
+#'
+#' For multiple factors, adaptive Gauss-Hermite quadrature (Liu & Pierce, 1994)
+#' raises points per factor until the log likelihood stabilizes, and `"fit"`
+#' records the points used. Setting `integration_points = "montecarlo"`
+#' integrates by simulation instead. It can be chosen for any number of
+#' factors, and it must be given from ten factors upward. Repeated blocks also
+#' use inner equally spaced nodes for block factors.
+#'
+#' ## Starting values
+#'
+#' With few indicators per factor, the likelihood can have two kinds of maxima.
+#' One separates respondent groups into profiles, and another lets factors
+#' absorb group differences while factor correlations flip sign. About half of
+#' the starts begin from a latent class solution to favor the first kind. Under
+#' `intercepts = "equal"`, profiles differ in factor means, so all starts are
+#' random. In samples of one or two thousand, the second maximum can
+#' occasionally be slightly higher, and the default search does not report it.
+#' Increase `n_starts` and `n_screen` to check for it.
+#'
+#' For repeated blocks, each random start is first refined by a few EM
+#' iterations of the latent class model of the items, with both factors weak.
+#' This matches how `randomLCA` initializes from a latent class fit. If
+#' profiles start nearly identical, the subject factor absorbs their
+#' differences and the climb ends where profiles coincide.
+#'
+#' ## Convergence
+#'
+#' For one factor, estimation runs EM over profiles and the factor (Bock &
+#' Aitkin, 1981), halving steps that lower the likelihood, followed by Newton
+#' steps on the marginal likelihood. Multi-factor fits skip EM and run
+#' quasi-Newton steps on the marginal likelihood within the bound of
+#' `min_variance`, finishing with Newton steps. Runtime can reach minutes for a
+#' few thousand rows. If a loading grows without bound, which happens in small
+#' samples with few indicators per factor, the integral cannot settle; the fit
+#' warns and is reported as not converged. Repeated blocks use quasi-Newton
+#' steps instead of EM.
+#'
+#' Controls in `...` include:
+#'
+#' * `n_starts`: Defaults to `4`; sets how many of the screened starts are
+#'   continued to the end.
+#' * `n_screen`: Defaults to `5 * n_starts`; sets how many random starts are
+#'   screened.
+#' * `screen_iter`: Defaults to `10`; sets EM iterations per screen (or
+#'   quasi-Newton steps for multiple factors and blocks).
+#' * `max_iter`: Defaults to `1000`; caps iterations per start (EM for one
+#'   factor, quasi-Newton for multiple factors and blocks), while `0` evaluates
+#'   starts without moving.
+#' * `tol`: Defaults to `1e-8`; stops Newton steps when the largest score per
+#'   observed value falls below it.
+#' * `min_variance`: Defaults to `1e-4`; sets the lower bound for each factor
+#'   variance.
+#' * `missing`: Defaults to `"error"`; `"fiml"` integrates out missing
+#'   responses.
+#' * `ordinal_model`: Defaults to `"adjacent"`; selects the ordinal
+#'   parameterization.
+#' * `select_start`: Defaults to `"converged"`; controls start selection.
+#' * `seed`: Sets the random seed.
+#' * `integration_points`: Available with multiple factors.
+#'
+#' The defaults of the starts match Mplus's `STARTS = 20 4` and
+#' `STITERATIONS = 10`. For models you plan to report, raise them and check
+#' replication of the best log likelihood in `get_results(fit, "starts")`.
+#'
+#' ## Identifiability and boundary fits
+#'
+#' Multi-factor models with categorical and ordinal indicators are checked for
+#' identifiability from the response table rank. This is done when the table
+#' has up to `4096` cells for two factors, or `1024` cells for three or four
+#' factors. Models with five or more factors, count indicators, or larger
+#' tables are not checked. They are still fitted, and the element
+#' `identification_checked` of the fit is `FALSE`.
+#'
+#' Such a model can have parameters that the data cannot determine. A factor of
+#' two indicators that is uncorrelated with the others has one. They can show
+#' up as missing or huge standard errors or differing estimates at equal log
+#' likelihoods. Categorical and ordinal models whose parameters cannot be
+#' distinguished by tables up to `4096` cells are refused.
+#'
+#' Cumulative thresholds are parameterized as the first threshold plus log gaps
+#' so they stay ordered. Closed gaps, response probabilities below `1e-6`, zero
+#' count means, or variances at `min_variance` are held at the boundary without
+#' standard errors, and the other parameters have theirs conditional on that
+#' (see [fmm-boundary]).
+#'
+#' For multiple factors, `min_variance` bounds each factor's own variance. When
+#' other factors leave a factor less than the share `min_variance` of its
+#' variance, its correlation stays fixed and variances keep their standard
+#' errors.
+#'
+#' Two profiles can match within `1e-3` on every threshold, loading, factor
+#' mean, log factor variance, and, if present, factor correlation. The fit is
+#' then flagged as `coincident_profiles` in `"fit"` with a warning and no Wald
+#' standard errors, because the model is the one with a profile fewer. Try
+#' fewer profiles or more starts.
+#'
+#' ## Standard errors
+#'
+#' Confidence intervals are Wald intervals from observed information, or
+#' sandwich intervals under `vcov_type = "robust"`. With repeated blocks,
+#' finite-sample information about thresholds or variances can be limited, so
+#' observed-information standard errors are somewhat too small in moderate
+#' samples.
+#'
+#' In 1,000 simulated samples at each size, for four blocks of two binary items
+#' with Rasch loadings, average standard error ratios relative to empirical
+#' standard deviations were `0.94` at `2000` subjects, `0.96` at `4000`, `0.97`
+#' at `8000`, and `0.99` at `32000`. Corresponding 95% coverage averaged
+#' `0.935`, `0.944`, `0.946`, and `0.948`, with single parameters from `0.90`
+#' to `0.96` at `2000` and `0.94` to `0.96` at `32000`.
+#'
+#' Sandwich intervals averaged `0.95` coverage across all sizes (`0.92` to
+#' `0.97` for single parameters at `2000`), and likelihood ratio tests rejected
+#' at `0.055` at the 5% level with `2000` subjects. The shortfall belongs to
+#' sample size rather than computation; `Mplus` and `randomLCA` give the same
+#' standard errors on the same data. In seven of the `1000` samples at `2000`
+#' subjects, a threshold ran off without bound, where a profile is estimated to
+#' answer an item in one way only. Such a fit is reported as a boundary fit,
+#' and these samples were excluded from those summaries.
+#'
+#' @return
+#' Nothing; this page documents [fmm()].
 #' @references
 #' Beath, K. J. (2017). randomLCA: An R package for latent class with random
-#' effects analysis. *Journal of Statistical Software, 81*(13), 1-25.
+#' effects analysis. _Journal of Statistical Software, 81_(13), 1-25.
 #'
-#' Bock, R. D., & Aitkin, M. (1981). Marginal maximum likelihood estimation
-#' of item parameters: Application of an EM algorithm. *Psychometrika, 46*,
+#' Bock, R. D., & Aitkin, M. (1981). Marginal maximum likelihood estimation of
+#' item parameters: Application of an EM algorithm. _Psychometrika, 46_,
 #' 443-459.
 #'
 #' Liu, Q., & Pierce, D. A. (1994). A note on Gauss-Hermite quadrature.
-#' *Biometrika, 81*(3), 624-629. \doi{10.1093/biomet/81.3.624}
+#' _Biometrika, 81_(3), 624-629. doi:10.1093/biomet/81.3.624
 #'
 #' Mislevy, R. J., & Verhelst, N. (1990). Modeling item responses when
-#' different subjects employ different solution strategies. *Psychometrika,
-#' 55*, 195-215.
+#' different subjects employ different solution strategies. _Psychometrika,
+#' 55_, 195-215.
 #'
 #' Naylor, J. C., & Smith, A. F. M. (1982). Applications of a method for the
-#' efficient computation of posterior distributions. *Applied Statistics,
-#' 31*, 214-225.
+#' efficient computation of posterior distributions. _Applied Statistics, 31_,
+#' 214-225.
 #'
 #' Qu, Y., Tan, M., & Kutner, M. H. (1996). Random effects models in latent
-#' class analysis for evaluating accuracy of diagnostic tests. *Biometrics,
-#' 52*, 797-810.
+#' class analysis for evaluating accuracy of diagnostic tests. _Biometrics,
+#' 52_, 797-810.
 #'
 #' Rost, J. (1990). Rasch models in latent classes: An integration of two
-#' approaches to item analysis. *Applied Psychological Measurement, 14*,
+#' approaches to item analysis. _Applied Psychological Measurement, 14_,
 #' 271-282.
 #'
-#' Trefethen, L. N., & Weideman, J. A. C. (2014). The exponentially
-#' convergent trapezoidal rule. *SIAM Review, 56*, 385-458.
+#' Trefethen, L. N., & Weideman, J. A. C. (2014). The exponentially convergent
+#' trapezoidal rule. _SIAM Review, 56_, 385-458.
+#' @seealso
+#' [fmm()]
 #' @examples
 #' \donttest{
 #' # A random-effect latent class model (Qu, Tan and Kutner, 1996) of six
@@ -2021,7 +2123,5 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
 #' get_results(irt, "loadings")
 #' get_results(irt, "responses")
 #' }
-#' @return Nothing; this page documents [fmm()].
-#' @seealso [fmm()]
 #' @name fmm-categorical
 NULL

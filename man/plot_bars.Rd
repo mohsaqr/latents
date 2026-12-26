@@ -7,51 +7,49 @@
 plot_bars(x, main = NULL, subtitle = NULL)
 }
 \arguments{
-\item{x}{One of:
-\itemize{
-\item a profile fit from \code{\link[=lpa]{lpa()}} or \code{\link[=multilpa]{multilpa()}}, with or without
-covariates, that has at least one continuous indicator;
-\item a transition fit from \code{\link[=lta]{lta()}} of class \code{multilpa_transitions} with at
-least one continuous indicator. The general transition fits (class
-\code{multilpa_lta}) are refused;
-\item a \code{\link[=diagnostics]{diagnostics()}} result, which is drawn from the fit it checked.
-}}
+\item{x}{The model or diagnostics object to plot. It accepts a profile fit
+from \code{\link[=lpa]{lpa()}} or \code{\link[=multilpa]{multilpa()}}, with or without covariates, when at least one
+continuous indicator is present. It also accepts a transition fit from
+\code{\link[=lta]{lta()}} with one first-order transition matrix for all occasions and at
+least one continuous indicator, or a \code{\link[=diagnostics]{diagnostics()}} result from such a fit.
+General transition fits (for example with covariates, weights or transitions
+that differ by occasion) are not accepted. Latent class fits, additive and
+cross-level fits, mixture regressions, growth mixtures and enumeration grids
+have no such plot. A fit with \code{known_class} or with a \code{distribution} other
+than the normal one is not accepted.}
 
-\item{main, subtitle}{Title and subtitle of the plot. \code{NULL} (default)
-keeps the view's own text.}
+\item{main}{The title shown at the top of the chart. The default \code{NULL}
+keeps the text built into the view. Changing it replaces the title with your
+own label.}
+
+\item{subtitle}{The subtitle shown beneath the chart title. The default
+\code{NULL} keeps the text built into the view, which explains missing intervals
+when a fit lacks standard errors. Changing it replaces that subtitle.}
 }
 \value{
-A ggplot object.
-
-Errors:
-\itemize{
-\item \code{latents_nothing_to_plot} when the package returned \code{x} but this
-function has no plot of it: a fit without continuous indicators (a
-latent class fit), an additive or cross-level fit, a mixture regression,
-a growth mixture, a general transition fit or an enumeration grid. For
-an object of the wrong kind, the message names the plot functions that
-apply to it;
-\item \code{latents_not_a_fit} when \code{x} is not a fit, grid or other result of the
-package, for example a data frame;
-\item \code{latents_missing_package} when ggplot2 is not installed.
-}
+A \code{ggplot} object.
 }
 \description{
-\code{plot_bars()} plots the mean of each continuous indicator in each profile as
-bars that start at zero.
+\code{plot_bars()} draws a bar chart of the estimated mean of each continuous
+indicator within each latent profile, starting every bar at zero.
+Researchers use it to compare profile means side by side in the indicators'
+original units without reading tables.
 }
 \details{
-The x-axis lists the continuous indicators and the y-axis is the
-estimated mean, in each indicator's own units. Within an indicator there
-is one bar per profile, side by side. A profile has its own fill colour
-and its own marker at the end of its bar, shown in the legend. When the
-fit has standard errors, each bar carries its 95\% interval; when it has
-none, the subtitle says why. Categorical, ordinal and count indicators
-are not drawn; a caption names them.
+Continuous indicators appear along the horizontal axis, and their estimated
+means in each indicator's own units appear on the vertical axis. Within each
+indicator, bars for the profiles sit side by side. Each profile receives its
+own fill colour and a matching marker at the end of the bar, both shown in
+the legend.
 
-\code{plot_profiles(x, what = "bars", scale = "standardized")} draws the same
-bars in standard deviations, and \code{intervals = FALSE} there leaves the
-intervals out.
+When the fitted model includes standard errors, each bar displays a 95\%
+interval. When standard errors are absent, the subtitle notes why intervals
+are omitted. Categorical, ordinal, and count indicators are excluded from
+the bars and named in the caption.
+
+To compare profiles on a common standard-deviation scale instead of raw
+units, call \code{plot_profiles(x, what = "bars", scale = "standardized")}.
+Setting \code{intervals = FALSE} in that call removes the intervals.
 }
 \examples{
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
@@ -61,6 +59,6 @@ plot_bars(fit)
 \dontshow{\}) # examplesIf}
 }
 \seealso{
-\code{\link[=plot_profiles]{plot_profiles()}} for the same means as lines and for the
-options of this view; \code{\link[=plot_heatmap]{plot_heatmap()}}, \code{\link[=plot_raincloud]{plot_raincloud()}}.
+\code{\link[=plot_profiles]{plot_profiles()}} for line displays of the same means and additional view
+options; \code{\link[=plot_heatmap]{plot_heatmap()}}; \code{\link[=plot_raincloud]{plot_raincloud()}}.
 }

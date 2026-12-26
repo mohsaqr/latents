@@ -3,173 +3,207 @@
 
 #' Joint latent class models of a trajectory and a time to an event
 #'
-#' `mixture_regression()` with a list of two formulas, one of them with a
-#' `Surv(time, event)` outcome, fits a joint latent class model: a growth
-#' mixture of a repeated Gaussian outcome and a survival mixture of a time
-#' to an event with right censoring, with one class variable. Given the
-#' class, the trajectory and the time are independent, so the classes carry
-#' the whole association between them (Lin et al., 2002; Proust-Lima et al.,
-#' 2014). It is the model of `lcmm::Jointlcmm()` and of a Mplus growth
-#' mixture with a `SURVIVAL` outcome.
+#' @description
+#' Calling [mixture_regression()] with a list of two formulas, where one uses
+#' `Surv(time, event)`, fits a joint latent class model. It links a growth
+#' curve for a repeated Gaussian outcome with a survival model for a
+#' right-censored time to an event through one shared latent class variable.
+#' Within each class, the trajectory and the event time are independent, so the
+#' classes carry their full association. For example, a researcher might group
+#' students by reading-score trajectories while jointly modeling time to
+#' high-school dropout. It matches `lcmm::Jointlcmm()` and a Mplus growth
+#' mixture with a `SURVIVAL` outcome (Lin et al., 2002; Proust-Lima et al.,
+#' 2014).
 #'
-#' @details
-#' `data` is in long form, one row per measurement, and `id` names the
-#' persons (`class_level = "group"`); the time to the event, its indicator
-#' (1 or `TRUE` for an event, 0 or `FALSE` for a right-censored time), the
-#' predictors of the time and the `membership` covariates are repeated on
-#' every row of a person. Within class \eqn{k},
-#' \deqn{y_{ij} = x_{ij}'\beta_k + c_{ij}'\beta_c + z_{ij}'b_i + e_{ij},
-#'   \quad b_i \sim N(0, G_k), \quad e_{ij} \sim N(0, \sigma_k^2),}{y_ij =
-#'   x_ij' beta_k + c_ij' beta_c + z_ij' b_i + e_ij, b_i ~ N(0, G_k), e_ij ~
-#'   N(0, sigma_k^2),}
-#' with `z` the design of `random` (none without it), and the time follows
-#' the survival regression of the class, exactly as in the survival mixtures
-#' (see [survival-mixtures]): `"weibull"` (the default), `"exponential"`,
-#' `"lognormal"` or `"loglogistic"`, in the accelerated failure time
-#' parametrization, or `"cox"`, a non-parametric baseline hazard shared by
-#' the classes with a class intercept (hazards proportional between the
-#' classes) and class-specific log hazard ratios. The Weibull, exponential
-#' and Cox hazards are proportional in the predictors within a class;
-#' `get_results(fit, "hazard_ratios")` has them. `family` is the family of
-#' the time, or one family per outcome (the repeated outcome's is
-#' `"gaussian"`).
+#' @section When to use it:
+#' Use this model when you study both a change trajectory and a right-censored
+#' event time, and you want subgroups defined by their joint pattern. Unlike a
+#' plain growth mixture, it models event timing at the same time. Unlike a
+#' plain survival mixture, it uses repeated outcome trajectories to form the
+#' classes.
 #'
-#' `family = "discrete_survival"` takes a discrete time instead, the number
-#' of the period (1, 2, ...) of the event or of the censoring: growth
-#' trajectory classes that predict a discrete-time event (Muthen & Masyn,
-#' 2005; Mplus User's Guide example 8.16). The hazard of period \eqn{j} in
-#' class \eqn{k} is \deqn{\mathrm{logit}\, h_{kj}(x) = \tau_j + \alpha_k +
-#' x'\beta_k,}{logit h_kj(x) = tau_j + alpha_k + x' beta_k,} one logit per
-#' period shared by the classes, a class intercept (class 1 the reference)
-#' and class-specific log odds ratios of the predictors (proportional odds).
-#' An event must be observed in every period. Mplus writes the same model
-#' with a factor measured by the period indicators at loadings one: its
-#' thresholds are \eqn{-(\tau_j + \alpha_K)}{-(tau_j + alpha_K)} and the
-#' factor's mean in class \eqn{k} is \eqn{\alpha_k - \alpha_K}{alpha_k -
-#' alpha_K}, \eqn{K} its last class. The period logits are parameters of the
-#' model, counted in `n_parameters` and reported with their standard errors
-#' by `coef()` and `vcov()` (`event:period:1`, ...) and in the `"baseline"`
-#' table.
+#' @section How to ask for it:
+#' ```
+#' fit <- mixture_regression(
+#'   list(score = score ~ visit, event = Surv(years, died) ~ 1),
+#'   data = followed, n_classes = 2, family = "weibull", id = "person",
+#'   class_level = "group", random = "intercept", n_starts = 2, seed = 1)
+#' ```
 #'
-#' `common`, given as a list named by outcome, shares coefficients between
-#' the classes; `variance`, named by outcome, shares the residual variance of
-#' the repeated outcome and the scale of log time (`c(score = "equal", event
-#' = "varying")`), and `c(score = "occasion")` (or `"occasion_by_class"`)
-#' gives each occasion of the repeated outcome its own residual variance, as
-#' in a growth mixture (the occasions are the values of `residual_time`, by
-#' default the time variable of `random`, which it needs);
-#' `random_covariance = "equal"` shares \eqn{G}, and
-#' `random_diagonal` leaves out the covariances. Class membership is a
-#' multinomial logit in the `membership` covariates, class 1 the reference;
-#' classes are numbered by decreasing size.
+#' * `list(score = ..., event = Surv(time, event) ~ ...)`: Supplies the
+#'   repeated Gaussian formula and the survival formula together.
 #'
-#' @section lcmm's parameters:
-#' `lcmm::Jointlcmm(hazard = "Weibull", logscale = TRUE)` writes the
-#' cumulative hazard of class \eqn{k} as \eqn{\exp(w_{1k})\, t^{\exp(w_{2k})}
-#' \exp(x'\delta_k)}{exp(w1k) t^exp(w2k) exp(x' delta_k)}. With latents'
-#' intercept \eqn{\beta_{0k}}{beta_0k}, coefficients \eqn{\beta_k}{beta_k}
-#' and scale \eqn{\sigma_k}{sigma_k} of log time, \eqn{w_{2k} = -\log
-#' \sigma_k}{w2k = -log sigma_k}, \eqn{w_{1k} = -\beta_{0k} / \sigma_k}{w1k =
-#' -beta_0k / sigma_k} and \eqn{\delta_k = -\beta_k / \sigma_k}{delta_k =
-#' -beta_k / sigma_k} (the `"hazard_ratios"` table, on the log scale). With
-#' `logscale = FALSE` lcmm's parameters are the square roots of
-#' \eqn{\exp(w_{1k} / \exp(w_{2k}))}{exp(w1k / exp(w2k))} and of the shape
-#' \eqn{\exp(w_{2k})}{exp(w2k)}. lcmm's membership logits take the last class
-#' as the reference, and it reports the Cholesky factor of \eqn{G}.
+#' @section Reading the result:
+#' Call [get_results()] to inspect tidy tables for one requested topic at a
+#' time. Each row in `"coefficients"` gives an estimate, standard error,
+#' statistic, p-value, and confidence interval for one outcome, class, and
+#' term.
 #'
-#' @section Estimation:
-#' The log likelihood is the sum over persons of the log of the mixture of
-#' the classes' joint densities, the random effects integrated in closed
-#' form. A generalized EM over the classes (the survival part by the M-step
-#' of the survival mixtures, with the Cox baseline profiled out; the
-#' trajectory part by a bounded quasi-Newton search) runs 20 iterations from
-#' every start; the three best run on (200 iterations at most) and are
-#' finished by a quasi-Newton search on the log likelihood itself with its
-#' analytic gradient. The starts split the persons at the quantiles of their
-#' level, their slope and their survival residual under the one-class model
-#' (`search = "informed"`), and `n_starts` more at noisy combinations of
-#' those and at random. A start has converged when the search stopped by its
-#' own rule and no coordinate of the score per person, in the optimizer's
-#' units, exceeds 1e-5. A start in which a class empties, or a residual
-#' variance or the scale of log time falls to its floor (`min_variance`),
-#' is set aside. Standard errors come from the observed information (the
-#' numerical Jacobian of the analytic score; the Cox baseline jumps are
-#' parameters of it) or, with `vcov_type = "robust"`, the sandwich with the
-#' persons' scores. The Cox log likelihood is that of the step-function
-#' baseline, and the baseline jumps are not counted in `n_parameters`, as
-#' for the survival mixtures. A Cox fit's log likelihood, AIC, BIC and the
-#' other criteria are therefore not comparable with those of a parametric
-#' family (the two likelihoods are on different measures of the time, and
-#' the Cox baseline is not counted): compare Cox fits with Cox fits, and
-#' parametric fits with parametric fits.
+#' * `"coefficients"`: The coefficients of the time are of log time, log hazard
+#'   ratios for `"cox"`, or log odds ratios for `"discrete_survival"`.
+#' * `"residual"`: Residual standard deviations.
+#' * `"random"`: Variances, covariances, and correlations of random effects.
+#' * `"scales"`, `"hazard_ratios"`, and `"time_ratios"`: Scale and ratio
+#'   summaries. Weibull, exponential, and Cox hazards are proportional in the
+#'   predictors within a class, and `"hazard_ratios"` reports them.
+#' * `"survival"`: Class survival curves at predictor means for requested
+#'   `times`.
+#' * `"baseline"`: Cox baseline hazard jumps, or discrete-time logits, hazards,
+#'   and survival for class 1.
+#' * `"trajectories"`: Mean class trajectories over the `time` variable.
+#' * `"classes"`, `"membership"`, `"fit"`, `"assignments"`, and `"starts"`:
+#'   Class summaries, fit indices, assignments, and start diagnostics.
 #'
-#' @section Tables:
-#' `get_results()` returns one tidy data frame per name: `"coefficients"`
-#' (one row per outcome, class and term: `estimate`, `std_error`,
-#' `statistic`, `p_value`, `conf_low`, `conf_high`; the time's coefficients
-#' are of log time, or log hazard ratios for `"cox"`), `"residual"` (the
-#' residual standard deviations), `"random"` (variances, covariances and
-#' correlations of the random effects), `"scales"`, `"hazard_ratios"`,
-#' `"time_ratios"`, `"survival"` (each class's survival function at the
-#' predictors' means, `times =` choosing the times), `"baseline"` (Cox: the
-#' jumps of the baseline hazard; discrete time: the logit, the hazard and the
-#' survival function of class 1 in each period),
-#' `"trajectories"` (each class's mean trajectory over the time variable,
-#' `time =` naming it), `"classes"`, `"membership"`, `"fit"`,
-#' `"assignments"` (one row per person) and `"starts"`. `print()`,
-#' `summary()`, `as.data.frame()` (the coefficients), `coef()`, `vcov()`,
-#' `confint()`, `logLik()`, `nobs()` (persons) and [label_profiles()] apply;
-#' `plot()` draws the class trajectories and the class survival curves side
-#' by side. `simulate()` draws the repeated outcome on the fitted rows and
-#' each person's time and event indicator (see [simulate()] of a mixture
-#' regression, [predict.latents_mixture_regression()]). `predict()` is not
-#' implemented (`latents_unsupported_prediction`),
-#' and [enumerate_regressions()] and [compare_models()] do not take a joint
-#' model (`latents_bad_argument`): fit each number of classes and read
-#' `get_results(fit, "fit")`.
+#' Standard methods including `print()`, `summary()`, `as.data.frame()`,
+#' `coef()`, `vcov()`, `confint()`, `logLik()`, `nobs()` (counting persons),
+#' and [label_profiles()] work. `plot()` draws trajectories and survival curves
+#' side by side, and `simulate()` draws the repeated outcome on fitted rows
+#' plus each person's time and indicator.
 #'
-#' @section Conditions:
-#' Errors: `latents_bad_argument` for a list without exactly one repeated
-#' Gaussian outcome and one `Surv()` outcome, for `class_level` other than
-#' `"group"`, and for the arguments the joint model does not take
-#' (`weights`, `cluster`, `known_class`, `constraints`,
-#' `residual_correlation`, `n_group_classes` other than 1 and those of
-#' other families); `latents_bad_data` when the time, its indicator, a
-#' predictor of the time or a membership covariate varies within a person;
-#' `latents_missing_data`; `latents_not_identified` for random effects the
-#' design cannot separate; `latents_no_valid_start` when every start
-#' degenerates. Warnings: `latents_rows_dropped` when `missing = "omit"`
-#' leaves out persons (a person without a complete row of the repeated
-#' outcome leaves with the time and its indicator; the warning counts
-#' them); `latents_unconverged`; `latents_random_boundary`
-#' when a random effect's variance is estimated at zero or their covariance
-#' matrix is singular; `latents_boundary_fit` when a class has no event of
-#' its own or a coefficient of the time runs off. The coordinates concerned
-#' have no standard error.
+#' @section Requirements:
+#' The call must pass exactly one repeated Gaussian outcome and one `Surv()`
+#' outcome. Set `class_level = "group"` so `id` names persons. The event
+#' indicator must be `1` or `TRUE` for an event and `0` or `FALSE` for right
+#' censoring, and it must repeat identically on every row of a person. Event
+#' time, event predictors, and membership covariates must also repeat on every
+#' row of a person. For `"discrete_survival"`, supply period numbers
+#' `1, 2, ...`, and observe an event in every period. The model rejects
+#' `weights`, `cluster`, `known_class`, `constraints`, `residual_correlation`,
+#' and `n_group_classes` values other than `1`. `predict()`,
+#' [enumerate_regressions()], and [compare_models()] do not accept joint
+#' models; fit each class count separately and read `get_results(fit, "fit")`.
 #'
-#' @return A fit of class `latents_joint_survival`.
+#' @section Technical details:
+#' ## The model
 #'
+#' Within class `k`, the repeated outcome follows
+#' `y_ij = x_ij' beta_k + c_ij' beta_c + z_ij' b_i + e_ij`, with
+#' `b_i ~ N(0, G_k)` and `e_ij ~ N(0, sigma_k^2)`. Here `z` is the design
+#' matrix from `random`, or omitted when no random effects are requested. Class
+#' membership uses a multinomial logit on the `membership` covariates with
+#' class 1 as the reference, and classes are numbered by decreasing size.
+#'
+#' The survival families `"weibull"`, `"exponential"`, `"lognormal"`, and
+#' `"loglogistic"` are accelerated failure time models, matching
+#' [survival-mixtures], with `"weibull"` as the default. The `"cox"` family
+#' uses a non-parametric baseline hazard shared across classes with a class
+#' intercept, giving proportional hazards between classes and class-specific
+#' log hazard ratios.
+#'
+#' The `"discrete_survival"` family takes the period number (`1, 2, ...`) of
+#' the event or of the censoring, so that trajectory classes predict a
+#' discrete-time event, following Muthen & Masyn (2005) and Mplus User's Guide
+#' example 8.16. Its hazard in period `j` and class `k` is
+#' `logit h_kj(x) = tau_j + alpha_k + x' beta_k`, with one logit per period
+#' shared by the classes, a class intercept with class 1 as the reference, and
+#' class-specific log odds ratios (proportional odds). In Mplus, an equivalent
+#' factor model with loadings of one on the period indicators uses thresholds
+#' `-(tau_j + alpha_K)` and class factor means `alpha_k - alpha_K`, with `K`
+#' its last class. Discrete-survival period logits count in `n_parameters`,
+#' appear in `coef()` and `vcov()` as `event:period:1` and so on, and appear in
+#' `"baseline"`.
+#'
+#' Option `common` shares regression coefficients across classes for named
+#' outcomes. Option `variance` controls residual variance and scale sharing by
+#' outcome; for example, `c(score = "equal", event = "varying")` shares
+#' residual variance while letting log-time scale vary. Setting `variance` to
+#' `"occasion"` or `"occasion_by_class"` for the repeated outcome estimates a
+#' residual variance per occasion. The occasions are the values of
+#' `residual_time`, by default the time variable of `random`, and `random` is
+#' then needed. Option `random_covariance = "equal"` shares `G_k` across
+#' classes, and `random_diagonal` omits covariances among the random effects.
+#'
+#' In `lcmm::Jointlcmm(hazard = "Weibull", logscale = TRUE)`, cumulative hazard
+#' is `exp(w1k) t^exp(w2k) exp(x' delta_k)`. With intercept `beta_0k`,
+#' coefficients `beta_k`, and log-time scale `sigma_k`, the mapping is
+#' `w2k = -log sigma_k`, `w1k = -beta_0k / sigma_k`, and
+#' `delta_k = -beta_k / sigma_k` (log hazard ratios). Under `logscale = FALSE`,
+#' `lcmm` uses square roots of `exp(w1k / exp(w2k))` and `exp(w2k)`, references
+#' the last class for membership logits, and reports the Cholesky factor of
+#' `G`.
+#'
+#' ## Integration
+#'
+#' The log likelihood sums over persons the log mixture of class joint
+#' densities with random effects integrated in closed form. Quadrature, a way
+#' of approximating an integral as a weighted sum over points, is not needed
+#' for the random effects because they integrate out analytically.
+#'
+#' ## Starting values
+#'
+#' Under `search = "informed"`, starting partitions split persons by quantiles
+#' of level, slope, and survival residual from the one-class model. Additional
+#' `n_starts` runs use noisy combinations of those splits and random
+#' partitions.
+#'
+#' ## Convergence
+#'
+#' A generalized EM runs 20 iterations per start, profiles out Cox baselines,
+#' and updates trajectories with bounded quasi-Newton steps. The top three
+#' starts run up to 200 iterations and finish with quasi-Newton optimization on
+#' the log likelihood using its analytic gradient. Starts are set aside if a
+#' class empties or if a residual variance or the scale of log time falls to
+#' its floor (`min_variance`). Convergence requires the optimizer's stopping
+#' rule and every coordinate of the score per person, in optimizer units, at
+#' most `1e-5`.
+#'
+#' ## Standard errors
+#'
+#' Standard errors come from the observed information via the numerical
+#' Jacobian of the analytic score, including Cox baseline jumps, or from
+#' `vcov_type = "robust"` sandwich covariances. A parameter on a boundary has
+#' no standard error. This happens when a random-effect variance hits zero,
+#' `G_k` is singular, a class has no event of its own, or a coefficient of the
+#' time runs off.
+#'
+#' The Cox log likelihood is that of the step-function baseline, and the
+#' baseline jumps are excluded from `n_parameters`, as in the survival
+#' mixtures. The Cox and the parametric likelihoods are therefore on different
+#' measures of the time, so Cox log likelihoods, AIC, BIC, and related criteria
+#' are not comparable with parametric families. Compare Cox fits with Cox fits
+#' and parametric fits with parametric fits.
+#'
+#' @param data A long-format data frame with one row per measurement, where
+#'   `id` identifies persons. The event time, event indicator, event predictors,
+#'   and membership covariates must repeat on every row of a person.
+#' @param family The survival family for the event time, or one family per
+#'   outcome with `"gaussian"` for the repeated outcome.
+#' @param common A list named by outcome that shares regression coefficients
+#'   across classes.
+#' @param variance A vector named by outcome that sets residual variance and
+#'   scale sharing.
+#' @param random_covariance Set to `"equal"` to share the random-effects
+#'   covariance matrix across classes.
+#' @param random_diagonal Omits covariances among the random effects.
+#' @param missing With `"omit"`, incomplete rows are left out. A person without
+#'   a complete row of the repeated outcome leaves the model with the time and
+#'   its indicator, and a warning counts these persons.
+#' @param vcov_type Selects observed-information standard errors or `"robust"`
+#'   sandwich covariances from person-level scores.
+#' @return
+#' A fitted joint survival model object holding the estimated parameters,
+#' tables, and methods noted above.
 #' @references
 #' Muthen, B., & Masyn, K. (2005). Discrete-time survival mixture analysis.
 #' Journal of Educational and Behavioral Statistics, 30(1), 27-58.
 #'
 #' Lin, H., Turnbull, B. W., McCulloch, C. E., & Slate, E. H. (2002). Latent
-#' class models for joint analysis of longitudinal biomarker and event
-#' process data: application to longitudinal prostate-specific antigen
-#' readings and prostate cancer. Journal of the American Statistical
-#' Association, 97(457), 53-65.
+#' class models for joint analysis of longitudinal biomarker and event process
+#' data: application to longitudinal prostate-specific antigen readings and
+#' prostate cancer. Journal of the American Statistical Association, 97(457),
+#' 53-65.
 #'
 #' Proust-Lima, C., Sene, M., Taylor, J. M. G., & Jacqmin-Gadda, H. (2014).
-#' Joint latent class models for longitudinal and time-to-event data: a
-#' review. Statistical Methods in Medical Research, 23(1), 74-90.
+#' Joint latent class models for longitudinal and time-to-event data: a review.
+#' Statistical Methods in Medical Research, 23(1), 74-90.
 #'
 #' Proust-Lima, C., Philipps, V., & Liquet, B. (2017). Estimation of extended
-#' mixed models using latent classes and latent processes: the R package
-#' lcmm. Journal of Statistical Software, 78(2), 1-56.
-#'
-#' @seealso [mixture_regression()] for the arguments; [survival-mixtures]
-#'   for the survival regressions; [three_step()] for a time to an event as
-#'   a distal outcome of classes fitted without it.
+#' mixed models using latent classes and latent processes: the R package lcmm.
+#' Journal of Statistical Software, 78(2), 1-56.
+#' @seealso
+#' [mixture_regression()] for the arguments; survival-mixtures for the survival
+#' regressions; [three_step()] for a time to an event as a distal outcome of
+#' classes fitted without it.
 #' @examples
 #' \donttest{
 #' set.seed(1)

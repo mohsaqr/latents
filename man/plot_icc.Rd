@@ -7,47 +7,47 @@
 plot_icc(x, vars = NULL, id = NULL, main = NULL, subtitle = NULL)
 }
 \arguments{
-\item{x}{A data frame, with \code{vars} and \code{id} naming its columns; a
-two-level profile fit that \code{\link[=descriptives]{descriptives()}} accepts (from \code{\link[=multilpa]{multilpa()}} or
-\code{\link[=lta]{lta()}}), which is drawn on its own indicators and groups; or a
-\code{\link[=descriptives]{descriptives()}} result computed with \code{id}, which is drawn as it stands
-(one panel per stratum when it was computed with \code{by}).}
+\item{x}{The data or summary to plot. Supply a data frame with \code{vars} and
+\code{id}, a two-level profile fit accepted by \code{\link[=descriptives]{descriptives()}} (from
+\code{\link[=multilpa]{multilpa()}} or \code{\link[=lta]{lta()}}), or a \code{\link[=descriptives]{descriptives()}} result computed with \code{id}. A
+fit is drawn on its own continuous indicators and groups, so \code{vars} and \code{id}
+are given with a data frame only.}
 
-\item{vars}{For a data frame: the numeric columns to draw; \code{NULL}
-(default) draws every numeric column except \code{id}.}
+\item{vars}{Numeric columns to plot when \code{x} is a data frame. The default
+\code{NULL} uses every numeric column except \code{id}.}
 
-\item{id}{For a data frame: the column that identifies the groups.}
+\item{id}{Column name identifying groups, required when \code{x} is a data frame.}
 
-\item{main, subtitle}{Title and subtitle of the plot. \code{NULL} (default)
-keeps the plot's own text.}
+\item{main, subtitle}{Title and subtitle text for the plot. The default
+\code{NULL} keeps the plot's own labels.}
 }
 \value{
 A ggplot object.
-
-Errors: \code{latents_bad_argument} for a data frame without \code{id}, or a fit
-given \code{vars} or \code{id}; \code{latents_bad_data} for a column \code{x} does not have,
-a non-numeric column, or a variable with no observed value;
-\code{latents_nothing_to_plot} for a single-level fit or one without
-continuous indicators; \code{latents_not_a_fit} for any other object;
-\code{latents_missing_package} when ggplot2 is not installed.
 }
 \description{
-\code{plot_icc()} plots, for each variable, the standard deviation of the group
-means and the standard deviation of the values around their own group's
-mean, joined by a bar, and labels each variable with its intraclass
-correlation.
+\code{plot_icc()} draws a dot-and-bar summary of how each variable's spread
+divides between and within groups, and labels each row with its intraclass
+correlation. It helps researchers check whether groups have enough
+between-group variation to support multilevel profile modeling.
 }
 \details{
-One row per variable, ordered by the intraclass correlation, the highest at
-the top. The circle is the standard deviation between groups, the triangle
-the standard deviation within groups; the two also differ in colour. The
-label on the right is the intraclass correlation, the share of the
-variance that lies between groups. Every number is the one
-\code{\link[=descriptives]{descriptives()}} reports for the same data, which also documents how each
-is estimated; missing values are left out variable by variable.
+The chart places one variable per row, ordered from the highest intraclass
+correlation at the top. A circle marks the between-group standard deviation
+(of the group means), a triangle marks the within-group standard deviation
+(of the values around their own group's mean), and a bar joins them. The two
+use different colors. The label on the right shows the intraclass
+correlation, which is the share of variance between groups.
 
-A multilevel profile analysis needs variance between groups: an ICC(1)
-near zero leaves the groups nothing to differ in.
+All values match \code{\link[=descriptives]{descriptives()}} for the same data, including its
+estimation rules, and missing values are omitted variable by variable. Each
+variable needs at least two groups and values that vary. When a
+\code{\link[=descriptives]{descriptives()}} result was computed with \code{by}, the plot shows one panel per
+stratum, with the variables ordered by their average intraclass correlation.
+A multilevel profile analysis needs between-group variance, and an ICC(1)
+near zero means that the groups hardly differ in the mean of that variable.
+They can still differ in other variables or in how common each profile is.
+The estimate can be slightly negative, which also means no difference
+between groups.
 }
 \examples{
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
@@ -57,11 +57,11 @@ plot_icc(course_engagement, vars = c("browse", "lectures", "forum_read"),
 }
 \references{
 Bliese, P. D. (2000). Within-group agreement, non-independence, and
-reliability: Implications for data aggregation and analysis. In K. J.
-Klein & S. W. J. Kozlowski (Eds.), \emph{Multilevel theory, research, and
-methods in organizations} (pp. 349-381). Jossey-Bass.
+reliability: Implications for data aggregation and analysis. In K. J. Klein
+& S. W. J. Kozlowski (Eds.), \emph{Multilevel theory, research, and methods in
+organizations} (pp. 349-381). Jossey-Bass.
 }
 \seealso{
-\code{\link[=descriptives]{descriptives()}} for the same numbers as a table;
-\code{\link[=plot_group_means]{plot_group_means()}} and \code{\link[=plot_raincloud]{plot_raincloud()}}.
+\code{\link[=descriptives]{descriptives()}} for the same numbers as a table; \code{\link[=plot_group_means]{plot_group_means()}} and
+\code{\link[=plot_raincloud]{plot_raincloud()}}.
 }

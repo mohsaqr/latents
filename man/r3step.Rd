@@ -2,8 +2,7 @@
 % Please edit documentation in R/three-step.R
 \name{r3step}
 \alias{r3step}
-\title{Regress latent class membership on covariates not used to define the classes,
-correcting for classification error}
+\title{Regress latent class membership on covariates not used to define the classes, correcting for classification error}
 \usage{
 r3step(
   x,
@@ -21,250 +20,221 @@ r3step(
 )
 }
 \arguments{
-\item{x}{The fitted model whose class membership is regressed. It must
-have no membership covariates, unless they are among \code{dif}. Accepted:
+\item{x}{The fitted model whose class membership is regressed. It must have
+no membership covariates unless they appear in \code{dif}. Accepted models are:
 \itemize{
-\item a profile or class fit from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}} or
-\code{\link[=multilca]{multilca()}} (the default \code{family = "profiles"}): takes \code{covariates};
-\item an \code{\link[=lta]{lta()}} fit with its default homogeneous first-order transitions,
-invariant measurement and continuous or categorical indicators:
-takes \code{covariates}, or \code{initial_covariates} and
-\code{transition_covariates};
-\item an \code{\link[=lta]{lta()}} fit with occasion-specific or second-order transitions,
-or ordinal or count indicators, and invariant measurement: takes
-\code{initial_covariates} and \code{transition_covariates} only;
-\item a trajectory model that classifies persons: \code{\link[=mixture_regression]{mixture_regression()}}
-with \code{class_level = "group"}, with or without \code{random}, fitted
-without \code{membership} covariates and without \code{cluster}: takes
+\item a profile or class fit from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}}, or
+\code{\link[=multilca]{multilca()}} (the default \code{family = "profiles"}), which takes
 \code{covariates};
-\item a fit with known classes (\code{\link[=lpa]{lpa()}} or \code{\link[=lca]{lca()}} with \code{known_class})
-whose profiles are shared (\code{invariance} other than \code{"none"}): takes
-\code{covariates}. One regression over every unit, with the classification
-errors pooled over the known classes as in \code{\link[=three_step]{three_step()}} (see its
-\emph{Known classes}) and Mplus's manual three-step; an indicator of the
-known class can be one of the \code{covariates}. \code{level = "groups"} and
-\code{by_group_class = TRUE} raise \code{latents_bad_argument}.
+\item an \code{\link[=lta]{lta()}} fit with its default homogeneous first-order transitions,
+invariant measurement, and continuous or categorical indicators, which
+takes \code{covariates} or \code{initial_covariates} and \code{transition_covariates};
+\item an \code{\link[=lta]{lta()}} fit with occasion-specific or second-order transitions, or
+ordinal or count indicators, with invariant measurement, which takes
+\code{initial_covariates} and \code{transition_covariates} only;
+\item a trajectory model that classifies persons (\code{\link[=mixture_regression]{mixture_regression()}} with
+\code{class_level = "group"}, with or without \code{random}, fitted without
+\code{membership} covariates and without \code{cluster}), which takes \code{covariates};
+\item a fit with known classes (\code{\link[=lpa]{lpa()}} or \code{\link[=lca]{lca()}} with \code{known_class}) whose
+profiles are shared (\code{invariance} other than \code{"none"}), which takes
+\code{covariates} and runs one regression over every unit with classification
+errors pooled over the known classes as in \code{\link[=three_step]{three_step()}} (see its \emph{Known
+classes}) and Mplus's manual three-step. An indicator of the known class
+can be one of the \code{covariates}, and \code{level = "groups"} and
+\code{by_group_class = TRUE} are not available.
 }
 
-Refused with \code{latents_unsupported_three_step}: a fit with membership
-covariates; the other \code{multilpa()} families (additive, dispersion and
-cross-level); an \code{lta()} fit with initial or transition covariates, a
-stayer class or, for \code{initial_covariates} and \code{transition_covariates},
-occasion-specific measurement or more than one group class; a mixture
-regression that classifies observations; a multilevel growth
-mixture (\code{cluster}); and a fit with known classes under
-\code{invariance = "none"}. A fit with sampling weights raises
-\code{latents_unsupported_weights}, and one with a noise component
-\code{latents_unsupported_noise}.}
+Other fits are not accepted, including fits with membership covariates that
+are not in \code{dif}, the other \code{\link[=multilpa]{multilpa()}} families (additive, dispersion, and
+cross-level), \code{\link[=lta]{lta()}} fits with initial or transition covariates, a stayer
+class, occasion-specific measurement, or (for \code{initial_covariates} and
+\code{transition_covariates}) more than one group class, mixture regressions that
+classify observations, multilevel growth mixtures (\code{cluster}), known-class
+fits under \code{invariance = "none"}, fits with sampling weights, fits with a
+sampling design (\code{strata}, \code{fpc}, or replicate weights), and fits with a
+noise component.}
 
-\item{data}{The data frame carrying the covariates, in the fit's row
-order; columns shared with the fit are checked row by row, and a frame
-that does not match raises \code{latents_bad_inference_data}.}
+\item{data}{The data frame that supplies the covariates in the fit's row
+order. Columns shared with the fit are checked row by row against the fit's
+data.}
 
-\item{covariates}{Names of numeric columns, complete and finite, that
-are not indicators of \code{x}. For \code{level = "groups"} each must be
-constant within a group; for a trajectory model, constant within a
-person and not part of the trajectory regression.}
+\item{covariates}{Names of numeric columns in \code{data} that are complete,
+finite, and not indicators of \code{x}. A constant column, or one that is a
+linear combination of the others, is refused. For \code{level = "groups"}, each
+column must be constant within a group. For a trajectory model, each column
+must be constant within a person and not part of the trajectory regression.}
 
-\item{level}{Which class membership is predicted:
+\item{level}{Which class membership is predicted. The default
+\code{"individuals"} predicts membership of observations in the profiles or
+classes, while \code{"groups"} predicts membership of groups in the group classes
+of a two-level fit. The fit needs at least two classes at that level. A
+trajectory model has person classes only, so leave \code{level} at its default;
+the returned table then reports \code{level = "persons"} and outcomes named
+\code{class_1}, \code{class_2}, and so on.}
+
+\item{ci_level}{Confidence level for the intervals. The default is \code{0.95}.
+Changing it scales the critical value used to form \code{conf_low} and
+\code{conf_high} and sets the threshold \code{1 - ci_level} used for shading in
+\code{plot()}.}
+
+\item{vcov_type}{Covariance estimator for the coefficients. The default
+\code{"robust"} computes the sandwich covariance clustered on the independent
+units (the fit's groups, or the persons in a trajectory model or transition
+chain), and it requires more units than the regression has coefficients. The
+alternative \code{"observed"} uses the inverse of the observed information,
+treating every observation as independent in the pooled regression, or the
+model-based variance of the two-level likelihood when
+\code{by_group_class = TRUE}.}
+
+\item{adjust}{Multiplicity correction applied to p-values across the
+covariate terms of every non-reference class (excluding intercepts),
+producing \code{p_adjusted}. Accepted values are \code{stats::p.adjust()} methods:
 \itemize{
-\item \code{"individuals"} (default): membership of the observations in the
-profiles (classes);
-\item \code{"groups"}: membership of the groups in the group classes of a
-two-level fit.
-}
-
-A trajectory model has person classes only: leave \code{level} at its
-default (the result reports \code{level = "persons"} and the outcomes
-\code{class_1}, \code{class_2} and so on); \code{"groups"} raises
-\code{latents_bad_argument}.}
-
-\item{ci_level}{Confidence level of the intervals (default 0.95).}
-
-\item{vcov_type}{Covariance estimator of the coefficients:
-\itemize{
-\item \code{"robust"} (default): the sandwich clustered on the independent
-units (the fit's groups; the persons of a trajectory model or a
-transition chain). It needs more units than the regression has
-coefficients, and raises \code{latents_too_few_groups} otherwise;
-\item \code{"observed"}: the inverse of the observed information, which treats
-every observation as independent in the pooled regression; with
-\code{by_group_class = TRUE}, the model-based variance of the two-level
-likelihood.
+\item \code{"BH"} (default): Benjamini-Hochberg, controlling the false discovery
+rate.
+\item \code{"holm"}, \code{"hochberg"}, \code{"hommel"}, \code{"bonferroni"}: methods controlling
+the family-wise error rate.
+\item \code{"BY"}: Benjamini-Yekutieli, controlling the false discovery rate under
+any dependence.
+\item \code{"none"}: no adjustment, so \code{p_adjusted} equals \code{p_value}.
 }}
 
-\item{adjust}{Multiplicity correction of the p-values across the
-covariate terms of every non-reference class (not the intercepts),
-giving \code{p_adjusted}. One of the \code{\link[stats:p.adjust]{stats::p.adjust()}} methods:
-\itemize{
-\item \code{"BH"} (default): Benjamini-Hochberg, controls the false discovery
-rate;
-\item \code{"holm"}, \code{"hochberg"}, \code{"hommel"}, \code{"bonferroni"}: control the
-family-wise error rate;
-\item \code{"BY"}: Benjamini-Yekutieli, controls the false discovery rate under
-any dependence;
-\item \code{"none"}: no correction (\code{p_adjusted} equals \code{p_value}).
-}}
+\item{by_group_class}{Controls whether profile intercepts differ between
+group classes. The default \code{FALSE} fits one pooled multinomial logit with
+one intercept per non-reference profile. Setting \code{TRUE} fits the two-level
+form of the one-step model with profile intercepts per group class, slopes
+shared across group classes, and jointly estimated group-class proportions
+so group classes capture unexplained between-group membership differences.
+It applies only to \code{level = "individuals"} on a profile or class fit, not to
+transition fits, trajectory models, or \code{level = "groups"}.}
 
-\item{by_group_class}{Whether the profile intercepts differ between
-group classes:
-\itemize{
-\item \code{FALSE} (default): one pooled multinomial logit, with one intercept
-per non-reference profile;
-\item \code{TRUE}: the two-level form of the one-step model, with profile
-intercepts per group class, slopes shared across group classes, and
-the group-class proportions estimated jointly; the group classes
-then capture between-group differences in membership the covariates
-do not explain. Only for \code{level = "individuals"} on a profile or
-class fit; a transition fit, a trajectory model and
-\code{level = "groups"} raise \code{latents_bad_argument}.
-}}
+\item{initial_covariates, transition_covariates}{For an \code{\link[=lta]{lta()}} fit with one
+group class, these name covariates for the profile at the first occasion
+(constant within a person) and for every transition (read at the destination
+occasion, so they may vary over occasions). Supplying either one fits the
+three-step latent Markov model (see \emph{Transition fits}) instead of
+occasion-by-occasion profile regression, and \code{covariates}, \code{level},
+\code{by_group_class}, and \code{dif} cannot be used with it.}
 
-\item{initial_covariates, transition_covariates}{For an \code{\link[=lta]{lta()}} fit with
-one group class: covariates of the profile at the first occasion
-(constant within a person) and of every transition (read at the
-destination occasion, so they may vary over occasions). Either one fits
-the three-step latent Markov model (see \emph{Transition fits}) instead of
-the occasion-by-occasion profile regression; \code{covariates}, \code{level} and
-\code{by_group_class} are refused then (\code{latents_bad_argument}).}
+\item{dif}{Covariates among \code{covariates} that have differential item
+functioning in step one, either through a direct effect on an indicator or
+as membership covariates. Classification errors are computed within each
+category of the \code{dif} covariates (at most 10 values each), and each unit's
+assigned class is weighted by its own category's error matrix (Vermunt and
+Magidson 2021, Latent GOLD's \verb{dif =}). Every step-one covariate must be in
+\code{dif}, and every \code{dif} covariate must enter step one; errors computed within
+the categories of a covariate that step one never used would absorb part of
+its effect on class membership. Fit step one with the \code{dif} covariates both
+as \code{profile_covariates} and in \code{direct_effects}. With the direct effects
+alone, the dependence of the classes on the covariate leaks into the direct
+effects, and the adjustment removes only part of the bias. This option
+applies only to a profile or class fit at \code{level = "individuals"} without
+\code{by_group_class}, and the default is empty.}
 
-\item{dif}{Covariates among \code{covariates} with differential item
-functioning: the step-one fit has a direct effect of them on an
-indicator, or has them as membership covariates. The classification
-errors are then computed in each category of the \code{dif} covariates (at
-most 10 values each), and each unit's assigned class is weighed by the
-errors of its own category (Vermunt and Magidson 2021, Latent GOLD's
-\verb{dif =}). Every step-one covariate must be in \code{dif}, and every \code{dif}
-covariate must enter step one: errors computed within the categories of
-a covariate step one never used would absorb part of its effect on
-class membership (\code{latents_bad_argument}). Fit step one as
-they prescribe, with the \code{dif} covariates both as \code{profile_covariates}
-and in \code{direct_effects}: with the direct effects alone, the classes'
-dependence on the covariate leaks into the direct effects and the
-adjustment removes only part of the bias. Only for a profile or class
-fit at \code{level = "individuals"} without \code{by_group_class}; other fits
-raise \code{latents_unsupported_three_step}. Default: none.}
-
-\item{draws}{\code{NULL} (default) for the correction for classification error,
-or the number of pseudo-class draws (Wang, Brown and Bandeen-Roche 2005;
-a whole number of at least 2, Mplus uses 20). Each unit's class is then
-drawn that many times from its posterior class probabilities, the
-multinomial regression of the drawn class on the covariates is fitted
-in every draw without a correction, and the draws are pooled with
-Rubin's rules as in \code{\link[=three_step]{three_step()}} with \code{method = "pseudo_class"}; the
-table gains \code{method}, \code{df}, \code{within}, \code{between} and \code{fmi}. The slopes
-are attenuated towards zero when classification is uncertain. Call
-\code{set.seed()} first for a reproducible table. Not with \code{by_group_class},
-\code{dif}, \code{initial_covariates}, \code{transition_covariates}, known classes or
-trajectory fits (\code{latents_unsupported_three_step}).}
+\item{draws}{Default \code{NULL} uses the classification-error correction.
+Supplying a whole number of at least 2 (Mplus uses 20) runs pseudo-class
+draws (Wang, Brown and Bandeen-Roche 2005): each unit's class is drawn that
+many times from its posterior probabilities, multinomial regression is
+fitted without error correction in each draw, and results are pooled with
+Rubin's rules as in \code{\link[=three_step]{three_step()}} with \code{method = "pseudo_class"}, adding
+\code{method}, \code{df}, \code{within}, \code{between}, and \code{fmi}. Slopes attenuate toward zero
+under classification uncertainty, and calling \code{set.seed()} first makes the
+table reproducible. It cannot be combined with \code{by_group_class}, \code{dif},
+\code{initial_covariates}, \code{transition_covariates}, known classes, or trajectory
+fits.}
 }
 \value{
-A \code{data.frame}, one row per coefficient.
+A data frame with one row per coefficient.
 
-With \code{covariates}: one row per non-reference class and term (the
-intercept and each covariate), with the columns \code{level}, \code{outcome}
-(the class the logit is for: \code{profile_1}, \code{group_class_1} or
-\code{class_1}), \code{term}, \code{estimate} (log odds against the last class),
-\code{standard_error}, \code{statistic} (the estimate over its standard error),
-\code{p_value}, \code{p_adjusted} (\code{NA} on the intercept rows), \code{conf_low} and
-\code{conf_high}. The attribute \code{reference_class} holds the number of the
-reference class; \code{vcov_type} and \code{adjust} are attributes too. With
-\code{by_group_class = TRUE} each non-reference profile has one intercept
-row per group class (\code{term} is \code{group_class_1}, \code{group_class_2} and so
-on), then the shared slopes; rows with \code{level = "groups"} hold the
-group-class logits, and the attributes \code{by_group_class} and
-\code{log_likelihood} are added.
+With \code{covariates}, each non-reference class and term (intercept and each
+covariate) has one row containing \code{level}, \code{outcome} (the class the logit
+targets, such as \code{profile_1}, \code{group_class_1}, or \code{class_1}), \code{term},
+\code{estimate} (log odds against the last class), \code{standard_error}, \code{statistic}
+(\code{estimate / standard_error}), \code{p_value}, \code{p_adjusted} (\code{NA} on intercept
+rows), \code{conf_low}, and \code{conf_high}. Attributes include \code{reference_class}
+(the number of the reference class), \code{vcov_type}, and \code{adjust}. With
+\code{by_group_class = TRUE}, each non-reference profile has an intercept row per
+group class (\code{term} is \code{group_class_1}, \code{group_class_2}, and so on) followed
+by shared slopes, rows with \code{level = "groups"} hold group-class logits
+(\code{p_adjusted} is \code{NA} on these too), and \code{by_group_class} and
+\code{log_likelihood} are added as attributes.
 
-With \code{initial_covariates} or \code{transition_covariates}: one row per
-coefficient of the step-three chain, with the columns \code{block}
-(\code{"initial"} or \code{"transition"}), \code{from} (the origin profile, \code{NA} for
-an initial logit), \code{to}, \code{term} and the estimate columns above
-(\code{p_adjusted} on the covariate terms), and the attributes
-\code{log_likelihood}, \code{classification_errors} (the step-two error matrix,
-rows the true profile), \code{vcov_type} and \code{adjust}. Initial logits are
-against the last profile, transition logits against staying, as in
-\code{lta(initial_covariates =, transition_covariates =)}.
-
-Errors: \code{latents_unsupported_three_step},
-\code{latents_unsupported_weights} and \code{latents_unsupported_noise} for a
-fit the correction does not cover (see \code{x}); \code{latents_bad_covariate}
-for a covariate that is an indicator of \code{x} (also of class
-\code{multilpa_indicator_reused}), that varies within a group or person
-where one value is needed, or that makes the design rank deficient;
-\code{latents_bad_data} when \code{data} lacks a named column;
-\code{latents_bad_inference_data} when \code{data} is not the fit's data;
-\code{latents_bad_argument} for any other invalid argument, including a
-covariate that is not numeric, complete and finite;
-\code{latents_inseparable_classes} for a fit with a single class at the
-level; \code{latents_too_few_groups} (see \code{vcov_type});
-\code{latents_no_converge} when the regression does not converge; and
-\code{latents_boundary_fit} for a separated regression (see \emph{Boundary
-estimates}). \link{latents-conditions} describes each class.
+With \code{initial_covariates} or \code{transition_covariates}, rows represent
+coefficients of the step-three chain with \code{block} (\code{"initial"} or
+\code{"transition"}), \code{from} (origin profile, \code{NA} for initial logits), \code{to},
+\code{term}, and the estimate columns above (\code{p_adjusted} on covariate terms),
+plus attributes \code{log_likelihood}, \code{classification_errors} (step-two error
+matrix with true profile in rows), \code{vcov_type}, and \code{adjust}. Initial logits
+compare against the last profile, and transition logits compare against
+staying, as in \code{lta(initial_covariates =, transition_covariates =)}.
 }
 \description{
 \code{r3step()} regresses membership in the classes of a fitted model on
-covariates that were not used to define them, holding the measurement
-model fixed. Treating the assigned classes as known outcomes distorts the
-associations; the three-step approach instead treats each assignment as
-an imperfect indicator of the true class, with the classification-error
-probabilities of the fitted model built into a multinomial logit.
-Coefficients are changes in the log odds of a class
-against the reference class, the last one, holding the other covariates
-constant; their exponentials are odds ratios. A transition fit can also
-have its initial state and transitions regressed on covariates, a
-separate specification. The correction assumes the classification-error
-probabilities do not vary with the covariates within a class; the
-standard errors treat them as fixed and ignore the choice of class
-solution, so interval coverage can fall below the nominal level when the
-classes are poorly separated; inspect the error matrix with
+covariates that were not used to define them, while holding the measurement
+model fixed. Treating assigned classes as known outcomes distorts the
+associations. The three-step approach instead treats each assignment as an
+imperfect indicator of the true class, building the classification-error
+probabilities of the fitted model into a multinomial logit.
+
+Each coefficient gives the change in the log odds of a class relative to the
+last class, which acts as the reference class, while holding the other
+covariates constant. Taking the exponent of a coefficient gives an odds
+ratio. For a transition fit, you can also regress the initial state and
+transitions on covariates as a separate specification.
+
+The correction assumes that classification-error probabilities do not vary
+with the covariates within a class. Standard errors treat those
+probabilities as fixed and ignore the choice of class solution, so interval
+coverage can fall below the nominal level when classes are poorly separated.
+You can inspect the error matrix with
 \code{get_results(x, "classification_errors")}. Associations are not causal
 effects.
 }
-\section{Plot}{
+\details{
+\subsection{Transition fits}{
 
-\code{plot()} on the result of \code{covariates} returns a ggplot: a forest plot of
-the odds ratios \code{exp(estimate)} of every covariate, class by class, against
-the reference class, on a log axis with a line at 1. The odds ratios, their
-intervals and p-values (adjusted as \code{adjust} says) stand beside the points;
-the intercepts are left out. Rows with a p-value below \code{1 - ci_level} are
-shaded, with a filled point. \code{main} and \code{subtitle} replace the titles, and
-\code{subset()} keeps some of the rows. The classes have the names and colours
-of \code{\link[=label_profiles]{label_profiles()}}. The regressions of \code{initial_covariates} and
-\code{transition_covariates} have no plot (\code{latents_nothing_to_plot}).
-}
-
-\section{Transition fits}{
-
-With \code{covariates} and \code{level = "individuals"}, an \code{\link[=lta]{lta()}} fit is treated
-occasion by occasion: the covariates predict the marginal profile at each
-occasion, with the scores clustered by group under \code{"robust"}. That is
-not a model of the initial state or the transitions.
+With \code{covariates} and \code{level = "individuals"}, an \code{\link[=lta]{lta()}} fit is analysed
+occasion by occasion. Covariates predict the marginal profile at each
+occasion, with scores clustered by group under \code{"robust"}, which does not
+model initial states or transitions.
 
 With \code{initial_covariates} or \code{transition_covariates}, each occasion is
-classified from its own indicators by the transition fit's measurement
-model (with the profile shares pooled over occasions) and assigned to its
-modal profile; step three is a hidden Markov model for those assignments
-with the classification errors fixed and the initial and transition
-logits regressed on the covariates.
-The transition fit's own posteriors are not used, because they draw on a
-person's other occasions and their errors would not be independent across
-occasions as step three assumes. The step-one fit must have one group
-class and no covariates.
-The step-three chain is homogeneous and first order, even when the
-step-one transition structure varies over occasions or has higher order.
-It uses one classification-error matrix pooled over occasions. Step-one
-occasion-specific measurement is refused because its error probabilities
-can change over occasions.
+classified from its own indicators using the transition fit's measurement
+model (with profile shares pooled over occasions) and assigned to its modal
+profile. Step three then fits a hidden Markov model to those assignments
+with classification errors fixed and initial and transition logits regressed
+on the covariates. The fit's own posteriors are not used, because they draw
+on a person's other occasions and their errors would not be independent
+across occasions, as step three assumes.
+
+The step-one fit must have one group class and no covariates. The step-three
+chain is homogeneous and first order, even if step one had occasion-specific
+transitions or higher order, and it uses one pooled classification-error
+matrix. Step-one occasion-specific measurement is not accepted because error
+probabilities can change over occasions.
 }
 
-\section{Boundary estimates}{
+\subsection{Boundary estimates}{
 
-A step-three logit with a coefficient exceeding 20 in centred, scaled
-design coordinates, or an average class probability at or below 1e-6
-over the contributing design rows, is treated as separated or on a boundary. Wald
-inference is refused for that regression (\code{latents_boundary_fit}), under
-both covariance types; changing the covariance estimator does not make
-the boundary regular.
+A step-three logit with a coefficient above 20 in absolute value in centred,
+scaled design coordinates, or an average class probability at or below
+\code{1e-6} over the contributing design rows, is treated as separated or on a
+boundary. Wald inference is not performed for that regression under either
+covariance estimator, and switching \code{vcov_type} does not remove the boundary
+condition.
+}
+}
+\section{Plot}{
+
+Calling \code{plot()} on a \code{covariates} result returns a ggplot forest plot of
+odds ratios \code{exp(estimate)} for every covariate, class by class, against the
+reference class on a log axis with a reference line at \code{1}. Odds ratios,
+intervals, and p-values (adjusted as \code{adjust} says) appear beside the
+points, while intercepts are omitted. Rows with a p-value below
+\code{1 - ci_level} are shaded with a filled point. \code{main} and \code{subtitle} replace
+the titles, \code{subset()} keeps some of the rows, and classes use the names and
+colours from \code{\link[=label_profiles]{label_profiles()}}. Regressions of \code{initial_covariates} and
+\code{transition_covariates} have no plot.
 }
 
 \examples{
@@ -293,11 +263,16 @@ r3step(moves, course_engagement, transition_covariates = "sequence")
 }
 \references{
 Vermunt, J. K., & Magidson, J. (2021). How to perform three-step latent
-class analysis in the presence of measurement non-invariance or
-differential item functioning. \emph{Structural Equation Modeling}, 28(3),
-356-364.
+class analysis in the presence of measurement non-invariance or differential
+item functioning. \emph{Structural Equation Modeling}, 28(3), 356-364.
+
+Wang, C.-P., Brown, C. H., & Bandeen-Roche, K. (2005). Residual diagnostics
+for growth mixture models: Examining the impact of a preventive intervention
+on multiple trajectories of aggressive behavior. \emph{Journal of the American
+Statistical Association}, 100(471), 1054-1076.
+\doi{10.1198/016214505000000501}
 }
 \seealso{
-\code{\link[=three_step]{three_step()}} for a distal outcome;
-\code{multilpa(profile_covariates = )} for the one-step alternative.
+\code{\link[=three_step]{three_step()}} for a distal outcome; \code{multilpa(profile_covariates = )} for
+the one-step alternative.
 }

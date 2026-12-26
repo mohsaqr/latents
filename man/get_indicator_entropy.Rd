@@ -8,42 +8,44 @@ get_indicator_entropy(x)
 }
 \arguments{
 \item{x}{A fitted profile or class model from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}},
-\code{\link[=multilpa]{multilpa()}} or \code{\link[=multilca]{multilca()}} with one set of class shares (no group
-classes, membership covariates, noise component or direct effects on
-a categorical, ordinal or count indicator).}
+\code{\link[=multilpa]{multilpa()}}, or \code{\link[=multilca]{multilca()}} with one set of class shares. It cannot have
+group classes, membership covariates, a noise component, or a direct effect
+on a categorical, ordinal, or count indicator.}
 }
 \value{
-A data frame of class \code{latents_table}, one row per indicator
-(a joined \code{local_dependence} pair is one indicator):
-\code{indicator}, \code{n_classes}, \code{n_units} (units that observed it; their
-summed weights for a weighted fit), \code{entropy_sum} and
-\code{relative_entropy}.
-
-Errors: \code{latents_unsupported_fit_statistic} for a fit with group
-classes, membership covariates, a noise component, a direct effect on a
-categorical, ordinal or count indicator, or a transition, additive or
-cross-level model; \code{latents_not_a_fit} for an object that
-is not a fit.
+A data frame with one row per indicator, where a joined \code{local_dependence}
+pair counts as one indicator:
+\itemize{
+\item \code{indicator}: the indicator name.
+\item \code{n_classes}: the number of classes.
+\item \code{n_units}: the units that observed it, or their summed weights for a
+weighted fit.
+\item \code{entropy_sum}: the sum of the units' entropies.
+\item \code{relative_entropy}: the indicator's relative entropy, or \code{NA} when there
+is one class.
+}
 }
 \description{
-\code{get_indicator_entropy()} returns, for every indicator of a profile or
-class model, the relative entropy of the classification that indicator
-alone would give under the fitted model: the classes' estimated shares
-combined with that indicator's class-specific distribution, every other
-indicator left out. It is the univariate entropy of Mplus's OUTPUT:
-ENTROPY. An indicator near zero barely separates the classes; one near
-the model's own relative entropy (\code{\link[=get_entropy]{get_entropy()}}) carries most of the
+\code{get_indicator_entropy()} returns, for every indicator of a profile or class
+model, the relative entropy of the classification that indicator alone would
+give under the fitted model. That classification combines the classes'
+estimated shares with that indicator's class-specific distribution, leaving
+every other indicator out. It is the univariate entropy of Mplus's OUTPUT:
+ENTROPY. An indicator near zero barely separates the classes, whereas one
+near the model's own relative entropy (\code{\link[=get_entropy]{get_entropy()}}) carries most of the
 separation by itself.
 }
 \details{
 For indicator \code{j}, each unit's posterior is
-\verb{P(k | y_j) = pi_k f_jk(y_j) / sum_l pi_l f_jl(y_j)}, with \code{pi} the class
-shares and \code{f_jk} the indicator's marginal distribution in class \code{k}
-(for correlated continuous indicators, the marginal of the class's normal
-distribution). The relative entropy is
-\verb{1 - sum_i sum_k -P log P / (n_j log K)} over the \code{n_j} units that
-observed the indicator; with sampling weights each unit's entropy and
-count are weighted.
+\code{P(k | y_j) = pi_k * f_jk(y_j) / sum_l(pi_l * f_jl(y_j))}. Here \code{pi} is the
+class shares and \code{f_jk} is the indicator's marginal distribution in class
+\code{k}, which for correlated continuous indicators is the marginal of the
+class's normal distribution.
+
+The relative entropy is \code{1 - sum_i(sum_k(-P * log(P))) / (n_j * log(K))}
+over the \code{n_j} units that observed the indicator. With sampling weights,
+each unit's entropy and count are weighted, and rows of weight zero do not
+enter.
 }
 \examples{
 fit <- lpa(student_esm, c("happy", "relaxed", "exhausted"),
@@ -51,12 +53,12 @@ fit <- lpa(student_esm, c("happy", "relaxed", "exhausted"),
 get_indicator_entropy(fit)
 }
 \references{
-Asparouhov, T., & Muthén, B. (2018). \emph{Variable-specific entropy
-contribution}. Mplus technical appendix. Muthén & Muthén.
+Asparouhov, T., & Muth\enc{é}{e}n, B. (2018). \emph{Variable-specific entropy
+contribution}. Mplus technical appendix. Muth\enc{é}{e}n & Muth\enc{é}{e}n.
 
-Ramaswamy, V., DeSarbo, W. S., Reibstein, D. J., & Robinson, W. T.
-(1993). An empirical pooling approach for estimating marketing mix
-elasticities with PIMS data. \emph{Marketing Science}, 12(1), 103-124.
+Ramaswamy, V., DeSarbo, W. S., Reibstein, D. J., & Robinson, W. T. (1993).
+An empirical pooling approach for estimating marketing mix elasticities with
+PIMS data. \emph{Marketing Science}, 12(1), 103-124.
 }
 \seealso{
 \code{\link[=get_entropy]{get_entropy()}} for the classification as a whole.

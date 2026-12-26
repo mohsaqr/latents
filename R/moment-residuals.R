@@ -7,66 +7,74 @@
 #' Get the residuals of the class-implied means, variances and covariances
 #'
 #' @description
-#' `get_moment_residuals()` compares the means, variances and covariances of
-#' a profile model's continuous indicators with those the model implies:
-#' within each profile, and over the whole sample, where each indicator's
-#' skewness and kurtosis are compared too. Large covariance
-#' residuals within a profile point to local dependence the model leaves
-#' out; large overall residuals, to a mixture that does not reproduce the
-#' observed covariance matrix; a skewness or kurtosis residual, to an
-#' indicator whose distribution the normal components do not reproduce.
-#' [goodness_of_fit()] tests the skewness and kurtosis.
+#' `get_moment_residuals()` compares the observed means, variances, and
+#' covariances of continuous indicators in a profile model with the values
+#' implied by the model. It checks fit within each profile and across the whole
+#' sample, where it also compares skewness and kurtosis for each indicator.
+#' Large covariance residuals within a profile point to local dependence that
+#' the model omits. Large overall residuals indicate that the mixture does not
+#' reproduce the observed covariance matrix. Skewness or kurtosis residuals
+#' show that the normal components do not match an indicator's shape. Use
+#' [goodness_of_fit()] to test skewness and kurtosis.
 #'
 #' @details
-#' Within profile `k`, each unit is weighted by its posterior probability
-#' (times its sampling weight): the observed moments are the weighted mean
-#' `m_k` and the weighted covariance `sum w (y - m_k)(y - m_k)' / sum w`
-#' (Mplus TECH7), and the estimated moments the profile's mean vector and
-#' covariance matrix. Overall, the observed moments are the sample mean and
-#' the maximum-likelihood covariance (divisor `n`), and the estimated ones
-#' those of the mixture, `mu = sum pi_k mu_k` and
-#' `Sigma = sum pi_k (Sigma_k + (mu_k - mu)(mu_k - mu)')`, computed from the
-#' differences of the class means so that a large common offset loses no
-#' precision. With membership covariates `pi_k` is the (weighted) average of
-#' the units' prior probabilities, which averages the moments each unit's
-#' covariates imply. `residual` is
-#' observed minus estimated (Mplus RESIDUAL), and `scaled_residual` the
-#' residual divided by the estimated standard deviation of a mean, or by
-#' the product of the two estimated standard deviations of a variance or
-#' covariance: a residual correlation. Skewness is `m3 / m2^1.5` and
-#' kurtosis `m4 / m2^2 - 3` (zero for a normal distribution), with `m` the
-#' central moments of the sample (divisor `n`) and of the mixture (Mplus
-#' TECH12). They have no scale, so their `scaled_residual` is the residual.
+#' Within each profile `k`, each unit is weighted by its posterior probability
+#' multiplied by its sampling weight. The observed moments (Mplus TECH7) are
+#' the weighted mean `m_k` and the weighted covariance
+#' `sum(w * (y - m_k) %*% t(y - m_k)) / sum(w)`. The estimated moments are the
+#' profile's mean vector and covariance matrix.
 #'
-#' At a maximum of the likelihood the within-profile mean residuals of a
-#' model whose means are free are zero, as are the variance residuals of a
-#' model whose variances are free in every profile.
+#' Across the full sample, the observed moments are the sample mean and the
+#' maximum-likelihood covariance with divisor `n`. The estimated mixture
+#' moments are `mu = sum(pi_k * mu_k)` and
+#' `Sigma = sum(pi_k * (Sigma_k + (mu_k - mu) %*% t(mu_k - mu)))`, computed
+#' from differences between class means so a large common offset does not lose
+#' precision. When membership covariates are present, `pi_k` is the weighted
+#' average of the units' prior probabilities, which averages the moments
+#' implied by each unit's covariates.
+#'
+#' A residual is the observed value minus the estimated value (Mplus RESIDUAL).
+#' A scaled residual divides a mean residual by the estimated standard
+#' deviation of the indicator, or divides a variance or covariance residual by
+#' the product of the two estimated standard deviations, yielding a residual
+#' correlation. Skewness is `m3 / m2^1.5` and kurtosis is `m4 / m2^2 - 3` (zero
+#' for a normal distribution), with `m` the central moments of the sample
+#' (divisor `n`) and of the mixture (Mplus TECH12). Because skewness and
+#' kurtosis have no scale, their scaled residual equals the residual.
+#'
+#' At a maximum of the likelihood, within-profile mean residuals are zero when
+#' means are free. Variance residuals are zero when variances are free in every
+#' profile.
 #'
 #' @param x A fitted model with continuous indicators from [lpa()],
-#'   [multilpa()], [fmm()] or a class model with continuous indicators,
-#'   with or without membership covariates,
-#'   without a noise component, direct effects, centering, scaling or
-#'   missing continuous values.
-#' @return A data frame of class `latents_table`, one row per profile (then
-#'   `"overall"`), moment and indicator pair: `profile` (`"profile_1"`, ...,
-#'   `"overall"`), `moment` (`"mean"`, `"variance"`, `"covariance"` and, for
-#'   `"overall"`, `"skewness"`, `"kurtosis"`), `indicator_1`, `indicator_2`
-#'   (`NA` for a moment of one indicator), `observed`,
-#'   `estimated`, `residual` and `scaled_residual`.
+#'   [multilpa()], [fmm()], or another class model with continuous indicators. It
+#'   may include membership covariates, but it cannot have a noise component,
+#'   direct effects on the indicators, centering, scaling, or missing continuous
+#'   values. Transition, additive, and cross-level models are not covered.
+#' @return
+#' A data frame with one row per profile, followed by `"overall"`, for each
+#' moment and indicator pair. It includes the following columns:
 #'
-#'   Errors: `latents_unsupported_fit_statistic` for a fit without
-#'   continuous indicators or with a noise component, direct effects on
-#'   them, centering, scaling or missing continuous values, and for a
-#'   transition, additive or cross-level model; `latents_not_a_fit` for an
-#'   object that is not a fit.
+#' * `profile`: Profile label such as `"profile_1"`, or `"overall"`.
+#' * `moment`: Moment name, using `"mean"`, `"variance"`, or `"covariance"`,
+#'   plus `"skewness"` and `"kurtosis"` for `"overall"`.
+#' * `indicator_1`: Name of the first indicator.
+#' * `indicator_2`: Name of the second indicator, or `NA` for a moment of one
+#'   indicator.
+#' * `observed`: Observed moment value.
+#' * `estimated`: Model-implied moment value.
+#' * `residual`: Difference between `observed` and `estimated`.
+#' * `scaled_residual`: Standardized residual, or `residual` for skewness and
+#'   kurtosis.
 #' @references
-#' McLachlan, G. J., & Peel, D. (2000). *Finite mixture models*. Wiley.
+#' McLachlan, G. J., & Peel, D. (2000). _Finite mixture models_. Wiley.
 #'
-#' Muthén, L. K., & Muthén, B. O. (1998-2017). *Mplus user's guide* (8th
-#' ed.), OUTPUT: RESIDUAL, TECH7 and TECH12. Muthén & Muthén.
-#' @seealso [goodness_of_fit()] for tests of skewness and kurtosis;
-#'   [get_residuals()] for bivariate residuals of every indicator
-#'   type.
+#' Muth\enc{é}{e}n, L. K., & Muth\enc{é}{e}n, B. O. (1998-2017). _Mplus user's
+#' guide_ (8th ed.), OUTPUT: RESIDUAL, TECH7 and TECH12. Muth\enc{é}{e}n &
+#' Muth\enc{é}{e}n.
+#' @seealso
+#' [goodness_of_fit()] for tests of skewness and kurtosis; [get_residuals()]
+#' for bivariate residuals of every indicator type.
 #' @examples
 #' fit <- lpa(student_esm, c("happy", "relaxed", "exhausted"),
 #'            n_profiles = 2, n_starts = 2, seed = 1)

@@ -2,8 +2,7 @@
 % Please edit documentation in R/plot-named.R
 \name{plot_responses}
 \alias{plot_responses}
-\title{Plot each profile's probability of one response category on every categorical
-or ordinal indicator}
+\title{Plot each profile's probability of one response category on every categorical or ordinal indicator}
 \usage{
 plot_responses(
   x,
@@ -16,58 +15,61 @@ plot_responses(
 )
 }
 \arguments{
-\item{x}{A profile, class or transition fit with categorical or ordinal
-indicators: from \code{\link[=lca]{lca()}}, \code{\link[=multilca]{multilca()}}, \code{\link[=lpa]{lpa()}} or \code{\link[=multilpa]{multilpa()}} (with
-or without membership covariates), or from \code{\link[=lta]{lta()}} with categorical
-indicators. An \code{\link[=lta]{lta()}} fit of class \code{multilpa_lta} (ordinal or count
-indicators, covariates, weights, a stayer class, second-order or
-occasion-specific transitions, occasion-specific measurement) is not
-drawn: read its probabilities with \code{get_results(x, "responses")} or
-\code{get_results(x, "ordinal")}.}
+\item{x}{A fitted profile, class, or transition model that includes
+categorical or ordinal indicators. It accepts output from \code{\link[=lca]{lca()}},
+\code{\link[=multilca]{multilca()}}, \code{\link[=lpa]{lpa()}}, or \code{\link[=multilpa]{multilpa()}} with or without membership
+covariates, as well as \code{\link[=lta]{lta()}} with categorical indicators. An \code{\link[=lta]{lta()}} fit
+with ordinal or count indicators, covariates, weights, a stayer class,
+second-order or occasion-specific transitions, or occasion-specific
+measurement is not drawn; inspect those probabilities with
+\code{get_results(x, "responses")} or \code{get_results(x, "ordinal")}. A fit with
+\code{known_class} or with a \code{distribution} other than the normal one is not
+accepted.}
 
-\item{category}{Which category's probability is drawn:
-\itemize{
-\item \code{"last"} (default): the last category of each indicator, which for a
-no/yes indicator is the probability of "yes";
-\item \code{"first"}: the first category of each indicator;
-\item one category label (such as \code{"yes"}) or one whole-number position
-(such as \code{2}), which every indicator must have.
-}}
+\item{category}{The response category whose probability is plotted, which
+must exist on every indicator. The default \code{"last"} uses the final category
+of each indicator, such as \code{"yes"} for a no/yes indicator. You can also pass
+\code{"first"}, a category label such as \code{"yes"}, or a whole-number index such as
+\code{2}.}
 
-\item{intervals}{\code{TRUE} (default) draws the 95\% intervals of
-\code{\link[=parameter_inference]{parameter_inference()}}; a fit that has no standard errors is drawn
-without them, and the subtitle says why. A probability estimated at 0
-or 1 is held there and has no interval. \code{FALSE} draws no intervals and
-does not compute them.}
+\item{intervals}{Controls whether 95\% intervals from \code{\link[=parameter_inference]{parameter_inference()}}
+are drawn on the plot. The default \code{TRUE} adds them when standard errors are
+available; if standard errors are absent, the plot omits them and explains
+why in the subtitle. Probabilities estimated at \code{0} or \code{1} have no interval,
+and \code{FALSE} skips both calculation and drawing.}
 
-\item{labels}{\code{TRUE} (default) writes each profile's name at the end of
-its line; \code{FALSE} uses a legend instead.}
+\item{labels}{Controls how profiles are identified on the chart. The default
+\code{TRUE} prints each profile name at the end of its line, while \code{FALSE}
+displays a legend instead.}
 
-\item{data}{The data frame the model was fitted to, used only to compute
-the intervals. \code{NULL} (default) uses the data stored in the fit.}
+\item{data}{The data frame used to fit the model, supplied only to compute
+intervals. The default \code{NULL} reuses the data stored inside \code{x}.}
 
-\item{main, subtitle}{Title and subtitle of the plot, each one string;
-\code{NULL} (default) keeps the view's own.}
+\item{main}{Title text for the plot as a single string. The default \code{NULL}
+keeps the default title for this view.}
+
+\item{subtitle}{Subtitle text for the plot as a single string. The default
+\code{NULL} keeps the default subtitle for this view.}
 }
 \value{
-A ggplot object, which draws the plot when printed. Conditions
-raised:
-\itemize{
-\item \code{latents_no_categorical}: a profile, class or transition fit without
-categorical or ordinal indicators;
-\item \code{latents_unknown_category}: \code{category} is not a category of every
-indicator;
-\item \code{latents_nothing_to_plot}: a model of another family, which has no
-response view; the message names the plot functions that apply;
-\item \code{latents_not_a_fit}: \code{x} is not a fitted model.
-}
+A ggplot object that renders the figure when printed. The function stops
+with an informative message if \code{x} is not a fitted model, lacks categorical
+or ordinal indicators, belongs to a model family without a response view, or
+uses a \code{category} value missing from any indicator.
 }
 \description{
-\code{plot_responses()} plots how likely each profile (class) is to give one
-response category. There is one line per profile, joining the probability of
-the chosen category on every categorical or ordinal indicator, on a 0 to 1
-axis. The categorical indicators carry 95\% intervals, formed on the logit
-scale, when the fit has standard errors.
+\code{plot_responses()} shows how likely each profile or class is to select one
+response category across categorical or ordinal indicators. It draws one
+line per profile on a \code{0} to \code{1} scale, connecting the probability of the
+chosen category on each indicator. When the fit has standard errors,
+categorical indicators display 95\% intervals calculated on the logit scale.
+}
+\details{
+Use \code{plot_responses()} after fitting a latent class or profile model when
+you want a quick side-by-side comparison of one category across indicators.
+Passing \code{category = "last"} is convenient for binary items coded so the last
+category represents endorsement. Check the subtitle when \code{intervals = TRUE}
+to confirm whether uncertainty bands were actually plotted.
 }
 \examples{
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
@@ -78,6 +80,6 @@ plot_responses(fit, category = "no")
 \dontshow{\}) # examplesIf}
 }
 \seealso{
-\code{\link[=plot_profiles]{plot_profiles()}} for continuous indicators; \code{\link[=plot_heatmap]{plot_heatmap()}}
-for every category at once.
+\code{\link[=plot_profiles]{plot_profiles()}} for continuous indicators; \code{\link[=plot_heatmap]{plot_heatmap()}} for every
+category at once.
 }

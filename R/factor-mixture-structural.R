@@ -2072,70 +2072,73 @@
 #' Covariates and structural regressions in a factor mixture model
 #'
 #' @description
-#' [fmm()] incorporates covariates in three roles: `profile_covariates` predict
-#' profile membership; `factor_regressions` regress factors on observed
-#' covariates (a MIMIC specification; Jöreskog & Goldberger, 1975) or on other
-#' factors (within-profile structural regressions; Jedidi et al., 1997; Arminger
-#' et al., 1999); and `direct_effects` specify direct covariate paths to
-#' indicators alongside factor-mediated paths. Measurement parameters, governed
-#' by `loadings`, `intercepts`, `variance_model`, and `factor_variances`, retain
-#' their unconditional definitions. Regressing a factor reparameterizes its
-#' factor means as structural intercepts.
+#' [fmm()] adds covariates to a factor mixture model in three ways.
+#' `profile_covariates` predicts profile membership. `factor_regressions`
+#' regresses factors on observed covariates (a MIMIC specification;
+#' J\enc{ö}{o}reskog & Goldberger, 1975) or on other factors within a profile
+#' (Jedidi et al., 1997; Arminger et al., 1999). `direct_effects` adds direct
+#' covariate paths to indicators alongside factor-mediated paths. Measurement
+#' parameters keep their unconditional definitions under `loadings`,
+#' `intercepts`, `variance_model`, and `factor_variances`. Regressing a factor
+#' turns its factor means into structural intercepts.
+#'
+#' @details
+#' ## Regressions among factors
+#'
+#' Regressing one factor on another adds a structural residual uncorrelated
+#' with other factors. Its residual variance is freely estimated under the
+#' Clark et al. parameterization, and fixed to `1` under default `intercepts`
+#' and `factor_variances` settings where loadings set the scale. Exogenous
+#' factors covary freely, as in Mplus, unless
+#' `factor_variances = "uncorrelated"`. Mplus defaults to profile-equal
+#' intercepts when covariates are present. Its User's Guide Example 7.20
+#' corresponds to `n_factors = list(f1 = ..., f2 = ...)` and
+#' `factor_regressions = list("f2 ~ f1" = "varying")`.
+#'
+#' ## Identification and data rules
+#'
+#' Factor-on-factor regressions require named indicator-to-factor lists in
+#' `n_factors` and must be acyclic. Specifications that fail structural
+#' identification, such as regressing a factor on a covariate while allowing
+#' direct effects to all of its indicators, are rejected. Covariates must have
+#' no missing values and must not be collinear. Intercepts and factor means are
+#' evaluated at covariate zero, so `intercepts = "equal"` with profile-varying
+#' direct effects makes the intercepts equal only at zero, and the model
+#' depends on the covariate origin; center covariates to impose equality at the
+#' sample mean. Missing indicator values use `missing = "fiml"`, and weights
+#' are not supported.
+#'
+#' ## Estimation
+#'
+#' Estimation starts by fitting the unconditional model over `n_starts` starts
+#' (default `30`). The covariate model then initializes from
+#' `ceiling(n_starts / 3)` starts, optimizes with quasi-Newton steps
+#' (`max_iter`, default `2000`), and polishes the best solution with Newton
+#' steps (`tol`, default `1e-8`). Boundary variances at `min_variance` and
+#' diverging membership logits stay where they are (see [fmm-boundary]). A
+#' singular or non-identifying information matrix gives a warning and
+#' suppresses standard errors. Standard errors come from the observed
+#' information matrix or, for `vcov_type = "robust"`, a row-level sandwich
+#' estimator, which gives the standard errors of Mplus MLR for covariate models
+#' and is scaled by `n / (n - 1)` for other models.
 #'
 #' @return
 #' Fitted covariate models support the same verbs and result tables documented
 #' under the return value of [fmm()].
-#'
-#' @section Regressions among factors:
-#' Regressing one factor on another introduces a structural residual
-#' uncorrelated with other factors. Its residual variance is freely estimated in
-#' the parameterization of Clark et al., and fixed to 1 under the default
-#' `intercepts` and `factor_variances` settings where loadings carry the factor
-#' scale. Exogenous factors covary freely (matching Mplus) unless
-#' `factor_variances = "uncorrelated"`. Mplus defaults to profile-equal
-#' intercepts when covariates are present; its User's Guide Example 7.20
-#' corresponds to `n_factors = list(f1 = ..., f2 = ...)` with
-#' `factor_regressions = list("f2 ~ f1" = "varying")`.
-#'
-#' @section What the data must identify:
-#' Factor-on-factor regressions require named indicator-to-factor mappings
-#' (`n_factors` supplied as a list) and must be acyclic. Structurally
-#' unidentified specifications, such as regressing a factor on a covariate while
-#' simultaneously allowing direct effects from that covariate to all of the
-#' factor's indicators, are rejected. Covariates must have no missing values and
-#' must not be collinear. Because intercepts and factor means are evaluated at
-#' covariate zero, combining `intercepts = "equal"` with profile-varying direct
-#' effects enforces intercept equality only at zero, so the model changes with
-#' the covariate's origin; center covariates to impose equality at the sample
-#' mean. Missing indicator values are accommodated via `missing = "fiml"`;
-#' `weights` are not supported.
-#'
-#' @section Estimation:
-#' Estimation begins by fitting the unconditional model across `n_starts` starts
-#' (default 30). The full covariate model is then initialized from
-#' `ceiling(n_starts / 3)` starts, optimized via quasi-Newton iterations
-#' (`max_iter`, default 2000), and polished on the best solution using Newton
-#' steps (`tol`, default `1e-8`). Variances reaching `min_variance` and
-#' membership logits diverging toward infinity are held where they are (see
-#' [fmm-boundary]). A singular or non-identifying information matrix triggers a
-#' warning and suppresses standard errors. Standard errors come from the
-#' observed information matrix or, under `vcov_type = "robust"`, the row-level
-#' sandwich estimator. For covariate models, this sandwich estimator matches
-#' Mplus's MLR exactly, whereas other model types scale it by `n / (n - 1)`.
-#'
 #' @references
 #' Arminger, G., Stein, P., & Wittenberg, J. (1999). Mixtures of conditional
-#' mean- and covariance-structure models. *Psychometrika, 64*, 475-494.
+#' mean- and covariance-structure models. _Psychometrika, 64_, 475-494.
 #'
-#' Jedidi, K., Jagpal, H. S., & DeSarbo, W. S. (1997). Finite-mixture structural
-#' equation models for response-based segmentation and unobserved heterogeneity.
-#' *Marketing Science, 16*, 39-59.
+#' Jedidi, K., Jagpal, H. S., & DeSarbo, W. S. (1997). Finite-mixture
+#' structural equation models for response-based segmentation and unobserved
+#' heterogeneity. _Marketing Science, 16_, 39-59.
 #'
-#' Jöreskog, K. G., & Goldberger, A. S. (1975). Estimation of a model with
-#' multiple indicators and multiple causes of a single latent variable. *Journal
-#' of the American Statistical Association, 70*, 631-639.
-#' @seealso [fmm()] for general model specification and arguments;
-#'   [fmm-boundary] for boundary constraints on parameter estimates.
+#' J\enc{ö}{o}reskog, K. G., & Goldberger, A. S. (1975). Estimation of a model
+#' with multiple indicators and multiple causes of a single latent variable.
+#' _Journal of the American Statistical Association, 70_, 631-639.
+#' @seealso
+#' [fmm()] for general model specification and arguments, and [fmm-boundary]
+#' for boundary constraints on parameter estimates.
 #' @examples
 #' \donttest{
 #' # Membership predicted by a covariate, and the factor regressed on another

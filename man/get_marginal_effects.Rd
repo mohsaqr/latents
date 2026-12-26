@@ -14,60 +14,77 @@ get_marginal_effects(x, ...)
 }
 \arguments{
 \item{x}{A \code{\link[=mixture_regression]{mixture_regression()}} fit with a single-level or group-level
-class (not a nominal outcome).}
+class, and not a nominal outcome. Growth mixtures and fits with several
+outcomes are not accepted.}
 
 \item{...}{Unused.}
 
-\item{ci_level}{Confidence level of the intervals (default 0.95).}
+\item{ci_level}{Confidence level for the intervals, defaulting to \code{0.95}.
+Changing it changes the width of the interval from \code{conf_low} to
+\code{conf_high}.}
 
-\item{vcov_type}{The covariance of the estimates the delta method uses:
-\code{NULL} (default) the fit's stored one, or \code{"observed"}, \code{"robust"} or
-\code{"opg"} as in \code{summary()}.}
+\item{vcov_type}{Covariance matrix used by the delta method for standard
+errors. The default is \code{NULL}, which uses the fit's stored covariance, or
+you can request \code{"observed"}, \code{"robust"}, or \code{"opg"} as in \code{summary()}.}
 }
 \value{
-A base \code{data.frame}, one row per class and effect: \code{class} (the
-class, under the name \code{\link[=label_profiles]{label_profiles()}} gave it), \code{predictor} (a
-variable of the regression formula), \code{level} (\code{NA} for a derivative;
-the level compared with the reference level for a discrete predictor),
-\code{estimate} (the average marginal effect), \code{standard_error} (delta
-method), \code{statistic}, \code{p_value}, \code{conf_low} and \code{conf_high}. An effect
-that no estimated parameter moves (its coefficient is fixed by
-\code{constraints}) has no standard error, test or interval (\code{NA}). The
-attribute \code{vcov_type} records the covariance used.
+A base \code{data.frame} with one row per class and effect, containing these
+columns:
+\itemize{
+\item \code{class}: The class, under the name assigned by \code{\link[=label_profiles]{label_profiles()}} if there
+is one.
+\item \code{predictor}: The predictor name from the regression formula.
+\item \code{level}: \code{NA} for a derivative, or the compared level relative to the
+reference level for a discrete predictor.
+\item \code{estimate}: The average marginal effect.
+\item \code{standard_error}: The delta-method standard error.
+\item \code{statistic}: The test statistic.
+\item \code{p_value}: The p-value.
+\item \code{conf_low}: Lower confidence bound.
+\item \code{conf_high}: Upper confidence bound.
+}
 
-A row's contribution to class \code{k} is weighted by its posterior
-probability of the class, held fixed in the standard error, as Latent
-GOLD does, times its sampling weight in a fit with \code{weights}: a row of
-weight zero moves no average.
-
-How a predictor is treated follows the fitted formula. One that is a
-factor, a character or a logical column, or that the formula makes a
-factor (\code{factor(x)}), is discrete: its effect is the change from its
-reference level. A numeric predictor taking the values 0 and 1 only is
-a binary indicator, and its effect is the change from 0 to 1 (\code{level}
-\code{"1"}), the convention of \code{marginaleffects::avg_slopes()}. Any other
-numeric predictor has the derivative of the class mean, taken through
-every term it enters (a polynomial, an interaction or an \code{offset()}
-included) and computed inside the terms' domain (\code{log(x)} near zero).
-Effects on class membership, and the effects of covariates of a
-zero-inflation probability that are not in the regression, are not
-reported.
-
-Errors: \code{latents_bad_argument} for an object other than a
-\code{\link[=mixture_regression]{mixture_regression()}} fit, a nominal outcome, a two-level fit or an
-invalid argument; \code{latents_bad_data} when a numeric predictor's terms
-cannot be evaluated on either side of an observed value.
+When no estimated parameter moves an effect because its coefficient is fixed
+by \code{constraints}, \code{standard_error}, \code{statistic}, \code{p_value}, \code{conf_low}, and
+\code{conf_high} are \code{NA}. The \code{vcov_type} attribute records which covariance
+matrix was used.
 }
 \description{
-The average change in each class's expected outcome per unit of each
-predictor of the regression, and, for a factor, the change from its
-reference level: Latent GOLD's \emph{Average Marginal Effects}. A model whose
-link is not the identity (Poisson, binomial, ordinal and the others) has
-coefficients on the link scale; these effects are on the outcome's own
-scale: the mean, a count's expectation, a binomial outcome's success
-probability (per trial, as Latent GOLD and \code{predict.glm()} report it) and
-an ordinal outcome's expected category score (categories scored 1, 2,
-...).
+\code{get_marginal_effects()} computes the average change in each class's
+expected outcome per unit of each predictor of a mixture regression, or for
+a factor, the change from its reference level. These are Latent GOLD's
+average marginal effects. When a model uses a link function other than the
+identity link, as Poisson, binomial, and ordinal models do, its coefficients
+sit on the link scale. These marginal effects report changes on the
+outcome's own scale: the mean, an expected count, a success probability per
+trial (matching Latent GOLD and \code{predict.glm()}), or an expected category
+score for ordinal outcomes with categories scored \code{1}, \code{2}, and so on.
+}
+\details{
+How \code{get_marginal_effects()} treats a predictor follows the fitted
+regression formula.
+\itemize{
+\item Discrete predictors: A column that is a factor, character, or logical, or
+a term wrapped as \code{factor(x)} in the formula, is treated as discrete. Its
+effect is the change from its reference level.
+\item Binary numeric indicators: A numeric predictor that takes only \code{0} and \code{1}
+is treated as a binary indicator. Its effect is the change from \code{0} to \code{1}
+(reported in \code{level} as \code{"1"}), following the convention of
+\code{marginaleffects::avg_slopes()}.
+\item Continuous numeric predictors: Any other numeric predictor uses the
+derivative of the class mean across every term where it appears, including
+polynomials, interactions, and \code{offset()} terms. The derivative is
+evaluated inside each term's domain, such as \code{log(x)} near zero, so the
+terms must exist on at least one side of every observed value.
+\item Excluded effects: Effects on class membership and effects of
+zero-inflation covariates that do not enter the regression are not
+reported.
+}
+
+Each row's contribution to class \code{k} is weighted by its posterior
+probability for that class, held fixed in the delta-method standard error as
+in Latent GOLD, and multiplied by any sampling weight. A row with weight \code{0}
+does not move an average.
 }
 \examples{
 set.seed(3)
@@ -83,15 +100,14 @@ fit <- mixture_regression(visits ~ x + f, example_data, n_classes = 2,
 get_marginal_effects(fit)
 }
 \references{
-Bartus, T. (2005). Estimation of marginal effects using margeff. \emph{The
-Stata Journal}, 5(3), 309-329.
+Bartus, T. (2005). Estimation of marginal effects using margeff. \emph{The Stata
+Journal}, 5(3), 309-329.
 
-Vermunt, J. K., & Magidson, J. (2025). \emph{Upgrade manual for LatentGOLD
-Basic, Advanced, Syntax, and Choice versions 6.0 and 6.1}. Statistical
-Innovations Europe.
+Vermunt, J. K., & Magidson, J. (2025). \emph{Upgrade manual for LatentGOLD Basic,
+Advanced, Syntax, and Choice versions 6.0 and 6.1}. Statistical Innovations
+Europe.
 }
 \seealso{
-\code{\link[=get_marginal_means]{get_marginal_means()}} for the estimated values behind a
-factor's effects; \code{predict(x, type = "class_response")} for each row's
-class means.
+\code{\link[=get_marginal_means]{get_marginal_means()}} for the estimated values behind a factor's effects;
+\code{predict(x, type = "class_response")} for each row's class means.
 }

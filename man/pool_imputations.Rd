@@ -2,8 +2,7 @@
 % Please edit documentation in R/pool-imputations.R
 \name{pool_imputations}
 \alias{pool_imputations}
-\title{Fit a profile or class model to each imputed data set and pool the results
-across the imputations}
+\title{Fit a profile or class model to each imputed data set and pool the results across the imputations}
 \usage{
 pool_imputations(
   imputed,
@@ -17,155 +16,170 @@ pool_imputations(
 )
 }
 \arguments{
-\item{imputed}{The completed data sets: a list of at least two data frames
-with the same columns and rows in the same order, or a \code{mids} object from
-the mice package, which is completed here.}
+\item{imputed}{Completed data sets passed either as a list of at least two
+data frames or as a \code{mids} object from the mice package, which must be
+installed and completes the data inside the function. Data frames in a list
+must have the same columns and rows in the same order.}
 
-\item{vars, id, n_profiles}{The indicator columns, the group identifier and
-the number of profiles, as in \code{\link[=multilpa]{multilpa()}}. The model is the profile or
-class model \code{multilpa()} fits by default (\code{family = "profiles"}), with
-or without membership covariates; the other families are not pooled.}
+\item{vars}{Indicator column names passed to \code{\link[=multilpa]{multilpa()}}.}
 
-\item{...}{Further arguments for \code{\link[=multilpa]{multilpa()}}, such as \code{n_group_classes},
-\code{profile_covariates}, \code{group_covariates}, \code{categorical}, \code{n_starts} and
-\code{seed}, used for every imputation.}
+\item{id}{Group identifier column name passed to \code{\link[=multilpa]{multilpa()}}.}
 
-\item{level}{Confidence level of the pooled intervals (default 0.95).}
+\item{n_profiles}{Number of profiles passed to \code{\link[=multilpa]{multilpa()}}. Together with
+\code{vars} and \code{id}, this specifies the default profile or class model
+(\code{family = "profiles"}), with or without membership covariates. Other model
+families are not pooled.}
 
-\item{vcov_type}{Covariance estimator applied to every imputation's fit,
-as in \code{\link[=parameter_inference]{parameter_inference()}}:
+\item{...}{Additional arguments forwarded to \code{\link[=multilpa]{multilpa()}} for every
+imputation, such as \code{n_group_classes}, \code{profile_covariates},
+\code{group_covariates}, \code{categorical}, \code{n_starts}, and \code{seed}.}
+
+\item{level}{Confidence level for the pooled intervals, defaulting to
+\code{0.95}. Changing it alters the width of the pooled confidence intervals.}
+
+\item{vcov_type}{Covariance estimator applied to each imputation's fit,
+matching \code{\link[=parameter_inference]{parameter_inference()}}. The default is \code{"observed"} (inverse of
+the observed information), with \code{"robust"} (sandwich estimator over
+independent groups) and \code{"opg"} (inverse of the outer product of group
+scores) also available. When a fit uses sampling weights, person centring or
+scaling, or a sampling design (\code{strata} or \code{fpc}), the default becomes
+\code{"robust"} and other choices are not accepted.}
+
+\item{adjust}{Multiplicity correction applied to pooled p-values to produce
+\code{p_adjusted}, using \code{stats::p.adjust()} methods. Per-imputation tables are
+not adjusted.
 \itemize{
-\item \code{"observed"} (default): the inverse of the observed information;
-\item \code{"robust"}: the sandwich over the independent groups;
-\item \code{"opg"}: the inverse of the outer product of the group scores.
-}
-
-For fits with sampling weights the default is \code{"robust"}, and the other
-types are refused with \code{latents_unsupported_weights}; for fits with
-person centring or scaling the default is \code{"robust"} too, and the other
-types raise \code{latents_unsupported_inference}; for fits with \code{strata} or
-\code{fpc} the default is \code{"robust"}, and the other types raise
-\code{latents_bad_argument}.}
-
-\item{adjust}{Multiplicity correction applied to the pooled p-values to
-give \code{p_adjusted}:
-\itemize{
-\item \code{"none"} (default): no correction (\code{p_adjusted} equals \code{p_value});
-\item \code{"holm"}, \code{"hochberg"}, \code{"hommel"}, \code{"bonferroni"}: control the
-family-wise error rate;
-\item \code{"BH"} (or its alias \code{"fdr"}): Benjamini-Hochberg, controls the
-false discovery rate;
-\item \code{"BY"}: Benjamini-Yekutieli, controls the false discovery rate under
-any dependence.
-}
-
-These are the methods of \code{\link[stats:p.adjust]{stats::p.adjust()}}. The per-imputation tables
-are computed without correction.}
+\item \code{"none"}: No adjustment is applied, so \code{p_adjusted} equals \code{p_value}
+(default).
+\item \code{"holm"}: Controls the family-wise error rate.
+\item \code{"hochberg"}: Controls the family-wise error rate.
+\item \code{"hommel"}: Controls the family-wise error rate.
+\item \code{"bonferroni"}: Controls the family-wise error rate.
+\item \code{"BH"}: Benjamini-Hochberg procedure, which controls the false discovery
+rate (also available as \code{"fdr"}).
+\item \code{"BY"}: Benjamini-Yekutieli procedure, which controls the false discovery
+rate under arbitrary dependence.
+}}
 }
 \value{
-An object of class \code{latents_pooled}. Printing it shows the pooled
-estimates; \code{summary()} gives a one-row data frame describing the
-pooling (number of imputations, convergence, range of the log
-likelihoods, how many fits were relabelled, largest and median fraction
-of missing information); \code{plot()} draws the pooled estimates with their
-intervals over the single imputations; \code{coef()}, \code{vcov()} and
-\code{confint()} give the pooled estimates, their total covariance and the
-pooled intervals. Its three tables are read with
-\code{get_results(x, what = )} or \code{as.data.frame(x, what = )}:
-\itemize{
-\item \code{"estimates"} (default): one row per parameter, with the columns of
-\code{\link[=parameter_inference]{parameter_inference()}} (\code{level}, \code{outcome}, \code{term}, \code{parameter},
-\code{estimate}, \code{standard_error}, \code{statistic}, \code{p_value}, \code{p_adjusted},
-\code{conf_low}, \code{conf_high}) plus \code{df} (Rubin's degrees of freedom),
-\code{within} and \code{between} (the two variance components), \code{riv} (the
-relative increase in variance due to missingness) and \code{fmi} (the
-fraction of missing information). \code{statistic} and \code{p_value} are \code{NA}
-where \code{\link[=parameter_inference]{parameter_inference()}} reports no test (variances and
-probabilities);
-\item \code{"imputations"}: each imputation's aligned estimates, one row per
-imputation and parameter: \code{imputation}, \code{level}, \code{outcome}, \code{term},
-\code{parameter}, \code{estimate} and \code{standard_error};
-\item \code{"fits"}: one row per imputation: \code{imputation}, \code{log_likelihood},
-\code{n_parameters}, \code{converged}, and \code{profile_order} and \code{group_order},
-the label permutations that aligned the fit to the first
-imputation's.
-}
+The function returns pooled results containing the estimates, per-imputation
+summaries, and fit metadata. Printing the result displays the pooled
+estimates. Calling \code{summary()} returns a one-row data frame with the number
+of imputations, convergence status, range of log likelihoods, count of
+relabelled fits, and the largest and median fraction of missing information.
+Calling \code{plot()} draws the pooled estimates and intervals over the single
+imputations. Calling \code{coef()}, \code{vcov()}, and \code{confint()} returns the pooled
+estimates, total covariance matrix, and pooled intervals.
 
-\code{get_results(x, "all")} returns the three tables as a named list.
+Extract the three result tables with \code{\link[=get_results]{get_results()}} or \code{as.data.frame()}
+using the \code{what} argument, or pass \code{"all"} to \code{\link[=get_results]{get_results()}} to receive all
+three as a named list:
+\itemize{
+\item \code{"estimates"}: One row per parameter (default).
+\itemize{
+\item \code{level}: Parameter level, as in \code{\link[=parameter_inference]{parameter_inference()}}.
+\item \code{outcome}: Profile or group class the row is about.
+\item \code{term}: Indicator, covariate or group class the parameter belongs to.
+\item \code{parameter}: Kind of parameter, such as \code{"mean"} or \code{"coefficient"}.
+\item \code{estimate}: Pooled estimate.
+\item \code{standard_error}: Pooled standard error.
+\item \code{statistic}: Test statistic, or \code{NA} where \code{\link[=parameter_inference]{parameter_inference()}}
+reports no test (variances and probabilities).
+\item \code{p_value}: Unadjusted p-value, or \code{NA} where there is no test.
+\item \code{p_adjusted}: Multiplicity-adjusted p-value.
+\item \code{conf_low}: Lower pooled confidence bound.
+\item \code{conf_high}: Upper pooled confidence bound.
+\item \code{df}: Rubin's degrees of freedom.
+\item \code{within}: Within-imputation variance component.
+\item \code{between}: Between-imputation variance component.
+\item \code{riv}: Relative increase in variance due to missingness.
+\item \code{fmi}: Fraction of missing information.
+}
+\item \code{"imputations"}: Aligned estimates for each imputation, one row per
+imputation and parameter.
+\itemize{
+\item \code{imputation}: Imputation index.
+\item \code{level}: Parameter level.
+\item \code{outcome}, \code{term}, \code{parameter}: As in \code{"estimates"}.
+\item \code{estimate}: Imputation-specific estimate.
+\item \code{standard_error}: Imputation-specific standard error.
+}
+\item \code{"fits"}: Fit summary for each imputation, one row per imputation.
+\itemize{
+\item \code{imputation}: Imputation index.
+\item \code{log_likelihood}: Log likelihood of the fit.
+\item \code{n_parameters}: Number of estimated parameters.
+\item \code{converged}: Whether the fit converged.
+\item \code{profile_order}: Label permutation that aligned profiles to the first
+imputation.
+\item \code{group_order}: Label permutation that aligned group classes to the first
+imputation.
+}
+}
 }
 \description{
-\code{pool_imputations()} fits the same profile or class model to each of
-several completed (imputed) data sets and combines the results, so that
-the standard errors include the uncertainty due to the missing values.
-It is the way to handle missing covariates, which the model cannot
-integrate out as \code{missing = "fiml"} does for missing indicators.
+\code{pool_imputations()} fits the same profile or class model to each completed
+data set and combines the results across imputations. This lets the pooled
+standard errors include uncertainty from missing values. Researchers use it
+for missing covariates, because the model cannot integrate them out as
+\code{missing = "fiml"} does for missing indicators.
 
-Class labels can differ across fitted mixture models even when their
-profiles are similar. Before pooling, the function matches the
-profiles and group classes of every fit to those of the first
-imputation's fit. It then
-combines the aligned parameter estimates and covariance matrices using
-Rubin's rules: the pooled estimate is the mean over imputations, and its
-variance adds the average sampling variance within the imputations to
-the variance of the estimates between them.
+Before pooling, \code{pool_imputations()} matches the profile and group class
+labels of each fit to those of the first imputation's fit. Labels can differ
+across mixture models even when the underlying profiles are similar. The
+function then combines the aligned parameter estimates and covariance
+matrices using Rubin's rules. The pooled estimate is the mean across
+imputations, and its variance adds the average within-imputation sampling
+variance to the between-imputation variance.
 
-The function returns pooled estimates, standard errors, confidence
-intervals, and tests for eligible parameters, together with summaries of
-the individual analyses. Completed data sets must be supplied as a list or
-a \code{mids} object from mice; the function does not construct the imputation
-model.
+The output contains pooled estimates, standard errors, confidence intervals,
+and tests for eligible parameters, along with summaries of the individual
+fits. You must supply completed data sets as a list or as a \code{mids} object
+from mice. The function does not build the imputation model itself.
 }
 \details{
-Pooling is on the reported (natural) scale: the pooled estimate is the mean
-over imputations, and its variance is the mean within-imputation variance
-plus \code{(1 + 1/m)} times the between-imputation variance. Degrees of freedom
-follow Rubin's rules with a large complete-data sample. Pooled intervals are
-symmetric t intervals, rather than the transformed Wald intervals used
-for bounded parameters by \code{\link[=parameter_inference]{parameter_inference()}}. A structural constant, such as the
+\subsection{Pooling and intervals}{
+
+Pooling operates on the reported natural scale rather than a transformed
+scale. The pooled estimate is the mean over imputations, and its total
+variance equals the mean within-imputation variance plus \code{(1 + 1/m)} times
+the between-imputation variance. Degrees of freedom follow Rubin's rules
+assuming a large complete-data sample.
+
+Pooled intervals are symmetric t intervals, not the transformed Wald
+intervals that \code{\link[=parameter_inference]{parameter_inference()}} uses for bounded parameters.
+Consequently, symmetric confidence intervals for probabilities or variances
+can extend beyond their permissible ranges. A structural constant, such as a
 probability of one for a single class, has zero within- and
-between-imputation variance and zero missing information. When the
-within-imputation variance is zero and the between-imputation variance is
+between-imputation variance and zero missing information. When
+within-imputation variance is zero and between-imputation variance is
 positive, \code{riv} is infinite and \code{fmi} is one.
 }
-\section{Interpretation}{
 
-Pooling requires an imputation model appropriate for the analysis and
-missingness assumptions, including the grouping structure where relevant.
-The number of classes and other model specifications remain fixed across
-imputations. Label matching resolves differences in numbering but cannot
-establish that substantially different class solutions represent the same
-underlying profiles.
+\subsection{Interpretation}{
 
-Estimates are pooled on their reported scale. Consequently, symmetric
-confidence intervals for probabilities or variances can extend beyond
-their permissible ranges.
+Valid pooling requires an imputation model that is compatible with the
+analysis model, the missingness assumptions, and any grouping structure. The
+number of classes and the other model specifications are the same for every
+imputation. Every fit must also be one that \code{\link[=parameter_inference]{parameter_inference()}} accepts,
+without a parameter at a bound, and must report the same parameters. A
+category missing from one completed data set therefore stops the pooling.
+Label alignment resolves numbering differences, but it cannot show that very
+different class solutions represent the same profiles.
 }
 
-\section{Choosing the imputation model}{
+\subsection{Choosing the imputation model}{
 
-Valid pooling requires an imputation model compatible with the analysis
-model and the assumed missingness mechanism. Associations between
-covariates and indicators may be nonlinear because they depend on latent
-class membership. The imputation model should represent these associations,
-account for clustering, include relevant indicators and predictors of
-missingness, and propagate uncertainty in its estimated parameters.
-Imputing separately within modally assigned classes omits classification
-uncertainty. Complete-case analysis can also change the within-class
-indicator distributions when missingness depends on the indicators.
+Associations between covariates and indicators can be nonlinear because they
+depend on latent class membership. An imputation model should represent
+these nonlinear associations, account for clustering, include relevant
+indicators and missingness predictors, and propagate uncertainty in its
+estimated parameters. Imputing separately within modally assigned classes
+omits classification uncertainty. Complete-case analysis can also alter
+within-class indicator distributions when missingness depends on the
+indicators.
 }
-
-\section{Conditions}{
-
-\code{latents_bad_data} when \code{imputed} is not a list of at least two data frames
-with identical columns and row counts; \code{latents_pooling_failed} when any
-imputation's fit or inference fails (the message names the imputation and
-gives the original reason), for example a fit \code{\link[=parameter_inference]{parameter_inference()}}
-refuses because a parameter is on a bound, or when the imputations'
-fits do not report the same parameters; \code{latents_missing_package} for a
-\code{mids} object without mice installed. Warnings from the individual fits
-are passed on as they are raised.
 }
-
 \examples{
 set.seed(1)
 # Illustrative completed data sets for demonstrating the pooling interface.

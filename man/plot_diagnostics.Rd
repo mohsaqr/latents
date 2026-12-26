@@ -2,8 +2,7 @@
 % Please edit documentation in R/plot-named.R
 \name{plot_diagnostics}
 \alias{plot_diagnostics}
-\title{Plot how well a fitted model separates its classes: sizes, posteriors,
-entropy and average posterior probabilities}
+\title{Plot class separation diagnostics}
 \usage{
 plot_diagnostics(
   x,
@@ -14,74 +13,57 @@ plot_diagnostics(
 )
 }
 \arguments{
-\item{x}{One of:
-\itemize{
-\item a profile or class fit from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}} or
-\code{\link[=multilca]{multilca()}} (with or without membership covariates), or an \code{\link[=lta]{lta()}}
-fit of class \code{multilpa_transitions}: every view;
-\item a growth mixture or a mixture regression: \code{"posteriors"} only, each
-unit's posterior probability of its most likely class (\code{"all"} then
-holds that one view).
-}
+\item{x}{A fitted model object. Profile, class, and transition fits from
+\code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}}, or \code{\link[=multilca]{multilca()}} (with or without membership
+covariates), as well as basic transition fits from \code{\link[=lta]{lta()}}, support every
+diagnostic view. Growth mixture and mixture regression fits support only
+\code{"posteriors"}, each unit's posterior probability of its most likely class,
+so \code{"all"} returns that single view.}
 
-Any other model (an \code{\link[=lta]{lta()}} fit of class \code{multilpa_lta}, an additive
-or cross-level fit, pooled imputations) raises
-\code{latents_nothing_to_plot}. \code{\link[=plot_sizes]{plot_sizes()}}, \code{\link[=plot_posteriors]{plot_posteriors()}},
-\code{\link[=plot_entropy]{plot_entropy()}} and \code{\link[=plot_avepp]{plot_avepp()}} draw those fits, pooled
-imputations excepted.}
+\item{what}{The diagnostic view to draw, defaulting to \code{"all"}. \code{"sizes"}
+shows the effective number of observations in each profile (the sum of their
+posterior probabilities) as bars labelled with the count and its share.
+\code{"posteriors"} plots each observation's posterior probability for its
+assigned profile, with chance marked at \code{1 / k} for \code{k} profiles.
+\code{"entropy"} plots each observation's relative entropy, where \code{0} means
+certain and \code{1} means flat. \code{"avepp"} shows the average posterior
+probability matrix, with the profiles the observations are assigned to in
+rows, their mean posterior probability of every profile in columns, and
+classification accuracy on the diagonal. \code{"group_sizes"},
+\code{"group_posteriors"}, \code{"group_entropy"}, and \code{"group_avepp"} draw the same
+four views for group classes.}
 
-\item{what}{Which view to draw:
-\itemize{
-\item \code{"all"} (default): every view the fit supports, as a list;
-\item \code{"sizes"}: the effective number of observations in each profile (the
-sum of their posterior probabilities), as bars labelled with the
-count and its share;
-\item \code{"posteriors"}: each observation's posterior probability of the
-profile it is assigned to, one strip per profile, with chance (one
-over the number of profiles) marked;
-\item \code{"entropy"}: each observation's entropy relative to a flat
-posterior (0 is certain, 1 is flat), one strip per profile;
-\item \code{"avepp"}: the average posterior probability matrix: for the
-observations assigned to each profile (rows), their mean posterior
-probability of every profile (columns). The diagonal is the
-classification accuracy;
-\item \code{"group_sizes"}, \code{"group_posteriors"}, \code{"group_entropy"},
-\code{"group_avepp"}: the same four views of the groups in their group
-classes.
-}
+\item{main}{A character string for the plot title. The default is \code{NULL},
+which keeps the view's own title. Changing it replaces the title across the
+drawn plots.}
 
-\code{"all"} leaves out what the fit cannot draw: the group views of a fit
-with fewer than two group classes, \code{"posteriors"} and \code{"entropy"} of a
-fit with one profile, and every view but \code{"sizes"} of a fit with a
-noise component.}
-
-\item{main, subtitle}{Title and subtitle of the plot, each one string;
-\code{NULL} (default) keeps the view's own.}
+\item{subtitle}{A character string for the plot subtitle. The default is
+\code{NULL}, which keeps the view's own subtitle. Changing it replaces the
+subtitle across the drawn plots.}
 }
 \value{
-A ggplot object, which draws the plot when printed; for \code{"all"}
-a \code{latents_plots} list of ggplot objects named by view, which draws
-every plot when printed. Conditions raised:
-\itemize{
-\item \code{latents_no_group_classes}: a group view of a fit with fewer than
-two group classes;
-\item \code{latents_unsupported_noise}: a view other than \code{"sizes"} of a fit
-with a noise component (such a fit always has one group class);
-\item \code{latents_nothing_to_plot}: \code{"posteriors"} or \code{"entropy"} of a fit
-with one profile, or a model without the view asked for; the
-message names the views and plot functions that apply;
-\item \code{latents_not_a_fit}: \code{x} is not a fitted model.
-}
+A single plot object when one view is requested, or a named list of plot
+objects when \code{what = "all"}. Printing the returned object renders the plot
+or plots.
 }
 \description{
-\code{plot_diagnostics()} plots how well a fitted model separates its classes. A
-profile, class or transition fit has four views of how its observations are
-classified into profiles: the class sizes, the posterior probability of each
-observation's assigned profile, each observation's entropy and the average
-posterior matrix. A fit with two or more group classes has the same four
-views of how its groups are classified into group classes. Each view is also
-a function of its own, which takes models of the other families too:
-\code{\link[=plot_sizes]{plot_sizes()}}, \code{\link[=plot_posteriors]{plot_posteriors()}}, \code{\link[=plot_entropy]{plot_entropy()}} and \code{\link[=plot_avepp]{plot_avepp()}}.
+\code{plot_diagnostics()} draws plots that show how clearly a fitted latent model
+separates its classes. Each of the four diagnostic views is also available
+as its own function: \code{\link[=plot_sizes]{plot_sizes()}}, \code{\link[=plot_posteriors]{plot_posteriors()}}, \code{\link[=plot_entropy]{plot_entropy()}},
+and \code{\link[=plot_avepp]{plot_avepp()}}.
+}
+\details{
+When \code{what = "all"}, the function omits views that do not apply to the fit.
+For a fit with one profile, \code{"posteriors"} and \code{"entropy"} are omitted,
+while \code{"sizes"} and \code{"avepp"} remain. For a fit with a noise component, only
+\code{"sizes"} is drawn, and group views are omitted. Group views are also
+omitted when a fit has fewer than two group classes.
+
+Models outside the supported sets, such as general transition fits (the
+extensions listed in \code{\link[=lta]{lta()}}), additive or cross-level fits, and pooled
+imputations, do not draw through \code{plot_diagnostics()}. The standalone
+functions \code{\link[=plot_sizes]{plot_sizes()}}, \code{\link[=plot_posteriors]{plot_posteriors()}}, \code{\link[=plot_entropy]{plot_entropy()}}, and
+\code{\link[=plot_avepp]{plot_avepp()}} handle those fits, except for pooled imputations.
 }
 \examples{
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
@@ -92,6 +74,5 @@ plot_diagnostics(fit, what = "sizes")
 \dontshow{\}) # examplesIf}
 }
 \seealso{
-\code{\link[=diagnostics]{diagnostics()}} and \code{\link[=get_checks]{get_checks()}} for the tables behind the
-views.
+\code{\link[=diagnostics]{diagnostics()}} and \code{\link[=get_checks]{get_checks()}} for the tables behind the views.
 }

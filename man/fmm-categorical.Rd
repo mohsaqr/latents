@@ -7,197 +7,302 @@
 Nothing; this page documents \code{\link[=fmm]{fmm()}}.
 }
 \description{
-Factor mixture models with \code{categorical}, \code{ordinal} or \code{count} indicators
-in \code{fmm()}: the model, its estimation and what is refused.
+This page documents factor mixture models with binary, ordinal, and count
+indicators in \code{\link[=fmm]{fmm()}}. These models combine latent profiles with continuous
+factors to capture both subgroup differences and within-group variation. For
+example, a researcher might test whether students fall into distinct
+study-habit profiles while still differing in anxiety within each profile.
+The page explains how to specify these models, how estimation runs, and
+which configurations are refused.
 }
-\section{Categorical indicators}{
+\section{When to use it}{
 
-Within profile \code{k} one factor \code{f} is normal with mean \code{alpha_k} and
-variance \code{psi_k}, and an indicator responds to \verb{lambda_kj f} through its
-thresholds \code{tau_kjc}: a binary one with \verb{logit P(u = 2) = lambda f - tau}, an ordinal one with \verb{logit P(u > c) = lambda f - tau_c} under
-\code{ordinal_model = "cumulative"} (the graded response model, Mplus's
-thresholds) or \verb{log P(u = c + 1) / P(u = c) = lambda f - tau_c} under
-the default \code{"adjacent"} (the generalized partial credit model), a count
-as Poisson with log mean \verb{nu + lambda f}. The arguments set:\tabular{lll}{
-   Argument \tab Value \tab Model \cr
-   \code{intercepts} \tab \code{"varying"} \tab thresholds in every profile, factor means zero \cr
-    \tab \code{"equal"} \tab thresholds shared, factor means free (the first zero) \cr
-   \code{loadings} \tab \code{"equal"}, \code{"varying"} \tab loadings shared, or in every profile \cr
-    \tab \code{"rasch"} \tab every loading one \cr
-   \code{factor_variances} \tab \code{"equal"} \tab variance one (Rasch: one free variance) \cr
-    \tab \code{"varying"} \tab a variance in every profile; the first indicator's loading one \cr
+Use this model when your outcomes are binary answers, ordered categories, or
+counts, and you suspect both discrete respondent profiles and continuous
+within-profile dimensions. Unlike standard latent class analysis, which
+assumes independence within each class, this model allows a continuous
+factor to explain remaining correlation inside a profile. Unlike a
+single-group factor or item response model, it lets thresholds, factor
+means, loadings, or factor variances differ across profiles.
 }
 
+\section{How to ask for it}{
 
-Mixture IRT as in Mplus (User's Guide ex7.27) is \verb{loadings = "varying", factor_variances = "varying"}; the mixed Rasch model (Rost, 1990) by
-marginal likelihood is \code{loadings = "rasch"}; the random-effect latent
-class model of Qu, Tan and Kutner (1996) is \code{loadings = "equal"} (and
-\code{"varying"} for randomLCA's \code{byclass = TRUE}; its \code{constload = TRUE} is
-\code{loadings = "rasch"}). \code{variance_model} and \code{factor_variances = "zero"}
-are refused.
 
-Several factors. \code{n_factors = 2} (or more) fits an exploratory model,
-in which every indicator loads on every factor. A list fits a
-confirmatory model, in which each indicator loads only on the factors
-that name it: \verb{n_factors = list(f1 = c("u1", "u2", "u3"), f2 = c("u4", "u5", "u6"))}. The other arguments keep their meaning. With
-\code{factor_variances = "equal"} the factors have unit variances; in a
-confirmatory model they share one correlation matrix across profiles,
-and in an exploratory model they are uncorrelated. With \code{"varying"} each
-profile has its own factor covariance matrix, and the first indicator of
-each factor has a loading of one. \code{"uncorrelated"} fixes the correlations
-of a confirmatory model at zero. \code{loadings = "rasch"} needs the list.
-\code{intercepts = "equal"} frees the factor means in every profile but the
-first. \code{\link[=get_results]{get_results()}} gives the factor variances and covariances as
-\code{"factor_covariances"}, and the loadings, factor means and factor scores
-have a row for each factor.
+\if{html}{\out{<div class="sourceCode">}}\preformatted{irt <- fmm(answers, questions, n_profiles = 2, loadings = "equal",
+           categorical = questions, seed = 1)
+}\if{html}{\out{</div>}}
+\itemize{
+\item \code{intercepts}: Sets how indicator thresholds and factor means vary across
+profiles (\code{"varying"} or \code{"equal"}).
+\item \code{loadings}: Sets how factor loadings are constrained across profiles or
+items (\code{"equal"}, \code{"varying"}, or \code{"rasch"}).
+\item \code{factor_variances}: Sets whether factor variances and covariances are
+shared or vary across profiles (\code{"equal"}, \code{"varying"}, or
+\code{"uncorrelated"}).
+\item \code{n_factors}: Sets one factor, multiple exploratory factors (\code{2} or
+higher), or a confirmatory list of indicator groups.
+\item \code{vars}: Accepts a character vector of indicators or, for repeated blocks
+of binary items, a list of equal-length character vectors.
+\item \code{rotation}: Requests geomin, oblimin, varimax, or target rotation for
+exploratory multi-factor solutions.
+\item \code{vcov_type}: Selects observed-information Wald intervals or sandwich
+intervals (\code{"robust"}).
+}
+}
 
-The loadings of an exploratory model are reported in the form in which
-they are estimated, which is chosen for computing and not for reading.
-\code{rotation} reports them under a geomin, oblimin, varimax or target
-rotation instead, with standard errors, together with the factor means,
-factor covariances and factor scores of the rotated factors
-(\link{fmm-rotation}).
+\section{Reading the result}{
 
-The factors are integrated out by adaptive Gauss-Hermite quadrature (Liu
-& Pierce, 1994), and the number of points is raised until the log
-likelihood no longer changes; \code{"fit"} reports the points used per
-factor. The search does not run EM here: from each start it runs
-quasi-Newton steps on the marginal likelihood, within the bound of
-\code{min_variance}, and Newton steps finish it as with one factor; the
-iterations that \code{screen_iter} and \code{max_iter} count are those
-quasi-Newton steps, as they are with blocks of repeated items. A fit
-takes longer than with one factor: minutes for a few
-thousand rows. From ten factors on, or by choice, \code{integration_points = "montecarlo"} integrates by simulation instead. If a loading grows
-without bound, which happens in small samples with few indicators per
-factor, the integral cannot be settled: the fit warns and is reported as
-not converged. With several factors the response table is asked whether
-it can tell the parameters apart when it has up to 4096 cells (two
-factors) or 1024 (three or four); it is not asked with five or more
-factors, nor with a count indicator. A model that was not asked is
-fitted, and \code{identification_checked} in the fit is \code{FALSE}. Such a
-model can have parameters that the data cannot determine (a factor of
-two indicators that is uncorrelated with the others has one): missing or
-very large standard errors, and starts that reach the same log
-likelihood with different estimates, are its signs. Blocks of repeated
-items take one factor only.
+Call \code{\link[=get_results]{get_results()}} to inspect model outputs by table name.
+\itemize{
+\item Parameter and structure tables: \code{"coefficients"} (every free parameter
+with its standard error, interval, and test), \code{"thresholds"},
+\code{"intercepts"} for counts, \code{"loadings"}, \code{"factor_means"}, and
+\code{"factor_covariances"}.
+\item Profile and marginal summaries: \code{"profile_probabilities"}, \code{"responses"},
+\code{"ordinal"}, and \code{"count_means"}. The last three give each profile's
+response distribution averaged over its factor.
+\item Subject-level and fit summaries: \code{"assignments"}, \code{"posteriors"},
+\code{"factor_scores"} (posterior mean and standard deviation per row),
+\code{"entropy"}, \code{"information_criteria"}, \code{"fit"}, and \code{"starts"}.
+\item Standard methods \code{print()}, \code{summary()}, \code{coef()}, \code{vcov()}, \code{logLik()},
+\code{plot()} (loadings), and \code{as.data.frame()} also work on the fit.
+}
+}
 
-With few indicators per factor the likelihood has two kinds of maxima.
-In one the profiles are the groups of respondents. In the other the
-factors take up the differences between the groups, and the factor
-correlation comes out with the wrong sign. Half of the starts therefore
-begin from a latent class solution, which leads the search to the first
-kind; with \code{intercepts = "equal"} the profiles differ in their factor
-means instead, and every start is random. In samples of a thousand or two the second kind is now and then
-the slightly higher maximum, and the default search does not report it:
-a fit with more starts (\code{n_starts}, \code{n_screen}) shows whether there is
-one.
+\section{Requirements}{
 
-Repeated blocks of binary items (the same items on several occasions,
-or by several raters) are given as \code{vars}, a list of character vectors
-of one length, one per block, the same item at each position. Each
-subject then has, beside \code{f}, a normal block factor \code{g_b} for each block,
-of one free variance \code{omega} (\code{"block"} in \code{"factor_covariances"}), and
-item \code{j} at position \code{l} of block \code{b} has
-\verb{logit P(u = 2) = lambda_l (f + g_b) - tau_kj}:
-a loading per position, shared by blocks and profiles,
-and thresholds in every profile. This is the latent class model with a
-random effect at a second level, randomLCA's \code{level2 = TRUE} (Beath,
-2017; its \code{constload = TRUE} is \code{loadings = "rasch"}) and, on one row
-per block, Mplus's \verb{TYPE = TWOLEVEL MIXTURE} with a between-level class
-variable and one factor at each level with equal loadings. It takes
-\code{loadings = "equal"} or \code{"rasch"}, \code{intercepts = "varying"} and
-\code{factor_variances = "equal"}; a block a subject did not answer is
-missing (\code{missing = "fiml"}). The block factors are integrated by an
-inner equally spaced rule within the subject factor's adaptive one, and
-quasi-Newton runs on the marginal likelihood take the place of EM. Each
-random start is first improved by a few EM iterations of the latent
-class model of the items, with both factors weak, as randomLCA starts
-from the latent class model: from profiles that are nearly the same the
-subject factor takes up their difference and the climb ends where the
-profiles coincide.
+With several factors, \code{loadings = "rasch"} requires a confirmatory factor
+list. Repeated blocks of binary items require equal-length character vectors
+in \code{vars} and one factor only. They accept \code{loadings = "equal"} or
+\code{"rasch"}, \code{intercepts = "varying"}, and \code{factor_variances = "equal"}. The
+call must also avoid refused specifications: \code{variance_model},
+\code{factor_variances = "zero"}, and the combination of \code{intercepts = "equal"}
+with \code{loadings = "varying"}.
+}
 
-Where two profiles have the same parameters the model is the one with a
-profile fewer, and the likelihood does not change with how people are
-split between the two, so a search can stop there. A search that ends
-with every threshold, loading, factor mean and log factor variance of two
-profiles within \code{1e-3} of each other (with several factors, their factor
-correlations too) is reported with a warning: the fit
-is a boundary fit, marked \code{coincident_profiles} in its \code{"fit"} table, and
-has no Wald standard errors. Fit fewer profiles, or search from more
-starts.
+\section{Technical details}{
 
-The intervals are Wald intervals, and with blocks the data can say little
-about a threshold or a variance, so in samples of moderate size the
-standard errors from the observed information are somewhat too small. In
-1000 samples at each of four sizes (four blocks of two items, Rasch
-loadings) they averaged 0.94 of the standard deviation of the estimates
-with 2000 subjects, 0.96 with 4000, 0.97 with 8000 and 0.99 with 32000,
-and the 95\% intervals covered the generating values in 0.935, 0.944,
-0.946 and 0.948 of the samples on average; for single parameters, in 0.90
-to 0.96 with 2000 subjects and in 0.94 to 0.96 with 32000. The intervals
-of the sandwich (\code{vcov_type = "robust"}) covered in 0.95 on average
-at every size (0.92 to 0.97 for single parameters with 2000 subjects), and
-the likelihood ratio test of the generating values rejected in 0.055 of
-the samples of 2000 subjects at the 5\% level. The shortfall belongs to
-the sample size and not to the computation: Mplus and randomLCA give the
-same standard errors on the same data. With 2000 subjects a threshold ran
-off without bound in 7 of the 1000 samples, where a profile is estimated
-to answer an item in one way only; such a fit is reported as a boundary
-fit, that threshold without a Wald standard error, and these samples are left out of the
-figures above.
+\subsection{The model}{
 
-The factor is integrated out of each response pattern in each profile by
-adaptive quadrature, equally spaced nodes at the pattern's posterior
-mean and spread (Naylor & Smith, 1982), doubled until two further
-doublings no longer move the log likelihood and the nodes lie closer
-together than the steepest indicator's response curve is wide (Trefethen
-& Weideman, 2014). Estimation is EM over the profiles and the factor
-(Bock & Aitkin, 1981), each step halved where it would lower the
-likelihood, then Newton steps on the marginal likelihood, whose observed
-information gives the standard errors (\code{vcov_type = "robust"} for the
-sandwich). Cumulative thresholds are searched as the first one and the
-logs of the gaps between them, so they stay in order. A gap that closes
-or a response probability below \code{1e-6} (a category with no probability
-in a profile) and a factor variance on \code{min_variance}
-are at the edge of their range: they are held there without a standard error,
-and the other parameters have theirs conditional on that
-(\link{fmm-boundary}). A
-count mean of zero in a profile is treated in the same way. With several
-factors that have their own variances, \code{min_variance} is the least
-variance of each factor on its own, in whichever order the factors are
-given. Two factors correlated at one are at the edge as well: a factor
-counts as explained by the others when they leave it less than the share
-\code{min_variance} of its variance. The correlation is then held, and the
-variances of the factors keep their standard errors.
-A
-model of categorical and ordinal indicators whose parameters the
-response table cannot tell apart is refused with an error
-(tables of up to 4096 cells are judged, by the rank of the Jacobian of
-their probabilities). The controls in \code{...} are \code{n_starts} (default 4)
-and \code{n_screen} (default \code{5 * n_starts}) random starts screened by
-\code{screen_iter} (default 10) EM iterations, Mplus's \verb{STARTS = 20 4} and
-\code{STITERATIONS = 10} (raise them for a model that will be reported, and
-check that the best log likelihood is replicated in
-\code{get_results(fit, "starts")}); \code{seed}, \code{max_iter} (the most iterations of a
-start, default 1000: EM iterations with one factor, quasi-Newton steps
-with several factors and with blocks; \code{0} evaluates the starts and moves
-nothing), \code{tol}
-(the largest score per observed value at a maximum, default \code{1e-8}: the
-Newton steps stop below it), \code{min_variance}
-(the lower bound of each factor's variance, default \code{1e-4}), \code{missing}
-(\code{"fiml"} integrates missing responses out), \code{ordinal_model} and
-\code{select_start}; with several factors also \code{integration_points}. The
-fit, of class \code{latents_fmm_categorical}, has
-\code{\link[=print]{print()}}, \code{\link[=summary]{summary()}}, \code{\link[=coef]{coef()}}, \code{\link[=vcov]{vcov()}}, \code{\link[=logLik]{logLik()}}, \code{\link[=plot]{plot()}} (the
-loadings) and \code{\link[=as.data.frame]{as.data.frame()}}; \code{\link[=get_results]{get_results()}} returns the tables
-\code{"coefficients"} (the primary table: every free parameter with its
-standard error, interval and test), \code{"thresholds"}, \code{"intercepts"}
-(counts), \code{"loadings"}, \code{"factor_means"}, \code{"factor_covariances"},
-\code{"profile_probabilities"}, \code{"responses"}, \code{"ordinal"} and
-\code{"count_means"} (each profile's response distribution averaged over its
-factor), \code{"assignments"}, \code{"posteriors"}, \code{"factor_scores"} (the
-factor's posterior mean and standard deviation per row), \code{"entropy"},
-\code{"information_criteria"}, \code{"fit"} and \code{"starts"}.
+Within latent profile \code{k}, a factor mixture model assumes a normal
+continuous factor \code{f} with mean \code{alpha_k} and variance \code{psi_k}. Each
+indicator responds to \code{lambda_kj * f} through its thresholds \code{tau_kjc}.
+
+Binary indicators follow \verb{logit P(u = 2) = lambda * f - tau}. Ordinal
+indicators follow \verb{logit P(u > c) = lambda * f - tau_c} under
+\code{ordinal_model = "cumulative"} (the graded response model, using Mplus
+thresholds). Under the default \code{ordinal_model = "adjacent"}, they follow
+\verb{log P(u = c + 1) / P(u = c) = lambda * f - tau_c} (the generalized partial
+credit model). Count indicators follow a Poisson model with log mean
+\code{nu + lambda * f}.
+
+With \code{intercepts = "varying"}, each profile estimates its own thresholds and
+factor means are fixed to zero. With \code{intercepts = "equal"}, thresholds are
+shared across profiles and factor means are free, with the first profile
+fixed to zero.
+
+With \code{loadings = "equal"}, loadings are shared across profiles. With
+\code{loadings = "varying"}, each profile estimates its own loadings. With
+\code{loadings = "rasch"}, every loading is fixed to one, which requires a
+confirmatory factor list when using several factors.
+
+With \code{factor_variances = "equal"}, factors have unit variance, or one free
+variance in a Rasch model. With \code{factor_variances = "varying"}, each profile
+estimates its own factor variance or covariance matrix, and the first
+indicator's loading is fixed to one. With
+\code{factor_variances = "uncorrelated"}, correlations in a confirmatory
+multi-factor model are fixed to zero.
+
+Several traditions map onto these options. Mixture IRT (Mplus User's Guide
+ex7.27) uses \code{loadings = "varying"} and \code{factor_variances = "varying"}.
+Mixed Rasch models (Rost, 1990) by marginal likelihood use
+\code{loadings = "rasch"}. Random-effect latent class models (Qu, Tan, &
+Kutner, 1996) correspond to \code{loadings = "equal"}, or \code{"varying"} for
+\code{byclass = TRUE} and \code{"rasch"} for \code{constload = TRUE} in \code{randomLCA}.
+
+Refused specifications include \code{variance_model},
+\code{factor_variances = "zero"}, and \code{intercepts = "equal"} combined with
+\code{loadings = "varying"}.
+}
+
+\subsection{Several factors}{
+
+Setting \code{n_factors = 2} or higher fits an exploratory model where every
+indicator loads on every factor. Passing a list such as
+\code{n_factors = list(f1 = c("u1", "u2", "u3"), f2 = c("u4", "u5", "u6"))} fits
+a confirmatory model where each indicator loads only on the listed factors.
+
+In multi-factor models with \code{factor_variances = "equal"}, factors have unit
+variance. Confirmatory models share one correlation matrix across profiles,
+while exploratory models keep factors uncorrelated. With Rasch loadings,
+\code{"equal"} instead means one free factor covariance matrix shared by the
+profiles. With \code{"varying"}, each profile has its own factor covariance
+matrix and the first indicator of each factor has loading one. In an
+exploratory model, these are the first indicators in \code{vars}, one per factor,
+and each loads on its own factor only. With \code{intercepts = "equal"}, factor
+means are free in all profiles except the first. In \code{\link[=get_results]{get_results()}}, factor
+variances and covariances appear under \code{"factor_covariances"}, while
+loadings, factor means, and factor scores have one row per factor.
+
+Exploratory loadings are estimated in a form suited for computation rather
+than interpretation. Use \code{rotation} to request geomin, oblimin, varimax, or
+target rotation with standard errors, rotated factor means, rotated factor
+covariances, and rotated factor scores (see \link{fmm-rotation}).
+}
+
+\subsection{Repeated blocks of items}{
+
+Repeated blocks of binary items, such as the same items across occasions or
+raters, are passed in \code{vars} as a list of equal-length character vectors
+matching items by position. Each subject then receives, alongside \code{f}, a
+normal block factor \code{g_b} per block with one shared variance \code{omega}
+(\code{"block"} in \code{"factor_covariances"}). Item \code{j} at position \code{l} of block \code{b}
+follows \verb{logit P(u = 2) = lambda_l * (f + g_b) - tau_kj}, sharing loadings
+across blocks and profiles while keeping profile-specific thresholds.
+
+This corresponds to \code{level2 = TRUE} in \code{randomLCA} (Beath, 2017), where
+\code{constload = TRUE} matches \code{loadings = "rasch"}. It also corresponds, with
+one row per block, to \verb{TYPE = TWOLEVEL MIXTURE} in Mplus with a
+between-level class variable, one factor per level, and equal loadings.
+Blocks accept \code{loadings = "equal"} or \code{"rasch"}, \code{intercepts = "varying"},
+and \code{factor_variances = "equal"}. Unanswered blocks use \code{missing = "fiml"},
+and blocks take one factor only.
+}
+
+\subsection{Integration}{
+
+Quadrature is a way of computing an integral as a weighted sum over a few
+points. For one factor, adaptive quadrature places equally spaced nodes at
+each response pattern's posterior mean and spread within each profile
+(Naylor & Smith, 1982). It doubles node counts until two doublings leave the
+log likelihood unchanged and nodes sit closer than the steepest indicator
+response curve (Trefethen & Weideman, 2014).
+
+For multiple factors, adaptive Gauss-Hermite quadrature (Liu & Pierce, 1994)
+raises points per factor until the log likelihood stabilizes, and \code{"fit"}
+records the points used. Setting \code{integration_points = "montecarlo"}
+integrates by simulation instead. It can be chosen for any number of
+factors, and it must be given from ten factors upward. Repeated blocks also
+use inner equally spaced nodes for block factors.
+}
+
+\subsection{Starting values}{
+
+With few indicators per factor, the likelihood can have two kinds of maxima.
+One separates respondent groups into profiles, and another lets factors
+absorb group differences while factor correlations flip sign. About half of
+the starts begin from a latent class solution to favor the first kind. Under
+\code{intercepts = "equal"}, profiles differ in factor means, so all starts are
+random. In samples of one or two thousand, the second maximum can
+occasionally be slightly higher, and the default search does not report it.
+Increase \code{n_starts} and \code{n_screen} to check for it.
+
+For repeated blocks, each random start is first refined by a few EM
+iterations of the latent class model of the items, with both factors weak.
+This matches how \code{randomLCA} initializes from a latent class fit. If
+profiles start nearly identical, the subject factor absorbs their
+differences and the climb ends where profiles coincide.
+}
+
+\subsection{Convergence}{
+
+For one factor, estimation runs EM over profiles and the factor (Bock &
+Aitkin, 1981), halving steps that lower the likelihood, followed by Newton
+steps on the marginal likelihood. Multi-factor fits skip EM and run
+quasi-Newton steps on the marginal likelihood within the bound of
+\code{min_variance}, finishing with Newton steps. Runtime can reach minutes for a
+few thousand rows. If a loading grows without bound, which happens in small
+samples with few indicators per factor, the integral cannot settle; the fit
+warns and is reported as not converged. Repeated blocks use quasi-Newton
+steps instead of EM.
+
+Controls in \code{...} include:
+\itemize{
+\item \code{n_starts}: Defaults to \code{4}; sets how many of the screened starts are
+continued to the end.
+\item \code{n_screen}: Defaults to \code{5 * n_starts}; sets how many random starts are
+screened.
+\item \code{screen_iter}: Defaults to \code{10}; sets EM iterations per screen (or
+quasi-Newton steps for multiple factors and blocks).
+\item \code{max_iter}: Defaults to \code{1000}; caps iterations per start (EM for one
+factor, quasi-Newton for multiple factors and blocks), while \code{0} evaluates
+starts without moving.
+\item \code{tol}: Defaults to \code{1e-8}; stops Newton steps when the largest score per
+observed value falls below it.
+\item \code{min_variance}: Defaults to \code{1e-4}; sets the lower bound for each factor
+variance.
+\item \code{missing}: Defaults to \code{"error"}; \code{"fiml"} integrates out missing
+responses.
+\item \code{ordinal_model}: Defaults to \code{"adjacent"}; selects the ordinal
+parameterization.
+\item \code{select_start}: Defaults to \code{"converged"}; controls start selection.
+\item \code{seed}: Sets the random seed.
+\item \code{integration_points}: Available with multiple factors.
+}
+
+The defaults of the starts match Mplus's \verb{STARTS = 20 4} and
+\code{STITERATIONS = 10}. For models you plan to report, raise them and check
+replication of the best log likelihood in \code{get_results(fit, "starts")}.
+}
+
+\subsection{Identifiability and boundary fits}{
+
+Multi-factor models with categorical and ordinal indicators are checked for
+identifiability from the response table rank. This is done when the table
+has up to \code{4096} cells for two factors, or \code{1024} cells for three or four
+factors. Models with five or more factors, count indicators, or larger
+tables are not checked. They are still fitted, and the element
+\code{identification_checked} of the fit is \code{FALSE}.
+
+Such a model can have parameters that the data cannot determine. A factor of
+two indicators that is uncorrelated with the others has one. They can show
+up as missing or huge standard errors or differing estimates at equal log
+likelihoods. Categorical and ordinal models whose parameters cannot be
+distinguished by tables up to \code{4096} cells are refused.
+
+Cumulative thresholds are parameterized as the first threshold plus log gaps
+so they stay ordered. Closed gaps, response probabilities below \code{1e-6}, zero
+count means, or variances at \code{min_variance} are held at the boundary without
+standard errors, and the other parameters have theirs conditional on that
+(see \link{fmm-boundary}).
+
+For multiple factors, \code{min_variance} bounds each factor's own variance. When
+other factors leave a factor less than the share \code{min_variance} of its
+variance, its correlation stays fixed and variances keep their standard
+errors.
+
+Two profiles can match within \code{1e-3} on every threshold, loading, factor
+mean, log factor variance, and, if present, factor correlation. The fit is
+then flagged as \code{coincident_profiles} in \code{"fit"} with a warning and no Wald
+standard errors, because the model is the one with a profile fewer. Try
+fewer profiles or more starts.
+}
+
+\subsection{Standard errors}{
+
+Confidence intervals are Wald intervals from observed information, or
+sandwich intervals under \code{vcov_type = "robust"}. With repeated blocks,
+finite-sample information about thresholds or variances can be limited, so
+observed-information standard errors are somewhat too small in moderate
+samples.
+
+In 1,000 simulated samples at each size, for four blocks of two binary items
+with Rasch loadings, average standard error ratios relative to empirical
+standard deviations were \code{0.94} at \code{2000} subjects, \code{0.96} at \code{4000}, \code{0.97}
+at \code{8000}, and \code{0.99} at \code{32000}. Corresponding 95\% coverage averaged
+\code{0.935}, \code{0.944}, \code{0.946}, and \code{0.948}, with single parameters from \code{0.90}
+to \code{0.96} at \code{2000} and \code{0.94} to \code{0.96} at \code{32000}.
+
+Sandwich intervals averaged \code{0.95} coverage across all sizes (\code{0.92} to
+\code{0.97} for single parameters at \code{2000}), and likelihood ratio tests rejected
+at \code{0.055} at the 5\% level with \code{2000} subjects. The shortfall belongs to
+sample size rather than computation; \code{Mplus} and \code{randomLCA} give the same
+standard errors on the same data. In seven of the \code{1000} samples at \code{2000}
+subjects, a threshold ran off without bound, where a profile is estimated to
+answer an item in one way only. Such a fit is reported as a boundary fit,
+and these samples were excluded from those summaries.
+}
 }
 
 \examples{
@@ -228,20 +333,20 @@ get_results(irt, "responses")
 Beath, K. J. (2017). randomLCA: An R package for latent class with random
 effects analysis. \emph{Journal of Statistical Software, 81}(13), 1-25.
 
-Bock, R. D., & Aitkin, M. (1981). Marginal maximum likelihood estimation
-of item parameters: Application of an EM algorithm. \emph{Psychometrika, 46},
+Bock, R. D., & Aitkin, M. (1981). Marginal maximum likelihood estimation of
+item parameters: Application of an EM algorithm. \emph{Psychometrika, 46},
 443-459.
 
 Liu, Q., & Pierce, D. A. (1994). A note on Gauss-Hermite quadrature.
-\emph{Biometrika, 81}(3), 624-629. \doi{10.1093/biomet/81.3.624}
+\emph{Biometrika, 81}(3), 624-629. doi:10.1093/biomet/81.3.624
 
 Mislevy, R. J., & Verhelst, N. (1990). Modeling item responses when
 different subjects employ different solution strategies. \emph{Psychometrika,
 55}, 195-215.
 
 Naylor, J. C., & Smith, A. F. M. (1982). Applications of a method for the
-efficient computation of posterior distributions. \emph{Applied Statistics,
-31}, 214-225.
+efficient computation of posterior distributions. \emph{Applied Statistics, 31},
+214-225.
 
 Qu, Y., Tan, M., & Kutner, M. H. (1996). Random effects models in latent
 class analysis for evaluating accuracy of diagnostic tests. \emph{Biometrics,
@@ -251,8 +356,8 @@ Rost, J. (1990). Rasch models in latent classes: An integration of two
 approaches to item analysis. \emph{Applied Psychological Measurement, 14},
 271-282.
 
-Trefethen, L. N., & Weideman, J. A. C. (2014). The exponentially
-convergent trapezoidal rule. \emph{SIAM Review, 56}, 385-458.
+Trefethen, L. N., & Weideman, J. A. C. (2014). The exponentially convergent
+trapezoidal rule. \emph{SIAM Review, 56}, 385-458.
 }
 \seealso{
 \code{\link[=fmm]{fmm()}}

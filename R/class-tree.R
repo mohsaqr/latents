@@ -1,99 +1,120 @@
-#' Fit a latent class tree that splits the sample into two classes, and each
-#' class again, for as long as a split improves the fit
+#' Fit a latent class tree that splits the sample into two classes, and each class again, for as long as a split improves the fit
 #'
 #' @description
 #' `class_tree()` fits a latent class tree model (van den Bergh, Schmittmann
-#' and Vermunt 2017). The tree starts from the whole sample as one class. A
-#' node is split by fitting a two-class model on the data weighted by each
-#' unit's posterior probability of belonging to that node. The split is kept
-#' when the two-class model has a lower information criterion than the
-#' one-class model of the same node; otherwise the node is a leaf. The two
-#' classes of a kept split become nodes of their own and are split in the same
-#' way, down to `max_depth`.
+#' and Vermunt 2017) that splits a sample into two classes and repeats the
+#' split on each resulting class while fit improves.
 #'
-#' The classes of a tree are nested: every class at one depth is the union of
-#' its two children. An ordinary model with the same number of classes, from
-#' [lca()] or [lpa()], has no such structure, and usually a higher log
-#' likelihood.
+#' The algorithm starts with the full sample as one root class. At each node,
+#' it compares a one-class fit against a two-class fit, both weighted by each
+#' unit's posterior probability of belonging to that node. If the two-class
+#' model has a lower information criterion, the split stays and both child
+#' classes become new nodes, up to `max_depth`. Otherwise the node becomes a
+#' leaf.
+#'
+#' Because each class at one depth is the union of its two children, the
+#' resulting classes are nested. An ordinary model with the same number of
+#' classes from [lca()] or [lpa()] does not enforce that hierarchy and usually
+#' achieves a higher log likelihood.
 #'
 #' @details
-#' The weight of a unit in a node is its weight in the parent node times its
-#' posterior probability of the class that became the node; in the root it is
-#' one, or the unit's sampling weight. A unit whose weight in a node is zero is
-#' absent from that node's fits. The size of a node is the sum of its weights.
-#' The criterion of a node's model is `-2 * log likelihood + penalty *
-#' parameters`, with the log likelihood weighted by the node weights and the
-#' penalty `log(size)` for `"bic"`, 2 for `"aic"` and 3 for `"aic3"`.
+#' ## Node weights and split criteria
 #'
-#' A unit's posterior probability of a leaf is the product of the posterior
-#' probabilities of the classes on the path from the root to that leaf, so the
-#' leaf posteriors of a unit sum to one.
+#' A unit's weight in a node equals its weight in the parent node multiplied by
+#' its posterior probability of the class that formed that node. At the root,
+#' the weight is `1` when `weights` is `NULL`, or the unit's sampling weight
+#' otherwise. A unit with zero weight in a node does not enter that node's
+#' fits. Node size is the sum of its weights.
 #'
-#' The fits use random starting values: call `set.seed()` first for a
-#' reproducible tree.
+#' Each split compares `-2 * log likelihood + penalty * parameters` using the
+#' weighted log likelihood. The penalty is `log(size)` for `"bic"`, `2` for
+#' `"aic"`, and `3` for `"aic3"`.
 #'
-#' @param data A data frame with one row per unit.
-#' @param vars Character vector naming the indicator columns of `data`.
-#' @param type `"lca"` for categorical indicators, fitted with [lca()], or
-#'   `"lpa"` for continuous indicators, fitted with [lpa()].
+#' ## Leaf posteriors and starting values
+#'
+#' A unit's posterior probability for a leaf is the product of the posterior
+#' probabilities along the path from the root to that leaf. Across all leaves,
+#' a unit's posteriors sum to `1`. A unit with a sampling weight of zero has
+#' `NA` posteriors.
+#'
+#' Node fits rely on random starting values, so call `set.seed()` beforehand to
+#' reproduce a tree.
+#'
+#' @param data A data frame containing one row per unit. The function reads
+#'   indicator and optional weight columns from this object. Changing it changes
+#'   the sample and variables analysed.
+#' @param vars A character vector naming the indicator columns in `data`. It
+#'   has no default and must identify the observed variables used to form the
+#'   classes. Changing it changes which indicators define each split.
+#' @param type The measurement model used at every split, with `"lca"` as the
+#'   default for categorical indicators and `"lpa"` for continuous indicators.
+#'   Switching between them routes node fits to [lca()] or [lpa()].
 #' @param criterion The information criterion that decides whether a split is
-#'   kept: `"bic"` (default), `"aic"` or `"aic3"`.
-#' @param max_depth The largest depth of a node, a single positive whole
-#'   number. The root has depth 0, so a tree has at most `2^max_depth` leaves.
-#' @param weights `NULL`, or the name of a numeric column of `data` holding a
-#'   sampling weight per unit. The weights are scaled to sum to the number of
-#'   units of positive weight, as in [lca()] and [lpa()].
-#' @param ... Further arguments passed on to [lca()] or [lpa()] for every fit
-#'   of the tree, for example `n_starts` or, for `"lpa"`, `model`.
+#'   kept, defaulting to `"bic"`. Accepted values are `"bic"`, `"aic"`, and
+#'   `"aic3"`. Choosing a stricter penalty can leave fewer splits in the tree.
+#' @param max_depth The maximum depth of any node in the tree, defaulting to
+#'   `3L`. It must be a single positive whole number, with the root at depth `0`,
+#'   so a tree has at most `2^max_depth` leaves. Raising it allows deeper
+#'   branches and more splits.
+#' @param weights Either `NULL` (the default) or the name of a numeric column
+#'   in `data` holding sampling weights per unit. When supplied, weights are
+#'   scaled to sum to the number of units with positive weight, as in [lca()] and
+#'   [lpa()]. Changing it alters how units contribute to node sizes and fits.
+#' @param ... Additional arguments forwarded to [lca()] or [lpa()] for every
+#'   fit in the tree. There is no fixed default because arguments are optional.
+#'   Passing options such as `n_starts` or, for `"lpa"`, `model` changes the
+#'   estimation settings of each node fit. Arguments that set the numbers of
+#'   classes or group classes, `id`, `known_class`, `invariance`, and
+#'   `constraints` are not accepted.
+#' @return
+#' The function returns a class tree object. Printing it displays the tree
+#' structure.
 #'
-#' @return An object of class `latents_class_tree`. Printing it shows the tree.
-#' `as.data.frame(x)` gives one row per node with the columns:
-#' \itemize{
-#' \item `node`: the number of the node. The root is 1 and the children of
-#'   node `k` are `2k` and `2k + 1`, the larger child first;
-#' \item `parent`: the number of the parent node, `NA` for the root;
-#' \item `depth`: the depth of the node, 0 for the root;
-#' \item `size`: the sum of the node weights;
-#' \item `share`: `size` as a share of the size of the root;
-#' \item `log_likelihood_without`, `log_likelihood_with`: the weighted log
-#'   likelihood of the node's one-class and two-class models;
-#' \item `parameters_without`, `parameters_with`: their numbers of free
-#'   parameters;
-#' \item `criterion_without`, `criterion_with`: the criterion without and with
-#'   the split;
-#' \item `converged`: whether both models of the node converged;
-#' \item `kept`: whether the split was kept;
-#' \item `leaf`: whether the node is a leaf.
-#' }
-#' The models of a node at `max_depth` are not fitted, and their columns are
-#' `NA`.
+#' Calling `as.data.frame(x)` returns one row per node with these columns:
 #'
-#' `as.data.frame(x, what = "posteriors")` gives one row per unit and leaf with
-#' the columns `row` (the row of `data`), `leaf` (the node number), `posterior`
-#' and `modal` (whether the leaf is the unit's most probable one).
-#' `as.data.frame(x, what = "parameters")` gives the class-specific parameters
-#' of every kept split, one row per child node and indicator: `parent` (the
-#' node that was split), `node` (the child), `indicator` and, for `"lca"`,
-#' `category`, `probability` and `threshold`, for `"lpa"`, `mean`, `variance`
-#' and `standard_deviation`.
+#' * `node`: Node number, where `1` is the root and children of `k` are `2k`
+#'   and `2k + 1` with the larger child first.
+#' * `parent`: Parent node number, or `NA` for the root.
+#' * `depth`: Depth of the node, starting at `0` for the root.
+#' * `size`: Sum of node weights.
+#' * `share`: Node `size` divided by the root size.
+#' * `log_likelihood_without`: Weighted log likelihood of the one-class model
+#'   at the node.
+#' * `log_likelihood_with`: Weighted log likelihood of the two-class model at
+#'   the node.
+#' * `parameters_without`: Number of free parameters in the one-class model.
+#' * `parameters_with`: Number of free parameters in the two-class model.
+#' * `criterion_without`: Criterion value without the split.
+#' * `criterion_with`: Criterion value with the split.
+#' * `converged`: Whether both models at the node converged.
+#' * `kept`: Whether the split was kept.
+#' * `leaf`: Whether the node is a leaf.
 #'
-#' Errors: `latents_bad_argument` for an invalid `type`, `criterion`,
-#' `max_depth` or `vars`; `latents_bad_weights` for invalid `weights`.
-#' Warnings: `latents_class_tree_node` when the models of a node below the
-#' root could not be fitted, in which case that node is a leaf.
+#' Nodes at `max_depth` are not split further, so their model columns are `NA`.
+#' When the models of a node below the root cannot be fitted, that node becomes
+#' a leaf with a warning, and its model columns are `NA` too.
 #'
+#' Calling `as.data.frame(x, what = "posteriors")` returns one row per unit and
+#' leaf with columns `row` (the row of `data`), `leaf` (the node number),
+#' `posterior`, and `modal` (whether the leaf is most probable for that unit).
+#' Calling `as.data.frame(x, what = "parameters")` returns class-specific
+#' parameters for every kept split, with one row per child node and indicator,
+#' and per category for `"lca"`: `parent` (the node that was split), `node`
+#' (the child), `indicator`, and either `category`, `probability`, and
+#' `threshold` (for `"lca"`) or `mean`, `variance`, and `standard_deviation`
+#' (for `"lpa"`).
 #' @references
 #' van den Bergh, M., Schmittmann, V. D., & Vermunt, J. K. (2017). Building
 #' latent class trees, with an application to a study of social capital.
-#' \emph{Methodology}, 13, 13-22. \doi{10.1027/1614-2241/a000128}
+#' _Methodology_, 13, 13-22. \doi{10.1027/1614-2241/a000128}
 #'
 #' van den Bergh, M., & Vermunt, J. K. (2018). Building latent class growth
-#' trees. \emph{Structural Equation Modeling}, 25(3), 331-342.
+#' trees. _Structural Equation Modeling_, 25(3), 331-342.
 #' \doi{10.1080/10705511.2017.1389610}
-#'
-#' @seealso [lca()], [lpa()]; [get_tree()] for how the classes of ordinary
-#'   models with different numbers of classes flow into each other.
-#'
+#' @seealso
+#' [lca()] and [lpa()] fit flat latent class and latent profile models.
+#' [get_tree()] shows how classes from ordinary models with different class
+#' counts relate to one another.
 #' @examples
 #' \donttest{
 #' set.seed(1)

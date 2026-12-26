@@ -2,62 +2,48 @@
 % Please edit documentation in R/wildcards.R
 \name{plot_pairs}
 \alias{plot_pairs}
-\title{Plot every pair of continuous indicators against each other, with the cases
-and an ellipse for each profile}
+\title{Plot every pair of continuous indicators against each other, with the cases and an ellipse for each profile}
 \usage{
 plot_pairs(x, main = NULL, subtitle = NULL)
 }
 \arguments{
-\item{x}{One of:
-\itemize{
-\item a profile fit from \code{\link[=lpa]{lpa()}} or \code{\link[=multilpa]{multilpa()}}, with or without
-covariates, that has two or more continuous indicators and was fitted
-without centering or scaling;
-\item a transition fit from \code{\link[=lta]{lta()}} with homogeneous transitions (class
-\code{multilpa_transitions}) that has two or more continuous indicators;
-\item a \code{\link[=diagnostics]{diagnostics()}} result, which is drawn from the fit it checked.
-}}
+\item{x}{Model or diagnostic object to plot. It accepts a profile fit from
+\code{\link[=lpa]{lpa()}} or \code{\link[=multilpa]{multilpa()}} with or without covariates when the fit has at least
+two continuous indicators and no centering or scaling. It also accepts a
+homogeneous transition fit from \code{\link[=lta]{lta()}} with at least two continuous
+indicators, or a \code{\link[=diagnostics]{diagnostics()}} result drawn from such a fit.}
 
-\item{main, subtitle}{Title and subtitle of the plot. \code{NULL} (default)
-keeps the view's own text.}
+\item{main}{Plot title. The default \code{NULL} keeps the view's own title.}
+
+\item{subtitle}{Plot subtitle. The default \code{NULL} keeps the view's own
+subtitle.}
 }
 \value{
 A ggplot object.
-
-Errors:
-\itemize{
-\item \code{latents_nothing_to_plot} when the package returned \code{x} but this
-function has no plot of it: a fit with fewer than two continuous
-indicators, a centred or scaled fit, a general transition fit (class
-\code{multilpa_lta}), an additive or cross-level fit, a mixture regression,
-a growth mixture or an enumeration grid. For an object of the wrong
-kind, the message names the plot functions that apply to it;
-\item \code{latents_not_a_fit} when \code{x} is not a fit, grid or other result of the
-package, for example a data frame;
-\item \code{latents_missing_package} when ggplot2 is not installed.
-}
 }
 \description{
 \code{plot_pairs()} plots every pair of continuous indicators against each other,
-with the cases marked by profile and an ellipse for each profile.
+displaying the cases marked by profile and an ellipse for each profile.
 }
 \details{
-The plot is a matrix of panels with one row and one column per
-continuous indicator. A panel off the diagonal is a scatter plot of two
-indicators. Each case is a point with the colour and the marker of its
-most likely profile, drawn larger the less certain its assignment. Each
-profile has an ellipse that holds 95\% of its fitted distribution, drawn
-around the profile's mean, which is marked. A case missing either
-indicator of a panel is not in that panel. A panel on the diagonal shows
-the density of that indicator among the cases of each profile that
-answered it, scaled by the size of the profile and marked at its peak; a
-profile with fewer than three answers there, or all alike, has no density.
+The plot arranges panels in a matrix with one row and one column for each
+continuous indicator. Panels off the diagonal are scatter plots of two
+indicators. Each case appears as a point using the colour and marker of its
+most likely profile, drawn larger when its assignment is less certain. Each
+profile also has an ellipse covering 95\% of its fitted distribution, drawn
+around its marked mean. A case missing either indicator in a panel does not
+appear in that panel.
 
-The view needs two or more continuous indicators and draws the stored
-data of the fit. A fit with person or grand centering or scaling is
-refused, because its stored data are not on the scale of the model.
-For a transition fit, a case is one answered occasion of a unit, counted
-for its most likely state.
+Panels on the diagonal show the density of that indicator among the cases of
+each profile that answered it. The density is scaled by the profile size and
+marked at its peak. If a profile has fewer than three answers on that
+indicator, or all answers are identical, no density is drawn for it.
+
+The view requires at least two continuous indicators and uses the data
+stored in the fit. Fits with person centering, grand centering, or scaling
+are not plotted because their stored data are not on the model scale. For a
+transition fit, each answered occasion of a unit counts as a case for its
+most likely state.
 }
 \examples{
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
@@ -67,6 +53,6 @@ plot_pairs(fit)
 \dontshow{\}) # examplesIf}
 }
 \seealso{
-\code{\link[=plot_raincloud]{plot_raincloud()}} and \code{\link[=plot_parallel]{plot_parallel()}} for the other views of
-the cases; \code{\link[=plot_profiles]{plot_profiles()}} for the profile means.
+\code{\link[=plot_raincloud]{plot_raincloud()}} and \code{\link[=plot_parallel]{plot_parallel()}} for other views of the cases;
+\code{\link[=plot_profiles]{plot_profiles()}} for profile means.
 }

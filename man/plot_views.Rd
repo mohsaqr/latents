@@ -2,61 +2,60 @@
 % Please edit documentation in R/plot.R
 \name{plot_views}
 \alias{plot_views}
-\title{List the views a plot call can draw for a fitted model or a grid, with what
-each one shows}
+\title{List the views a plot call can draw for a fitted model or a grid, with what each one shows}
 \usage{
 plot_views(x = NULL)
 }
 \arguments{
-\item{x}{What to list the views of:
-\itemize{
-\item \code{NULL} (default): the views of a fit's \code{plot()} (\code{"profiles"},
-\code{"bars"}, \code{"heatmap"}, \code{"raincloud"}, \code{"parallel"}, \code{"pairs"},
-\code{"responses"}, \code{"probabilities"}, \code{"sequences"}, \code{"transitions"},
-\code{"sizes"}, \code{"entropy"}, \code{"posteriors"}, \code{"avepp"}, \code{"loadings"}), a grid's
-\code{"enumeration"} and \code{"tree"}, and \code{"all"};
-\item an enumeration grid from \code{\link[=enumerate_classes]{enumerate_classes()}}, \code{\link[=enumerate_lpa]{enumerate_lpa()}},
-\code{\link[=enumerate_lca]{enumerate_lca()}} or \code{\link[=enumerate_regressions]{enumerate_regressions()}}: that grid's
-criteria, \code{"all"}, and the views \code{"entropy"}, \code{"avepp"},
-\code{"diagnostics"}, \code{"deltas"}, \code{"heatmap"}, \code{"smallest"}, \code{"trust"},
-\code{"selection"} and \code{"tree"}.
-}
-
-A fitted model is not taken: the views without an argument are the
-same for every profile, class and homogeneous transition fit, and a fit
-draws the ones it has the indicators, occasions or group classes for. A
-general transition fit (class \code{multilpa_lta}) has its own three:
-\code{"transitions"}, \code{"profiles"} and \code{"sequences"}.}
+\item{x}{Chooses whether to list views for general fits or for a specific
+enumeration grid. The default is \code{NULL}, which returns the views of \code{plot()}
+for a profile, class, or homogeneous transition fit (\code{"profiles"}, \code{"bars"},
+\code{"heatmap"}, \code{"raincloud"}, \code{"parallel"}, \code{"pairs"}, \code{"responses"},
+\code{"probabilities"}, \code{"sequences"}, \code{"transitions"}, \code{"sizes"}, \code{"entropy"},
+\code{"posteriors"}, \code{"avepp"}, \code{"loadings"}), the two grid views \code{"enumeration"}
+and \code{"tree"}, and \code{"all"}. Passing an enumeration grid from
+\code{\link[=enumerate_classes]{enumerate_classes()}}, \code{\link[=enumerate_lpa]{enumerate_lpa()}}, \code{\link[=enumerate_lca]{enumerate_lca()}}, or
+\code{\link[=enumerate_regressions]{enumerate_regressions()}} returns that grid's criteria, \code{"all"}, and
+\code{"entropy"}, \code{"avepp"}, \code{"diagnostics"}, \code{"deltas"}, \code{"heatmap"},
+\code{"smallest"}, \code{"trust"}, \code{"selection"}, and \code{"tree"}. A grid over
+distributions is not accepted.}
 }
 \value{
-A data frame with one row per view, in the order given above.
+A data frame with one row per view, in the order listed above.
 
-Without \code{x}, three character columns:
+When \code{x} is \code{NULL}, the data frame contains these character columns:
 \itemize{
-\item \code{type}: the value to pass as \code{what};
-\item \code{group}: \code{"measurement"}, \code{"structure"}, \code{"diagnostics"},
-\code{"selection"} or \code{"every"};
-\item \code{description}: what the view draws.
+\item \code{type}: Names the value to pass as \code{what}.
+\item \code{group}: Assigns \code{"measurement"}, \code{"structure"}, \code{"diagnostics"},
+\code{"selection"}, or \code{"every"}.
+\item \code{description}: Summarizes what the view draws.
 }
 
-With a grid, five columns:
+When \code{x} is an enumeration grid, the data frame contains these columns:
 \itemize{
-\item \code{type}: the value to pass as \code{what};
-\item \code{group}: \code{"criteria"}, \code{"quality"}, \code{"selection"} or \code{"tree"};
-\item \code{supported}: \code{TRUE} when this kind of grid offers the view;
-\item \code{description}: what the view draws;
-\item \code{reason}: why a view is not offered; \code{NA} when it is.
+\item \code{type}: Names the value to pass as \code{what}.
+\item \code{group}: Assigns \code{"criteria"}, \code{"quality"}, \code{"selection"}, or \code{"tree"}.
+\item \code{supported}: Shows \code{TRUE} when this grid supports the view.
+\item \code{description}: Summarizes what the view draws.
+\item \code{reason}: Explains why a view is not supported, or \code{NA} when it is
+supported.
 }
-
-An \code{x} that is neither \code{NULL} nor an enumeration grid raises
-\code{latents_bad_argument}.
 }
 \description{
-\code{plot_views()} lists the values that \code{what} takes in a plot call, with one
-line on what each plots. Without an argument it lists the views of \code{plot()}
-for a profile, class or transition fit, and the two views of \code{plot()} for an
-enumeration grid. Given a grid, it lists every \code{what} value of
-\code{\link[=plot_enumeration]{plot_enumeration()}} for that grid and says whether the grid offers it.
+\code{plot_views()} lists the values that \code{what} accepts in a plot call, together
+with a short note on what each view shows. Researchers use it to see the
+views before requesting figures for a fitted model or an enumeration grid.
+}
+\details{
+A fitted model is not accepted as \code{x}. When \code{x} is \code{NULL}, the returned list
+does not depend on a specific fitted model. Every profile, class, and
+homogeneous transition fit shares the same catalog, and a call to \code{plot()}
+draws whichever views match the indicators, occasions, or group classes
+present in that fit. A general transition fit uses its own three views:
+\code{"transitions"}, \code{"profiles"}, and \code{"sequences"}.
+
+When \code{x} is an enumeration grid, the table reports every \code{what} value for
+\code{\link[=plot_enumeration]{plot_enumeration()}} on that grid and states whether the grid supports it.
 }
 \examples{
 plot_views()
@@ -68,7 +67,7 @@ plot_views(grid)
 }
 \seealso{
 \code{\link[=plot_profiles]{plot_profiles()}}, \code{\link[=plot_responses]{plot_responses()}}, \code{\link[=plot_sequences]{plot_sequences()}},
-\code{\link[=plot_prevalence]{plot_prevalence()}}, \code{\link[=plot_transitions]{plot_transitions()}} and \code{\link[=plot_diagnostics]{plot_diagnostics()}}
-draw a fit's views by name; \code{\link[=plot_enumeration]{plot_enumeration()}}, \code{\link[=plot_selection]{plot_selection()}}
-and \code{\link[=plot_tree]{plot_tree()}} a grid's.
+\code{\link[=plot_prevalence]{plot_prevalence()}}, \code{\link[=plot_transitions]{plot_transitions()}}, and \code{\link[=plot_diagnostics]{plot_diagnostics()}} draw a
+fit's views by name; \code{\link[=plot_enumeration]{plot_enumeration()}}, \code{\link[=plot_selection]{plot_selection()}}, and
+\code{\link[=plot_tree]{plot_tree()}} draw a grid's views.
 }

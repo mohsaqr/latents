@@ -2,73 +2,64 @@
 % Please edit documentation in R/wildcards.R
 \name{plot_avepp}
 \alias{plot_avepp}
-\title{Plot the average posterior probability matrix of a fit, or the lowest average
-posterior probability of every candidate}
+\title{Plot the average posterior probability matrix of a fit, or the lowest average posterior probability of every candidate}
 \usage{
 plot_avepp(x, main = NULL, subtitle = NULL)
 }
 \arguments{
-\item{x}{One of:
-\itemize{
-\item a fitted model of any family: from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}},
-\code{\link[=multilca]{multilca()}}, \code{\link[=lta]{lta()}} or \code{\link[=mixture_regression]{mixture_regression()}}. This covers fits with
-covariates, growth mixtures, and the additive and cross-level families
-of \code{\link[=multilpa]{multilpa()}};
-\item an enumeration grid of any kind, from \code{\link[=enumerate_lpa]{enumerate_lpa()}},
-\code{\link[=enumerate_lca]{enumerate_lca()}}, \code{\link[=enumerate_classes]{enumerate_classes()}} or \code{\link[=enumerate_regressions]{enumerate_regressions()}};
-\item a \code{\link[=diagnostics]{diagnostics()}} result, which is drawn from the fit it checked.
-}}
+\item{x}{The object to plot, which controls which view is drawn. It accepts
+a fitted model from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}}, \code{\link[=multilca]{multilca()}}, \code{\link[=lta]{lta()}},
+or \code{\link[=mixture_regression]{mixture_regression()}} (including fits with covariates, growth mixtures,
+and the additive and cross-level families of \code{\link[=multilpa]{multilpa()}}), an enumeration
+grid from \code{\link[=enumerate_lpa]{enumerate_lpa()}}, \code{\link[=enumerate_lca]{enumerate_lca()}}, \code{\link[=enumerate_classes]{enumerate_classes()}}, or
+\code{\link[=enumerate_regressions]{enumerate_regressions()}}, or a \code{\link[=diagnostics]{diagnostics()}} result, which is drawn from
+the fit it checked. A fit with a noise component has no such plot. Some
+extensions have no such plot: fits with known classes, growth mixtures with
+numerically integrated random effects, regressions of several outcomes,
+continuous-time survival mixtures, and \code{\link[=lta]{lta()}} fits with a random intercept
+or in continuous time.}
 
-\item{main, subtitle}{Title and subtitle of the plot. \code{NULL} (default)
-keeps the view's own text. When two plots are returned, both get the
-same title and subtitle.}
+\item{main}{The main title of the plot. The default is \code{NULL}, which keeps
+the text built into the view. When two plots are returned, both receive the
+same title.}
+
+\item{subtitle}{The subtitle of the plot. The default is \code{NULL}, which keeps
+the text built into the view. When two plots are returned, both receive the
+same subtitle.}
 }
 \value{
-A ggplot object. A fit that classifies at both levels returns a
-\code{latents_plots} list of two ggplot objects named \code{individuals} and
-\code{groups}; printing the list draws both.
-
-Errors:
-\itemize{
-\item \code{latents_nothing_to_plot} when the package returned \code{x} but this
-function has no plot of it: a fit with a noise component, a grid in
-which no converged candidate has two or more classes, pooled
-imputations, a comparison, a bootstrap result or a sensitivity analysis.
-For an object of the wrong kind, the message names the plot functions
-that apply to it;
-\item \code{latents_not_a_fit} when \code{x} is not a fit, grid or other result of the
-package, for example a data frame;
-\item \code{latents_missing_package} when ggplot2 is not installed.
-}
+A \code{ggplot2} plot object. When a model classifies units at both levels, the
+function returns a list of two plot objects named \code{individuals} and
+\code{groups}, and printing that list draws both.
 }
 \description{
-\code{plot_avepp()} plots the average posterior probability (AvePP) matrix of a
-fitted model: how much of their probability the units assigned to each class
-place on every class. For an enumeration grid it plots the lowest average
-posterior probability of every candidate.
+\code{plot_avepp()} plots the average posterior probability matrix of a fitted
+model, showing how much probability units assigned to each class place on
+every class. For an enumeration grid, it plots the lowest average posterior
+probability of every candidate so you can judge class separation before
+choosing a model.
 }
 \details{
-\strong{A fitted model.} A square of tiles. Each row is the class the units are
-assigned to (their most likely class), labelled with the number of units
-assigned. Each column is a class. A tile holds the mean posterior
-probability of the column's class among the units of the row; the number
-is printed in the tile and the fill is darker for higher values. The
-outlined diagonal is the average posterior probability of each class
-among its own units: values near 1 mean that the class is well separated.
-A fit with one class draws a single tile.
+For a fitted model, the function draws a square grid of tiles. Each row
+represents the class to which units are assigned as their most likely class,
+and its label shows how many units were assigned there. Each column
+represents a class, and each tile displays the mean posterior probability
+for that column's class among the units in that row, shaded darker for
+higher values. The outlined diagonal holds the average posterior probability
+of each class among its own assigned units, where values near \code{1} indicate
+clear separation; a one-class model produces a single tile. When a fit
+includes two or more group classes in addition to profiles, the function
+draws two plots, one for each level.
 
-A fit with two or more group classes besides its profiles is drawn at
-both levels, as two plots. A fit with a noise component is refused.
-
-\strong{An enumeration grid.} The x-axis is the number of classes (the number
-of group classes for a grid of group-class families), the y-axis the
-lowest average posterior probability of each candidate, that is, the
-smallest value on its diagonal. There is one line per number of group
-classes, and per covariance structure when the grid has several. A dashed
-line marks the cutoff 0.8;
-\code{plot_enumeration(x, what = "avepp", cutoff = )} draws the same view with
-another cutoff. A grid with group classes has one panel for the
-individuals and one for the groups.
+For an enumeration grid, the horizontal axis shows the number of classes, or
+the number of group classes for grids of group-class models. The vertical
+axis shows the lowest average posterior probability for each candidate,
+taken as the smallest diagonal value. Separate lines distinguish numbers of
+group classes and, when present, covariance structures or model families,
+with a dashed reference line at \code{0.8}. Grids with group classes display
+separate panels for individuals and groups, and
+\code{plot_enumeration(x, what = "avepp", cutoff = )} draws the same view with a
+different cutoff.
 }
 \examples{
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}

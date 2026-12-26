@@ -2,8 +2,7 @@
 % Please edit documentation in R/plot-named.R
 \name{plot_tree}
 \alias{plot_tree}
-\title{Plot how the classes of each solution split or rearrange as one more class is
-added}
+\title{Plot how classes split or rearrange across solutions}
 \usage{
 plot_tree(
   x,
@@ -20,66 +19,56 @@ plot_tree(
 )
 }
 \arguments{
-\item{x}{An enumeration grid from \code{\link[=enumerate_classes]{enumerate_classes()}},
-\code{\link[=enumerate_lpa]{enumerate_lpa()}}, \code{\link[=enumerate_lca]{enumerate_lca()}} or \code{\link[=enumerate_regressions]{enumerate_regressions()}}. A
-family grid (\code{enumerate_classes(family = )}) has group classes only,
-so its trees are of the groups.}
+\item{x}{An enumeration grid returned by \code{\link[=enumerate_classes]{enumerate_classes()}},
+\code{\link[=enumerate_lpa]{enumerate_lpa()}}, \code{\link[=enumerate_lca]{enumerate_lca()}}, or \code{\link[=enumerate_regressions]{enumerate_regressions()}}. A family
+grid from \code{enumerate_classes(family = )} contains group classes only, so its
+trees display groups. A grid over distributions is not accepted.}
 
-\item{main, subtitle}{Title and subtitle of the plot, each one string;
-\code{NULL} (default) keeps the view's own.}
+\item{main, subtitle}{The plot title and subtitle, each one string. The
+default \code{NULL} keeps the view's own title or subtitle.}
 
-\item{n_group_classes, n_profiles, model}{Which trees and rows to draw;
-\code{NULL} (default) keeps every converged candidate. At the individual
-level \code{n_group_classes} and \code{model} choose the trees and \code{n_profiles}
-the rows; at the group level \code{n_profiles} and \code{model} choose the trees
-and \code{n_group_classes} the rows. A single count for the rows compares
-that solution across the trees instead, as the rows of one tree:
+\item{n_group_classes, n_profiles, model}{Select which trees and rows to draw,
+with \code{NULL} keeping every converged candidate. At the individual level,
+\code{n_group_classes} and \code{model} choose the trees and \code{n_profiles} chooses the
+rows. At the group level, \code{n_profiles} and \code{model} choose the trees and
+\code{n_group_classes} chooses the rows. Passing one count for the rows compares
+that solution across trees as one tree, as in
 \code{plot_tree(x, n_profiles = 4, n_group_classes = c(2, 5))}.}
 
-\item{candidates}{Two or more candidate names, drawn as the rows of one
-tree in the order given. Not with \code{n_group_classes}, \code{n_profiles} or
-\code{model}.}
+\item{candidates}{Two or more candidate names drawn as rows of one tree in
+the given order. This argument cannot be used with \code{n_group_classes},
+\code{n_profiles}, or \code{model}.}
 
-\item{from, to}{Two solutions compared as a two-row tree, each named by its
-class counts \code{c(n_profiles, n_group_classes)} (one count means one group
-class) or by its candidate name:
-\code{plot_tree(x, from = c(3, 3), to = c(4, 3))}. Given together, not with
-\code{candidates}.}
+\item{from, to}{Two solutions compared as a two-row tree. Each can be given
+as \code{c(n_profiles, n_group_classes)} with one count meaning one group class,
+or as a candidate name, such as
+\code{plot_tree(x, from = c(3, 3), to = c(4, 3))}. Supply both together, and do
+not combine them with \code{candidates}.}
 
-\item{level}{Which units a tree divides:
+\item{level}{The unit level divided by the tree:
 \itemize{
-\item \code{"individuals"} (default): the observations, into profiles (classes).
-A tree runs down the numbers of profiles at one number of group
-classes and one covariance structure;
-\item \code{"groups"}: the groups, into group classes. A tree runs down the
-numbers of group classes at one number of profiles, so the grid needs
-two or more of them. The default for a family grid.
+\item \code{"individuals"} (default): Divides observations into profiles along
+numbers of profiles for one group-class count and covariance structure.
+\item \code{"groups"}: Divides groups into group classes along numbers of group
+classes for one profile count, requiring at least two counts. This is the
+default for a family grid.
 }}
 
-\item{combine}{\code{FALSE} (default) returns one plot per tree; \code{TRUE} draws
-every tree as a panel of one plot.}
+\item{combine}{Controls layout across trees. \code{FALSE} (default) returns one
+plot per tree, and \code{TRUE} places all trees in one combined plot.}
 }
 \value{
-A ggplot object when there is one tree or \code{combine = TRUE};
-otherwise a \code{latents_plots} list of ggplot objects named by tree.
-Conditions raised:
-\itemize{
-\item \code{latents_no_tree}: a tree would have fewer than two rows;
-\item \code{latents_unknown_candidate}: \code{candidates}, \code{from} or \code{to} names no
-converged candidate of the grid;
-\item \code{latents_unsupported_view}: \code{level = "individuals"} on a family grid;
-\item \code{latents_bad_argument}: \code{x} is not an enumeration grid, or the
-arguments are combined in a way the tree does not take.
-}
+When there is one tree or \code{combine = TRUE}, the function returns a ggplot
+object. Otherwise it returns a named list of ggplot objects for the trees.
 }
 \description{
-\code{plot_tree()} plots a clustering tree of an enumeration grid, which shows
-whether a solution with one more class splits an existing class or rearranges
-them all. A tree has one row per solution and one bar per class, as wide as
-the class's share of the units. A band between two rows shows where the units
-of a class go in the next solution, as wide as the share of all units the two
-classes have in common. Colour follows a class from row to row, and a new
-colour marks a class that split off.
+\code{plot_tree()} draws a clustering tree from an enumeration grid. The tree
+shows whether adding one class splits an existing class or rearranges the
+classes. Each row represents one solution, and each bar shows a class's
+share of the units. A band between two rows shows where the units of a class
+go in the next solution, and is as wide as the share of all units the two
+classes have in common. Colours track classes across rows, and a new colour
+marks a class that split off.
 }
 \examples{
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
@@ -91,5 +80,5 @@ plot_tree(grid, from = 2, to = 3)
 \dontshow{\}) # examplesIf}
 }
 \seealso{
-\code{\link[=get_tree]{get_tree()}} for the flows as a table; \code{\link[=plot_enumeration]{plot_enumeration()}}.
+\code{\link[=get_tree]{get_tree()}} for the flows as a table, and \code{\link[=plot_enumeration]{plot_enumeration()}}.
 }

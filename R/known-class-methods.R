@@ -453,39 +453,51 @@ print.summary_multilpa_known_class <- function(x, ...) {
 #' Coefficients, covariance and intervals of a fit with known classes
 #'
 #' @description
-#' `coef()`, `vcov()` and `confint()` of a fit from [lpa()] or [lca()] with
-#' `known_class` give the parameters [parameter_inference()] reports, in the
-#' same order, as a named vector, the covariance matrix of the Wald
-#' inference and its intervals.
+#' The methods `coef()`, `vcov()`, and `confint()` extract parameter estimates,
+#' Wald covariance matrices, and confidence intervals from a model fitted by
+#' [lpa()] or [lca()] with `known_class`. Each method returns its results in
+#' the same parameter order used by [parameter_inference()].
 #'
-#' A name is the decomposition `level.parameter.outcome.term` every fit of
-#' the package uses, with `known_class_<value>.` in front of a parameter of
-#' one known class (a class size, or under `"means"` and `"none"` a variance
-#' or response probability): `measurement.mean.profile_1.y1` is a mean shared
-#' by every known class, `known_class_north.profile.probability.profile_1`
-#' the size of profile 1 among `north`, and `known_class.probability.north`
-#' the proportion of `north` itself. The names keep the profile numbers on a
-#' fit labelled by [label_profiles()].
+#' Parameter names follow the `level.parameter.outcome.term` structure used
+#' across the package. For a parameter of one known class,
+#' `known_class_<value>.` appears at the front. That is a class size when the
+#' sizes differ between the known classes, a variance or response probability
+#' under `invariance = "means"`, and every parameter under
+#' `invariance = "none"`. For example, `measurement.mean.profile_1.y1` is a
+#' mean shared by every known class,
+#' `known_class_north.profile.probability.profile_1` is the size of profile 1
+#' among `north`, and `known_class.probability.north` is the proportion of
+#' `north` itself. Profile numbers stay intact when a fit is labelled by
+#' [label_profiles()].
 #'
-#' @param object A fit from [lpa()] or [lca()] with `known_class`.
-#' @param parm The coefficients, by name or position; all by default.
-#' @param level The confidence level.
-#' @param vcov_type,step As in [parameter_inference()].
-#' @param ... Not used; any argument raises `latents_bad_argument`.
-#' @return `coef()`: a named numeric vector, one value per row of
-#'   `parameter_inference(object)`. `vcov()`: a symmetric matrix with those
-#'   names on both margins; the square roots of its diagonal are the
-#'   `standard_error` column of `parameter_inference(object, vcov_type =
-#'   vcov_type)`. The separate fits of `"none"` are independent, so their
-#'   blocks are zero, and the known-class proportions have the multinomial
-#'   covariance `(diag(p) - tcrossprod(p)) / n` and none with the rest. `confint()`: a
-#'   matrix with one row per coefficient in `parm` and the lower and upper
-#'   limits, the `conf_low` and `conf_high` of `parameter_inference()`.
+#' @param object A model fit produced by [lpa()] or [lca()] with `known_class`.
+#'   It supplies the estimates and structure needed for extraction.
+#' @param ... Unused extra arguments. Passing any extra argument stops the
+#'   call.
+#' @param vcov_type,step Covariance estimator choice and finite-difference step
+#'   size, matching [parameter_inference()].
+#' @param parm Coefficients to include in `confint()`, selected by name or
+#'   position. By default, all coefficients are returned.
+#' @param level Confidence level for `confint()`, defaulting to `0.95`.
+#'   Changing it adjusts the lower and upper interval bounds.
+#' @return
+#' * `coef()`: A named numeric vector with one entry per row of
+#'   `parameter_inference(object)`.
+#' * `vcov()`: A symmetric matrix with the parameter names on both margins. Its
+#'   diagonal square roots match the `standard_error` column from
+#'   `parameter_inference(object, vcov_type = vcov_type)`. Separate fits under
+#'   `invariance = "none"` are independent, so their off-diagonal blocks are
+#'   zero. Known-class proportions have the multinomial covariance
+#'   `(diag(p) - tcrossprod(p)) / n` and zero covariance with other parameters.
+#' * `confint()`: A matrix with one row per requested coefficient in `parm` and
+#'   columns for the lower and upper limits (`conf_low` and `conf_high` in
+#'   [parameter_inference()]). A `parm` that is not a coefficient is refused.
 #'
-#'   `vcov()` and `confint()` raise what [parameter_inference()] raises
-#'   (`latents_boundary_fit` for an estimate at a bound, `latents_no_converge`,
-#'   `latents_singular_information`); `confint()` raises
-#'   `latents_bad_argument` for a `parm` that is not a coefficient.
+#' `vcov()` and `confint()` stop where [parameter_inference()] stops: for an
+#' estimate at a bound, a fit that did not converge, or a singular information
+#' matrix.
+#' @seealso
+#' [parameter_inference()], [label_profiles()], [lpa()], [lca()].
 #' @examples
 #' scores <- transform(srl, half = ifelse(intrinsic_value > 6.2, "high", "low"))
 #' fit <- lpa(scores, c("cognitive_strategies", "self_efficacy"),

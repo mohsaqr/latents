@@ -2,8 +2,7 @@
 % Please edit documentation in R/plot.R
 \name{plot_enumeration}
 \alias{plot_enumeration}
-\title{Plot the information criteria of an enumeration grid against the number of
-classes}
+\title{Plot enumeration criteria and selection views}
 \usage{
 plot_enumeration(
   x,
@@ -19,68 +18,111 @@ plot_enumeration(
 )
 }
 \arguments{
-\item{x}{An enumeration grid from \code{\link[=enumerate_classes]{enumerate_classes()}},
-\code{\link[=enumerate_lpa]{enumerate_lpa()}}, \code{\link[=enumerate_lca]{enumerate_lca()}} or \code{\link[=enumerate_regressions]{enumerate_regressions()}}.}
+\item{x}{An enumeration grid returned by \code{\link[=enumerate_classes]{enumerate_classes()}},
+\code{\link[=enumerate_lpa]{enumerate_lpa()}}, \code{\link[=enumerate_lca]{enumerate_lca()}}, or \code{\link[=enumerate_regressions]{enumerate_regressions()}}.}
 
-\item{what}{One or more criteria (columns of \code{as.data.frame(x)}), or one
-or more views; not both in one call. The criteria come first below; of
-the views, a family grid has only the first three and \code{"tree"}:
-\itemize{
-\item criteria of a profile or class grid: \code{"aic"}, \code{"kic"}, \code{"aic3"}, and \code{"bic"},
-\code{"sabic"}, \code{"caic"}, \code{"awe"}, \code{"icl"}, \code{"clc"} with the suffix
-\verb{_groups} or \verb{_individual} (sample size: the groups, or the rows).
-Default: \code{"aic"}, \code{"bic_groups"}, \code{"bic_individual"}, \code{"icl_individual"};
-\item criteria of a transition or family grid (\code{enumerate_classes()} with
-\code{time} or \code{family}): \code{"aic"}, \code{"bic"}, \code{"bic_individual"}, the default;
-\item criteria of a regression grid: \code{"aic"}, \code{"bic"}, \code{"sabic"}, \code{"icl"}
-(the default) and \code{"bic_rows"};
-\item \code{"all"}: every criterion of the grid, equal ones drawn once;
-\item \code{"entropy"}: each candidate's relative entropy (\code{\link[=plot_entropy]{plot_entropy()}});
-\item \code{"avepp"}: its lowest average posterior probability (\code{\link[=plot_avepp]{plot_avepp()}});
-\item \code{"diagnostics"}: \code{"entropy"} and \code{"avepp"} together;
-\item \code{"deltas"}: the drop in \code{using} with each added class (\code{\link[=plot_deltas]{plot_deltas()}});
-\item \code{"heatmap"}: how far \code{using} is above its lowest (\code{\link[=plot_heatmap]{plot_heatmap()}});
-\item \code{"smallest"}: the smallest class's share, 5\% dashed (\code{\link[=plot_sizes]{plot_sizes()}});
-\item \code{"trust"}: convergence, bounds and replication (\code{\link[=plot_trust]{plot_trust()}});
-\item \code{"selection"}: the last four and \code{"diagnostics"} (\code{\link[=plot_selection]{plot_selection()}});
-\item \code{"tree"}: how classes split (\code{\link[=plot_tree]{plot_tree()}}); not with another view.
-}}
+\item{what}{Names the information criteria or diagnostic views to draw as a
+non-empty character vector without missing values. By default, it uses
+\code{"aic"}, \code{"bic_groups"}, \code{"bic_individual"}, and \code{"icl_individual"} on
+profile or class grids, and adapts to the grid's default criteria when
+omitted. Changing it switches between criterion panels,
+classification-quality views, selection views, or a split tree.}
 
-\item{combine}{\code{TRUE} (default) draws the criteria, or \code{"entropy"} and
-\code{"avepp"}, as panels of one plot; \code{FALSE} returns one plot each, as a
-list. With \code{"tree"} it goes to \code{\link[=plot_tree]{plot_tree()}}, whose default is \code{FALSE}.}
+\item{combine}{Controls whether several criteria, or \code{"entropy"} and
+\code{"avepp"}, are arranged as panels of one plot. It defaults to \code{TRUE}, and
+setting it to \code{FALSE} returns separate plots for multiple criteria or
+multiple quality measures. For \code{"tree"}, the default passed to \code{\link[=plot_tree]{plot_tree()}}
+is \code{FALSE}.}
 
-\item{labels}{\code{TRUE} (default) labels each line directly; \code{FALSE} uses a
-legend instead.}
+\item{labels}{Controls whether lines are labeled directly on the plot or
+summarized in a legend. It defaults to \code{TRUE}, which labels the lines
+directly when the plot has one panel and at most five lines and uses a
+legend otherwise. Setting it to \code{FALSE} always uses a legend for criteria,
+\code{"entropy"} and \code{"avepp"}.}
 
-\item{mark_minimum}{\code{TRUE} (default) circles each criterion's lowest
-value among the converged candidates; \code{FALSE} draws no circle.}
+\item{mark_minimum}{Controls whether a circle highlights the lowest finite
+value among converged candidates on criterion plots. It defaults to \code{TRUE},
+and setting it to \code{FALSE} omits the circle.}
 
-\item{main, subtitle}{Title and subtitle of the plot, each one string;
-\code{NULL} (default) keeps the view's own.}
+\item{main}{Sets a custom title for the plot as a single string. It defaults
+to \code{NULL}, which keeps the view's own title.}
 
-\item{cutoff}{The AvePP cutoff drawn dashed by \code{"avepp"}, \code{"diagnostics"}
-and \code{"selection"}: one number above 0 and at most 1 (default 0.8).}
+\item{subtitle}{Sets a custom subtitle for the plot as a single string. It
+defaults to \code{NULL}, which keeps the view's own subtitle.}
 
-\item{using}{The criterion that \code{"deltas"}, \code{"heatmap"} and \code{"selection"}
-read; by default \code{"bic_groups"} on a profile or class grid, else \code{"bic"}.}
+\item{cutoff}{Sets the reference threshold drawn as a dashed line on average
+posterior probability views. It defaults to \code{0.8} and must be a single
+finite number greater than \code{0} and at most \code{1}.}
 
-\item{...}{With \code{what = "tree"}, the other arguments of \code{\link[=plot_tree]{plot_tree()}}.
-Any other argument raises \code{latents_bad_argument}.}
+\item{using}{Names the criterion read by selection views such as deltas and
+heatmaps. It defaults to \code{"bic_groups"} on profile or class grids and
+\code{"bic"} otherwise, and changing it shifts which fit index drives those
+comparisons.}
+
+\item{...}{Passes extra arguments to \code{\link[=plot_tree]{plot_tree()}} when \code{what = "tree"}.
+Other views do not accept extra arguments.}
 }
 \value{
-A ggplot object, or a \code{latents_plots} list of them when there are
-several (\code{combine = FALSE}, several views, \code{"selection"}, several trees).
-Errors: \code{latents_unknown_criterion} (\code{what} is neither a criterion nor
-a view), \code{latents_unsupported_view} (a view this kind of grid lacks),
-\code{latents_nothing_to_plot} (no converged candidate has a finite value),
-\code{latents_bad_argument} (no grid, criteria mixed with views, a bad value).
+Returns a ggplot object when a single plot is produced. When multiple plots
+are returned, such as criteria or quality measures with \code{combine = FALSE},
+several selection views, \code{"selection"}, or several trees, it returns a named
+list of ggplot objects.
 }
 \description{
-\code{plot_enumeration()} plots the information criteria of an enumeration grid
-against the number of classes: one panel per criterion and one line per
-number of group classes (or structure). Lower is preferred; no model is
-selected.
+\code{plot_enumeration()} plots the information criteria or diagnostic views of a
+model enumeration grid across candidate class counts. It helps researchers
+compare candidate models visually without picking a single model
+automatically. Lower values are preferred for information criteria, and no
+model is selected by the function.
+}
+\details{
+Start with the default call to inspect fit across candidate class counts,
+then switch \code{what} to check classification quality or selection patterns. In
+criterion plots, each panel shows one criterion and each line tracks a
+group-class count or model structure.
+\subsection{Available criteria and views}{
+\itemize{
+\item Criteria of a profile or class grid: \code{"aic"}, \code{"kic"}, \code{"aic3"}, and
+\code{"bic"}, \code{"sabic"}, \code{"caic"}, \code{"awe"}, \code{"icl"}, and \code{"clc"} with the
+suffix \verb{_groups} or \verb{_individual}, which indicates group-level or
+row-level sample size.
+\item Criteria of a transition or family grid from \code{\link[=enumerate_classes]{enumerate_classes()}} with
+\code{time} or \code{family}: \code{"aic"}, \code{"bic"}, and \code{"bic_individual"}, which are
+the default.
+\item Criteria of a regression grid: \code{"aic"}, \code{"bic"}, \code{"sabic"}, and \code{"icl"},
+which are the default, and \code{"bic_rows"}.
+\item \code{"all"}: Plots every criterion offered by the grid, drawing equal criteria
+once.
+\item \code{"entropy"}: Plots each candidate's relative entropy, matching
+\code{\link[=plot_entropy]{plot_entropy()}}.
+\item \code{"avepp"}: Plots each candidate's lowest average posterior probability,
+matching \code{\link[=plot_avepp]{plot_avepp()}}.
+\item \code{"diagnostics"}: Plots \code{"entropy"} and \code{"avepp"} together.
+\item \code{"deltas"}: Plots the drop in \code{using} for each added class, matching
+\code{\link[=plot_deltas]{plot_deltas()}}.
+\item \code{"heatmap"}: Plots how far \code{using} sits above its lowest value, matching
+\code{\link[=plot_heatmap]{plot_heatmap()}}.
+\item \code{"smallest"}: Plots the smallest class share with a 5\% dashed reference
+line, matching \code{\link[=plot_sizes]{plot_sizes()}}.
+\item \code{"trust"}: Plots convergence, bounds, and replication, matching
+\code{\link[=plot_trust]{plot_trust()}}.
+\item \code{"selection"}: Returns the last four views and \code{"diagnostics"}, matching
+\code{\link[=plot_selection]{plot_selection()}}.
+\item \code{"tree"}: Plots how classes split via \code{\link[=plot_tree]{plot_tree()}}, and must be requested
+on its own.
+}
+
+Of the views, a family grid has only \code{"entropy"}, \code{"avepp"},
+\code{"diagnostics"}, and \code{"tree"}.
+}
+
+\subsection{Combining views and convergence}{
+
+Information criteria cannot be mixed with classification-quality or
+selection views in one call. Selection views can, however, be combined with
+classification-quality views. Only converged candidates with finite values
+enter the lines of a criterion, and the others are marked with a cross.
+}
 }
 \examples{
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
@@ -93,6 +135,6 @@ plot_enumeration(grid, what = "entropy")
 \dontshow{\}) # examplesIf}
 }
 \seealso{
-\code{\link[=plot_criteria]{plot_criteria()}} for any grid or comparison; \code{\link[=plot_views]{plot_views()}}
-lists what a grid offers; \code{\link[=get_candidates]{get_candidates()}} for the table.
+\code{\link[=plot_criteria]{plot_criteria()}} for any grid or comparison, \code{\link[=plot_views]{plot_views()}} to list
+available views, and \code{\link[=get_candidates]{get_candidates()}} to inspect the underlying table.
 }

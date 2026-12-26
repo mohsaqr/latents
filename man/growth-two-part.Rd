@@ -3,161 +3,221 @@
 \name{growth-two-part}
 \alias{growth-two-part}
 \title{Two-part growth mixtures of a semicontinuous outcome}
+\arguments{
+\item{formula}{Specifies the predictors for both parts of the model, while
+\code{common} names predictors whose coefficients are shared across classes in
+each part. The \code{random} argument specifies the random effects of the
+positive part, and at most three random effects in total have a default
+integration rule. An \code{offset()} in \code{formula} or \code{common} is not accepted for
+any values because one formula serves both parts and an offset has no single
+place across them.}
+
+\item{positive}{Is given only with \code{family = "two_part"}, and controls the
+distribution assumed for positive amounts. The default \code{"lognormal"} fits a
+normal distribution to the logarithms of positive amounts, whereas
+\code{"normal"} fits a normal distribution to the amounts themselves. The
+\code{"normal"} option is the conventional two-part normal model and corresponds
+to Mplus's \verb{DATA TWOPART} with \code{TRANSFORM = NONE}, which treats zero as a
+missing amount. It is not truncated at zero, so it places some probability
+on negative amounts and reports means below zero where its line is below
+zero.}
+
+\item{binary_random}{Is given only with \code{family = "two_part"}, and specifies
+the random effects of the binary part as a one-sided formula. The default
+\code{NULL} fits a random intercept, and \code{~ 0} fits no random effects; a
+two-sided formula is not accepted.}
+
+\item{link}{Changes the link function of the binary part from the logit to
+the probit when set to \code{"probit"}.}
+
+\item{variance}{Controls the residual variance of the positive part,
+accepting \code{"occasion"} for one variance per occasion as in Mplus. When
+\code{"occasion"} is used, occasion time comes from \code{residual_time}, which
+defaults to the first numeric variable in \code{random}, in \code{binary_random}, or
+in the predictors.}
+
+\item{missing}{Controls how incomplete rows are handled; \code{"omit"} drops any
+row with a missing value in any variable of either part.}
+}
+\value{
+See the tables and prediction outputs described under Reading the result.
+}
 \description{
-\code{mixture_regression()} with \code{family = "two_part"} fits a growth mixture
-model of an amount that is zero on some occasions and positive on the
-others (hours of use, expenses, drinks): the two-part model of Olsen and
-Schafer (2001), Mplus's \verb{DATA TWOPART} growth mixture.
+Calling \code{\link[=mixture_regression]{mixture_regression()}} with \code{family = "two_part"} fits a growth
+mixture model for an outcome that is zero on some occasions and positive on
+others. A researcher might use it to study weekly tutoring hours across a
+semester when many students log zero hours. The function implements the
+two-part model of Olsen and Schafer (2001), which corresponds to Mplus's
+\verb{DATA TWOPART} growth mixture.
 }
-\details{
-The outcome \eqn{y_{ij} \ge 0} of person \eqn{i} at occasion \eqn{j} is
-read as two outcomes: whether there is any amount, \eqn{u_{ij} = 1(y_{ij}
-> 0)}, and the amount where there is one, \eqn{m_{ij} = \log y_{ij}}
-(\code{positive = "lognormal"}, the default) or \eqn{y_{ij}} itself
-(\code{"normal"}). Within class \eqn{k},
-\deqn{\mathrm{logit}\, P(u_{ij} = 1) = x_{ij}'\alpha_k + z_{u,ij}'b_{u,i},
-  \quad m_{ij} \mid u_{ij} = 1 \sim N(x_{ij}'\beta_k + z_{m,ij}'b_{m,i},
-  \sigma^2), \quad (b_{u,i}, b_{m,i}) \sim N(0, G_k),}{logit P(u_ij = 1) =
-  x_ij' alpha_k + z_u,ij' b_u,i; m_ij | u_ij = 1 ~ N(x_ij' beta_k + z_m,ij'
-  b_m,i, sigma^2); (b_u,i, b_m,i) ~ N(0, G_k),}
-so each part has its own growth model with class-specific coefficients,
-and the random effects of the two parts are correlated: a person who more
-often has an amount may also have larger amounts.
+\section{When to use it}{
 
-The random effects are integrated numerically as for the other
-non-Gaussian growth mixtures (\link{growth-integration}: adaptive Gauss-Hermite
-quadrature, \code{integration_points}, the same convergence rule, boundary
-reports and refusals). The starts are maxima of the same model without
-random effects, from a partition of the persons by their own trajectories
-in both parts and \code{n_starts} random ones; \code{ceiling(n_starts / 2)} are
-refined. \code{search = "random"} leaves the partition by trajectories out
-(and draws one random partition when \code{n_starts} is zero).
+Use this model when your longitudinal outcome piles up at zero and also has
+positive values, such as hours of use, expenses, and drinks. It answers two
+questions at once: who has any positive amount over time, and how large that
+amount is when it occurs. Unlike a simpler single-equation growth mixture,
+it separates the zero-versus-positive process from the positive amounts, and
+it lets person-level deviations correlate across the two parts.
 }
-\section{Arguments}{
 
-\code{formula} gives the predictors of both parts (\code{common} those whose
-coefficients the classes share, in each part) and \code{random} the random
-effects of the positive part; one to three random effects in all.
+\section{How to ask for it}{
+
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{fit <- mixture_regression(hours ~ week, data = use, n_classes = 2,
+                          family = "two_part", id = "person",
+                          class_level = "group", random = "intercept",
+                          random_covariance = "equal", variance = "equal",
+                          n_starts = 2, seed = 1)
+}\if{html}{\out{</div>}}
 \itemize{
-\item \code{positive}: the distribution of the positive amounts. \code{"lognormal"}
-(default) is a normal distribution of their logs. \code{"normal"} is a normal
-distribution of the amounts themselves, the conventional two-part
-normal model (Mplus's \verb{DATA TWOPART} with \code{TRANSFORM = NONE}, which
-treats a zero as a missing amount): it is not truncated at zero, so it
-puts some probability on negative amounts, and its means (in
-\code{predict()} and the trajectories) are the means of that normal
-distribution, below zero where its line is.
-\item \code{binary_random}: the random effects of the binary part, a one-sided
-formula; \code{NULL} (default) is a random intercept and \code{~ 0} none.
-Anything else (a two-sided formula, say) is refused.
-\item \code{link = "probit"} changes the binary part's link, and \code{variance} is the
-residual variance of the positive part (\code{"occasion"} for one per
-occasion, as Mplus; the occasions' time is then \code{residual_time}, by
-default the first numeric variable of \code{random}, of \code{binary_random} or of
-the predictors).
-\item \code{missing = "omit"} drops the rows with a missing value in any variable
-of either part.
-\item An \code{offset()} in \code{formula} or \code{common} is refused, whatever its values:
-one formula serves both parts, and an offset has no single place in
-them (the logit of any amount, or the mean of the amounts).
+\item \code{family = "two_part"}: Turns on the two-part growth mixture for
+semicontinuous outcomes.
 }
 }
 
-\section{Log likelihood}{
+\section{Reading the result}{
 
-The log likelihood is that of the amounts themselves: with \code{positive = "lognormal"} it includes the Jacobian \eqn{-\sum \log y_{ij}}{-sum(log
-y_ij)} of the positive amounts (Mplus reports the log likelihood of the
-logs, larger by \eqn{\sum \log y_{ij}}{sum(log y_ij)}), so the log
-likelihoods and information criteria of a lognormal and a normal positive
-part are on one scale. They are still densities on different supports:
-the lognormal one lives on the positive amounts, the normal one on the
-whole line, part of it below zero where no amount can be. A difference in
-log likelihood or BIC between the two compares those two densities at the
-observed amounts; it is not a test of one distribution within the other.
+Output tables follow the growth-integration layout with a \code{part} column, and
+\code{fit} adds \code{positive} and \code{n_positive} to the fit summary. In
+\code{coefficients}, each row represents one class, one part (\code{"binary"} or
+\code{"continuous"}), and one term. The table also holds the residual standard
+deviation of the positive part. In \code{random}, rows list the variances of each
+part's random effects and their covariances, with the standard deviations
+and correlations, using \code{part = "binary ~ continuous"} for cross-part terms.
+
+In \code{trajectories}, each class has three curves along \code{time}: \code{"binary"},
+\code{"continuous"}, and \code{"overall"}. The \code{"binary"} curve gives the linear
+predictor with its interval and, under \code{response}, the probability of any
+positive amount. The \code{"continuous"} curve gives the mean log amount and,
+under \code{response}, the mean positive amount, \code{exp(eta + sigma^2 / 2)} for the
+lognormal case. The \code{"overall"} curve gives the mean amount, their product.
+Each \code{response} is evaluated at the random-effects mean, and
+\code{marginal_response} averages it over the class random effects. For
+\code{"continuous"} this is the mean among the positive amounts.
+
+\code{plot()} draws the three trajectories in three panels, and
+\code{plot(what = "coefficients")} places estimates in a panel per part and term.
+\code{predict()} returns \code{probability}, \code{positive_mean}, and \code{fitted} (the mean
+amount) per row for \code{"response"}, \code{"class_response"}, \code{"conditional"}, and
+\code{"class_conditional"}. For \code{"posterior"} and \code{"random_effects"}, \code{predict()}
+returns person classes and random effects.
 }
 
-\section{Identification}{
+\section{Requirements}{
 
-Refused before the fit (\code{latents_not_identified}):
-\itemize{
-\item a positive part its amounts cannot estimate: no more positive amounts
-than it has coefficients, positive amounts that are all equal, or
-predictors that are collinear on the rows with a positive amount (one
-that is constant wherever the amount is positive, say);
-\item a random intercept of the positive part when no person has two positive
-amounts, and occasion variances with fewer than two positive amounts at
-an occasion;
-\item random effects of the binary part when every person has one
-observation: one binary observation cannot tell a random effect from
-the scale of the link;
-\item a covariance between a random effect of the binary part and one of the
-positive part that no person informs (it needs a person with an
-observation on which the first is active and a positive amount on which
-the second is; \code{random_diagonal = TRUE} leaves the covariances out), and
-any other set of variances and covariances the persons' rows cannot
-tell apart.
+The outcome must be non-negative and must include both zeros and positive
+amounts. The model needs \code{random}. An \code{offset()} is not accepted in
+\code{formula} or \code{common}, and \code{binary_random} does not accept a two-sided
+formula. Identification also requires enough positive observations,
+non-collinear predictors on positive rows, and persons with enough
+observations for the random effects; the exact conditions are under
+Convergence.
 }
 
-At the estimate, an information matrix without curvature in some
-direction gives no standard errors (\code{latents_singular_information}). A
-class all of whose persons are always positive, or never, is a boundary:
-its probability of any amount is 1 or 0 and its binary coefficients have
-no maximum, and a class without positive amounts has no data on its
-positive part either. Such a fit is returned with a \code{latents_separation}
-warning, those coefficients where the search stopped and without
-standard errors or intervals.
+\section{Technical details}{
+
+\subsection{The model}{
+
+For person \code{i} at occasion \code{j}, the outcome \code{y_ij >= 0} splits into two
+parts. One part is the indicator \code{u_ij = 1(y_ij > 0)}. The other part is the
+positive amount \code{m_ij}, which equals \code{log(y_ij)} under
+\code{positive = "lognormal"} or \code{y_ij} under \code{"normal"}.
+
+Each part has its own growth model with class-specific coefficients. Within
+class \code{k}, the binary part follows
+\verb{logit P(u_ij = 1) = x_ij' alpha_k + z_u,ij' b_u,i}. The positive part
+follows \verb{m_ij | u_ij = 1 ~ N(x_ij' beta_k + z_m,ij' b_m,i, sigma^2)}.
+
+The random effects \verb{(b_u,i, b_m,i)} follow \code{N(0, G_k)}. They are correlated
+across the parts, so a person with more frequent positive amounts can also
+have larger amounts.
+
+The log likelihood is evaluated on the amounts themselves rather than on
+transformed scales. Under \code{positive = "lognormal"}, it includes the Jacobian
+\code{-sum(log(y_ij))} of the positive amounts. Mplus reports the log likelihood
+of the logs, which is larger by \code{sum(log(y_ij))}.
+
+Evaluating on the amounts puts lognormal and normal fits on a common
+log-likelihood and information-criterion scale. However, their supports
+differ because the lognormal density lives on positive amounts and the
+normal density lives on the whole line. A difference compares the two
+densities at the observed amounts; it is not a test of one distribution
+within the other.
 }
 
-\section{Tables}{
+\subsection{Integration}{
 
-The tables of \link{growth-integration}, with a \code{part} column:
-\code{"coefficients"} has one row per class, part (\code{"binary"}, \code{"continuous"})
-and term, and the residual standard deviation of the positive part;
-\code{"random"} the variances of each part's random effects and their
-covariances (\code{part} is \code{"binary ~ continuous"} for one across the parts);
-\code{"trajectories"} three trajectories per class: \code{"binary"} (the linear
-predictor with its interval, and in \code{response} the probability of any
-amount), \code{"continuous"} (the mean of the log amount, and the mean positive
-amount, \eqn{\exp(\eta + \sigma^2 / 2)}{exp(eta + sigma^2 / 2)} for the
-lognormal) and \code{"overall"} (the mean amount, their product), each at the
-random effects' mean and, in \code{marginal_response}, over the class's random
-effects (for \code{"continuous"} the mean among the positive amounts);
-\code{"fit"} adds \code{positive} and \code{n_positive}. The trajectories run along
-\code{time}: by default the occasions' time with occasion variances, and
-otherwise the first numeric variable of \code{random}, of \code{binary_random} or
-of the predictors. \code{plot()} draws the three trajectories in three panels,
-and \code{plot(what = "coefficients")} the estimates in a panel per part and
-term. \code{predict()} returns, per row, \code{probability}, \code{positive_mean} and
-\code{fitted} (the mean amount) for its types \code{"response"},
-\code{"class_response"}, \code{"conditional"} and \code{"class_conditional"}, and the
-persons' classes and random effects for \code{"posterior"} and
-\code{"random_effects"}.
+Random effects are integrated numerically, as in the other non-Gaussian
+growth mixtures, using adaptive Gauss-Hermite quadrature, a method that
+approximates an integral as a weighted sum over nodes. The call uses
+\code{integration_points}, and at most three random effects in total have a
+default integration rule.
 
-The means over the random effects are exact in the positive part. With
-\eqn{a} and \eqn{c} the two linear predictors at the random effects'
-mean, \eqn{v_m} the variance of the positive part's random terms and
-\eqn{c_{um}} their covariance with the binary part's, the mean amount of a
-lognormal part is \eqn{\exp(c + (v_m + \sigma^2) / 2)}{exp(c + (v_m +
-sigma^2) / 2)} times the mean of the inverse link at \eqn{a + c_{um}}{a +
-c_um} (the factor \eqn{\exp(z_m'b)}{exp(z_m' b)} shifts the normal
-distribution of the random effects), and that of a normal part \eqn{c}
-times the mean of the inverse link at \eqn{a} plus \eqn{c_{um}}{c_um}
-times the mean of its derivative. The mean of the inverse link over the
-binary part's random terms is a closed form under the probit and a
-one-dimensional integral under the logit, taken on nodes centred at the
-integrand's mode; \code{positive_mean} is the mean amount over the probability
-of any.
+Means over random effects are exact in the positive part. Let \code{a} and \code{c} be
+the linear predictors of the binary and positive parts at the random-effects
+mean. Let \code{v_m} be the variance of the positive part's random terms, and let
+\code{c_um} be their covariance with the binary part's random terms.
+
+For lognormal fits, the mean amount is \code{exp(c + (v_m + sigma^2) / 2)} times
+the mean inverse link at \code{a + c_um}. For normal fits, it is \code{c} times the
+mean inverse link at \code{a} plus \code{c_um} times the mean derivative at \code{a}.
+
+The inverse-link mean over binary random effects is closed-form for probit.
+For logit, it is a one-dimensional integral on nodes centered at the
+integrand mode. \code{positive_mean} is the mean amount over the probability of
+any.
+
+By default, \code{time} in \code{trajectories} is occasion time when occasion
+variances are used. Otherwise \code{time} defaults to the first numeric variable
+from \code{random}, \code{binary_random}, or the predictors. When
+\code{variance = "occasion"}, \code{residual_time} follows that same fallback order.
 }
 
-\section{Conditions}{
+\subsection{Starting values}{
 
-Those of \link{growth-integration}, and \code{latents_bad_data} for an outcome with
-negative values, without zeros or without positive amounts;
-\code{latents_bad_argument} for \code{family = "two_part"} without \code{random}, for
-\code{positive} or \code{binary_random} with another family, for a two-sided
-\code{binary_random} and for an \code{offset()}; \code{latents_not_identified},
-\code{latents_singular_information} and \code{latents_separation} as under
-\emph{Identification}.
+Starting values are the maxima of the corresponding model without random
+effects. They come from a partition of persons by their own trajectories in
+both parts plus \code{n_starts} random partitions.
+
+\code{ceiling(n_starts / 2)} of the starts are refined. Setting
+\code{search = "random"} drops the trajectory partition, and it draws one random
+partition when \code{n_starts} is zero.
+}
+
+\subsection{Convergence}{
+
+Integration uses the same convergence rule and boundary reports as the other
+non-Gaussian growth mixtures. Models are not fit when the data cannot
+identify the parameters. This is the case when the positive part has no more
+positive amounts than coefficients, identical positive amounts, or collinear
+predictors on positive rows.
+
+Identification also fails if a positive-part random intercept lacks a person
+with two positive amounts. Occasion variances are not identified if any
+occasion has fewer than two positive amounts.
+
+Binary-part random effects cannot be identified when every person has one
+observation, because one binary observation cannot separate a random effect
+from the link scale. A cross-part covariance fails identification without a
+person who has an active binary observation and a positive amount on the
+matching term, unless \code{random_diagonal = TRUE} omits covariances. A model is
+also not fit when any other set of variances and covariances cannot be told
+apart from the rows of the persons.
+
+A class whose members are always positive, or never, lies on a boundary. Its
+probability of any amount is 1 or 0, and its binary coefficients have no
+maximum. A class without positive amounts has no data on its positive part
+either. In these cases the fit is returned with a warning, and only those
+coefficients are reported where the search stopped, without standard errors
+or intervals.
+}
+
+\subsection{Standard errors}{
+
+At the solution, a singular information matrix leaves standard errors
+unavailable. For a class on a boundary, only the coefficients concerned have
+no standard errors or intervals.
+}
 }
 
 \examples{
@@ -193,6 +253,6 @@ Muthen, L. K., & Muthen, B. O. (2017). Mplus user's guide (8th ed.,
 example 6.16 and DATA TWOPART). Muthen & Muthen.
 }
 \seealso{
-\code{\link[=mixture_regression]{mixture_regression()}} for the arguments; \link{growth-integration}
-for the estimation.
+\code{\link[=mixture_regression]{mixture_regression()}} for the arguments; \link{growth-integration} for the
+estimation.
 }

@@ -2,239 +2,233 @@
 
 utils::globalVariables(c("model", "criterion", "value"))
 
-#' Compare the fit, classification and convergence of several fitted models in
-#' one table
+#' Compare fitted models in one table
 #'
 #' @description
-#' `compare_models()` returns one table of the fit, complexity, classification
-#' and convergence of several models fitted to the same data: separately fitted
-#' models, or candidates of an enumeration grid. Each row holds one model's
-#' number of parameters, log likelihood, information criteria, entropy, average
-#' posterior probabilities and smallest class share. BIC differences give each
-#' model's distance from the smallest BIC among those compared, and the Schwarz
-#' weights `exp(-delta_bic / 2)`, normalised over them, give relative support.
-#' The function does not select a model: a lower criterion favours a model among
-#' those compared and says nothing about absolute fit.
+#' `compare_models()` gathers the fit, complexity, classification, and
+#' convergence of several models fitted to the same data into one table. Use it
+#' when you have separately fitted models or candidates from an enumeration
+#' grid and want to inspect them side by side. Each row reports parameter
+#' count, log likelihood, information criteria, entropy, average posterior
+#' probabilities, and the smallest class share. Differences in BIC show each
+#' model's distance from the lowest BIC in the set, and normalised Schwarz
+#' weights (`exp(-delta_bic / 2)`) express relative support. The function does
+#' not pick a model; a lower criterion favours a model within the comparison
+#' and says nothing about absolute fit. A final choice also needs stable
+#' estimation and classes that mean something.
 #'
-#' @param ... The models to compare, in one of three forms:
-#'   * an enumeration grid from [enumerate_classes()], [enumerate_lpa()] or
-#'     [enumerate_lca()], followed by the candidates to compare (none for
-#'     all); see *Choosing candidates*;
-#'   * two or more fits from [lpa()], [lca()], [multilpa()], [multilca()]
-#'     (with or without membership covariates), [lta()] or
-#'     [get_candidate()];
-#'   * two or more fits from [mixture_regression()], with or without
-#'     `random`.
+#' @details
+#' Start by checking which models can be compared together. Two models must be
+#' fitted to the same outcome and observations, and fits with known classes can
+#' only be compared against other fits with the same known classes. For joint
+#' models of a trajectory and time to an event, compare fits on
+#' `get_results(fit, "fit")` within the same survival family rather than
+#' calling `compare_models()`.
 #'
-#'   The two kinds of fit cannot be mixed in one call. Named fits are
-#'   labelled by their names, unnamed ones by their expression, candidates
-#'   by their candidate name; labels must be distinct. Additive, dispersion
-#'   and cross-level fits of [multilpa()] are refused
-#'   (`latents_bad_argument`).
-#' @param n_profiles,n_group_classes With a grid, the class counts of the
-#'   candidates to compare; `NULL` (default) takes every count. Candidates
-#'   whose fit failed are left out, with a message. Without a grid they
-#'   raise `latents_bad_argument`.
-#' @param cutoff For profile and class models, the average posterior
-#'   probability below which a class is counted in `avepp_below` and
-#'   `group_avepp_below` (default 0.8; a number above 0 and at most 1). Not
-#'   used for mixture regressions.
-#' @param test Whether the models are also tested against each other:
-#'   * `"none"` (default): the comparison table alone;
-#'   * `"lrt"`: adds a likelihood-ratio test of each model against the one
-#'     in the row before it (`lr_statistic`, `lr_df`, `lr_p_value`), for
-#'     nested profile, class and transition models. See *Likelihood-ratio
-#'     tests*;
-#'   * `"scaled_lrt"`: the same test scaled for clustered groups, sampling
-#'     weights and misspecification, as Mplus's MLR difference test, for
-#'     profile and class models without covariates. See *Scaled tests*.
-#'   * `"vuong"`: Vuong's tests of each model against the one in the row
-#'     before it, nested or not, for profile and class models without
-#'     membership covariates. See *Vuong tests*.
+#' ## Held measurement
 #'
-#' @return A data frame of class `latents_comparison` (also a
-#'   `latents_table`, which prints as a formatted table), one row per model,
-#'   in the order given. `plot()` draws its information criteria, and
-#'   `get_candidate(comparison, "<model>")` returns the fitted model of a
-#'   row.
-#'
-#'   For profile, class and transition models the columns are `model` (the
-#'   label), `n_profiles` (classes, for a class model), `n_group_classes`,
-#'   `structure` (the covariance structure, `NA` without continuous
-#'   indicators), `n_parameters` (see *Held measurement*),
-#'   `log_likelihood`; the information criteria `aic`, `kic`, `aic3`, and `bic`,
-#'   `sabic`, `caic`, `awe`, `icl` and `clc`, each of these six in two
-#'   columns, `_groups` (the number of groups as the sample size) and
-#'   `_individual` (the number of rows); `profile_entropy`,
-#'   `group_entropy`; `avepp_min`, `avepp_max`, `avepp_mean` (the smallest,
-#'   largest and mean average posterior probability of the profiles) and
-#'   `avepp_below` (the number of profiles below `cutoff`), and the same
-#'   four prefixed `group_` for the group classes; `smallest_share` (the
-#'   smallest estimated profile share), `converged`, `n_best_replicated`
-#'   (the starts that reached the best log likelihood), `delta_bic` and
-#'   `bic_weight` (on `bic_groups`, the BIC that counts groups as the
-#'   independent units; the ordinary BIC for single-level models). A
-#'   comparison with a factor mixture ([fmm()]) ends with `boundary`: whether
-#'   a parameter of the model is at the edge of its range, such as a unique
-#'   variance of zero.
-#'
-#'   For mixture regressions: `model`, `n_classes`, `random` (the
-#'   random-effects specification, `"none"` without one), `n_parameters`,
-#'   `log_likelihood`, `aic`, `bic`, `sabic`, `icl`, `entropy`,
-#'   `smallest_share`, `delta_bic`, `bic_weight` and `converged`.
-#'
-#'   With `test = "lrt"`, also `lr_statistic`, `lr_df` and `lr_p_value`,
-#'   `NA` in the first row. With `test = "scaled_lrt"`, `lr_statistic` is
-#'   the scaled statistic, and `scaling_correction` (each model's MLR scaling
-#'   correction) and `lr_scaling` (the difference scaling) are added. With
-#'   `test = "vuong"`, also `vuong_regime` (which of Vuong's references
-#'   applies: `"nested"`, `"class_count"`, `"overlapping"` or
-#'   `"non_nested"`; see *Vuong tests*), `vuong_lr` (twice the
-#'   log-likelihood difference of the model over the row before it),
-#'   `vuong_lr_p`, `omega2` (the variance of the unit log-likelihood
-#'   differences), `omega2_p`, `vuong_z` and `vuong_p`, `NA` in the first
-#'   row; a p-value is `NA` where its reference does not apply.
-#'
-#'   Errors: `latents_bad_argument` for fewer than two models, models of
-#'   mixed or unsupported kinds, duplicated labels, a group-class family fit
-#'   or grid, a mixture-regression grid, or `test = "lrt"` on mixture
-#'   regressions (the family and regression grids have their own tables,
-#'   `as.data.frame(grid)`); `latents_incomparable_models` for fits to
-#'   different data; under `test = "lrt"`, `latents_bad_nesting` for
-#'   models that are not nested, `latents_singular_restriction` for a
-#'   singular restriction (also a null whose constraints make its profiles
-#'   identical) and `latents_bad_argument` for a fit with `strata` or `fpc`;
-#'   and under `test = "scaled_lrt"` also
-#'   `latents_unsupported_inference` for a model without a scaling
-#'   correction (covariate, transition and known-class fits) and
-#'   `latents_incomparable_models` for fits with different sampling
-#'   designs; under
-#'   `test = "vuong"`, `latents_unsupported_inference` for known-class,
-#'   membership-covariate and transition fits,
-#'   `latents_unsupported_weights`, `latents_unsupported_prior` and the
-#'   noise refusal for fits Vuong's references do not cover,
-#'   `latents_boundary_fit` for a fit with an estimate at the edge of its
-#'   range,
-#'   `latents_no_converge` for an unconverged fit and
-#'   `latents_incomparable_models` for fits to different units.
-#'   [latents-conditions] describes each class. The
-#'   criteria compare the
-#'   models with each other; a final choice also needs the estimation to be
-#'   stable and the classes to mean something.
-#'
-#' @section Held measurement:
 #' Fits that hold the same measurement ([fit_staged()], `fixed`) are compared
 #' on the parameters they estimate. In any other comparison, such as a staged
 #' fit against a jointly estimated one, every criterion and `n_parameters`
-#' count the measurement parameters too, and the table's title says so. Such
-#' a comparison is descriptive, since staged estimates do not maximise the
-#' joint likelihood.
+#' count the measurement parameters too, and the table's title says so. Such a
+#' comparison is descriptive, since staged estimates do not maximise the joint
+#' likelihood.
 #'
-#' @section Choosing candidates:
-#' Candidates of a grid are named as its `candidate` column shows them
-#' (`compare_models(grid, "profiles3_groups4", "profiles3_groups5")`), by
-#' class counts (`compare_models(grid, c(3, 4), c(3, 5))`, a single number
-#' meaning one group class), or through `n_profiles` and `n_group_classes`
-#' (`compare_models(grid, n_profiles = 3)` compares every candidate with
-#' three profiles). Latent class grids work the same way with `classes` in
-#' the names.
+#' ## Choosing candidates
 #'
-#' @section Likelihood-ratio tests:
-#' With `test = "lrt"`, each model is tested against the model in the row
-#' before it, as `stats::anova()` does: `lr_statistic` is twice the
-#' difference in log likelihoods, `lr_df` the difference in free parameters
-#' and `lr_p_value` the upper chi-square tail. List the models
-#' from the most restricted to the most general. Two models are nested when
-#' they share indicators, coding, estimation settings and numbers of
-#' profiles and group classes, and the first only restricts the second: a
-#' covariance structure restricted letter by letter (EEI within VVI or EEE,
-#' both within VVV), `local_dependence` pairs within more pairs or a full
-#' covariance, a pair dependent in fewer classes, fewer direct effects or membership covariates, profile
-#' slopes shared across group classes, count dispersions shared across
-#' profiles, and for [lta()] fits also invariant within occasion-specific
-#' measurement, homogeneous within occasion-specific transitions, first
-#' within second order, fewer transition or initial covariates. A covariate
-#' both models use must enter both with the same values (or an affine
-#' recoding).
+#' Candidates of a grid can be named through its `candidate` column
+#' (`compare_models(grid, "profiles3_groups4", "profiles3_groups5")`), by class
+#' counts (`compare_models(grid, c(3, 4), c(3, 5))`, where a single number
+#' means one group class), or with `n_profiles` and `n_group_classes`
+#' (`compare_models(grid, n_profiles = 3)` compares every candidate with three
+#' profiles). Latent class grids follow the same pattern with `classes` in the
+#' names.
 #'
-#' Nesting is not enough: the restriction must also be regular. A spherical
-#' structure (EII, VII) within EVE, VVE, EEV or VEV is singular, because the
-#' orientation those structures add has no value when every profile is
-#' spherical; such pairs are refused, so compare them on the
-#' criteria. A different number of profiles or group classes, or a stayer
-#' class, puts the null on the boundary of the parameter space, where the
-#' chi-square reference does not hold either: those comparisons are refused
-#' and belong to [bootstrap_lrt()] (or, for class counts,
-#' `get_results(grid, "lmr")`). Fits with sampling weights, a prior or a
-#' noise component, and mixture regressions, are refused under
-#' `test = "lrt"`.
+#' ## Likelihood-ratio tests
 #'
-#' @section Scaled tests:
-#' The test above assumes independent groups and a correct model within
-#' them. `test = "scaled_lrt"` drops the second assumption, as Mplus's MLR
-#' does: the statistic is divided by `cd = (p0 c0 - p1 c1) / (p0 - p1)`, where
-#' `p0`, `p1` are the free parameters and `c0`, `c1` the scaling corrections
-#' of the restricted and the larger model (Satorra and Bentler, 2001). Each
+#' With `test = "lrt"`, each model is tested against the row before it as in
+#' `stats::anova()`: `lr_statistic` is twice the log-likelihood difference,
+#' `lr_df` is the difference in free parameters, and `lr_p_value` is the upper
+#' chi-square tail. List the models from most restricted to most general. Two
+#' models are nested when they share indicators, coding, estimation settings,
+#' and numbers of profiles and group classes, and the first only restricts the
+#' second:
+#'
+#' * Covariance structure restricted letter by letter (`EEI` within `VVI` or
+#'   `EEE`, both within `VVV`).
+#' * `local_dependence` pairs within more pairs or a full covariance, or a pair
+#'   dependent in fewer classes.
+#' * Fewer direct effects or membership covariates, profile slopes shared
+#'   across group classes, or count dispersions shared across profiles.
+#' * For [lta()] fits, invariant within occasion-specific measurement,
+#'   homogeneous within occasion-specific transitions, first within second
+#'   order, or fewer transition or initial covariates.
+#' * Covariates shared by both models must enter with the same values or an
+#'   affine recoding.
+#'
+#' Nesting is not enough because the restriction must also be regular. A
+#' spherical structure (`EII`, `VII`) within `EVE`, `VVE`, `EEV`, or `VEV` is
+#' singular because the orientation those structures add has no value when
+#' every profile is spherical; such pairs are refused, so compare them on the
+#' criteria. A null whose constraints make its profiles identical is refused
+#' for the same reason. Different numbers of profiles or group classes, or a
+#' stayer class, place the null on the boundary of the parameter space, where
+#' the chi-square reference does not hold. Those comparisons are refused; use
+#' [bootstrap_lrt()] or, for class counts, `get_results(grid, "lmr")`. Weighted
+#' fits, unconverged fits, factor mixtures ([fmm()]), fits with a prior, a
+#' noise component or `fixed` blocks, fits with `strata` or `fpc`, and mixture
+#' regressions are not accepted under `test = "lrt"`.
+#'
+#' ## Scaled tests
+#'
+#' The test above assumes independent groups and a correct model within them.
+#' `test = "scaled_lrt"` drops the second assumption, as Mplus's MLR test does,
+#' by dividing the statistic by `cd = (p0 c0 - p1 c1) / (p0 - p1)`, where `p0`
+#' and `p1` are free parameters and `c0` and `c1` are the scaling corrections
+#' of the restricted and larger models (Satorra and Bentler, 2001). Each
 #' correction compares the robust sandwich over the groups with the observed
-#' information, as Mplus prints it: with the small-sample factor `G / (G - 1)`
-#' for clustered rows (its `TYPE = COMPLEX`), without it otherwise. The
-#' groups are the clusters: every row for [lpa()] and [lca()], the `id` units
-#' for [multilpa()] and [multilca()], so rows nested in clusters are tested
-#' through `multilpa(id = cluster, n_group_classes = 1)`. Weighted fits are
-#' accepted. When the restricted model fits the data badly or the sample is
-#' small, `cd` can be zero or negative; that row is then `NA`
-#' (`latents_negative_scaling`). The fits must also pass
-#' [parameter_inference()]: converged, no parameter at a bound, and more
-#' groups than parameters.
+#' information. As in Mplus, it includes the small-sample factor `G / (G - 1)`
+#' for clustered rows and omits it otherwise. Groups are the clusters: every
+#' row for [lpa()] and [lca()], and `id` units for [multilpa()] and
+#' [multilca()], so rows nested in clusters use
+#' `multilpa(id = cluster, n_group_classes = 1)`. Weighted fits are accepted,
+#' whereas known-class, covariate, and transition fits, and fits with different
+#' sampling designs, are not. When the restricted model fits badly or the
+#' sample is small, `cd` can be zero or negative, and that row is `NA`; fits
+#' must also pass [parameter_inference()] with convergence, no boundary
+#' estimates, and more groups than parameters.
 #'
-#' @section Vuong tests:
-#' `test = "vuong"` compares each model with the one in the row before it
-#' through the unit contributions to their log likelihoods, `d_i`, as Latent
-#' GOLD's `Vuong` output does, in three ways (Vuong, 1989). `vuong_lr`
-#' (`2 sum(d_i)`) is referred to a weighted sum of chi-squares whose weights
-#' are the eigenvalues of Vuong's `W` (the robust likelihood-ratio test, the
-#' VLMR test of Lo, Mendell and Rubin (2001) for nested class counts):
-#' `vuong_lr_p` is its upper tail. `omega2`, the variance of the `d_i`,
-#' tests whether the models can be told apart at all: `n * omega2` is
-#' referred to the weighted sum with the squared eigenvalues (`omega2_p`). For
-#' models that are distinguishable and not nested, `vuong_z = sqrt(n)
-#' mean(d_i) / sqrt(omega2)` is standard normal when both fit equally well;
-#' `vuong_p` is its upper tail, small when the model fits better than the
+#' ## Vuong tests
+#'
+#' `test = "vuong"` compares each model against the row before it through the
+#' differences `d_i` between their units' log-likelihood contributions, as
+#' Latent GOLD's `Vuong` output does (Vuong, 1989). `vuong_lr` (`2 sum(d_i)`)
+#' uses a weighted sum of chi-squares with weights from the eigenvalues of
+#' Vuong's `W` (matching the Lo, Mendell, and Rubin test for nested class
+#' counts), with upper tail `vuong_lr_p`. `omega2`, the variance of `d_i`,
+#' tests distinguishability by referring `n * omega2` to the weighted sum of
+#' chi-squares with the squared eigenvalues as weights (`omega2_p`). For
+#' distinguishable, non-nested models,
+#' `vuong_z = sqrt(n) mean(d_i) / sqrt(omega2)` is standard normal under equal
+#' fit, with upper tail `vuong_p`, small when the model fits better than the
 #' one before it.
 #'
-#' Which of these references holds depends on how the two models relate,
-#' named in `vuong_regime` (Vuong's sequential procedure), and only its
-#' p-values are given: `"nested"` (the same class counts, one model a
-#' restriction of the other, as for `test = "lrt"`): `vuong_lr_p` alone,
-#' with `LR` taken from the restricted model to the general one in either
-#' row order; `"class_count"` (different class counts, the smaller model's
-#' measurement a restriction of the larger's): `vuong_lr_p` alone, the VLMR
-#' approximation, not an exact reference, since the null lies on the
-#' boundary; otherwise (and always for a factor mixture model) the
-#' distinguishability test decides, at the 5%
-#' level: `"overlapping"` when it does not reject (the data cannot tell the
-#' models apart; `vuong_lr_p` and `omega2_p`, the two tests of that
-#' hypothesis, and no z test), `"non_nested"` when it does (`vuong_p` as
-#' well). The tests need per-unit scores and the observed
-#' information of both fits (see [parameter_inference()]), which profile and
-#' class models without membership covariates have; fits with
-#' sampling weights, a prior or a noise component are refused.
+#' Vuong's sequential procedure sets `vuong_regime` and reports only its
+#' matching p-values:
 #'
+#' * `"nested"` (same class counts, one restricting the other): `vuong_lr_p`
+#'   alone, in either row order.
+#' * `"class_count"` (different class counts, smaller measurement restricting
+#'   larger): `vuong_lr_p` alone as a VLMR approximation, not an exact
+#'   reference, because the null lies on the boundary.
+#' * `"overlapping"` (neither of the above, and distinguishability not rejected
+#'   at 5%): `vuong_lr_p` and `omega2_p`, with no `z` test.
+#' * `"non_nested"` (neither of the above, and distinguishability rejected at
+#'   5%): `vuong_lr_p`, `omega2_p`, and `vuong_p`.
+#'
+#' For a factor mixture ([fmm()]) the distinguishability test always decides,
+#' so the regime is `"overlapping"` or `"non_nested"`.
+#'
+#' These tests require per-unit scores and observed information from profile or
+#' class models without membership covariates; fits with known classes,
+#' sampling weights, a prior, a noise component, boundary estimates, or
+#' non-convergence are not accepted.
+#'
+#' @param ... The models to compare, supplied in one of three ways: an
+#'   enumeration grid from [enumerate_classes()], [enumerate_lpa()], or
+#'   [enumerate_lca()] followed by optional candidates (see Choosing candidates);
+#'   two or more fits from [lpa()], [lca()], [multilpa()], [multilca()] (with or
+#'   without membership covariates), [lta()], or [get_candidate()]; or two or
+#'   more fits from [mixture_regression()] with or without `random`. You cannot
+#'   mix these kinds in one call, and named fits use their names while unnamed
+#'   fits use their expressions and grid candidates use their candidate names.
+#'   Labels must be distinct. Additive, dispersion and cross-level fits of
+#'   [multilpa()], [lpa()] fits with a `distribution` other than the normal,
+#'   grids of group-class families or mixture regressions, and joint survival
+#'   fits are not accepted.
+#' @param n_profiles,n_group_classes Select candidates by class count when
+#'   comparing an enumeration grid; the default `NULL` includes every count.
+#'   Candidates whose fit failed are omitted with a message, and supplying either
+#'   argument without a grid is not accepted.
+#' @param cutoff Sets the average posterior probability threshold below which a
+#'   class is counted in `avepp_below` and `group_avepp_below` for profile and
+#'   class models. The default is `0.8`, and any number greater than `0` and at
+#'   most `1` is accepted. It has no effect on mixture regressions.
+#' @param test Chooses whether pairwise tests against the preceding row are
+#'   added: `"none"` (default) returns only the comparison table; `"lrt"` adds a
+#'   likelihood-ratio test (`lr_statistic`, `lr_df`, `lr_p_value`) for nested
+#'   profile, class, and transition models; `"scaled_lrt"` adds the scaled
+#'   difference test for profile and class models without covariates; and
+#'   `"vuong"` adds Vuong's tests for profile and class models without membership
+#'   covariates.
+#' @return
+#' A data frame (also formatted as a table on display) with one row per model
+#' in the order supplied. `plot()` draws its information criteria, and
+#' `get_candidate(comparison, "<model>")` returns the fitted model for a row.
+#'
+#' ## Profile, class, and transition models
+#'
+#' * `model`: The model label.
+#' * `n_profiles`: Number of profiles, or classes for a class model.
+#' * `n_group_classes`: Number of group-level classes.
+#' * `structure`: Covariance structure, or `NA` without continuous indicators.
+#' * `n_parameters`: Parameter count (see Held measurement).
+#' * `log_likelihood`: Fitted log likelihood.
+#' * `aic`, `kic`, `aic3`: Information criteria.
+#' * `bic_groups`, `sabic_groups`, `caic_groups`, `awe_groups`, `icl_groups`,
+#'   `clc_groups`: Criteria using the number of groups as the sample size.
+#' * `bic_individual`, `sabic_individual`, `caic_individual`, `awe_individual`,
+#'   `icl_individual`, `clc_individual`: Criteria using the number of rows as
+#'   the sample size.
+#' * `profile_entropy`, `group_entropy`: Classification entropy for profiles
+#'   and group classes.
+#' * `avepp_min`, `avepp_max`, `avepp_mean`, `avepp_below`: Smallest, largest,
+#'   mean, and count below `cutoff` for average posterior profile
+#'   probabilities.
+#' * `group_avepp_min`, `group_avepp_max`, `group_avepp_mean`,
+#'   `group_avepp_below`: The same four summaries for group classes.
+#' * `smallest_share`: Smallest estimated profile share.
+#' * `converged`: Whether the fit converged.
+#' * `n_best_replicated`: Number of starts that reached the best log
+#'   likelihood.
+#' * `delta_bic`: Distance from the smallest `bic_groups` (or ordinary BIC for
+#'   single-level models).
+#' * `bic_weight`: Normalised Schwarz weight computed from `delta_bic`.
+#' * `boundary`: Included at the end when a factor mixture ([fmm()]) is
+#'   compared, indicating whether a parameter is at the edge of its range, such
+#'   as a unique variance of zero.
+#'
+#' ## Mixture regressions
+#'
+#' * `model`, `n_classes`, `random` (the random-effects specification, `"none"`
+#'   without one), `n_parameters`, `log_likelihood`, `aic`, `bic`, `sabic`,
+#'   `icl`, `entropy`, `smallest_share`, `delta_bic`, `bic_weight`, and
+#'   `converged`.
+#'
+#' ## Test columns
+#'
+#' * `test = "lrt"`: Adds `lr_statistic`, `lr_df`, and `lr_p_value` (`NA` in
+#'   the first row).
+#' * `test = "scaled_lrt"`: Replaces `lr_statistic` with the scaled statistic
+#'   and adds `scaling_correction` (each model's scaling correction) and
+#'   `lr_scaling` (the scaling of the difference).
+#' * `test = "vuong"`: Adds `vuong_regime`, `vuong_lr`, `vuong_lr_p`, `omega2`,
+#'   `omega2_p`, `vuong_z`, and `vuong_p`. They are `NA` in the first row, and
+#'   a p-value is `NA` where its reference does not apply.
 #' @references
 #' Lo, Y., Mendell, N. R., & Rubin, D. B. (2001). Testing the number of
-#' components in a normal mixture. *Biometrika*, 88(3), 767-778.
+#' components in a normal mixture. _Biometrika_, 88(3), 767-778.
 #' \doi{10.1093/biomet/88.3.767}
 #'
 #' Vuong, Q. H. (1989). Likelihood ratio tests for model selection and
-#' non-nested hypotheses. *Econometrica*, 57(2), 307-333.
-#' \doi{10.2307/1912557}
+#' non-nested hypotheses. _Econometrica_, 57(2), 307-333. \doi{10.2307/1912557}
 #'
 #' Satorra, A., & Bentler, P. M. (2001). A scaled difference chi-square test
-#' statistic for moment structure analysis. *Psychometrika*, 66(4), 507-514.
+#' statistic for moment structure analysis. _Psychometrika_, 66(4), 507-514.
 #' \doi{10.1007/BF02296192}
-#'
-#' @seealso [enumerate_classes()] and [bootstrap_lrt()]; [plot_criteria()]
-#'   draws the criteria of a comparison.
+#' @seealso
+#' [enumerate_classes()] and [bootstrap_lrt()]; [plot_criteria()] draws the
+#' criteria of a comparison.
 #' @examples
 #' # Compare trajectory and random-intercept growth models for 60 students.
 #' few_students <- subset(growth_scores, student <= 60)

@@ -2,8 +2,7 @@
 % Please edit documentation in R/mixture-regression-enumerate.R
 \name{enumerate_regressions}
 \alias{enumerate_regressions}
-\title{Fit mixture regression models with different numbers of classes, and compare
-them}
+\title{Enumerate mixture regression models}
 \usage{
 enumerate_regressions(
   formula,
@@ -18,172 +17,139 @@ enumerate_regressions(
 )
 }
 \arguments{
-\item{formula}{A model formula \code{outcome ~ predictors} (factors, interactions
-and \code{offset()} are supported), or a list of them: \link{multivariate-outcomes}.}
+\item{formula}{A model formula \code{outcome ~ predictors} (supporting factors,
+interactions, and \code{offset()}), or a list of formulas for multivariate
+outcomes.}
 
-\item{data}{A data frame.}
+\item{data}{A data frame containing the outcome, predictors, and any
+grouping or covariate columns.}
 
-\item{n_classes}{Positive integer class counts to fit. Default \code{1:4}.}
+\item{n_classes}{Positive whole numbers of regression classes to fit,
+defaulting to \code{1:4}.}
 
-\item{n_group_classes}{Positive integer group-class counts (two-level
-model; needs \code{id} in \code{...}), crossed with \code{n_classes}. Default 1, no
-group classes.}
+\item{n_group_classes}{Positive whole numbers of group classes for two-level
+models, crossed with \code{n_classes}. They need \code{id} in \code{...}. The default is
+\code{1L}, meaning no group classes.}
 
-\item{bootstrap}{Number of bootstrap replicates for the likelihood-ratio
-test of \code{k - 1} against \code{k} classes. \code{0} (the default) skips the test.
-A positive number adds the \code{blrt_} columns to the table; each replicate
-refits two models, so the run time grows with it. Not available with
-sampling weights, for several outcomes (a list of formulas) or for a
-two-part outcome.}
+\item{bootstrap}{Number of parametric bootstrap replicates for the
+likelihood-ratio test of \code{k - 1} against \code{k} classes. Setting \code{0L} skips the
+test; positive values add \code{blrt_} columns and increase runtime.}
 
-\item{bootstrap_starts}{Random starts for each bootstrap refit. Default 3.}
+\item{bootstrap_starts}{Number of random starts used for each bootstrap
+refit, defaulting to \code{3L}.}
 
-\item{seed}{Optional integer seed for the starts and the bootstrap; when
-given, the caller's random-number state is restored on exit.}
+\item{seed}{Optional integer seed for starts, bootstrap draws, and
+cross-validation folds; when supplied, the caller's random-number state is
+restored on exit.}
 
-\item{...}{Further arguments to \code{\link[=mixture_regression]{mixture_regression()}}, used for every
-model:
+\item{...}{Additional named arguments passed to every model fit, as
+arguments of \code{\link[=mixture_regression]{mixture_regression()}}. The most used are:
 \itemize{
 \item \code{family}: \code{"gaussian"} (default), \code{"binomial"}, \code{"poisson"},
 \code{"negative_binomial"}, \code{"zero_inflated_poisson"},
-\code{"zero_inflated_negative_binomial"}, \code{"ordinal"}, \code{"censored_normal"}
-or \code{"nominal"}, and \code{link} for a binomial or ordinal outcome;
-\item \code{id} and \code{class_level}: \code{"observation"} (default, a class per row) or
-\code{"group"} (a class per unit of \code{id});
-\item \code{variance}: \code{"varying"} (default) or \code{"equal"}, and for a growth
-mixture \code{"occasion"} or \code{"occasion_by_class"};
-\item \code{common}, \code{membership}, \code{random} and the other model arguments;
-\item \code{n_starts}, \code{max_iter}, \code{tol} and \code{missing} (\code{"error"} or \code{"omit"}).
-}
+\code{"zero_inflated_negative_binomial"}, \code{"ordinal"}, \code{"censored_normal"},
+\code{"nominal"}, or another family of \code{\link[=mixture_regression]{mixture_regression()}}, with \code{link} for
+a binomial or ordinal outcome.
+\item \code{id} and \code{class_level}: \code{"observation"} (default) gives a class per row,
+and \code{"group"} gives a class per unit of \code{id}.
+\item \code{variance}: \code{"varying"} (default) or \code{"equal"}, and for a growth mixture
+also \code{"occasion"} or \code{"occasion_by_class"}.
+\item \code{common}, \code{membership}, \code{random}, and the other model arguments.
+\item \code{n_starts}, \code{max_iter}, \code{tol}, and \code{missing} (\code{"error"} or \code{"omit"}).
+}}
 
-\code{n_classes}, \code{n_group_classes} and \code{vcov_type} are not accepted here:
-the class counts are this function's own arguments, and the models are
-fitted without a stored covariance matrix. A name that is not an
-argument of \code{mixture_regression()} is refused.}
-
-\item{cv}{\code{NULL} (default, no cross-validation) or a number of folds, 2
-or more. The units (the units of \code{id}, or the rows without \code{id}) are
-split into \code{cv} folds from \code{seed}; every model is refitted on all folds
-but one and the held-out units are scored under those estimates. The
-table gains \code{cv_log_likelihood} (the held-out log likelihood, marginal
-over the classes, summed over folds; higher is better), \code{cv_mean} (per
-unit), \code{cv_se} (the standard deviation of the per-unit means of the folds
-over the square root of the number of folds), \code{cv_folds_converged} and
-\code{cv_absolute_error} (the cross-validation error of Nielsen et al.,
-2014: the mean absolute difference between a held-out outcome and the
-class means weighted by the held-out unit's posterior class
-probabilities, all under the training estimates; \code{NA} for a binomial,
-ordinal or nominal outcome). \code{cv} equal to the
-number of units is leave-one-out. Not available with \code{weights}.}
+\item{cv}{Number of cross-validation folds (at least \code{2}) or \code{NULL} to skip
+cross-validation. The units (those of \code{id}, or the rows without \code{id}) are
+split into folds from \code{seed}. Every model is refitted on all folds but one,
+and the held-out units are scored under those estimates. A number of folds
+equal to the number of units is leave-one-out.}
 }
 \value{
-An object of class \code{latents_regression_enumeration}. Its table
-(from \code{\link[=as.data.frame]{as.data.frame()}}, \code{summary()} or \code{get_results(x, "fit")}) has
-one row per model, with these columns:
+An enumeration object whose table (from \code{as.data.frame()}, \code{summary()}, or
+\code{get_results(x, "fit")}) contains one row per model:
 \itemize{
-\item \code{n_classes}, \code{n_group_classes}, \code{log_likelihood}, \code{n_parameters};
-\item \code{aic}, \code{bic}, \code{bic_rows} (BIC with the number of rows as the sample
-size), \code{sabic} and \code{icl}: lower is better;
-\item \code{entropy}: between 0 and 1, higher meaning clearer classification;
-\item \code{smallest_share}: the proportion of the smallest class;
-\item \code{converged} and \code{n_best_replicated} (the number of starts that
-reached the best log likelihood);
-\item \code{note}: why a model could not be fitted; its other columns are \code{NA};
-\item \code{best_bic}: \code{TRUE} for the rows with the smallest reported BIC,
-without filtering on convergence;
-\item with \code{bootstrap > 0}: \code{blrt_statistic}, \code{blrt_p_value},
-\code{blrt_replicates} (the valid replicates), \code{blrt_n_invalid} (the
-failed, unconverged or otherwise invalid replicates; see Details)
-and \code{blrt_flagged} (a compatibility alias for \code{blrt_n_invalid}). The
-test of a row compares it with the row that has one class fewer.
-These columns are \code{NA} where the \code{k - 1} or \code{k} class model is
-missing or failed, and the p-value is \code{NA} when the observed fits
-fail validation or fewer than half of the requested replicates are
-valid.
+\item \code{n_classes}, \code{n_group_classes}, \code{log_likelihood}, and \code{n_parameters}.
+\item \code{aic}, \code{bic}, \code{bic_rows} (using row count as sample size), \code{sabic}, and
+\code{icl}, where lower is better.
+\item \code{entropy} (scaled from \code{0} to \code{1}, higher means clearer classification)
+and \code{smallest_share} (the proportion of the smallest class).
+\item \code{converged}, \code{n_best_replicated} (the starts that reached the best log
+likelihood), \code{note} (why a model could not be fitted, with \code{NA} in its
+other columns), and \code{best_bic}.
+\item With \code{bootstrap > 0}: \code{blrt_statistic}, \code{blrt_p_value}, \code{blrt_replicates}
+(the valid replicates), \code{blrt_n_invalid}, and \code{blrt_flagged} (an alias for
+\code{blrt_n_invalid}). The test of a row compares it with the row that has one
+class fewer. The columns are \code{NA} when either model is missing or failed.
+\item With \code{cv}: \code{cv_log_likelihood} (the held-out log likelihood, marginal over
+the classes and summed over folds, higher is better), \code{cv_mean} (per
+unit), \code{cv_se} (the standard deviation of the per-unit means of the folds
+over the square root of the number of folds), and \code{cv_folds_converged}.
+\item With \code{cv}: \code{cv_absolute_error}, the cross-validation error of Nielsen et
+al. (2014). It is the mean absolute difference between a held-out outcome
+and the class means weighted by the held-out unit's posterior class
+probabilities, all under the training estimates. It is \code{NA} for binomial,
+ordinal, or nominal outcomes.
 }
 
 \code{get_results(x, "model", n_classes = , n_group_classes = )} returns one
-fitted model (a \code{latents_mixture_regression}, \code{latents_growth_mixture},
-\code{latents_growth_integrated} or \code{latents_multivariate_regression} fit), \code{get_results(x, "tree")} the class tree
-and \code{get_results(x, "all")} the named list of the \code{fit} and \code{tree}
-tables; any other \code{what} raises \code{latents_bad_argument}. \code{print()} shows
-the main columns of the table.
-\code{plot()} draws AIC, BIC, SABIC and ICL across the classes (see
-\code{\link[=plot_enumeration]{plot_enumeration()}} for its other views, and \code{plot_views(x)} for the
-views a regression grid offers).
+fitted model, \code{get_results(x, "tree")} returns the class tree, and
+\code{get_results(x, "all")} returns both tables. \code{print()} shows the main table
+columns, and \code{plot()} draws \code{aic}, \code{bic}, \code{sabic}, and \code{icl} across classes.
+\code{\link[=plot_enumeration]{plot_enumeration()}} has its other views, and \code{plot_views(x)} lists them.
 }
 \description{
-\code{enumerate_regressions()} fits mixture regression models with different
-numbers of latent classes and compares them. The same outcome model is fitted
-across the requested class counts, so that researchers can assess whether
-additional classes provide a useful representation of variation in
-outcome-predictor relationships. The outcome distribution, predictors, and
-other supplied model settings remain common across candidates.
+\code{enumerate_regressions()} fits mixture regression models across requested
+numbers of latent classes and collects their comparison summaries.
+Researchers use it to judge whether adding classes improves how the model
+represents variation in outcome-predictor relationships.
 
-For supported two-level models, the function can also vary the number of
-group classes and fit each requested combination of class counts. The
-resulting table brings together information criteria, classification
-measures, class sizes, convergence, and likelihood replication. Individual
-fitted models are retained for examination of their coefficients,
-predictions, and class assignments.
-
-An optional parametric bootstrap likelihood-ratio test compares models with
-consecutive numbers of regression classes while holding the number of
-group classes fixed. This provides additional evidence about whether the
-improvement in likelihood supports the more complex specification.
+The outcome specification, predictors, and shared model settings stay fixed
+across candidates, and supported two-level models can also vary group
+classes. Fitted models stay stored in the returned object for later
+inspection.
 }
 \details{
-The optional parametric bootstrap likelihood-ratio test compares \code{k - 1}
-with \code{k} classes at a fixed number of group classes. Outcomes are simulated under the smaller model,
-and both models are refitted to each simulated dataset. The p-value is
-\code{(1 + b) / (1 + V)}, where \code{b} is the number of valid replicate statistics
-at least as large as the observed statistic and \code{V} is the number of valid
-replicates.
+\subsection{Comparing candidates and exclusions}{
+
+\code{best_bic} marks the smallest reported BIC among fitted rows without
+filtering out unconverged fits. Read it alongside convergence, likelihood
+replication, class sizes, and substantive regression meaning.
+
+\code{n_classes}, \code{n_group_classes}, and \code{vcov_type} cannot be passed in \code{...}.
+Joint survival models, models with \code{known_class}, \code{replicate_weights} or
+\code{random_membership}, and models with \code{random} whose classes are given per
+row must be fitted directly.
+
+\code{cv} is not accepted with \code{weights}, \code{strata} or \code{fpc}, with several
+outcomes, or with a transformed outcome.
+}
+
+\subsection{Bootstrap likelihood-ratio test}{
+
+When \code{bootstrap > 0}, the test compares \code{k - 1} against \code{k} classes at a
+fixed \code{n_group_classes} by simulating outcomes from the smaller model and
+refitting both models. The p-value is \code{(1 + b) / (1 + V)}, where \code{b} counts
+valid replicate statistics at least as large as the observed statistic and
+\code{V} is the valid replicate count.
 
 A replicate is invalid if a refit fails, does not converge, produces a
 degenerate random-effect covariance or inaccurate quadrature warning, or
-yields a negative likelihood-ratio statistic beyond numerical tolerance. A
-separated class does not make a replicate invalid, nor does a random-effect
-variance of zero for a non-Gaussian outcome: the likelihood is at its limit
-or maximum, and leaving such replicates out would remove large statistics
-and make the p-value too small. The p-value uses valid replicates only.
-Both valid and invalid counts are reported, and
-\code{latents_failed_replicates} warns when any replicate is invalid. The p-value
-is \code{NA} when fewer than half of the requested replicates are valid.
-Excluding invalid replicates conditions the reference distribution on
-successful estimation and may affect calibration. Report the invalid
-proportion and examine the refit diagnostics when interpreting the test.
+yields a negative likelihood-ratio statistic beyond numerical tolerance.
+Separated classes and zero random-effect variances for non-Gaussian outcomes
+remain valid, because dropping them would remove large statistics and make
+the p-value too small.
+
+The p-value is \code{NA} when the observed fits fail validation or fewer than
+half of the requested replicates are valid. Because excluding invalid
+replicates conditions the reference distribution on successful estimation
+and may affect calibration, report the invalid share and inspect refit
+diagnostics.
+
+The bootstrap test is not available with sampling weights, multiple
+outcomes, or \code{family = "two_part"}, and the outcome must be a plain column
+name.
 }
-\section{Interpretation}{
-
-The \code{best_bic} column identifies the smallest reported BIC among the fitted
-candidates; it does not exclude unconverged fits. Model assessment should
-therefore consider convergence and likelihood replication alongside
-information criteria, class sizes, and the meaning of the estimated
-regression relationships. Bootstrap results also require attention to
-unsuccessful refits, whose exclusion can affect the test.
 }
-
-\section{Conditions}{
-
-A model whose fit raises \code{latents_no_valid_start} or \code{latents_bad_data}
-at some count has a row of \code{NA} values with the condition message in \code{note}
-(and \code{print()} says how many); when every model fails with the same
-\code{latents_bad_data} error (a column that does not exist), that error is
-raised instead. Other errors stop the enumeration.
-\code{latents_bad_argument} for invalid \code{n_classes}, \code{n_group_classes},
-\code{bootstrap} or \code{bootstrap_starts}, for an invalid \code{seed}, for an argument
-in \code{...} that \code{\link[=mixture_regression]{mixture_regression()}} does not have, for \code{n_classes},
-\code{n_group_classes} or \code{vcov_type} passed through \code{...}, for a bootstrap
-test whose outcome is not a plain column name, and from \code{get_results()}
-for a model that is not in the grid or could not be fitted.
-\code{latents_unsupported_weights} for a bootstrap test with sampling
-weights. \code{latents_failed_replicates} is warned, naming the count, when
-some replicates are invalid (the p-value then uses the valid ones), and
-when the observed fits fail validation or fewer than half of the
-replicates are valid (the p-value is then \code{NA}).
-}
-
 \examples{
 classes <- enumerate_regressions(score ~ hours, data = study_hours,
                                  n_classes = 1:3, n_starts = 3, seed = 1)

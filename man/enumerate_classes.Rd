@@ -2,8 +2,7 @@
 % Please edit documentation in R/enumeration.R
 \name{enumerate_classes}
 \alias{enumerate_classes}
-\title{Fit models with different numbers of classes and collect their criteria and
-diagnostics for comparison}
+\title{Fit models with different numbers of classes and collect their criteria and diagnostics for comparison}
 \usage{
 enumerate_classes(
   data,
@@ -24,229 +23,205 @@ enumerate_classes(
 )
 }
 \arguments{
-\item{data}{A data frame with one row per observation: the indicators,
-the group identifier and, when used, the occasion column and
+\item{data}{A data frame with one row per observation, containing the
+indicators, the group identifier, and, when used, the occasion column and
 covariates. Use the same rows and scale for every candidate.}
 
-\item{vars}{Names of the indicator columns.}
+\item{vars}{Names of the indicator columns as a character vector.}
 
-\item{id}{The column identifying the groups the rows are nested in.
-\code{NULL} enumerates single-level models, with a message; \code{\link[=enumerate_lpa]{enumerate_lpa()}}
-and \code{\link[=enumerate_lca]{enumerate_lca()}} do that directly.}
+\item{id}{The column identifying the groups that rows are nested in. Passing
+\code{NULL} enumerates single-level models with a message; \code{\link[=enumerate_lpa]{enumerate_lpa()}} and
+\code{\link[=enumerate_lca]{enumerate_lca()}} fit those directly.}
 
-\item{n_profiles}{Profile (class) counts to try (default \code{1:4}; \code{2:4} for
-transition models, which need at least two profiles).}
+\item{n_profiles}{Profile or class counts to try. The default is \code{1:4},
+except for transition models, where the default is \code{2:4} because transition
+models need at least two profiles.}
 
-\item{n_group_classes}{Group-class counts to try (default \code{1:3}; default
-\code{1} with \code{time}, and only \code{1} with \code{id = NULL}). Every count is crossed
-with every value of \code{n_profiles}. A candidate with one profile and more
-than one group class is not identified: it is recorded as failed, with
-the reason in the \code{error} column.}
+\item{n_group_classes}{Group-class counts to try, crossed with every value
+of \code{n_profiles}. The default is \code{1:3}, \code{1} with \code{time}, and only \code{1} when
+\code{id = NULL}. A candidate with one profile and more than one group class is
+not identified and is recorded as failed, with the reason in the \code{error}
+column.}
 
-\item{model}{The covariance structures of the continuous indicators to
-fit at every combination of class counts:
+\item{model}{Covariance structures for continuous indicators to fit at every
+combination of class counts. The default is \code{"basic"} for profile models and
+\code{NULL} with \code{time}, which fits the structure \code{\link[=multilpa]{multilpa()}} uses by default
+(\code{"VVI"}). Passing \code{variance_model}, \code{covariance_model}, \code{volume}, \code{shape},
+or \code{orientation} in \code{...} sets one structure for every candidate, so \code{model}
+must then be omitted.
 \itemize{
-\item \code{"basic"} (default for profile models): four structures. \code{"EEI"}: the
-profiles share their variances and the indicators are uncorrelated
-within a profile. \code{"VVI"}: each profile has its own variances, still
-uncorrelated. \code{"EEE"}: the profiles share one covariance matrix.
-\code{"VVV"}: each profile has its own covariance matrix.
-\item \code{"all"}: all fourteen structures of mclust.
-\item One or more of the codes \code{"EII"}, \code{"VII"}, \code{"EEI"}, \code{"VEI"}, \code{"EVI"},
-\code{"VVI"}, \code{"EEE"}, \code{"VEE"}, \code{"EVE"}, \code{"VVE"}, \code{"EEV"}, \code{"VEV"},
-\code{"EVV"}, \code{"VVV"}: those structures only. The three letters are the
-volume, shape and orientation, each equal (\code{E}) or varying (\code{V})
-across profiles, with \code{I} for a spherical shape or no covariances;
-\code{\link[=multilpa]{multilpa()}} explains them.
-\item \code{NULL}: no structure is crossed, and every candidate has the
-structure \code{\link[=multilpa]{multilpa()}} fits by default (\code{"VVI"}). This is the default
-with \code{time}.
-}
+\item \code{"basic"}: Four structures: \code{"EEI"} (shared variances and uncorrelated
+indicators within a profile), \code{"VVI"} (profile-specific variances, still
+uncorrelated), \code{"EEE"} (shared covariance matrix), and \code{"VVV"}
+(profile-specific covariance matrices).
+\item \code{"all"}: All fourteen structures of mclust.
+\item Structure codes: One or more of \code{"EII"}, \code{"VII"}, \code{"EEI"}, \code{"VEI"},
+\code{"EVI"}, \code{"VVI"}, \code{"EEE"}, \code{"VEE"}, \code{"EVE"}, \code{"VVE"}, \code{"EEV"}, \code{"VEV"},
+\code{"EVV"}, and \code{"VVV"}. With \code{time}, only codes and \code{NULL} are accepted.
+With one continuous indicator, codes that coincide are fitted once.
+\item \code{NULL}: No structure is crossed, and every candidate keeps the default
+structure. With no continuous indicator, an explicit \code{model} is rejected.
+}}
 
-With \code{time}, only codes and \code{NULL} are accepted (\code{"basic"} and \code{"all"}
-are not). With one continuous indicator, codes that coincide are fitted
-once. With no continuous indicator there is no structure to cross, and
-an explicit \code{model} is an error. Giving \code{variance_model},
-\code{covariance_model}, \code{volume}, \code{shape} or \code{orientation} in \code{...} sets
-one structure for every candidate; \code{model} must then be left out.}
-
-\item{seed}{Optional integer seed, reproducing the starting values for
+\item{seed}{Optional integer seed that reproduces the starting values for
 the same data and controls.}
 
-\item{family}{Which model family to enumerate:
-\itemize{
-\item \code{"profiles"} (default): the profile model, over \code{n_profiles},
-\code{n_group_classes} and \code{model};
-\item one or more of \code{"additive"}, \code{"dispersion"} and
-\code{"additive_dispersion"}: those group-class families of \code{\link[=multilpa]{multilpa()}},
-over \code{family}, \code{n_group_classes} and \code{between_variance}. They need
-\code{id}, refuse \code{n_profiles}, \code{model} and \code{time}, and return a
-\code{latents_family_enumeration}.
-}
+\item{family}{Which model family to enumerate. The default is \code{"profiles"},
+which crosses \code{n_profiles}, \code{n_group_classes}, and \code{model}. Group-class
+families (\code{"additive"}, \code{"dispersion"}, \code{"additive_dispersion"}) enumerate
+over \code{family}, \code{n_group_classes}, and \code{between_variance}; they require \code{id}
+and cannot be combined with \code{n_profiles}, \code{model}, or \code{time}. The
+cross-level families of \code{\link[=multilpa]{multilpa()}} are not enumerated.}
 
-The cross-level families of \code{\link[=multilpa]{multilpa()}} are not enumerated.}
+\item{between_variance}{Restrictions on between-group variances for the
+group-class families only. The default \code{c("varying", "equal")} fits both
+\code{"varying"} (each group class has its own between-group variances) and
+\code{"equal"} (all group classes share them). The dispersion family uses
+\code{"equal"} only, and passing \code{between_variance} with \code{family = "profiles"} is
+rejected.}
 
-\item{between_variance}{For the group-class families only, the
-restrictions on the between-group variances to cross:
-\itemize{
-\item \code{"varying"}: each group class has its own between-group variances;
-\item \code{"equal"}: all group classes share them.
-}
+\item{time}{Name of the occasion column for enumerating latent transition
+models (\code{\link[=lta]{lta()}}) over \code{n_profiles} and \code{n_group_classes}. All other \code{\link[=lta]{lta()}}
+arguments in \code{...} stay fixed, and \code{model}, when supplied, crosses
+structures. The default \code{NULL} enumerates profile or class models, and
+\code{time} works only with \code{family = "profiles"}.}
 
-The default, \code{c("varying", "equal")}, fits both. The dispersion family
-is fitted with \code{"equal"} only. Giving the argument with
-\code{family = "profiles"} is an error.}
+\item{...}{Further arguments passed to \code{\link[=multilpa]{multilpa()}}, or to \code{\link[=lta]{lta()}} when
+\code{time} is set, applied to every candidate. Common choices are \code{n_starts},
+\code{max_iter}, \code{missing} (\code{"error"} or \code{"fiml"}), \code{categorical}, \code{centering},
+\code{scaling}, \code{drop_empty}, and \code{boundary} (\code{"allow"} or \code{"exclude"}).
+Group-class families accept only \code{n_starts}, \code{max_iter}, \code{tol}, and
+\code{min_variance}. With \code{local_dependence} between continuous indicators, only
+the structures \code{"EEI"} and \code{"VVI"} are crossed. Unrecognized names,
+\code{estimator}, \code{replicate_weights}, \code{replicate_scale}, \code{random_membership},
+\code{integration_points}, and \code{random_logits} are rejected.}
 
-\item{time}{The occasion column. Enumerates latent transition models
-(\code{\link[=lta]{lta()}}) over \code{n_profiles} and \code{n_group_classes}, every other \code{lta()}
-argument in \code{...} held fixed; \code{model}, when given, crosses structures.
-Profile family only; returns a \code{latents_transition_enumeration}.
-\code{NULL} (default) enumerates profile or class models.}
+\item{cores}{Maximum number of parallel workers, defaulting to \code{1} for
+serial execution. With \code{seed}, parallel and serial runs return the same
+result. On Windows, and on macOS with Apple's Accelerate BLAS, each worker
+is a separate R process, so memory use grows with \code{cores}. On Linux a
+session that holds much memory gets separate processes too, and no more
+workers than the memory left allows.}
 
-\item{...}{Further arguments of \code{\link[=multilpa]{multilpa()}}, or of \code{\link[=lta]{lta()}} with \code{time},
-used for every candidate: typically \code{n_starts}, \code{max_iter}, \code{missing}
-(\code{"error"} or \code{"fiml"}), \code{categorical}, \code{centering}, \code{scaling},
-\code{drop_empty} and \code{boundary} (\code{"allow"} or \code{"exclude"}). The group-class
-families take only \code{n_starts}, \code{max_iter}, \code{tol} and \code{min_variance}. A
-name that is not an argument of the fitting function is refused.}
+\item{type}{Explicit model kind to fit. The default \code{NULL} infers the kind
+from \code{time} and the indicators in \code{categorical}, \code{ordinal}, and \code{count}.
+\code{"lpa"} requires continuous indicators and \code{time = NULL}; \code{"lca"} treats
+indicators as categorical (including numeric codes, keeping \code{ordinal} or
+\code{count} distributions and adding \code{categorical}); \code{"lta"} requires \code{time} and
+reads \code{categorical} as \code{\link[=lta]{lta()}} does, without making numeric indicators
+categorical. Explicit types require \code{family = "profiles"}.}
 
-\item{cores}{Maximum number of parallel workers (default 1, serial). With
-\code{seed}, parallel and serial runs give the same result. On Windows, and
-on macOS with Apple's Accelerate BLAS, each worker is a separate R
-process, so memory grows with \code{cores}. On Linux a session that holds
-much memory gets separate processes too, and no more workers than the
-memory left allows.}
+\item{verbose}{Logical flag controlling progress messages at candidate
+preparation, start screening, fitting, and completion. The default is \code{TRUE}
+when \code{cores > 1} and \code{FALSE} otherwise; group-class families do not report
+progress this way.}
 
-\item{type}{The kind of model, stated explicitly:
-\itemize{
-\item \code{NULL} (default): read from the other arguments. \code{time} gives
-transition models; otherwise the indicators named in \code{categorical},
-\code{ordinal} and \code{count} decide between profile, class and mixed models;
-\item \code{"lpa"}: latent profile models. Every indicator is continuous;
-\code{categorical}, \code{ordinal} and \code{count} are refused;
-\item \code{"lca"}: latent class models. Every indicator is categorical, numeric
-codes included, as \code{\link[=multilca]{multilca()}} does (indicators in \code{ordinal} or
-\code{count} keep those distributions, and \code{categorical} adds to the set);
-\item \code{"lta"}: latent transition models. Needs \code{time}, and reads the
-measurement from \code{categorical}, as \code{\link[=lta]{lta()}} does, without making
-numeric indicators categorical.
-}
-
-\code{"lpa"} and \code{"lca"} need \code{time = NULL}, and an explicit type needs
-\code{family = "profiles"}.}
-
-\item{verbose}{\code{TRUE} reports progress with one message each when the
-candidates are prepared, when starts are screened, when they are fitted
-and when the grid is done; \code{FALSE} is silent. The default is \code{TRUE} when
-\code{cores > 1} and \code{FALSE} otherwise. Not reported for the group-class
-families.}
-
-\item{cv}{\code{NULL} (default, no cross-validation) or a number of folds, 2
-or more, for profile and class grids. The units (rows; groups of \code{id}
-in a two-level grid) are split into \code{cv} folds from \code{seed}; every
-candidate is refitted on all folds but one and the log likelihood of
-the held-out units is evaluated under those estimates, marginal over
-the classes. The candidates table gains \code{cv_log_likelihood} (the sum
-over folds, higher is better), \code{cv_mean} (per unit), \code{cv_se} (the
-standard deviation of the per-unit means of the folds over the square root
-of the number of folds) and \code{cv_folds_converged} (the number of
-converged training fits). \code{cv} equal to the number of units is
-leave-one-out. The refits run on one core. Not available with
-\code{weights}, \code{strata} or \code{fpc}.}
+\item{cv}{Number of cross-validation folds (\code{2} or more) for profile and
+class grids, or \code{NULL} (default) for no cross-validation. Units (rows, or
+groups of \code{id} in two-level grids) are split from \code{seed}, each candidate is
+refitted on training folds on one core, and held-out log likelihoods are
+evaluated marginally over classes. Setting \code{cv} equal to the unit count
+gives leave-one-out validation, and \code{cv} is unavailable with \code{weights},
+\code{strata}, \code{fpc}, \code{time}, membership covariates, or non-profile families.}
 }
 \value{
-An enumeration grid that keeps every fitted candidate. Its class
-depends on what was enumerated:
+An enumeration grid keeping every fitted candidate. The print header names
+the resolved type (LPA, LCA, LTA, mixed, or family).
+
+\code{\link[=get_candidates]{get_candidates()}} (and \code{as.data.frame()}) returns one row per candidate,
+named like \code{"profiles3_groups2"}, \code{"profiles3_groups2_VVI"} when structures
+are crossed, \code{"classes3_groups2"} when every indicator is categorical,
+\code{"profiles3"} on single-level grids, or \code{"additive_groups2"} on family
+grids. \code{\link[=get_candidates]{get_candidates()}} leaves out columns that are empty in every row,
+and \code{as.data.frame()} keeps them.
 \itemize{
-\item \code{multilpa_enumeration}: profile, class or mixed models (the default);
-\item \code{latents_transition_enumeration}: transition models (with \code{time});
-\item \code{latents_family_enumeration}: group-class families (with \code{family}).
+\item \code{n_profiles}, \code{n_group_classes}, \code{model}, \code{log_likelihood},
+\code{n_parameters}: Grid coordinates, covariance structure (or \code{NA} when a
+fitted model has no continuous indicators), log likelihood, and parameter
+count.
+\item Information criteria: \code{aic}, \code{kic}, \code{aic3}, \code{bic}, \code{sabic}, \code{caic}, \code{awe},
+\code{icl}, and \code{clc} (lower is better). On profile or class grids, criteria
+after \code{aic3} have \verb{_groups} (group count as sample size) and \verb{_individual}
+(row count) columns; transition and family grids report \code{aic}, \code{bic}, and
+\code{bic_individual}.
+\item \code{profile_entropy}, \code{group_entropy}: Relative entropies between \code{0} and \code{1}
+(higher means clearer classification); transition and family grids use
+\code{entropy}.
+\item \code{avepp_min}, \code{avepp_max}, \code{avepp_mean}, \code{avepp_below}: Smallest, largest,
+and mean average posterior probability of the assigned class across
+profiles (with \code{avepp_below} counting classes below \code{0.8}), plus
+\verb{group_avepp_*} equivalents on profile or class grids.
+\item \code{converged}, \code{boundary}, \code{n_best_replicated}: Convergence indicator,
+active boundary flag, and number of starts reaching the best log
+likelihood.
+\item \code{min_standardized_eigenvalue}, \code{min_gaussian_mass}: On profile or class
+grids, the smallest eigenvalue of any profile's covariance matrix relative
+to the variances in the data, and the smallest posterior mass of any
+profile.
+\item \code{error}, \code{warnings}: Failure reason for non-fitted candidates (with \code{NA}
+values elsewhere in the row), and the warnings of each candidate.
 }
 
-The print header names the resolved type (LPA, LCA, LTA, mixed or
-family).
-
-On every grid, \code{\link[=get_candidates]{get_candidates()}} (also \code{\link[=as.data.frame]{as.data.frame()}}) gives one
-row per candidate, named like \code{"profiles3_groups2"}: with the structure
-appended, as in \code{"profiles3_groups2_VVI"}, when several are crossed;
-with \code{classes} for \code{profiles} when every indicator is categorical;
-without the \code{groups} part on a single-level grid (\code{"profiles3"}); and
-by family on a family grid (\code{"additive_groups2"}). Its columns:
+Other functions read the grid:
 \itemize{
-\item \code{n_profiles}, \code{n_group_classes}, \code{model}, \code{log_likelihood} and
-\code{n_parameters};
-\item the information criteria \code{aic}, \code{kic}, \code{aic3}, \code{bic}, \code{sabic}, \code{caic},
-\code{awe}, \code{icl} and \code{clc}. On a profile or class grid each except \code{aic},
-\code{kic} and \code{aic3} has two columns: \verb{_groups} uses the number of groups as the
-sample size and \verb{_individual} the number of rows. Lower is better.
-A transition or family grid has \code{aic}, \code{bic} (groups) and
-\code{bic_individual};
-\item \code{profile_entropy} and \code{group_entropy} (\code{entropy} on a transition or
-family grid): relative entropy between 0 and 1, higher meaning
-clearer classification;
-\item on a profile or class grid, the average posterior probability of the
-assigned class (\code{avepp_min}, \code{avepp_max}, \code{avepp_mean}, and
-\code{avepp_below}, the number of classes under 0.8), with the same for
-group classes as \verb{group_avepp_*};
-\item \code{converged}, \code{boundary} (an estimate at its bound) and
-\code{n_best_replicated} (the number of starts that reached the best log
-likelihood);
-\item \code{error}: why a candidate could not be fitted. Such a candidate keeps
-its row, with \code{NA} values. A transition or family grid also has
-\code{warnings}, the warnings of each candidate.
+\item \code{\link[=get_best]{get_best()}} gives the best candidate per criterion.
+\item \code{\link[=get_tree]{get_tree()}} and \code{\link[=plot_tree]{plot_tree()}} show how classes split.
+\item \code{\link[=get_entropy]{get_entropy()}}, \code{\link[=get_avepp]{get_avepp()}}, and \code{\link[=get_classification]{get_classification()}} give the
+classification tables of every candidate.
+\item \code{\link[=plot_criteria]{plot_criteria()}} draws the criteria.
+\item \code{\link[=get_candidate]{get_candidate()}} returns one fitted candidate, and \code{\link[=compare_models]{compare_models()}}
+compares candidates by name. A family grid is compared in its own
+candidates table.
+\item \code{\link[=get_deltas]{get_deltas()}} and \code{\link[=get_knees]{get_knees()}} are available on a profile or class grid.
+\item \code{summary()} prints one screen of the evidence on a profile or class grid,
+and is the candidates table on a transition or family grid.
 }
 
-Columns empty in every row are left out. The other accessors:
-\code{\link[=get_best]{get_best()}} gives the best candidate per criterion; \code{\link[=get_tree]{get_tree()}} and
-\code{\link[=plot_tree]{plot_tree()}} how classes split; \code{\link[=get_entropy]{get_entropy()}}, \code{\link[=get_avepp]{get_avepp()}} and
-\code{\link[=get_classification]{get_classification()}} the classification tables of every candidate;
-\code{\link[=plot_criteria]{plot_criteria()}} the criteria; \code{\link[=get_candidate]{get_candidate()}} one fitted candidate;
-\code{\link[=compare_models]{compare_models()}} candidates by name (a family grid is compared in its
-own candidates table). A profile or class grid also has \code{\link[=get_deltas]{get_deltas()}}
-and \code{\link[=get_knees]{get_knees()}}, and a \code{summary()} that prints one screen of the
-evidence; a transition or family grid's \code{summary()} is its candidates
-table. No candidate is selected automatically.
+No candidate is selected automatically.
 }
 \description{
-\code{enumerate_classes()} fits every candidate in a grid of class counts
-(and, for continuous indicators, covariance structures) and collects
-their information criteria, classification quality and estimation
-diagnostics in one object. It covers latent profile, latent class and
-latent transition models, single-level or two-level, and the additive,
-dispersion and additive-dispersion families of \code{\link[=multilpa]{multilpa()}}. The fitted
-candidates stay in the result (see \emph{Value}).
+\code{enumerate_classes()} fits every candidate in a grid of class counts and
+collects their information criteria, classification quality, and estimation
+diagnostics in one object. For continuous indicators, the grid can also
+cross covariance structures.
 
-Information criteria summarise relative support; entropy and average
-posteriors describe classification certainty within each candidate.
-Neither picks a solution: also check that the best likelihood was
-replicated across starts, that no estimate sits at a bound, and that an
-added class brings interpretable differences in the response patterns.
-More profiles can stand in for covariances a diagonal structure cannot
-hold, so compare class counts alongside plausible structures. The grid
-is the analyst's: when every criterion is lowest at its edge, extend it.
+The function covers latent profile, latent class, and latent transition
+models, both single-level and two-level. It also covers the additive,
+dispersion, and additive-dispersion families of \code{\link[=multilpa]{multilpa()}}. The fitted
+candidates stay inside the returned object for later inspection.
+
+Information criteria summarize relative support across models, while entropy
+and average posterior probabilities describe classification certainty inside
+each candidate. None of these numbers picks a solution on its own.
+Researchers should also check that the best likelihood was replicated across
+starts, that no estimate sits at a bound, and that an added class brings
+interpretable differences in response patterns. More profiles can stand in
+for covariances that a diagonal structure cannot hold, so compare class
+counts alongside plausible structures. Extend the grid whenever every
+criterion is lowest at an edge.
 }
-\section{Conditions}{
+\details{
+For covariance structure codes, the three letters represent volume, shape,
+and orientation across profiles, each equal (\code{E}) or varying (\code{V}). \code{I}
+denotes a spherical shape or no within-profile covariances; \code{\link[=multilpa]{multilpa()}}
+documents these structures in full.
 
-\code{latents_bad_argument} for an argument value or combination that is not
-accepted: a \code{type} that conflicts with \code{time}, \code{family} or the
-measurement arguments; \code{model} given with another structure argument,
-with no continuous indicator, or naming an unknown structure;
-\code{n_profiles} or \code{model} with a group-class family; \code{between_variance}
-with the profile family; more than one group class with \code{id = NULL}; a
-name in \code{...} that the fitting function does not have.
-\code{latents_bad_transition} for a transition grid with fewer than two
-profiles. A candidate that fails for a reason of its own stays in the
-grid with its \code{error}. When every candidate fails for the same reason in
-the data or the arguments (a column that does not exist, for example),
-that error is raised instead: \code{latents_bad_data},
-\code{latents_bad_categorical}, \code{latents_missing_data}, \code{latents_bad_weights}
-or \code{latents_bad_argument}. The candidates' warnings are raised once the
-grid is fitted. When a converged candidate fitted from two or more
-starts reached its best log likelihood from one of them only, a
-\code{latents_single_start} message names it once per grid.
-\link{latents-conditions} lists every condition.
+When \code{cv} is supplied, the candidate table gains four columns:
+\itemize{
+\item \code{cv_log_likelihood}: Sum of held-out log likelihoods across folds (higher
+is better).
+\item \code{cv_mean}: Mean held-out log likelihood per unit.
+\item \code{cv_se}: Standard deviation of per-unit fold means divided by the square
+root of the number of folds.
+\item \code{cv_folds_converged}: Number of training fits that converged.
 }
 
+When every candidate fails for the same data or argument reason, that error
+is raised directly instead of leaving only failed rows. Candidate warnings
+are raised once the grid finishes. If a converged candidate fitted from two
+or more starts reaches its best log likelihood from only one start, a
+message names it once per grid.
+}
 \examples{
 # Course sessions nested in students: numbers of session profiles and of
 # student classes.
@@ -276,6 +251,6 @@ classes <- enumerate_classes(subset(student_esm, day <= 1), items,
 classes
 }
 \seealso{
-\code{\link[=get_candidate]{get_candidate()}}, \code{\link[=bootstrap_lrt]{bootstrap_lrt()}} to test one class count
-against the next, \code{\link[=enumerate_regressions]{enumerate_regressions()}} for mixture regressions.
+\code{\link[=get_candidate]{get_candidate()}}, \code{\link[=bootstrap_lrt]{bootstrap_lrt()}} to test one class count against the
+next, \code{\link[=enumerate_regressions]{enumerate_regressions()}} for mixture regressions.
 }

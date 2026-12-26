@@ -7,116 +7,126 @@
 goodness_of_fit(x, iter = 0L, seed = NULL, n_starts = NULL)
 }
 \arguments{
-\item{x}{A converged profile model from \code{\link[=lpa]{lpa()}}, \code{\link[=multilpa]{multilpa()}} or \code{\link[=fmm]{fmm()}}
-whose indicators are all continuous, complete and not centred or scaled,
-or a converged class model from \code{\link[=lca]{lca()}}, \code{\link[=multilca]{multilca()}} or \code{\link[=lta]{lta()}}
-whose indicators are all categorical or ordinal, in both cases without direct effects,
-sampling weights, a survey design (\code{strata}, \code{fpc}) or a prior (other
-than \code{bayes_constants(0, 0, 0)}, which is maximum likelihood). Membership
-covariates and groups of several rows are allowed; a transition model
-must have one transition matrix for all occasions and no covariates,
-known classes or clusters. Missing indicator values are allowed.}
+\item{x}{A converged model object to evaluate. It must be a profile model
+from \code{\link[=lpa]{lpa()}}, \code{\link[=multilpa]{multilpa()}}, or \code{\link[=fmm]{fmm()}} whose indicators are all continuous,
+complete, uncentred, and unscaled, or a class model from \code{\link[=lca]{lca()}},
+\code{\link[=multilca]{multilca()}}, or \code{\link[=lta]{lta()}} whose indicators are all categorical or ordinal.
+Neither may include direct effects, a noise component, sampling weights, a
+survey design (\code{strata}, \code{fpc}), or a prior other than
+\code{bayes_constants(0, 0, 0)}, which is maximum likelihood. Membership
+covariates and multi-row groups are allowed, and a class model may have
+missing indicator values. A transition model must use one transition matrix
+across all occasions and have no covariates, movers and stayers, known
+classes, or clusters.}
 
-\item{iter}{Number of parametric bootstrap replicates; \code{0} (default)
-reports the asymptotic p-values only.}
+\item{iter}{The number of parametric bootstrap replicates, defaulting to
+\code{0L} for asymptotic p-values only. A positive number must be at least \code{2}.}
 
-\item{seed}{\code{NULL}, or a whole number making the bootstrap reproducible.}
+\item{seed}{A whole number or \code{NULL} (the default) to make the bootstrap
+reproducible.}
 
-\item{n_starts}{\code{NULL} (default) refits each replicate with the starts
-the model was fitted with; a number overrides them. Class models only.}
+\item{n_starts}{The number of starts used when refitting bootstrap
+replicates, defaulting to \code{NULL} to reuse the model's original starts. It
+applies only to class models and cannot be given for a profile model.}
 }
 \value{
-A data frame of class \code{latents_table}, one row per statistic:
-\code{statistic} (\code{"likelihood_ratio"}, \code{"pearson"}, \code{"cressie_read"},
-\code{"dissimilarity"}), \code{value}, \code{df}, \code{p_value}, \code{bootstrap_p},
-\code{bootstrap_se} (its Monte Carlo standard error) and \code{n_valid} (the valid
-replicates; the bootstrap columns are \code{NA} when \code{iter = 0}). For a
-profile model, one row per test: \code{statistic} (\code{"skewness"},
-\code{"kurtosis"}), \code{level} (\code{"multivariate"}, \code{"univariate"},
-\code{"bivariate"}), \code{indicator_1}, \code{indicator_2} (\code{NA} where the level has
-none), \code{value}, \code{bootstrap_mean} and \code{bootstrap_sd} (of the simulated
-samples), \code{bootstrap_p} and \code{n_valid}.
-
-Errors: \code{latents_unsupported_fit_statistic} for a fit that mixes
-continuous and categorical indicators, a count or censored indicator,
-missing values of continuous indicators, a noise component, direct effects or a survey design, and for
-a transition model with covariates, occasion-specific or second-order
-transitions, movers and stayers, known classes or clusters;
-\code{latents_unsupported_weights} for a weighted fit; \code{latents_no_converge}
-for a fit that did not converge; \code{latents_unsupported_prior} for a fit
-at a posterior mode; \code{latents_not_a_fit} for an object that is not a
-fit; \code{latents_bad_argument} for a bad \code{iter}, \code{seed} or \code{n_starts}. A
-bootstrap with invalid replicates warns (\code{latents_failed_replicates}).
+A data frame of one row per statistic for class and transition models, with
+columns \code{statistic} (\code{"likelihood_ratio"}, \code{"pearson"}, \code{"cressie_read"},
+\code{"dissimilarity"}), \code{value}, \code{df}, \code{p_value}, \code{bootstrap_p}, \code{bootstrap_se}
+(the Monte Carlo standard error of \code{bootstrap_p}), and \code{n_valid} (the valid
+replicates). All bootstrap columns are \code{NA} when \code{iter = 0}. For profile
+models, one row per test with \code{statistic} (\code{"skewness"}, \code{"kurtosis"}),
+\code{level} (\code{"multivariate"}, \code{"univariate"}, \code{"bivariate"}), \code{indicator_1},
+\code{indicator_2} (\code{NA} when absent), \code{value}, \code{bootstrap_mean} and
+\code{bootstrap_sd} (of the simulated samples), \code{bootstrap_p}, and \code{n_valid}.
 }
 \description{
-\code{goodness_of_fit()} compares the response patterns a latent class model
-implies with those observed: the likelihood-ratio statistic \code{L2}
-(also written \code{G2}), Pearson's \code{X2}, the Cressie-Read statistic and the
-dissimilarity index, with degrees of freedom, asymptotic p-values and,
-on request, parametric bootstrap p-values. \code{\link[=get_response_patterns]{get_response_patterns()}}
-returns the pattern-by-pattern table the statistics are summed from. For a
-profile model it tests whether the indicators' skewness and kurtosis are
-those the mixture implies.
+\code{goodness_of_fit()} checks how closely a fitted latent class or profile
+model matches the data. For class and transition models, it compares
+observed response patterns with model-expected counts using the
+likelihood-ratio statistic (\code{L2}, also written \code{G2}), Pearson's \code{X2}, the
+Cressie-Read statistic, and the dissimilarity index.
+\code{\link[=get_response_patterns]{get_response_patterns()}} returns the pattern-by-pattern table behind those
+sums. For profile models, it tests whether the indicators' skewness and
+kurtosis match what the mixture implies.
 }
 \details{
+\subsection{Reading the output}{
+
+For class and transition models, the table reports four fit statistics. \code{L2}
+and \code{X2} measure discrepancy between observed and expected counts, \code{CR2}
+gives the Cressie-Read statistic, and \code{DI} is the dissimilarity index, the
+share of cases that would need to move cells for a perfect fit. When degrees
+of freedom are positive, \code{p_value} is the upper chi-square tail for \code{L2},
+\code{X2}, and \code{CR2}, and is \code{NA} otherwise or for \code{DI}, which is a descriptive
+measure.
+
+For profile models with continuous indicators only, the function tests
+moments rather than response-pattern cells (Mplus TECH13). It reports
+Mardia's (1970) multivariate skewness and kurtosis across all indicators and
+each pair, plus each indicator's skewness and excess kurtosis. The reference
+distribution comes from \code{iter} samples drawn from the fitted model. Each
+sample has its own parameters, drawn from the normal distribution of the
+estimates (observed information), so that their uncertainty enters, and
+nothing is refitted. \code{bootstrap_p} is two-sided, twice the smaller tail. A
+small value says that the mixture does not reproduce the shape of the data,
+as when the components are not normal or a class is missing. Mplus divides
+by \code{n - 1} in the variance of its univariate tests, which changes their
+value slightly and their p-value not at all.
+}
+
+\subsection{Response patterns and missing data}{
+
 Cases are grouped by their response pattern (a cell of the table of all
-indicators) and by the indicators they observed (one multinomial per
-missing-data pattern, of size \code{N_u}). A pattern's expected count is
-\code{N_u} times the probability the model gives it. Summing over the \code{I}
-observed patterns, with \code{n} observed and \code{m} expected counts:
-\verb{L2 = 2 sum n log(n / m)}, \verb{X2 = sum n^2 / m - N},
-\verb{CR2 = 1.8 sum n ((n / m)^(2/3) - 1)} and
-\verb{DI = (sum |n - m| + N - sum m) / (2N)}, the share of cases that would
-have to move cells for a perfect fit. The degrees of freedom are
-\code{min(sum_u (C_u - 1), N) - q}, with \code{C_u} the cells of multinomial \code{u}
-and \code{q} the free parameters (Latent GOLD's definition; Mplus does not
-bound by \code{N}). \code{p_value} is the chi-square tail of \code{L2}, \code{X2} and \code{CR2};
-it is \code{NA} when the degrees of freedom are not positive, and for the
-dissimilarity index, a descriptive measure. A joined \code{local_dependence}
-pair counts as its two items: a case that observed one of them is in the
-multinomial of that item alone.
+indicators) and by the indicators they observed. Each missing-data pattern
+\code{u} forms one multinomial of size \code{N_u}, and the expected count of a
+response pattern is \code{N_u} times the probability the model gives it. Summing
+over \code{I} observed patterns with observed counts \code{n} and expected counts \code{m}:
 
-With missing values each missing-data pattern's multinomial is compared
-with the model's marginal probabilities, which treats the set of
-indicators a case observed as fixed: the reference distributions assume
-the values are missing completely at random (MCAR). Under MAR, where
-missingness depends on the observed values, a correct model can be
-rejected; the bootstrap keeps each case's observed indicators and shares
-the assumption.
+\if{html}{\out{<div class="sourceCode">}}\preformatted{L2 = 2 sum n log(n / m)
+X2 = sum n^2 / m - N
+CR2 = 1.8 sum n ((n / m)^(2/3) - 1)
+DI = (sum |n - m| + N - sum m) / (2N)
+}\if{html}{\out{</div>}}
 
-Three kinds of fit have their own table, with the same statistics. With
-membership covariates the table is collapsed over them: a pattern's
-expected count is the sum of the probabilities the cases of its
-multinomial give it, each from its own covariates. In a two-level model
-the cells are the rows' patterns, with the class probabilities averaged
-over the group classes. Neither table has a chi-square reference, so
-\code{df} and \code{p_value} are \code{NA} and the bootstrap gives the p-value. In a
-transition model a cell is a unit's responses at all occasions (the
-Mplus TECH10 table), with degrees of freedom as above. The bootstrap
-keeps the covariates, groups and occasions as observed.
+Degrees of freedom are \code{min(sum_u (C_u - 1), N) - q}, where \code{C_u} is the
+cell count of multinomial \code{u} and \code{q} is the number of free parameters. This
+is the definition of Latent GOLD; Mplus does not bound by \code{N}. A joined
+\code{local_dependence} pair counts as its two items, and a case observing one
+item enters that item's multinomial alone.
+
+With missing values, each missing-data pattern is compared with the model's
+marginal probabilities, which assumes that the values are missing completely
+at random. When missingness depends on the observed values, a correct model
+can be rejected. The bootstrap keeps each case's observed indicators and
+shares the assumption.
+}
+
+\subsection{Special tables and bootstrap}{
+\itemize{
+\item Membership covariates: The table collapses over covariates by summing each
+case's model probabilities, each from its own covariates.
+\item Two-level models: Cells are row patterns with class probabilities averaged
+over group classes.
+\item Transition models: Cells are a unit's responses at all occasions (the
+Mplus TECH10 table), with degrees of freedom as above.
+}
+
+The tables with covariates and of two-level models have no chi-square
+reference, so \code{df} and \code{p_value} are \code{NA} and the bootstrap gives the
+p-value. The bootstrap keeps the covariates, groups, and occasions as
+observed.
 
 In sparse tables, where \code{X2} and \code{L2} differ markedly, the chi-square
-reference does not hold. \code{iter} replicates then draw \code{N} cases from the
-fitted model (keeping each case's observed indicators), refit the same
-model (its \code{fixed} blocks and constraints, with the fitted solution as
-the first start) and recompute the four statistics; \code{bootstrap_p} is
-\verb{(1 + #\{T* >= T\}) / (V + 1)} over the \code{V} valid replicates, as in
-\code{\link[=bootstrap_lrt]{bootstrap_lrt()}}. A replicate is invalid when its refit fails or does
-not converge, or when its draw misses a category of an indicator, since
-its refit would then be a smaller model.
-
-A profile model (continuous indicators only) is tested on its moments
-(Mplus TECH13): Mardia's (1970) multivariate skewness and kurtosis of all
-indicators and of each pair, and each indicator's own skewness and excess
-kurtosis. \code{iter} samples drawn from the fitted model give each statistic's
-reference distribution. Each sample has its own parameters, drawn from the
-normal distribution of the estimates (observed information), so that their
-uncertainty enters; nothing is refitted, since the statistics are of the
-data alone. The p-value is two-sided, twice the smaller tail. A small
-one says that the mixture does not reproduce the shape of the data, as
-when the components are not normal or a class is missing. Mplus divides by
-\code{n - 1} in the variance of its univariate tests, which changes their value
-slightly and their p-value not at all.
+reference does not hold. The \code{iter} replicates then draw \code{N} cases from the
+fitted model, keeping each case's observed indicators. Each replicate refits
+the model with its \code{fixed} blocks, constraints, and fitted solution as the
+first start, and recomputes the four statistics. The p-value is
+\verb{bootstrap_p = (1 + #\{T* >= T\}) / (V + 1)} over the \code{V} valid replicates, as
+in \code{\link[=bootstrap_lrt]{bootstrap_lrt()}}. Replicates whose refit fails or does not converge, or
+whose draw misses a category of an indicator, are excluded. With fewer than
+half of the replicates valid, \code{bootstrap_p} is \code{NA}.
+}
 }
 \examples{
 fit <- lca(student_esm, c("time_with_friends", "on_social_media", "sports",
@@ -135,16 +145,16 @@ Cressie, N., & Read, T. R. C. (1984). Multinomial goodness-of-fit tests.
 \emph{Journal of the Royal Statistical Society B}, 46(3), 440-464.
 
 Langeheine, R., Pannekoek, J., & van de Pol, F. (1996). Bootstrapping
-goodness-of-fit measures in categorical data analysis. \emph{Sociological
-Methods & Research}, 24(4), 492-516.
+goodness-of-fit measures in categorical data analysis. \emph{Sociological Methods
+& Research}, 24(4), 492-516.
 
 Mardia, K. V. (1970). Measures of multivariate skewness and kurtosis with
 applications. \emph{Biometrika}, 57(3), 519-530.
 
-Vermunt, J. K., & Magidson, J. (2016). \emph{Technical guide for Latent GOLD
-5.1: Basic, advanced, and syntax}. Statistical Innovations.
+Vermunt, J. K., & Magidson, J. (2016). \emph{Technical guide for Latent GOLD 5.1:
+Basic, advanced, and syntax}. Statistical Innovations.
 }
 \seealso{
-\code{\link[=get_response_patterns]{get_response_patterns()}} for the cells; \code{\link[=get_residuals]{get_residuals()}} for
-bivariate residuals; \code{\link[=bootstrap_lrt]{bootstrap_lrt()}} for comparing class counts.
+\code{\link[=get_response_patterns]{get_response_patterns()}} for the cells, \code{\link[=get_residuals]{get_residuals()}} for bivariate
+residuals, and \code{\link[=bootstrap_lrt]{bootstrap_lrt()}} for comparing class counts.
 }

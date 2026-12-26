@@ -2,56 +2,58 @@
 % Please edit documentation in R/wildcards.R
 \name{get_knees}
 \alias{get_knees}
-\title{Get the candidate after which adding classes improves each information
-criterion much less}
+\title{Get the candidate after which adding classes improves each information criterion much less}
 \usage{
 get_knees(x)
 }
 \arguments{
-\item{x}{A profile or class grid from \code{\link[=enumerate_lpa]{enumerate_lpa()}},
-\code{\link[=enumerate_lca]{enumerate_lca()}} or \code{\link[=enumerate_classes]{enumerate_classes()}}. Transition grids, grids of
-group-class families and regression grids have no such table and are
-refused.}
+\item{x}{Supplies the enumeration grid from \code{\link[=enumerate_lpa]{enumerate_lpa()}},
+\code{\link[=enumerate_lca]{enumerate_lca()}}, or \code{\link[=enumerate_classes]{enumerate_classes()}}. There is no default value.
+Transition grids, grids of group-class families, regression grids, and grids
+over distributions do not provide this table and are not accepted.}
 }
 \value{
-A data frame with one row per line and the columns:
+A data frame with one row per line and the following columns:
 \itemize{
-\item \code{direction}: \code{"profiles"} (along the number of profiles, at a fixed
-number of group classes), \code{"group_classes"} (along the number of
-group classes, at a fixed number of profiles) or \code{"parameters"}
-(every candidate, ordered by its number of parameters);
-\item \code{line}: what is held fixed along the line;
-\item \code{criterion}: the name of the criterion, \code{bic_groups};
-\item \code{from}, \code{to}: the first and the last candidate of the line;
-\item \code{n_points}: the number of candidates on the line;
-\item \code{knee_candidate}: the candidate at the knee; \code{NA} when the line has
-none;
-\item \code{distance}: how far the knee lies below the straight line, in the
-rescaled units;
-\item \code{knee_without_largest}: the knee when the largest candidate is left
-out;
-\item \code{stable}: \code{TRUE} when the two knees are the same candidate; \code{NA}
-when the line has fewer than four candidates;
-\item \code{note}: why a knee or its stability is missing.
+\item \code{direction}: Identifies \code{"profiles"} along the number of profiles at a
+fixed number of group classes, \code{"group_classes"} along the number of group
+classes at a fixed number of profiles, or \code{"parameters"} for every
+candidate of one covariance structure, ordered by parameter count.
+\item \code{line}: Records which quantity is held fixed along the line.
+\item \code{criterion}: Records the criterion name, which is \code{bic_groups}.
+\item \code{from}: Gives the first candidate on the line.
+\item \code{to}: Gives the last candidate on the line.
+\item \code{n_points}: Gives the number of candidates on the line. Candidates that
+did not converge are left out.
+\item \code{knee_candidate}: Gives the candidate at the knee, or \code{NA} when no knee
+exists.
+\item \code{distance}: Gives how far the knee sits below the straight line in
+rescaled units.
+\item \code{knee_without_largest}: Gives the knee found after leaving out the largest
+candidate.
+\item \code{stable}: Reports \code{TRUE} when both knees match, or \code{NA} when the line has
+no knee or fewer than four candidates.
+\item \code{note}: Explains why a knee or its stability is missing, or says that the
+knee moves when the largest candidate is left out.
 }
-
-Errors: \code{latents_bad_argument} for a transition, family or regression
-grid, naming the tables it has; \code{latents_not_a_fit} when \code{x} is not an
-enumeration grid.
 }
 \description{
-\code{get_knees()} returns the knee of every line of a profile or class grid: the
-candidate after which adding classes lowers the criterion much less than
-before, and whether the knee stays the same when the largest candidate is
-left out. The criterion is \code{bic_groups}, BIC with the number of groups as the
-sample size.
+\code{get_knees()} finds the knee along each line of a profile or class grid. The
+knee is the candidate model after which adding more classes lowers the
+information criterion much less than before. The function also checks
+whether that knee stays the same when the largest candidate is removed.
 }
 \details{
-Both axes of a line are rescaled to run from 0 to 1. The knee is the
-candidate that lies furthest below the straight line from the first
-candidate to the last. A line needs three candidates to have a knee and
-four for its stability to be assessed, and a line whose criterion does
-not fall from its first to its last candidate has none.
+The function evaluates each line using \code{bic_groups}, which is the Bayesian
+information criterion calculated with the number of groups as the sample
+size. Both axes of a line are rescaled to run from \code{0} to \code{1} before the
+knee is located. The knee is the candidate that sits furthest below the
+straight line connecting the first candidate to the last.
+
+A line needs at least three candidates to have a knee. It needs at least
+four candidates for knee stability to be assessed. A line whose criterion
+does not fall from the first candidate to the last has no knee, and neither
+has one whose criterion never lies below the straight line.
 }
 \examples{
 grid <- enumerate_lpa(faithful, c("eruptions", "waiting"),
@@ -60,6 +62,6 @@ grid <- enumerate_lpa(faithful, c("eruptions", "waiting"),
 get_knees(grid)
 }
 \seealso{
-\code{\link[=get_deltas]{get_deltas()}} for the changes behind the lines; \code{\link[=get_best]{get_best()}};
+\code{\link[=get_deltas]{get_deltas()}} for the changes behind the lines, \code{\link[=get_best]{get_best()}}, and
 \code{\link[=plot_deltas]{plot_deltas()}}.
 }

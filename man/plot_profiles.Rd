@@ -2,8 +2,7 @@
 % Please edit documentation in R/plot-named.R
 \name{plot_profiles}
 \alias{plot_profiles}
-\title{Plot how the profiles differ on the indicators: each profile's mean, or
-another summary, on every indicator}
+\title{Plot latent profiles across indicators}
 \usage{
 plot_profiles(
   x,
@@ -18,72 +17,77 @@ plot_profiles(
 )
 }
 \arguments{
-\item{x}{A fitted model, or pooled imputations. What each draws:
+\item{x}{A fitted model object, or pooled imputations. Profile and class
+fits (\code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}}, \code{\link[=multilca]{multilca()}}) can draw every view for
+which they have the required indicators. An \code{\link[=lta]{lta()}} fit can draw \code{"lines"},
+and a basic one (continuous or categorical indicators and one transition
+matrix for all occasions) can also draw \code{"bars"}, \code{"heatmap"},
+\code{"raincloud"}, \code{"parallel"}, and \code{"pairs"} for continuous indicators with
+each answered occasion treated as a case, though it draws nothing with only
+count indicators or \code{measurement = "occasion"}. Growth mixture and mixture
+regression fits, additive and cross-level fits, and \code{\link[=pool_imputations]{pool_imputations()}}
+draw \code{"lines"} only, showing trajectories, fitted lines, or pooled means and
+variances alongside each imputation's estimates. Fits with known classes,
+growth mixtures with numerically integrated random effects, regressions of
+several outcomes, and \code{\link[=lta]{lta()}} fits with a random intercept or in continuous
+time are not drawn.}
+
+\item{statistic}{The summary that \code{"lines"} joins across categories. It
+matters only for a profile, class, or extended \code{\link[=lta]{lta()}} fit that has only
+categorical or ordinal indicators, whose category labels must be numbers.
+\code{"mean"} (the default) uses the probability-weighted category score,
+\code{"median"} uses the first category where cumulative probability reaches 0.5,
+and \code{"mode"} uses the most probable category.}
+
+\item{scale}{The units used on the indicator axis. \code{"raw"} (the default)
+keeps each indicator's original units, while \code{"standardized"} expresses
+continuous indicators in observed standard deviations from the observed
+mean. This applies to \code{"lines"}, \code{"bars"}, and \code{"raincloud"} for profile,
+class, and basic \code{\link[=lta]{lta()}} fits.}
+
+\item{intervals}{Whether to draw 95\% intervals from \code{\link[=parameter_inference]{parameter_inference()}}
+on \code{"lines"} and \code{"bars"} for continuous indicators. The default is \code{TRUE},
+and \code{FALSE} omits them; when a fit has no intervals, the subtitle explains
+why.}
+
+\item{labels}{Whether to print each profile's name at the end of its line in
+\code{"lines"} plots. The default is \code{TRUE}, and \code{FALSE} draws a legend instead.}
+
+\item{data}{The data frame used to fit the model, consulted only when
+computing intervals. The default is \code{NULL}, which uses the data stored
+inside \code{x}.}
+
+\item{main}{Plot title as a single string. The default is \code{NULL}, which
+keeps the view's own title.}
+
+\item{subtitle}{Plot subtitle as a single string. The default is \code{NULL},
+which keeps the view's own subtitle.}
+
+\item{what}{The view to draw, as documented on the linked view pages.
 \itemize{
-\item a profile or class fit (\code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}}, \code{\link[=multilca]{multilca()}}):
-every view it has the indicators for;
-\item an \code{\link[=lta]{lta()}} fit: \code{"lines"}, and, when its class is
-\code{multilpa_transitions}, \code{"bars"}, \code{"heatmap"} and the views of its
-continuous indicators (\code{"raincloud"}, \code{"parallel"}, \code{"pairs"}), with
-each answered occasion a case; nothing when it has only count
-indicators or \code{measurement = "occasion"};
-\item a growth mixture or mixture regression: \code{"lines"} only, each class's
-trajectory over time or fitted line over the first numeric predictor;
-\item an additive or cross-level fit: \code{"lines"} only;
-\item pooled imputations (\code{\link[=pool_imputations]{pool_imputations()}}): \code{"lines"} only, the pooled
-means with their intervals beside each imputation's estimates.
-}}
-
-\item{statistic}{What \code{"lines"} joins. It matters only for a profile, class
-or \code{multilpa_lta} fit with only categorical or ordinal indicators:
-\itemize{
-\item \code{"mean"} (default): the probability-weighted category score;
-\item \code{"median"}: the first category where cumulative probability reaches 0.5;
-\item \code{"mode"}: the most probable category.
-}}
-
-\item{scale}{\code{"raw"} (default) draws each indicator in its own units;
-\code{"standardized"} in observed standard deviations from the observed mean
-(continuous indicators only). For \code{"lines"}, \code{"bars"} and \code{"raincloud"}
-of profile, class and \code{multilpa_transitions} fits.}
-
-\item{intervals}{\code{TRUE} (default) draws the 95\% intervals of
-\code{\link[=parameter_inference]{parameter_inference()}} on \code{"lines"} and \code{"bars"} of continuous indicators
-(the subtitle says why a fit has none); \code{FALSE} draws none.}
-
-\item{labels}{\code{TRUE} (default) writes each profile's name at the end of
-its line; \code{FALSE} uses a legend instead. For \code{what = "lines"}.}
-
-\item{data}{The data frame the model was fitted to, used only to compute
-the intervals. \code{NULL} (default) uses the data stored in the fit.}
-
-\item{main, subtitle}{Title and subtitle of the plot, each one string;
-\code{NULL} (default) keeps the view's own.}
-
-\item{what}{Which view to draw. The linked pages say what a view needs:
-\itemize{
-\item \code{"lines"} (default): each profile's mean of every indicator, joined;
-\item \code{"bars"}: the same means as bars (\code{\link[=plot_bars]{plot_bars()}});
-\item \code{"heatmap"}: the means in standard deviations (\code{\link[=plot_heatmap]{plot_heatmap()}});
-\item \code{"raincloud"}: each indicator's distribution (\code{\link[=plot_raincloud]{plot_raincloud()}});
-\item \code{"parallel"}: every case as a line, by profile (\code{\link[=plot_parallel]{plot_parallel()}});
-\item \code{"pairs"}: the cases in every pair of indicators (\code{\link[=plot_pairs]{plot_pairs()}});
-\item \code{"all"}: every view the fit supports, as a list.
+\item \code{"lines"} (default): Joins each profile's mean across every indicator.
+\item \code{"bars"}: Displays the same means as bars (\code{\link[=plot_bars]{plot_bars()}}).
+\item \code{"heatmap"}: Displays the means in standard deviations, or the response
+probabilities of a fit without continuous indicators (\code{\link[=plot_heatmap]{plot_heatmap()}}).
+\item \code{"raincloud"}: Shows each indicator's distribution (\code{\link[=plot_raincloud]{plot_raincloud()}}).
+\item \code{"parallel"}: Draws every case as a line grouped by profile
+(\code{\link[=plot_parallel]{plot_parallel()}}).
+\item \code{"pairs"}: Plots cases across every pair of indicators (\code{\link[=plot_pairs]{plot_pairs()}}).
+\item \code{"all"}: Returns every view supported by the fit as a list.
 }}
 }
 \value{
-A ggplot object; for \code{what = "all"} a \code{latents_plots} list of the
-views the fit can draw, named by view (a message names the others).
-Errors: \code{latents_nothing_to_plot} (the fit has no such view),
-\code{latents_no_continuous} (too few continuous indicators),
-\code{latents_bad_argument} (an argument no view of the fit takes, or
-\code{"lines"} for category labels that are not numbers), \code{latents_not_a_fit}.
-An argument of another view gives a \code{latents_unused_argument} warning.
+A ggplot object. When \code{what = "all"}, it returns a named list of the views
+the fit can draw, and a message names the views that were skipped. An
+argument that belongs to another view is ignored with a warning. For a
+growth mixture, a regression, an additive or cross-level fit or pooled
+imputations, give only the arguments that the fit's own plot takes.
 }
 \description{
-\code{plot_profiles()} plots how the profiles (classes) of a fitted model differ
-on its indicators: by default one line per profile through its mean of each
-indicator, with 95\% intervals. \code{what} chooses another view of them.
+\code{plot_profiles()} draws how the profiles or classes of a fitted latent model
+differ across its indicators. By default, it connects each profile's mean on
+every indicator with a line and adds 95\% intervals. The \code{what} argument
+selects another view of those profiles.
 }
 \examples{
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}

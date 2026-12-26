@@ -1,143 +1,148 @@
-#' Describe each variable of a data frame or a fitted model, with its variation
-#' within and between groups
+#' Describe each variable of a data frame or a fitted model, with its variation within and between groups
 #'
 #' @description
-#' `descriptives()` describes each variable of a data frame, or each indicator
-#' of a fitted model: the number of observed and missing values, the mean,
-#' standard deviation, minimum and maximum of a numeric variable, and the number
-#' of distinct values. When the rows are nested in groups it adds the number of
-#' groups, the standard deviations within and between groups, and the intraclass
-#' correlation, the share of a variable's variance that lies between groups.
+#' `descriptives()` summarizes each variable in a data frame or each indicator
+#' in a fitted latent model. It helps researchers inspect ranges, variability,
+#' and missing data before fitting a model, and inspect the rows assigned to
+#' each class afterward.
 #'
-#' The table can be computed for the whole data set, or once per level of an
-#' observed grouping column (`by`). For a fitted model it can be computed
-#' once per assigned profile or group class. Use it to inspect variability,
-#' ranges and missingness before fitting, and to describe the observations
-#' assigned to each class afterwards.
+#' For every variable, the table reports the number of observed and missing
+#' values and the number of distinct values. Numeric variables also get the
+#' mean, standard deviation, minimum, and maximum. When rows are nested in
+#' groups, the table adds the group count, within-group and between-group
+#' standard deviations, and the intraclass correlation (the share of variance
+#' between groups). The summary can cover the whole data frame, each level of a
+#' grouping column, or each assigned profile or group class from a fitted
+#' model.
 #'
 #' @details
-#' Summaries by fitted class use assigned membership and do not incorporate
-#' classification uncertainty. They describe the observations assigned to each
-#' class and should be distinguished from the model's estimated class-specific
-#' parameters. Rows excluded from classification are retained in a separate
-#' stratum with a missing class label, following the fit's `drop_empty` setting.
-#' These are unweighted descriptions of the recorded rows, including rows with
-#' sampling weight zero. Describing a weighted fit warns explicitly; the ICC
-#' is the unweighted one-way ANOVA quantity, not a survey-weighted estimate.
+#' For a fitted model, `descriptives()` uses the model's own indicators and
+#' group identifier, so `vars` and `id` are not supplied. A single-level fit
+#' has no groups, so its table omits `n_groups`, `sd_within`, `sd_between`,
+#' `icc`, `icc2`, `design_effect`, and `effective_n`. When `by` is `"profile"`
+#' or `"group_class"`, the assignment acts as the stratifier without replacing
+#' an indicator that shares that name.
 #'
-#' An intraclass correlation (ICC) near zero indicates little between-group
-#' variation in that variable's mean. It does not rule out group classes that
-#' differ in other variables, in profile prevalence, or in other features of
-#' the distributions.
+#' Summaries by fitted class rely on assigned membership and do not propagate
+#' classification uncertainty. They describe the rows placed in each class
+#' rather than the model's estimated class parameters. Rows excluded from
+#' classification remain in a separate stratum with a missing class label,
+#' matching the fit's `drop_empty` setting.
 #'
-#' @param x What to describe:
-#'   * a data frame, with `vars`, `id` and `by` naming its columns;
-#'   * a profile or class fit from [lpa()], [lca()], [multilpa()] or
-#'     [multilca()], with or without membership covariates;
-#'   * an [lta()] fit with its default homogeneous first-order transitions,
-#'     invariant measurement and continuous or categorical indicators.
+#' All summaries are unweighted over the recorded rows, including rows with a
+#' sampling weight of zero. Summarizing a weighted fit emits a warning, and the
+#' intraclass correlation remains an unweighted one-way analysis-of-variance
+#' quantity rather than a survey-weighted estimate.
 #'
-#'   A fit is described on its own indicators and group identifier, so
-#'   `vars` and `id` are not given with it. A single-level fit has no
-#'   groups, so its table has no `n_groups`, `sd_within`, `sd_between`,
-#'   `icc`, `icc2`, `design_effect` or `effective_n`. Anything else raises
-#'   `latents_not_a_fit`, including the other `multilpa()` families
-#'   (additive, dispersion and cross-level), an `lta()` fit with ordinal or
-#'   count indicators, covariates, occasion-specific or second-order
-#'   transitions, occasion-specific measurement, a stayer class or weights,
-#'   and a fit from [mixture_regression()]; describe the data frame it was
-#'   fitted to instead.
-#' @param vars For a data frame: character vector of column names to
-#'   describe; repeated names are described once. `NULL` (default) takes
-#'   every numeric column other than `id` and `by`. Columns must be vectors:
-#'   matrix-valued columns raise `latents_bad_data`.
-#' @param id For a data frame: optional name of the column identifying the
-#'   groups the rows are nested in (for example the person in repeated
-#'   measures). Supplying it adds `n_groups`, `sd_within`, `sd_between`,
-#'   `icc`, `icc2`, `design_effect` and `effective_n`.
-#' @param by Optional stratifier; each variable is then described once per
-#'   level of it. `NULL` (default) describes all rows together.
-#'   * On a data frame: the name of one of its columns.
-#'   * On a fitted model, `"profile"`: the profile (class) each observation
-#'     is assigned to.
-#'   * On a fitted model, `"group_class"`: the group class the observation's
-#'     group is assigned to; a single-level fit has one group class, so one
-#'     stratum.
+#' A near-zero intraclass correlation means little between-group variation in
+#' that variable's mean. It does not rule out group classes that differ in
+#' other indicators, in profile prevalence, or in distributional shape.
 #'
-#'   Rows whose stratifier is `NA` form their own stratum, labelled `NA`
-#'   and reported last, so every input row is counted in exactly one
-#'   stratum. On a fitted model any other value raises
-#'   `latents_bad_argument`.
-#' @param ... Not used. For a data frame, any further argument raises a
-#'   `latents_unused_argument` warning; for a fit, it raises
-#'   `latents_bad_argument`.
-#' @return A `data.frame` of class `latents_descriptives`, printed as a readable
-#'   table ([as.data.frame()] returns the plain one), one row per
-#'   variable (or per variable and `by` level), with the columns
-#'   \describe{
-#'     \item{`variable`}{character: the column described.}
-#'     \item{`n`}{integer: observations with a value.}
-#'     \item{`n_missing`}{integer: observations without one.}
-#'     \item{`mean`,`sd`,`min`,`max`}{numeric: the mean, standard deviation,
-#'       minimum and maximum of the observed values; `NA_real_` for a
-#'       variable that is not numeric, such as a categorical indicator.}
-#'     \item{`n_distinct`}{integer: distinct observed values.}
-#'     \item{`n_groups`}{integer, present only when `id` is known: the groups
-#'       with an observed value of the variable.}
-#'     \item{`sd_within`}{numeric, present only when `id` is known: the
-#'       pooled within-group standard deviation, how much the values vary
-#'       around their own group's mean (the square root of the within-group
-#'       mean square). `NA` when no group holds more than one value, and for
-#'       a variable that is not numeric.}
-#'     \item{`sd_between`}{numeric, present only when `id` is known: the
-#'       standard deviation of the group means, each group counted once, how
-#'       much the groups differ from each other. `NA` with fewer than two
-#'       groups, and for a variable that is not numeric.}
-#'     \item{`icc`}{numeric, present only when `id` is known: the one-way
-#'       random-effects intraclass correlation,
-#'       `(MSB - MSW) / (MSB + (n0 - 1) * MSW)`, from the between-group and
-#'       within-group mean squares of a one-way analysis of variance, with
-#'       `n0` the average group size corrected for unequal sizes. It can be
-#'       negative when the between-group mean square is smaller than the
-#'       within-group mean square; this does not represent a negative
-#'       population variance. It is `NA` for a variable that is not numeric,
-#'       with fewer than two groups, with no group holding more than one
-#'       value, or constant over all rows. Rows with a missing group
-#'       identifier contribute to neither statistic.}
-#'     \item{`icc2`}{numeric, present only when `id` is known: the reliability
-#'       of the group means, `(MSB - MSW) / MSB` (Bliese 2000), read like any
-#'       reliability coefficient. `NA` where `icc` is.}
-#'     \item{`design_effect`}{numeric, present only when `id` is known:
-#'       `1 + (m - 1) * icc`, with `m` the mean group size (Kish 1965; Muthen
-#'       and Satorra 1995): how many times larger the sampling variance of a
-#'       mean is than under simple random sampling. `NA` where `icc` is.}
-#'     \item{`effective_n`}{numeric, present only when `id` is known: `n`
-#'       divided by `design_effect`, the number of independent observations
-#'       carrying the same information. `NA` where `icc` is.}
-#'   }
-#'   With `by`, a first column named after the stratifier holds each stratum's
-#'   value (`NA` for the stratum of missing values). For every variable,
-#'   `n + n_missing` summed over the strata equals the number of input rows.
-#'   When describing a fit by `"profile"` or `"group_class"`, the model's
-#'   assignment is used as the stratifier without replacing an indicator of
-#'   the same name.
+#' @param x The data frame or fitted model to summarize. It accepts a data
+#'   frame (with `vars`, `id`, and `by` naming columns), a profile or class fit
+#'   from [lpa()], [lca()], [multilpa()], or [multilca()] with or without
+#'   membership covariates, or an [lta()] fit with homogeneous first-order
+#'   transitions, invariant measurement, and continuous or categorical
+#'   indicators. Other model families (additive, dispersion, and cross-level
+#'   [multilpa()] models; [lta()] fits with ordinal or count indicators,
+#'   covariates, occasion-specific or second-order transitions, occasion-specific
+#'   measurement, stayer classes, or weights; and [mixture_regression()] fits)
+#'   are not accepted; summarize their underlying data frame instead.
+#' @param ... Extra arguments that are not used. For a data frame, extra
+#'   arguments trigger a warning naming `vars`, `id`, and `by` as the accepted
+#'   arguments. For a fitted model, they are refused.
+#' @param vars Character vector of column names in `x` to summarize when `x` is
+#'   a data frame; duplicate names are kept once. The default `NULL` selects all
+#'   numeric columns except `id` and `by`. Columns must be vectors rather than
+#'   matrices.
+#' @param id Optional name of a single column in `x` that identifies the groups
+#'   containing the rows, such as a student identifier in repeated measures.
+#'   Supplying `id` adds `n_groups`, `sd_within`, `sd_between`, `icc`, `icc2`,
+#'   `design_effect`, and `effective_n` to the table.
+#' @param by Optional stratifier that computes a separate summary for each
+#'   level; the default `NULL` summarizes all rows together. For a data frame,
+#'   supply one column name of `x`, which must not be the name of a column of the
+#'   summary itself, such as `mean`. For a fitted model, supply `"profile"` for
+#'   the assigned profile or `"group_class"` for the assigned group class (a
+#'   single-level fit has one group class, so one stratum). Rows with `NA` on
+#'   `by` form a stratum labeled `NA` and appear last, so every input row lands
+#'   in one stratum.
+#' @param row.names,optional Arguments kept for compatibility with the generic
+#'   `as.data.frame()` method; neither is used.
+#' @param main,subtitle Optional title and subtitle for the plot returned by
+#'   `plot()`. Both default to `NULL`, which keeps the default plot text.
+#' @return
+#' A data frame, printed as a readable table, with one row per variable or per
+#' variable and `by` stratum. Calling `as.data.frame()` returns the plain data
+#' frame.
 #'
-#'   `plot()` on the result draws it: with groups (`id`), each variable's
-#'   standard deviations between and within groups and its intraclass
-#'   correlation, as [plot_icc()]; without groups, each variable's mean and
-#'   range. With `by`, each stratum is drawn in its own panel. It returns a
-#'   ggplot object.
+#' Calling `plot()` returns a ggplot object. With groups, it shows
+#' between-group and within-group standard deviations alongside the intraclass
+#' correlation, as [plot_icc()] does, with one panel per stratum when `by` is
+#' used. Every variable then needs an intraclass correlation. Without groups,
+#' or when no variable has an intraclass correlation, it plots each variable's
+#' mean as a point and its range from `min` to `max` as a grey line, with one
+#' panel per variable and one line per stratum.
 #'
-#'   Errors: `latents_not_a_fit` for an `x` that is neither a data frame
-#'   nor a supported fit; `latents_bad_data` for a `vars` name the data
-#'   frame does not have, a matrix-valued column, or a `by` named like one
-#'   of the summary's own columns; `latents_nothing_to_describe` when there
-#'   are no variables to describe; `latents_bad_argument` for any other
-#'   invalid argument. Describing a fit with sampling weights warns with
-#'   `latents_unweighted_descriptives`.
-#' @seealso [multilpa()] for model estimation and [diagnostics()] for
-#'   diagnostics of a fitted model; [plot_icc()], [plot_group_means()],
-#'   [plot_group_series()] and [plot_raincloud()] for plots of the data.
+#' When `by` is supplied, the first column has the name of the stratifier and
+#' records each stratum's value (with `NA` for missing values). Across all
+#' strata for a given variable, `n + n_missing` sums to the number of input
+#' rows.
+#'
+#' * `variable`: Character column name being summarized.
+#' * `n`: Integer count of observed values.
+#' * `n_missing`: Integer count of missing values.
+#' * `mean`, `sd`, `min`, `max`: Numeric mean, standard deviation, minimum, and
+#'   maximum of observed values; `NA_real_` for non-numeric variables such as
+#'   categorical indicators.
+#' * `n_distinct`: Integer count of distinct observed values.
+#' * `n_groups`: Integer count of groups with at least one observed value of
+#'   the variable; present only when `id` is known.
+#' * `sd_within`: Numeric pooled within-group standard deviation (square root
+#'   of the within-group mean square), showing spread around each group's mean;
+#'   `NA` for non-numeric variables or when no group has more than one observed
+#'   value. Present only when `id` is known.
+#' * `sd_between`: Numeric standard deviation of the group means, counting each
+#'   group once; `NA` for non-numeric variables or with fewer than two groups.
+#'   Present only when `id` is known.
+#' * `icc`: Numeric one-way random-effects intraclass correlation,
+#'   `(MSB - MSW) / (MSB + (n0 - 1) * MSW)`, computed from the between-group
+#'   and within-group mean squares of a one-way analysis of variance with `n0`
+#'   as the unequal-size adjustment to mean group size. It can be negative when
+#'   `MSB` is smaller than `MSW`, which does not indicate a negative population
+#'   variance. It is `NA` for non-numeric variables, with fewer than two
+#'   groups, when no group has more than one observed value, or when the
+#'   variable is constant across all rows. Rows with a missing `id` contribute
+#'   to neither mean square. Present only when `id` is known.
+#' * `icc2`: Numeric reliability of the group means, `(MSB - MSW) / MSB`
+#'   (Bliese, 2000), interpreted like a reliability coefficient; `NA` where
+#'   `icc` is `NA`. Present only when `id` is known.
+#' * `design_effect`: Numeric `1 + (m - 1) * icc`, where `m` is the mean group
+#'   size (Kish, 1965; Muthen and Satorra, 1995), giving the factor by which
+#'   the sampling variance of a mean exceeds simple random sampling; `NA` where
+#'   `icc` is `NA`. Present only when `id` is known.
+#' * `effective_n`: Numeric count of observed values with a known `id`, divided
+#'   by `design_effect`, giving the number of independent observations that
+#'   carry the same information; `NA` where `icc` is `NA` or `design_effect` is
+#'   not positive. Present only when `id` is known.
+#' @references
+#' Bliese, P. D. (2000). Within-group agreement, non-independence, and
+#' reliability. In K. J. Klein & S. W. J. Kozlowski (Eds.), _Multilevel theory,
+#' research, and methods in organizations_ (pp. 349-381). Jossey-Bass.
+#'
+#' Kish, L. (1965). _Survey sampling_. Wiley.
+#'
+#' Muthen, B. O., & Satorra, A. (1995). Complex sample data in structural
+#' equation modeling. _Sociological Methodology_, 25, 267-316.
+#' \doi{10.2307/271070}
+#'
+#' Shrout, P. E., & Fleiss, J. L. (1979). Intraclass correlations: Uses in
+#' assessing rater reliability. _Psychological Bulletin_, 86(2), 420-428.
+#' \doi{10.1037/0033-2909.86.2.420}
+#' @seealso
+#' [multilpa()] for model estimation and [diagnostics()] for diagnostics of a
+#' fitted model; [plot_icc()], [plot_group_means()], [plot_group_series()], and
+#' [plot_raincloud()] for plots of the data.
 #' @examples
 #' descriptives(
 #'   course_engagement,
@@ -162,20 +167,6 @@
 #'   plot(descriptives(course_engagement, vars = c("browse", "lectures"),
 #'                     id = "student"))
 #' }
-#' @references
-#' Bliese, P. D. (2000). Within-group agreement, non-independence, and
-#' reliability. In K. J. Klein & S. W. J. Kozlowski (Eds.), *Multilevel theory,
-#' research, and methods in organizations* (pp. 349-381). Jossey-Bass.
-#'
-#' Kish, L. (1965). *Survey sampling*. Wiley.
-#'
-#' Muthen, B. O., & Satorra, A. (1995). Complex sample data in structural
-#' equation modeling. *Sociological Methodology*, 25, 267-316.
-#' \doi{10.2307/271070}
-#'
-#' Shrout, P. E., & Fleiss, J. L. (1979). Intraclass correlations: Uses in
-#' assessing rater reliability. *Psychological Bulletin*, 86(2), 420-428.
-#' \doi{10.1037/0033-2909.86.2.420}
 #' @export
 descriptives <- function(x, ...) {
   UseMethod("descriptives")
@@ -237,7 +228,6 @@ descriptives.data.frame <- function(x, vars = NULL, id = NULL, by = NULL, ...) {
 }
 
 #' @rdname descriptives
-#' @param row.names,optional Not used; part of the [as.data.frame()] generic.
 #' @export
 as.data.frame.latents_descriptives <- function(x, row.names = NULL, optional = FALSE, ...) {
   class(x) <- "data.frame"

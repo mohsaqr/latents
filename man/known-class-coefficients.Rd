@@ -26,45 +26,57 @@
 )
 }
 \arguments{
-\item{object}{A fit from \code{\link[=lpa]{lpa()}} or \code{\link[=lca]{lca()}} with \code{known_class}.}
+\item{object}{A model fit produced by \code{\link[=lpa]{lpa()}} or \code{\link[=lca]{lca()}} with \code{known_class}.
+It supplies the estimates and structure needed for extraction.}
 
-\item{...}{Not used; any argument raises \code{latents_bad_argument}.}
+\item{...}{Unused extra arguments. Passing any extra argument stops the
+call.}
 
-\item{vcov_type, step}{As in \code{\link[=parameter_inference]{parameter_inference()}}.}
+\item{vcov_type, step}{Covariance estimator choice and finite-difference step
+size, matching \code{\link[=parameter_inference]{parameter_inference()}}.}
 
-\item{parm}{The coefficients, by name or position; all by default.}
+\item{parm}{Coefficients to include in \code{confint()}, selected by name or
+position. By default, all coefficients are returned.}
 
-\item{level}{The confidence level.}
+\item{level}{Confidence level for \code{confint()}, defaulting to \code{0.95}.
+Changing it adjusts the lower and upper interval bounds.}
 }
 \value{
-\code{coef()}: a named numeric vector, one value per row of
-\code{parameter_inference(object)}. \code{vcov()}: a symmetric matrix with those
-names on both margins; the square roots of its diagonal are the
-\code{standard_error} column of \code{parameter_inference(object, vcov_type = vcov_type)}. The separate fits of \code{"none"} are independent, so their
-blocks are zero, and the known-class proportions have the multinomial
-covariance \code{(diag(p) - tcrossprod(p)) / n} and none with the rest. \code{confint()}: a
-matrix with one row per coefficient in \code{parm} and the lower and upper
-limits, the \code{conf_low} and \code{conf_high} of \code{parameter_inference()}.
+\itemize{
+\item \code{coef()}: A named numeric vector with one entry per row of
+\code{parameter_inference(object)}.
+\item \code{vcov()}: A symmetric matrix with the parameter names on both margins. Its
+diagonal square roots match the \code{standard_error} column from
+\code{parameter_inference(object, vcov_type = vcov_type)}. Separate fits under
+\code{invariance = "none"} are independent, so their off-diagonal blocks are
+zero. Known-class proportions have the multinomial covariance
+\code{(diag(p) - tcrossprod(p)) / n} and zero covariance with other parameters.
+\item \code{confint()}: A matrix with one row per requested coefficient in \code{parm} and
+columns for the lower and upper limits (\code{conf_low} and \code{conf_high} in
+\code{\link[=parameter_inference]{parameter_inference()}}). A \code{parm} that is not a coefficient is refused.
+}
 
-\code{vcov()} and \code{confint()} raise what \code{\link[=parameter_inference]{parameter_inference()}} raises
-(\code{latents_boundary_fit} for an estimate at a bound, \code{latents_no_converge},
-\code{latents_singular_information}); \code{confint()} raises
-\code{latents_bad_argument} for a \code{parm} that is not a coefficient.
+\code{vcov()} and \code{confint()} stop where \code{\link[=parameter_inference]{parameter_inference()}} stops: for an
+estimate at a bound, a fit that did not converge, or a singular information
+matrix.
 }
 \description{
-\code{coef()}, \code{vcov()} and \code{confint()} of a fit from \code{\link[=lpa]{lpa()}} or \code{\link[=lca]{lca()}} with
-\code{known_class} give the parameters \code{\link[=parameter_inference]{parameter_inference()}} reports, in the
-same order, as a named vector, the covariance matrix of the Wald
-inference and its intervals.
+The methods \code{coef()}, \code{vcov()}, and \code{confint()} extract parameter estimates,
+Wald covariance matrices, and confidence intervals from a model fitted by
+\code{\link[=lpa]{lpa()}} or \code{\link[=lca]{lca()}} with \code{known_class}. Each method returns its results in
+the same parameter order used by \code{\link[=parameter_inference]{parameter_inference()}}.
 
-A name is the decomposition \code{level.parameter.outcome.term} every fit of
-the package uses, with \verb{known_class_<value>.} in front of a parameter of
-one known class (a class size, or under \code{"means"} and \code{"none"} a variance
-or response probability): \code{measurement.mean.profile_1.y1} is a mean shared
-by every known class, \code{known_class_north.profile.probability.profile_1}
-the size of profile 1 among \code{north}, and \code{known_class.probability.north}
-the proportion of \code{north} itself. The names keep the profile numbers on a
-fit labelled by \code{\link[=label_profiles]{label_profiles()}}.
+Parameter names follow the \code{level.parameter.outcome.term} structure used
+across the package. For a parameter of one known class,
+\verb{known_class_<value>.} appears at the front. That is a class size when the
+sizes differ between the known classes, a variance or response probability
+under \code{invariance = "means"}, and every parameter under
+\code{invariance = "none"}. For example, \code{measurement.mean.profile_1.y1} is a
+mean shared by every known class,
+\code{known_class_north.profile.probability.profile_1} is the size of profile 1
+among \code{north}, and \code{known_class.probability.north} is the proportion of
+\code{north} itself. Profile numbers stay intact when a fit is labelled by
+\code{\link[=label_profiles]{label_profiles()}}.
 }
 \examples{
 scores <- transform(srl, half = ifelse(intrinsic_value > 6.2, "high", "low"))
@@ -73,4 +85,7 @@ fit <- lpa(scores, c("cognitive_strategies", "self_efficacy"),
            n_starts = 2, seed = 1)
 coef(fit)
 confint(fit, "measurement.mean.profile_1.self_efficacy")
+}
+\seealso{
+\code{\link[=parameter_inference]{parameter_inference()}}, \code{\link[=label_profiles]{label_profiles()}}, \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}.
 }

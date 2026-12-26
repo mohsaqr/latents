@@ -7,54 +7,45 @@
 plot_posteriors(x, main = NULL, subtitle = NULL)
 }
 \arguments{
-\item{x}{One of:
-\itemize{
-\item a fitted model of any family: from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}},
-\code{\link[=multilca]{multilca()}}, \code{\link[=lta]{lta()}} or \code{\link[=mixture_regression]{mixture_regression()}}. This covers fits with
-covariates, growth mixtures, and the additive and cross-level families
-of \code{\link[=multilpa]{multilpa()}};
-\item a \code{\link[=diagnostics]{diagnostics()}} result, which is drawn from the fit it checked.
-}}
+\item{x}{Either a fitted model or a \code{\link[=diagnostics]{diagnostics()}} result created from a
+fit. Supported model families are \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}},
+\code{\link[=multilca]{multilca()}}, \code{\link[=lta]{lta()}}, and \code{\link[=mixture_regression]{mixture_regression()}}, including fits with
+covariates, growth mixtures, and additive or cross-level \code{\link[=multilpa]{multilpa()}}
+models. A fit with \code{known_class} or with a \code{distribution} other than the
+normal one is not accepted.}
 
-\item{main, subtitle}{Title and subtitle of the plot. \code{NULL} (default)
-keeps the view's own text. When two plots are returned, both get the
-same title and subtitle.}
+\item{main}{Plot title. The default \code{NULL} keeps the view's own text, and
+when two plots are returned both receive the same title.}
+
+\item{subtitle}{Plot subtitle. The default \code{NULL} keeps the view's own text,
+and when two plots are returned both receive the same subtitle.}
 }
 \value{
-A ggplot object. A fit that classifies at both levels returns a
-\code{latents_plots} list of two ggplot objects named \code{individuals} and
-\code{groups}; printing the list draws both.
-
-Errors:
-\itemize{
-\item \code{latents_nothing_to_plot} when the package returned \code{x} but this
-function has no plot of it: a fit with one class or with a noise
-component, an enumeration grid, pooled imputations, a comparison, a
-bootstrap result or a sensitivity analysis. For an object of the wrong
-kind, the message names the plot functions that apply to it;
-\item \code{latents_not_a_fit} when \code{x} is not a fit, grid or other result of the
-package, for example a data frame;
-\item \code{latents_missing_package} when ggplot2 is not installed.
-}
+A \code{ggplot} object. When a model classifies units at both levels, the
+function returns a list of two \code{ggplot} objects named \code{individuals} and
+\code{groups}; printing the list draws both plots.
 }
 \description{
-\code{plot_posteriors()} plots how certain the classification of each unit is: the
-posterior probability of the class the unit is assigned to, by class.
+\code{plot_posteriors()} plots how certain each unit's classification is by
+showing the posterior probability of its assigned class, grouped by class.
 }
 \details{
-One point per classified unit (a case or a group). The x-axis is the
-posterior probability of the unit's assigned (most likely) class. It runs
-from chance, one divided by the number of classes (dashed line), to 1,
-which is certainty. The rows are the assigned classes, the largest at the
-top, each in its own colour; the points are spread within a row so that
-they do not overlap. A short vertical bar marks the mean of each class,
-which is the class's average posterior probability.
+The plot displays one point per classified unit, whether a case or a group.
+The horizontal axis shows the posterior probability of the unit's most
+likely class, running from chance (\code{1 / k}, where \code{k} is the number of
+classes, marked by a dashed line) to \code{1} (certainty).
 
-A fit with two or more group classes besides its profiles is drawn at
-both levels, as two plots. A level with one class has nothing to draw, so
-a fit with a single profile or class is refused. A fit with a noise
-component is refused too. Enumeration grids have no such view; use
-\code{\link[=plot_avepp]{plot_avepp()}} or \code{\link[=plot_entropy]{plot_entropy()}} for a grid.
+Rows represent assigned classes, ordered with the largest class at the top
+and colored separately. Points are spread within each row to avoid overlap,
+and a short vertical bar marks each class's mean posterior probability.
+
+A model with two or more group classes in addition to its profiles produces
+two plots, one at each level. A level with only one class cannot be plotted,
+so a single-class or single-profile fit is not accepted. Fits with a noise
+component are also not accepted, and enumeration grids have no posterior
+plot; use \code{\link[=plot_avepp]{plot_avepp()}} or \code{\link[=plot_entropy]{plot_entropy()}} for grids. Pooled imputations,
+comparisons, bootstrap results and sensitivity analyses have no such plot
+either.
 }
 \examples{
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
@@ -64,8 +55,7 @@ plot_posteriors(fit)
 \dontshow{\}) # examplesIf}
 }
 \seealso{
-\code{\link[=get_classification]{get_classification()}} for the average posterior probability of
-each class as a table; \code{\link[=plot_entropy]{plot_entropy()}}, \code{\link[=plot_avepp]{plot_avepp()}};
-\code{\link[=plot_classification]{plot_classification()}} for every class probability of each person of a
-growth model.
+\code{\link[=get_classification]{get_classification()}} for the average posterior probability of each class
+as a table; \code{\link[=plot_entropy]{plot_entropy()}}, \code{\link[=plot_avepp]{plot_avepp()}}; \code{\link[=plot_classification]{plot_classification()}} for
+every class probability of each person of a growth model.
 }

@@ -5,8 +5,7 @@
 \alias{descriptives.data.frame}
 \alias{as.data.frame.latents_descriptives}
 \alias{plot.latents_descriptives}
-\title{Describe each variable of a data frame or a fitted model, with its variation
-within and between groups}
+\title{Describe each variable of a data frame or a fitted model, with its variation within and between groups}
 \usage{
 descriptives(x, ...)
 
@@ -17,155 +16,139 @@ descriptives(x, ...)
 \method{plot}{latents_descriptives}(x, main = NULL, subtitle = NULL, ...)
 }
 \arguments{
-\item{x}{What to describe:
-\itemize{
-\item a data frame, with \code{vars}, \code{id} and \code{by} naming its columns;
-\item a profile or class fit from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}} or
-\code{\link[=multilca]{multilca()}}, with or without membership covariates;
-\item an \code{\link[=lta]{lta()}} fit with its default homogeneous first-order transitions,
-invariant measurement and continuous or categorical indicators.
-}
+\item{x}{The data frame or fitted model to summarize. It accepts a data
+frame (with \code{vars}, \code{id}, and \code{by} naming columns), a profile or class fit
+from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}}, or \code{\link[=multilca]{multilca()}} with or without
+membership covariates, or an \code{\link[=lta]{lta()}} fit with homogeneous first-order
+transitions, invariant measurement, and continuous or categorical
+indicators. Other model families (additive, dispersion, and cross-level
+\code{\link[=multilpa]{multilpa()}} models; \code{\link[=lta]{lta()}} fits with ordinal or count indicators,
+covariates, occasion-specific or second-order transitions, occasion-specific
+measurement, stayer classes, or weights; and \code{\link[=mixture_regression]{mixture_regression()}} fits)
+are not accepted; summarize their underlying data frame instead.}
 
-A fit is described on its own indicators and group identifier, so
-\code{vars} and \code{id} are not given with it. A single-level fit has no
-groups, so its table has no \code{n_groups}, \code{sd_within}, \code{sd_between},
-\code{icc}, \code{icc2}, \code{design_effect} or \code{effective_n}. Anything else raises
-\code{latents_not_a_fit}, including the other \code{multilpa()} families
-(additive, dispersion and cross-level), an \code{lta()} fit with ordinal or
-count indicators, covariates, occasion-specific or second-order
-transitions, occasion-specific measurement, a stayer class or weights,
-and a fit from \code{\link[=mixture_regression]{mixture_regression()}}; describe the data frame it was
-fitted to instead.}
+\item{...}{Extra arguments that are not used. For a data frame, extra
+arguments trigger a warning naming \code{vars}, \code{id}, and \code{by} as the accepted
+arguments. For a fitted model, they are refused.}
 
-\item{...}{Not used. For a data frame, any further argument raises a
-\code{latents_unused_argument} warning; for a fit, it raises
-\code{latents_bad_argument}.}
+\item{vars}{Character vector of column names in \code{x} to summarize when \code{x} is
+a data frame; duplicate names are kept once. The default \code{NULL} selects all
+numeric columns except \code{id} and \code{by}. Columns must be vectors rather than
+matrices.}
 
-\item{vars}{For a data frame: character vector of column names to
-describe; repeated names are described once. \code{NULL} (default) takes
-every numeric column other than \code{id} and \code{by}. Columns must be vectors:
-matrix-valued columns raise \code{latents_bad_data}.}
+\item{id}{Optional name of a single column in \code{x} that identifies the groups
+containing the rows, such as a student identifier in repeated measures.
+Supplying \code{id} adds \code{n_groups}, \code{sd_within}, \code{sd_between}, \code{icc}, \code{icc2},
+\code{design_effect}, and \code{effective_n} to the table.}
 
-\item{id}{For a data frame: optional name of the column identifying the
-groups the rows are nested in (for example the person in repeated
-measures). Supplying it adds \code{n_groups}, \code{sd_within}, \code{sd_between},
-\code{icc}, \code{icc2}, \code{design_effect} and \code{effective_n}.}
+\item{by}{Optional stratifier that computes a separate summary for each
+level; the default \code{NULL} summarizes all rows together. For a data frame,
+supply one column name of \code{x}, which must not be the name of a column of the
+summary itself, such as \code{mean}. For a fitted model, supply \code{"profile"} for
+the assigned profile or \code{"group_class"} for the assigned group class (a
+single-level fit has one group class, so one stratum). Rows with \code{NA} on
+\code{by} form a stratum labeled \code{NA} and appear last, so every input row lands
+in one stratum.}
 
-\item{by}{Optional stratifier; each variable is then described once per
-level of it. \code{NULL} (default) describes all rows together.
-\itemize{
-\item On a data frame: the name of one of its columns.
-\item On a fitted model, \code{"profile"}: the profile (class) each observation
-is assigned to.
-\item On a fitted model, \code{"group_class"}: the group class the observation's
-group is assigned to; a single-level fit has one group class, so one
-stratum.
-}
+\item{row.names, optional}{Arguments kept for compatibility with the generic
+\code{as.data.frame()} method; neither is used.}
 
-Rows whose stratifier is \code{NA} form their own stratum, labelled \code{NA}
-and reported last, so every input row is counted in exactly one
-stratum. On a fitted model any other value raises
-\code{latents_bad_argument}.}
-
-\item{row.names, optional}{Not used; part of the \code{\link[=as.data.frame]{as.data.frame()}} generic.}
-
-\item{main, subtitle}{Title and subtitle of the plot. \code{NULL} (default)
-keeps the plot's own text.}
+\item{main, subtitle}{Optional title and subtitle for the plot returned by
+\code{plot()}. Both default to \code{NULL}, which keeps the default plot text.}
 }
 \value{
-A \code{data.frame} of class \code{latents_descriptives}, printed as a readable
-table (\code{\link[=as.data.frame]{as.data.frame()}} returns the plain one), one row per
-variable (or per variable and \code{by} level), with the columns
-\describe{
-\item{\code{variable}}{character: the column described.}
-\item{\code{n}}{integer: observations with a value.}
-\item{\code{n_missing}}{integer: observations without one.}
-\item{\code{mean},\code{sd},\code{min},\code{max}}{numeric: the mean, standard deviation,
-minimum and maximum of the observed values; \code{NA_real_} for a
-variable that is not numeric, such as a categorical indicator.}
-\item{\code{n_distinct}}{integer: distinct observed values.}
-\item{\code{n_groups}}{integer, present only when \code{id} is known: the groups
-with an observed value of the variable.}
-\item{\code{sd_within}}{numeric, present only when \code{id} is known: the
-pooled within-group standard deviation, how much the values vary
-around their own group's mean (the square root of the within-group
-mean square). \code{NA} when no group holds more than one value, and for
-a variable that is not numeric.}
-\item{\code{sd_between}}{numeric, present only when \code{id} is known: the
-standard deviation of the group means, each group counted once, how
-much the groups differ from each other. \code{NA} with fewer than two
-groups, and for a variable that is not numeric.}
-\item{\code{icc}}{numeric, present only when \code{id} is known: the one-way
-random-effects intraclass correlation,
-\code{(MSB - MSW) / (MSB + (n0 - 1) * MSW)}, from the between-group and
-within-group mean squares of a one-way analysis of variance, with
-\code{n0} the average group size corrected for unequal sizes. It can be
-negative when the between-group mean square is smaller than the
-within-group mean square; this does not represent a negative
-population variance. It is \code{NA} for a variable that is not numeric,
-with fewer than two groups, with no group holding more than one
-value, or constant over all rows. Rows with a missing group
-identifier contribute to neither statistic.}
-\item{\code{icc2}}{numeric, present only when \code{id} is known: the reliability
-of the group means, \code{(MSB - MSW) / MSB} (Bliese 2000), read like any
-reliability coefficient. \code{NA} where \code{icc} is.}
-\item{\code{design_effect}}{numeric, present only when \code{id} is known:
-\code{1 + (m - 1) * icc}, with \code{m} the mean group size (Kish 1965; Muthen
-and Satorra 1995): how many times larger the sampling variance of a
-mean is than under simple random sampling. \code{NA} where \code{icc} is.}
-\item{\code{effective_n}}{numeric, present only when \code{id} is known: \code{n}
-divided by \code{design_effect}, the number of independent observations
-carrying the same information. \code{NA} where \code{icc} is.}
+A data frame, printed as a readable table, with one row per variable or per
+variable and \code{by} stratum. Calling \code{as.data.frame()} returns the plain data
+frame.
+
+Calling \code{plot()} returns a ggplot object. With groups, it shows
+between-group and within-group standard deviations alongside the intraclass
+correlation, as \code{\link[=plot_icc]{plot_icc()}} does, with one panel per stratum when \code{by} is
+used. Every variable then needs an intraclass correlation. Without groups,
+or when no variable has an intraclass correlation, it plots each variable's
+mean as a point and its range from \code{min} to \code{max} as a grey line, with one
+panel per variable and one line per stratum.
+
+When \code{by} is supplied, the first column has the name of the stratifier and
+records each stratum's value (with \code{NA} for missing values). Across all
+strata for a given variable, \code{n + n_missing} sums to the number of input
+rows.
+\itemize{
+\item \code{variable}: Character column name being summarized.
+\item \code{n}: Integer count of observed values.
+\item \code{n_missing}: Integer count of missing values.
+\item \code{mean}, \code{sd}, \code{min}, \code{max}: Numeric mean, standard deviation, minimum, and
+maximum of observed values; \code{NA_real_} for non-numeric variables such as
+categorical indicators.
+\item \code{n_distinct}: Integer count of distinct observed values.
+\item \code{n_groups}: Integer count of groups with at least one observed value of
+the variable; present only when \code{id} is known.
+\item \code{sd_within}: Numeric pooled within-group standard deviation (square root
+of the within-group mean square), showing spread around each group's mean;
+\code{NA} for non-numeric variables or when no group has more than one observed
+value. Present only when \code{id} is known.
+\item \code{sd_between}: Numeric standard deviation of the group means, counting each
+group once; \code{NA} for non-numeric variables or with fewer than two groups.
+Present only when \code{id} is known.
+\item \code{icc}: Numeric one-way random-effects intraclass correlation,
+\code{(MSB - MSW) / (MSB + (n0 - 1) * MSW)}, computed from the between-group
+and within-group mean squares of a one-way analysis of variance with \code{n0}
+as the unequal-size adjustment to mean group size. It can be negative when
+\code{MSB} is smaller than \code{MSW}, which does not indicate a negative population
+variance. It is \code{NA} for non-numeric variables, with fewer than two
+groups, when no group has more than one observed value, or when the
+variable is constant across all rows. Rows with a missing \code{id} contribute
+to neither mean square. Present only when \code{id} is known.
+\item \code{icc2}: Numeric reliability of the group means, \code{(MSB - MSW) / MSB}
+(Bliese, 2000), interpreted like a reliability coefficient; \code{NA} where
+\code{icc} is \code{NA}. Present only when \code{id} is known.
+\item \code{design_effect}: Numeric \code{1 + (m - 1) * icc}, where \code{m} is the mean group
+size (Kish, 1965; Muthen and Satorra, 1995), giving the factor by which
+the sampling variance of a mean exceeds simple random sampling; \code{NA} where
+\code{icc} is \code{NA}. Present only when \code{id} is known.
+\item \code{effective_n}: Numeric count of observed values with a known \code{id}, divided
+by \code{design_effect}, giving the number of independent observations that
+carry the same information; \code{NA} where \code{icc} is \code{NA} or \code{design_effect} is
+not positive. Present only when \code{id} is known.
 }
-With \code{by}, a first column named after the stratifier holds each stratum's
-value (\code{NA} for the stratum of missing values). For every variable,
-\code{n + n_missing} summed over the strata equals the number of input rows.
-When describing a fit by \code{"profile"} or \code{"group_class"}, the model's
-assignment is used as the stratifier without replacing an indicator of
-the same name.
-
-\code{plot()} on the result draws it: with groups (\code{id}), each variable's
-standard deviations between and within groups and its intraclass
-correlation, as \code{\link[=plot_icc]{plot_icc()}}; without groups, each variable's mean and
-range. With \code{by}, each stratum is drawn in its own panel. It returns a
-ggplot object.
-
-Errors: \code{latents_not_a_fit} for an \code{x} that is neither a data frame
-nor a supported fit; \code{latents_bad_data} for a \code{vars} name the data
-frame does not have, a matrix-valued column, or a \code{by} named like one
-of the summary's own columns; \code{latents_nothing_to_describe} when there
-are no variables to describe; \code{latents_bad_argument} for any other
-invalid argument. Describing a fit with sampling weights warns with
-\code{latents_unweighted_descriptives}.
 }
 \description{
-\code{descriptives()} describes each variable of a data frame, or each indicator
-of a fitted model: the number of observed and missing values, the mean,
-standard deviation, minimum and maximum of a numeric variable, and the number
-of distinct values. When the rows are nested in groups it adds the number of
-groups, the standard deviations within and between groups, and the intraclass
-correlation, the share of a variable's variance that lies between groups.
+\code{descriptives()} summarizes each variable in a data frame or each indicator
+in a fitted latent model. It helps researchers inspect ranges, variability,
+and missing data before fitting a model, and inspect the rows assigned to
+each class afterward.
 
-The table can be computed for the whole data set, or once per level of an
-observed grouping column (\code{by}). For a fitted model it can be computed
-once per assigned profile or group class. Use it to inspect variability,
-ranges and missingness before fitting, and to describe the observations
-assigned to each class afterwards.
+For every variable, the table reports the number of observed and missing
+values and the number of distinct values. Numeric variables also get the
+mean, standard deviation, minimum, and maximum. When rows are nested in
+groups, the table adds the group count, within-group and between-group
+standard deviations, and the intraclass correlation (the share of variance
+between groups). The summary can cover the whole data frame, each level of a
+grouping column, or each assigned profile or group class from a fitted
+model.
 }
 \details{
-Summaries by fitted class use assigned membership and do not incorporate
-classification uncertainty. They describe the observations assigned to each
-class and should be distinguished from the model's estimated class-specific
-parameters. Rows excluded from classification are retained in a separate
-stratum with a missing class label, following the fit's \code{drop_empty} setting.
-These are unweighted descriptions of the recorded rows, including rows with
-sampling weight zero. Describing a weighted fit warns explicitly; the ICC
-is the unweighted one-way ANOVA quantity, not a survey-weighted estimate.
+For a fitted model, \code{descriptives()} uses the model's own indicators and
+group identifier, so \code{vars} and \code{id} are not supplied. A single-level fit
+has no groups, so its table omits \code{n_groups}, \code{sd_within}, \code{sd_between},
+\code{icc}, \code{icc2}, \code{design_effect}, and \code{effective_n}. When \code{by} is \code{"profile"}
+or \code{"group_class"}, the assignment acts as the stratifier without replacing
+an indicator that shares that name.
 
-An intraclass correlation (ICC) near zero indicates little between-group
-variation in that variable's mean. It does not rule out group classes that
-differ in other variables, in profile prevalence, or in other features of
-the distributions.
+Summaries by fitted class rely on assigned membership and do not propagate
+classification uncertainty. They describe the rows placed in each class
+rather than the model's estimated class parameters. Rows excluded from
+classification remain in a separate stratum with a missing class label,
+matching the fit's \code{drop_empty} setting.
+
+All summaries are unweighted over the recorded rows, including rows with a
+sampling weight of zero. Summarizing a weighted fit emits a warning, and the
+intraclass correlation remains an unweighted one-way analysis-of-variance
+quantity rather than a survey-weighted estimate.
+
+A near-zero intraclass correlation means little between-group variation in
+that variable's mean. It does not rule out group classes that differ in
+other indicators, in profile prevalence, or in distributional shape.
 }
 \examples{
 descriptives(
@@ -208,7 +191,7 @@ assessing rater reliability. \emph{Psychological Bulletin}, 86(2), 420-428.
 \doi{10.1037/0033-2909.86.2.420}
 }
 \seealso{
-\code{\link[=multilpa]{multilpa()}} for model estimation and \code{\link[=diagnostics]{diagnostics()}} for
-diagnostics of a fitted model; \code{\link[=plot_icc]{plot_icc()}}, \code{\link[=plot_group_means]{plot_group_means()}},
-\code{\link[=plot_group_series]{plot_group_series()}} and \code{\link[=plot_raincloud]{plot_raincloud()}} for plots of the data.
+\code{\link[=multilpa]{multilpa()}} for model estimation and \code{\link[=diagnostics]{diagnostics()}} for diagnostics of a
+fitted model; \code{\link[=plot_icc]{plot_icc()}}, \code{\link[=plot_group_means]{plot_group_means()}}, \code{\link[=plot_group_series]{plot_group_series()}}, and
+\code{\link[=plot_raincloud]{plot_raincloud()}} for plots of the data.
 }

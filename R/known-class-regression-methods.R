@@ -9,112 +9,135 @@
 
 #' Known classes in mixture regressions and growth mixtures
 #'
-#' @name known-classes-mixture
 #' @description
-#' `mixture_regression(known_class = )` fits a mixture regression or a
-#' growth mixture in several observed groups at once, the multiple-group
-#' mixture of Mplus's `KNOWNCLASS` option (User's Guide example 8.8): every
-#' unit of `id` belongs to one known class `h`, taken from a column of the
-#' data, and to one of the latent classes `k`, which are crossed with the
-#' known classes.
+#' The `known_class` argument of [mixture_regression()] fits a mixture
+#' regression or a growth mixture across observed groups at once. This setup
+#' matches the multiple-group mixture of Mplus's `KNOWNCLASS` option, shown in
+#' User's Guide example 8.8. For example, a researcher can test whether
+#' students follow the same reading-growth classes in rural and urban schools.
+#' Every unit in `id` belongs to one known class `h` from a data column and to
+#' one latent class `k`, crossed with the known classes.
 #'
-#' The likelihood of unit `i` of known class `h` with membership covariates
-#' `w_i` is
+#' @section When to use it:
+#' Use this option when your data have observed subgroups, such as school types
+#' or regions, and you want to study unobserved classes across them. Each unit
+#' belongs to one known group and also to one latent class. This differs from a
+#' simpler model without known classes because you can test whether class
+#' sizes, trajectories, or residual variances stay the same across groups.
 #'
-#' \deqn{L_i = P(h) \sum_k P(k \mid h, w_i) f(y_i \mid k, h),}
+#' @section How to ask for it:
+#' Pass `known_class` to [mixture_regression()] together with `id` and
+#' `class_level = "group"`:
 #'
-#' where `P(h)` is the known class's observed proportion and
-#' `P(k | h, w)` a multinomial logit with a known-class intercept (Mplus's
-#' `c ON cg`). As in Mplus, the reported log likelihood includes the known
-#' classes' own term \eqn{\sum_h n_h \log(n_h / n)} and the parameter count
-#' their `H - 1` logits, so it is Mplus's; without that term it is the
-#' likelihood of a model with the known class as a covariate of the latent
-#' classes (Latent GOLD's, for example).
+#' ```
+#' fit <- mixture_regression(score ~ wave, growth_schools, n_classes = 2,
+#'                           id = "student", class_level = "group",
+#'                           known_class = "school_type", n_starts = 2, seed = 1)
+#' ```
 #'
-#' @details
-#' `invariance` says what the known classes share:
+#' * `known_class`: Name of the data column that holds the observed group for
+#'   each unit.
+#' * `invariance`: Setting that controls which parts of the model stay equal
+#'   across known classes. The default is `"measurement"`. Other choices are
+#'   `"full"`, `"variances"`, and `"none"`.
 #'
-#' * `"measurement"` (default): the class-specific regressions (the
-#'   trajectories of a growth mixture), residual variances and random-effect
-#'   covariances are the same in every known class; the class sizes differ.
-#' * `"full"`: the class sizes are the same too; the model is the plain fit
-#'   plus the known classes' term.
-#' * `"variances"`: the class-specific coefficients (trajectories) are free
-#'   in every known-by-latent class pattern; the coefficients named in
-#'   `common`, the residual variances and the random-effect covariance stay
-#'   shared. With `random_covariance = "equal"` and `variance = "occasion"`
-#'   this is Mplus example 8.8.
-#' * `"none"`: a separate mixture in every known class, fitted one known
-#'   class at a time to that class's part of the model built on all the
-#'   data (the same design, spline knots included, outcome categories,
-#'   censoring bounds and seed as every other level).
+#' @section Reading the result:
+#' Call [get_results()] to inspect the main tables:
 #'
-#' The levels are nested in this order, from `"full"` to `"none"`.
+#' * `"fit"`: Shows the log likelihood with the known-class term, the parameter
+#'   count, AIC, BIC using the unit count, and entropy.
+#' * `"known_classes"`: Shows unit counts and proportions for each known class.
+#'   Under `"none"`, it also shows `n_best_replicated` for each class's own
+#'   search, while `"fit"` gives the minimum.
+#' * Stacked tables: Each table from a fit without known classes appears with a
+#'   leading `known_class` column. One row represents one unit, one
+#'   group-by-class entry, or one data row, depending on the table. For growth
+#'   mixtures, these tables are `"coefficients"`, `"classes"`, `"random"`,
+#'   `"membership"`, `"trajectories"`, `"random_effects"`, `"individual"`, and
+#'   `"assignments"`, where `row` is the row of `data`.
 #'
-#' Classes are ordered by size: under `"none"` within each known class, so
-#' class 1 of one known class is not class 1 of another (the plot says so);
-#' otherwise over all units, and class `k` of every known class is one class
-#' only through what the known classes share. Under `"variances"` with no
-#' class-specific shared parameter (residual variances, random-effect
-#' covariance and membership effects all equal across classes) the classes
-#' of each known class can be permuted without changing the likelihood, so
-#' read their numbers within a known class. `smallest_share` in `"fit"` is
-#' the smallest class of any known class.
+#' Read `smallest_share` in `"fit"` as the smallest class across all known
+#' classes.
 #'
-#' Every unit's known class must be the same at all its rows, and every
-#' known class needs more units than latent classes. `known_class` needs `id`
-#' with `class_level = "group"`, and is not combined with `cluster`,
-#' `n_group_classes` above 1, `weights`, `residual_correlation` or
-#' `group_membership`; `"variances"` is not available for the ordinal
-#' family. Under `"variances"` and `"none"` every known class must observe
-#' every column of the class-specific design (and, under `"none"`, of
-#' `common` and `membership`), every outcome category and every occasion of
-#' occasion-specific variances. The known-class column may not appear in
-#' the model's formulas.
+#' @section Requirements:
+#' Every row of a unit must hold the same known class. Each known class needs
+#' more units than latent classes. The `known_class` argument requires `id`
+#' with `class_level = "group"`. You cannot combine it with `cluster`,
+#' `n_group_classes` above `1`, `weights`, `residual_correlation`, or
+#' `group_membership`. The `"variances"` setting is not available for the
+#' ordinal family. Under `"variances"` and `"none"`, every known class must
+#' observe every column of the class-specific design and every outcome
+#' category. The `"none"` setting also requires every column of `common` and
+#' `membership`, plus every occasion of occasion-specific variances. The
+#' known-class column may not appear in the model formulas.
 #'
-#' The result, a `latents_known_mixture`, is read with [get_results()]:
-#' `"fit"` (log likelihood with the known classes' term, parameters, AIC,
-#' BIC with the number of units, entropy), `"known_classes"` (units and
-#' proportion of each known class) and every table of the fit without known
-#' classes, stacked over the known classes with a leading `known_class`
-#' column: for a growth mixture `"coefficients"`, `"classes"`, `"random"`,
-#' `"membership"`, `"trajectories"`, `"random_effects"`, `"individual"` and
-#' `"assignments"`, whose `row` is the row of `data`. Each known class's
-#' table is read at the joint estimates and carries the joint model's
-#' standard errors. Under `"none"`, `"known_classes"` also has each known
-#' class's `n_best_replicated`, the starts of its own search that reached
-#' its best log likelihood (`"fit"` has the fewest). `print()`, `summary()`,
-#' `logLik()`, `nobs()` (units), `as.data.frame()` (the coefficients) and
-#' `plot()` (the trajectories, one panel per known class) complete it.
-#' `coef()` and `vcov()` (`type =`) give the fitted model's estimates: the
-#' crossed model's, or under `"none"` each known class's (`known_<level>.`
-#' names, block-diagonal covariance); the known classes' `H - 1` logits are
-#' their observed proportions. [compare_models()] compares fits of the same
-#' persons, in the same known classes, with the same outcomes
-#' (`latents_incomparable_models` otherwise) on their information criteria,
-#' and with `test = "lrt"` each invariance level against the more restricted
-#' one listed before it, when the two differ only in `invariance`: the same
-#' number of classes, settings and designs in every known class
-#' (`latents_bad_nesting` otherwise). [enumerate_regressions()] does not
-#' take `known_class`; fit each number of classes and compare them.
+#' @section Technical details:
+#' ## The model
 #'
-#' Refusals: `known_class` without `id` and `class_level = "group"`, with an
-#' option above, or an unknown `invariance` (`latents_bad_argument`); a
-#' known class that varies within a unit, has too few fitted units, misses
-#' a design column, category or occasion as above, or a column used in the
-#' formulas (`latents_bad_data`).
+#' For a unit `i` in known class `h` with membership covariates `w_i`, the
+#' likelihood is `L_i = P(h) * sum_k P(k | h, w_i) * f(y_i | k, h)`. Here
+#' `P(h)` is the observed proportion of the known class. The term `P(k | h, w)`
+#' is a multinomial logit, a regression model for several unordered categories,
+#' with a known-class intercept matching Mplus's `c ON cg`. Following Mplus,
+#' the reported log likelihood adds the known-class term
+#' `sum_h n_h * log(n_h / n)` and counts `H - 1` logits in the parameter total.
+#' Without that term, the likelihood matches a model that uses the known class
+#' as a covariate of the latent classes, as in Latent GOLD.
 #'
+#' Invariance levels nest from `"full"` to `"none"`. Under `"measurement"` (the
+#' default), class-specific regressions, which are trajectories in a growth
+#' mixture, residual variances, and random-effect covariances stay equal across
+#' known classes, while class sizes differ. Under `"full"`, class sizes also
+#' stay equal, so the model equals the plain fit plus the known-class term.
+#' Under `"variances"`, class-specific coefficients, or trajectories, are free
+#' in every known-by-latent class pattern, while coefficients in `common`,
+#' residual variances, and random-effect covariances stay shared. With
+#' `random_covariance = "equal"` and `variance = "occasion"`, `"variances"`
+#' matches Mplus example 8.8. Under `"none"`, the software fits a separate
+#' mixture in each known class, one class at a time, on that class's slice of
+#' the model built from all data. That slice shares the design, including
+#' spline knots, the outcome categories, the censoring bounds, and the seed.
+#'
+#' Under `"none"`, classes are ordered by size within each known class, so
+#' class 1 of one known class is not class 1 of another. Otherwise, the
+#' software orders classes across all units, and class `k` links across groups
+#' only through shared parameters. Under `"variances"` with no shared
+#' class-specific parameters, meaning equal residual variances, random-effect
+#' covariance, and membership effects, classes within a known class can be
+#' permuted without changing the likelihood. In that case, read their numbers
+#' within a known class.
+#'
+#' ## Standard errors
+#'
+#' The stacked tables are evaluated at joint estimates with joint standard
+#' errors. The functions `coef()` and `vcov()`, with `type =`, return the
+#' estimates of the crossed model. Under `"none"`, they return those of each
+#' known class, with names starting with `known_<level>.` and a block-diagonal
+#' covariance, a matrix with blocks along the diagonal and zeros elsewhere. The
+#' known classes' `H - 1` logits are their observed proportions.
+#'
+#' @return
+#' The result is read with [get_results()]. `print()`, `summary()`, `logLik()`,
+#' `nobs()` (units), `as.data.frame()` (coefficients), and `plot()`
+#' (trajectories, one panel per known class) are supported.
+#'
+#' The helper [compare_models()] compares fits on the same units, known
+#' classes, and outcomes using information criteria. With `test = "lrt"`, it
+#' tests each invariance level against the more restricted one listed before
+#' it. Then the two fits may differ only in `invariance`, with the same number
+#' of classes, settings, and designs in every known class. The function
+#' [enumerate_regressions()] does not accept `known_class`, so fit and compare
+#' class counts separately.
 #' @references
 #' Clogg, C. C., & Goodman, L. A. (1985). Simultaneous latent structure
 #' analysis in several groups. Sociological Methodology, 15, 81-110.
 #'
-#' Muthén, L. K., & Muthén, B. O. (1998-2017). Mplus User's Guide (8th ed.),
-#' example 8.8. Muthén & Muthén.
-#'
-#' @seealso [mixture_regression()]; [lpa()] and [lca()] for known classes in
-#'   latent profile and class models; [lta()] for them in latent transition
-#'   models.
-#'
+#' Muth\enc{é}{e}n, L. K., & Muth\enc{é}{e}n, B. O. (1998-2017). Mplus User's
+#' Guide (8th ed.), example 8.8. Muth\enc{é}{e}n & Muth\enc{é}{e}n.
+#' @seealso
+#' [mixture_regression()]; [lpa()] and [lca()] for known classes in latent
+#' profile and class models; [lta()] for them in latent transition models.
+#' @name known-classes-mixture
 #' @examples
 #' # Students (id) are nested in supportive or struggling schools, a known class:
 #' fit <- mixture_regression(score ~ wave, growth_schools, n_classes = 2,

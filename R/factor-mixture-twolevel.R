@@ -1996,259 +1996,329 @@ plot.latents_fmm_two_level <- function(x, main = NULL, subtitle = NULL, ...) {
 #' Factor mixtures of people in clusters
 #'
 #' @description
-#' With `cluster`, [fmm()] fits a two-level factor mixture model: people belong
-#' to profiles and share a common factor, as in any factor mixture, and they are
-#' also grouped in clusters, such as pupils in schools or courses in students.
-#' The model separates the differences between people within a cluster from the
-#' differences between the clusters.
+#' Adding `cluster` to [fmm()] fits a two-level factor mixture model for people
+#' grouped inside clusters. Like any factor mixture, the model sorts people
+#' into latent profiles while letting a shared factor explain correlations
+#' within each profile. It also separates differences between people inside a
+#' cluster from differences between clusters. For example, a researcher can
+#' study engagement profiles across courses taken by the same students while
+#' separating course-level patterns from student-level differences.
 #'
-#' People in one cluster resemble each other. A model that ignores this counts
-#' every person as independent evidence, so its standard errors are usually too small,
-#' and its profiles can stand for differences between clusters rather than
-#' between people. `cluster` here changes the model itself. It does not add
-#' cluster-robust standard errors to a one-level model.
+#' @section When to use it:
+#' Use this model when your data have two levels, such as pupils in schools or
+#' courses in students, and you want both latent profiles and common factors.
+#' People inside the same cluster tend to resemble one another. A one-level
+#' model treats every person as independent evidence, so its standard errors
+#' are usually too small, and its profiles can stand for differences between
+#' clusters rather than between people. Adding `cluster` changes the model
+#' structure itself rather than only attaching cluster-robust standard errors
+#' to a one-level fit.
 #'
-#' @section The model:
-#' Every person has a profile and a score on one factor, which explains why the
-#' indicators correlate among people of the same profile and cluster. The
-#' loadings on this factor are the same in every profile, and the first loading
-#' is fixed at one to set its scale. `n_group_classes` then decides how the
-#' clusters differ.
+#' Use `n_group_classes = 1` when clusters differ by degree along a continuous
+#' cluster factor and random profile shifts. Use `n_group_classes` of 2 or more
+#' when clusters fall into distinct classes with their own profile-by-class
+#' intercepts or thresholds.
 #'
-#' With `n_factors` of 2 or more every person has a score on that many factors,
-#' for continuous indicators. The factors are exploratory: every indicator may
-#' load on every factor. The model is estimated with the first `n_factors`
-#' indicators of `vars` as reference indicators. Each of them has a loading of
-#' one on its own factor and of zero on the others, and the variances and
-#' covariances of the factors are free. Put first in `vars` indicators that are
-#' expected to measure different things, because two reference indicators that
-#' measure the same thing leave the other loadings poorly determined. Other
-#' forms of the same factors fit the data equally well, and `rotation` chooses
-#' among them (see Rotation). A cluster has one factor whatever `n_factors` is.
+#' @section How to ask for it:
+#' ```
+#' fit <- fmm(course_engagement, activity, n_profiles = 2, cluster = "student",
+#'            n_group_classes = 2, profile_covariates = "previous_grade",
+#'            n_starts = 4, seed = 1)
+#' ```
 #'
-#' With `n_group_classes = 1`, the default, the clusters differ by degrees. Each
-#' cluster has a score on a second factor, with loadings of its own on the
-#' indicators, and a random effect that makes the second and later profiles more
-#' or less common in that cluster. The two are normally distributed and
-#' independent of each other. `intercepts = "equal"` gives all profiles the same
-#' intercepts or thresholds and lets them differ only in the mean of the cluster
-#' factor (example 10.4 of the Mplus User's Guide). `intercepts = "varying"`, the
-#' default, gives every profile its own.
+#' * `cluster`: Names the grouping variable, such as `"student"`, so the model
+#'   separates within-cluster and between-cluster structure.
+#' * `n_profiles`: Sets how many latent profiles people can occupy.
+#' * `n_factors`: Sets how many exploratory factors a person has, for
+#'   continuous indicators.
+#' * `categorical`, `ordinal`, and `count`: Name the binary indicators, the
+#'   ordered ones, and the counts. Continuous indicators need no extra
+#'   argument.
+#' * `n_group_classes`: Sets how many latent classes clusters can occupy; `1`
+#'   is the default and uses a cluster factor, while 2 or more creates cluster
+#'   classes.
+#' * `profile_covariates`: Predicts a person's profile using a multinomial
+#'   logit with the first profile as the reference.
+#' * `group_covariates`: Predicts the cluster class using a multinomial logit,
+#'   requiring one value per cluster and `n_group_classes` of 2 or more.
+#' * `factor_regressions`: Regresses the factor on covariates for continuous
+#'   indicators, written as `"factor_1 ~ age + size"`.
+#' * `direct_effects`: Lets a covariate change an indicator directly, in
+#'   addition to any effect through a factor, for continuous indicators. It is
+#'   written as `"y3 ~ age"` or a named list with `"equal"` or `"varying"`.
+#' * `intercepts`: Sets `"varying"` (the default) or `"equal"` intercepts or
+#'   thresholds across profiles.
+#' * `factor_variances`: Controls whether person-level factor variances are
+#'   equal across profiles or separate per profile.
+#' * `variance_model`: Sets `"equal"` or `"varying"` unique variances for
+#'   continuous indicators.
+#' * `ordinal_model`: Chooses the ordinal model, including `"cumulative"` for
+#'   the graded response model.
+#' * `rotation`: Rotates multiple person factors for interpretation, accepting
+#'   `"geomin"`, `"oblimin"`, `"varimax"`, `"target"`, or a settings list.
+#' * `n_starts`: Sets how many random starts to run (default 20).
+#' * `missing`: Uses `"fiml"` to include people with some missing indicators
+#'   under missing at random.
+#' * `vcov_type`: Chooses `"robust"` for a sandwich covariance over clusters
+#'   instead of observed information.
+#' * `max_iter`, `tol`, `min_variance`, and `seed`: Control iteration limits,
+#'   convergence tolerance, the floor of the unique variances, and the random
+#'   seed.
 #'
-#' With `n_group_classes` of 2 or more the clusters differ in kind. Each cluster
-#' belongs to one of that many latent classes, and every combination of a profile
-#' and a class of clusters has its own intercepts or thresholds (example 10.5).
-#' The proportions of the profiles are the same in every class of clusters, up to
-#' the effect of `profile_covariates`. These proportions, the
-#' effects of `profile_covariates` and unique variances of their own are all that
-#' says which profile of one class of clusters is the same profile in another.
-#' Where they are alike, the best solution can pair the profiles the other way
-#' round, so compare the intercepts before giving two of them one name.
+#' @section Reading the result:
+#' Start with `"fit"` to check the log likelihood and information criteria,
+#' where `bic` counts people and `bic_groups` counts clusters. Check `"starts"`
+#' next to verify that several starts reach the best log likelihood before you
+#' report the model. One row in `"clusters"` represents one cluster, holding
+#' posterior class probabilities or posterior means and standard deviations of
+#' its two effects. One row in `"assignments"` represents one person's most
+#' likely profile and posterior probabilities.
 #'
-#' With few clusters the data may not settle the pairing at all. Two solutions
-#' that pair the profiles of the classes of clusters in the two possible ways
-#' then fit almost equally well, and which of them has the higher log likelihood
-#' changes from one sample to the next. In simulated samples of 50 clusters with
-#' count indicators, about 4 in 50 had their highest log likelihood at the
-#' pairing the data were not drawn from, and the search found that solution
-#' from every seed. In samples of 150 clusters none did. Such a result is a
-#' property of a small sample and not a search that failed, so more starts do
-#' not change it, and more clusters do. With few clusters, look in
+#' Read `"responses"` for the model-implied indicator summaries in each profile
+#' at average covariates. Continuous indicators report means, binary indicators
+#' report the probability of the higher category, `"ordinal"` gives category
+#' probabilities, and `"count_means"` gives mean counts. Use `"loadings"`,
+#' `"intercepts"` or `"thresholds"`, `"factor_means"`, `"factor_variances"`,
+#' `"unique_variances"`, `"profile_probabilities"`, `"group_classes"`,
+#' `"covariate_effects"`, and `"direct_effects"` to inspect the parameter
+#' estimates.
+#'
+#' @section Requirements:
+#' Covariates must have no missing values even when `missing = "fiml"` includes
+#' people with missing indicators. Continuous indicators cannot be mixed in the
+#' same call with `categorical`, `ordinal`, or `count` indicators, although
+#' those three non-continuous types can mix.
+#'
+#' Multiple person factors, `direct_effects`, and `factor_regressions` require
+#' continuous indicators, and `factor_regressions` requires a single person
+#' factor. With cluster classes, `intercepts` must be `"varying"` because
+#' classes are defined by their intercepts. `group_covariates` need one value
+#' per cluster and require `n_group_classes` of 2 or more. A covariate that
+#' predicts a factor cannot also have a direct effect on every indicator
+#' because the two cannot be separated; leave one indicator without a direct
+#' effect.
+#'
+#' @section Technical details:
+#' ## The model
+#'
+#' Every person has a profile and a score on one factor. That factor explains
+#' why indicators correlate among people in the same profile and cluster.
+#' Loadings on this factor are equal across profiles, and the first loading is
+#' fixed at one to set its scale. `n_group_classes` determines how clusters
+#' differ.
+#'
+#' With `n_factors` of 2 or more, each person has scores on that many
+#' exploratory factors for continuous indicators, so every indicator may load
+#' on every factor. Estimation uses the first `n_factors` indicators of `vars`
+#' as reference indicators, each with a loading of one on its own factor and
+#' zero on the others, while factor variances and covariances are free. Put
+#' indicators expected to measure different things first in `vars`. If two
+#' reference indicators measure the same thing, the other loadings become
+#' poorly determined. Equivalent factor forms fit equally well, and `rotation`
+#' chooses among them, though with `n_group_classes = 1` a cluster still has
+#' one factor regardless of `n_factors`.
+#'
+#' When `n_group_classes = 1` (the default), clusters differ by degree. Each
+#' cluster has a score on a second factor with its own indicator loadings plus
+#' a random effect that makes the second and later profiles more or less common
+#' in that cluster; both terms are normally distributed and independent.
+#' `intercepts = "equal"` gives all profiles equal intercepts or thresholds so
+#' they differ only in the mean of the cluster factor (Mplus User's Guide
+#' example 10.4). `intercepts = "varying"` (the default) gives each profile its
+#' own intercepts or thresholds.
+#'
+#' When `n_group_classes` is 2 or more, clusters differ in kind, with each
+#' cluster in one latent class and every profile-by-class combination having
+#' its own intercepts or thresholds (example 10.5). Profile proportions are the
+#' same in every cluster class, up to the effect of `profile_covariates`.
+#'
+#' Those proportions, the `profile_covariates` effects, and separate unique
+#' variances are all that identifies which profile in one cluster class matches
+#' which in another. When they are similar, the best solution can swap the
+#' profile pairing. Compare the intercepts before giving two profiles the same
+#' name.
+#'
+#' With few clusters, the data may not settle the pairing at all. Two solutions
+#' with opposite pairings can fit almost equally well, and which one has the
+#' higher log likelihood changes across samples. In simulated samples of 50
+#' clusters with count indicators, about 4 in 50 had their highest log
+#' likelihood at the pairing the data were not drawn from, and the search
+#' reached that solution from every seed. In samples of 150 clusters, none did.
+#' That outcome reflects a small sample rather than a failed search, so more
+#' starts do not fix it, whereas more clusters do. With few clusters, check
 #' `get_results(fit, "starts")` for a second log likelihood close to the best
 #' one, and compare the intercepts or mean counts of the two solutions before
-#' saying which profiles belong together.
+#' naming profiles.
 #'
 #' What is estimated at each level:
 #'
 #' | Quantity | Level | Set by |
 #' |---|---|---|
 #' | Profile of a person, and its proportion | person | `n_profiles` |
-#' | Factors of a person: loadings, variances and covariances | person | `n_factors`; `factor_variances`: the same in every profile, or of its own in each |
-#' | Unique variances (continuous indicators) | person | `variance_model`: one per indicator, or one per indicator and profile |
+#' | Factors of a person: loadings, variances and covariances | person | `n_factors`; `factor_variances` (equal across profiles or separate per profile) |
+#' | Unique variances (continuous indicators) | person | `variance_model` (one per indicator or one per indicator and profile) |
 #' | Intercepts or thresholds | profile, and class of clusters | `intercepts` |
 #' | Factor of a cluster: loadings and variance | cluster | `n_group_classes = 1` |
 #' | Variation of the profile proportions | cluster | `n_group_classes = 1` |
 #' | Class of a cluster, and its proportion | cluster | `n_group_classes` of 2 or more |
 #'
-#' @section Indicators:
-#' Continuous indicators need no further argument. Name binary indicators in
-#' `categorical`, ordered ones in `ordinal` and counts in `count`; the three can
-#' be mixed in one model, but not with continuous indicators. A binary indicator
-#' follows a logistic model of the factors and a count a Poisson model with a log
-#' link. An ordinal indicator follows the generalized partial credit model, or
-#' with `ordinal_model = "cumulative"` the graded response model, which is the
-#' default of Mplus.
+#' Binary indicators use a logistic model of the factors, counts use a Poisson
+#' model with a log link, and ordinal indicators use the generalized partial
+#' credit model or the graded response model when
+#' `ordinal_model = "cumulative"` (the Mplus default).
 #'
-#' With `n_group_classes = 1` these indicators need three integrals inside each
-#' other, one for the person's factor and two for the cluster, so a fit takes
-#' much longer than one with continuous indicators or with classes of clusters.
-#' Try a few starts first.
+#' `profile_covariates` and `group_covariates` use a multinomial logit with the
+#' first profile or class as reference. `profile_covariates` can vary within a
+#' cluster, such as age, or describe the cluster, such as school size.
+#' `group_covariates` must describe the cluster.
 #'
-#' @section Covariates:
-#' `profile_covariates` predict which profile a person belongs to, by a
-#' multinomial logit with the first profile as the reference. They may differ
-#' between the people of a cluster, such as age, or describe the cluster, such as
-#' the size of a school. `group_covariates` predict the class of a cluster in the
-#' same way, so they must have one value per cluster and need `n_group_classes`
-#' of 2 or more.
+#' `factor_regressions` fits equal effects across profiles: with
+#' `n_group_classes = 1`, a cluster-level covariate predicts the cluster factor
+#' and others predict the person factor; with cluster classes, all covariates
+#' predict the person factor.
 #'
-#' `factor_regressions`, written `"factor_1 ~ age + size"`, regress the factor on
-#' covariates, for continuous indicators. With `n_group_classes = 1` a covariate
-#' with one value per cluster predicts the factor of the cluster, and any other
-#' the factor of the person. With classes of clusters all of them predict the
-#' factor of the person. The effects are the same in every profile.
+#' `direct_effects` capture a difference in one indicator not explained by the
+#' factors, such as an item being easier for older people of the same ability.
+#' The covariate may vary within clusters or describe clusters. The argument
+#' can be a character vector for equal effects across profiles or a list named
+#' by the terms, with the values `"equal"` or `"varying"`. Each `"varying"`
+#' effect has a value per profile, as in `list("y3 ~ age" = "varying")`.
+#' Estimates appear in `"direct_effects"`.
 #'
-#' `direct_effects`, written `"y3 ~ age"`, let a covariate change an indicator
-#' directly, beside any effect it has through a factor, for continuous
-#' indicators. Such an effect is a difference in one indicator that the factors
-#' do not explain, as when an item is easier for older people of the same
-#' ability. A character vector gives effects that are the same in every profile.
-#' A list named by the terms, with the values `"equal"` or `"varying"`, gives
-#' each `"varying"` effect a value per profile, as in
-#' `list("y3 ~ age" = "varying")`. The covariate may differ between the people of
-#' a cluster or describe the cluster. A covariate that predicts a factor cannot
-#' also have a direct effect on every indicator, because the two could not be
-#' told apart: leave one indicator without. The table `"direct_effects"` holds
-#' the estimates.
+#' Within-cluster covariates mix within- and between-cluster differences unless
+#' you pass deviations from the cluster mean and the cluster mean as two
+#' covariates; intercepts, thresholds, and logits are evaluated at covariates
+#' equal to zero.
 #'
-#' A covariate that varies within clusters enters as it is. Its effect then mixes
-#' the difference between people of one cluster with the difference between
-#' clusters. To separate them, give the deviation from the cluster mean and the
-#' cluster mean as two covariates. Intercepts, thresholds and logits are values
-#' at covariates of zero.
+#' The reference-indicator form is one of many equally fitting forms.
+#' `rotation` rotates the person's factors so each indicator loads mainly on a
+#' few of them, without changing log likelihood, profiles, or other tables. Its
+#' methods and settings are documented in [fmm-rotation]. It adds
+#' `"factor_correlations"` and `"rotation"`, which reports how the rotation was
+#' found and whether starts agree. It gives delta-method standard errors for
+#' rotated `"loadings"`, `"factor_variances"`, and `"factor_covariances"`, and
+#' leaves `"coefficients"` in the estimation parameterization. Loadings are
+#' equal across profiles, so there is one rotation. Rotated factors have
+#' variance one, or variance one in the first profile (or `rotation$reference`)
+#' with separate variances elsewhere when `factor_variances = "varying"`. The
+#' cluster factor is not rotated, and before rotation each loading row is
+#' divided by the indicator's within-profile, within-cluster standard
+#' deviation, matching Mplus at the within level of a two-level exploratory
+#' model; `standardize` in the list changes this. A rotated solution is chosen
+#' for simplicity and does not show that indicators have this structure rather
+#' than another rotation.
 #'
-#' @section Estimation and standard errors:
-#' The model is fitted by maximum likelihood from `n_starts` random starts
-#' (default 20). Check in `get_results(fit, "starts")` that several of them reach
-#' the best log likelihood before reporting a model. The effects that have no
-#' closed form are integrated numerically, on a grid that is refined until the
-#' log likelihood no longer changes; `quadrature_error` in
-#' `get_results(fit, "fit")` is the change left. The default integration of Mplus
-#' can differ from this log likelihood by a few hundredths. The two programs
-#' agree when Mplus uses `INTEGRATION = GAUSSHERMITE(30)`. With far fewer
-#' points, such as 10, its estimates and standard errors can be clearly off,
-#' above all for counts.
+#' `cluster` does not accept more than one cluster factor, `n_factors` as a
+#' list, loadings varying across profiles, `factor_variances = "zero"`,
+#' `variance_model` structures other than `"equal"` and `"varying"`, or
+#' `weights`.
 #'
-#' With `variance_model = "varying"` the likelihood grows without bound as the
-#' unique variance of a small profile goes to zero. The reported solution is the
-#' best one with every unique variance above `min_variance` (default 1e-4 of the
-#' indicator's variance), when there is one.
+#' ## Integration
 #'
-#' Standard errors come from the observed information or, with
-#' `vcov_type = "robust"`, from the sandwich over the clusters, which Mplus
-#' reports as MLR up to the factor J / (J - 1) for J clusters. Both rely on many
-#' clusters, and with few of them the confidence intervals can be too narrow.
-#' With binary indicators they can be too narrow with many clusters as well. In
-#' 600 simulated samples of 300 clusters of 20 people (six items, two profiles,
-#' two classes of clusters), the 95% intervals of the loadings and of the factor
-#' variances held the true value in 89% to 93% of the samples, and in 90% to 95%
-#' with robust standard errors. Those of the thresholds and logits held it in
-#' 95%. [compare_models()] compares two fits on their information criteria,
-#' which do not depend on the standard errors; it has no likelihood ratio test
-#' for these models.
+#' Effects without a closed form are evaluated by numerical integration, a
+#' method that approximates an integral as a weighted sum over grid points. The
+#' grid is refined until the log likelihood stops changing, and
+#' `quadrature_error` in `get_results(fit, "fit")` reports the remaining
+#' change. With `n_group_classes = 1`, non-continuous indicators require three
+#' nested integrals, one for the person factor and two for the cluster, so
+#' estimation takes much longer than for continuous indicators or cluster
+#' classes. Default Mplus integration can differ from this log likelihood by a
+#' few hundredths, whereas both agree when Mplus uses
+#' `INTEGRATION = GAUSSHERMITE(30)`. With far fewer points, such as 10, Mplus
+#' estimates and standard errors can be clearly off, especially for counts.
 #'
-#' An estimate can be at the edge of its range: a variance of zero, or a
-#' threshold of 15 or -15 for an answer that nobody in a profile gives. It has no
-#' standard error, and the standard errors of the others take it as fixed. A
-#' warning and the printed fit name it, and the column `boundary` of the tables
-#' marks it. Of two thresholds of an ordinal indicator that meet, the upper one
-#' is marked and has the standard error of the lower one.
+#' ## Starting values
 #'
-#' `converged` is `TRUE` where the derivatives of the log likelihood are zero
-#' (`max_score` in the `"fit"` table). A fit that did not reach that point gives
-#' a warning and has no standard errors: raise `max_iter` or `n_starts`.
+#' Maximum likelihood estimation runs from `n_starts` random starts (default
+#' 20), and you should try a few starts first on slow non-continuous models.
+#' When `variance_model = "varying"`, the likelihood grows without bound as a
+#' small profile's unique variance approaches zero. The reported fit is the
+#' best solution whose unique variances all stay above `min_variance` (default
+#' `1e-4` of the indicator's variance), whenever such a solution exists.
 #'
-#' A fit has no standard errors either when the data do not determine one of its
-#' parameters. This happens when two profiles coincide, because the likelihood is
-#' then the same for any split of the people between them. The tables give the
-#' estimates with `NA` as standard errors and a message that says why, and
-#' [vcov()] stops with an error. Fit fewer profiles or classes of clusters, or
-#' search from more starts.
+#' ## Convergence
 #'
-#' `missing = "fiml"` uses the people with some indicators missing, under the
-#' assumption that they are missing at random; covariates must be complete.
-#' `max_iter`, `tol`, `min_variance` and `seed` are the other controls.
+#' Convergence holds (`converged` is `TRUE`) where log-likelihood derivatives
+#' are zero, reported as `max_score` in `"fit"`. A fit that fails to reach that
+#' point emits a warning and lacks standard errors; raise `max_iter` or
+#' `n_starts`.
 #'
-#' @section Rotation:
-#' A model with two or more factors is estimated in the form described under
-#' The model, one of many that fit the data equally well. `rotation` then turns
-#' the factors of the person so that each indicator loads mainly on few of
-#' them, which is easier to interpret. It takes `"geomin"`, `"oblimin"`,
-#' `"varimax"` or `"target"`, or a list with the method and its settings;
-#' [fmm-rotation] describes them. The log likelihood, the profiles and every
-#' table not named here stay as they are.
+#' ## Standard errors
 #'
-#' After a rotation the tables `"loadings"`, `"factor_variances"` and
-#' `"factor_covariances"` hold the rotated values, with standard errors by the
-#' delta method, and the fit has two more tables, `"factor_correlations"` and
-#' `"rotation"`. `"coefficients"` keeps the form the model was estimated in. The
-#' loadings are the same in every profile, so there is one rotation. The rotated
-#' factors have variance one. With `factor_variances = "varying"` they have
-#' variance one in the first profile, or in the profile `rotation$reference`
-#' names, and variances of their own in the others. The factor of a cluster is a
-#' single factor and is not rotated.
+#' Standard errors come from observed information or, with
+#' `vcov_type = "robust"`, a sandwich covariance over clusters (matching Mplus
+#' MLR up to `J / (J - 1)` for `J` clusters). Both assume many clusters; with
+#' few clusters, confidence intervals can be too narrow. With binary
+#' indicators, intervals can be too narrow even with many clusters. This was
+#' seen in 600 simulated samples of 300 clusters of 20 people (six items, two
+#' profiles, two cluster classes). There, 95% intervals for loadings and factor
+#' variances covered the true value in 89% to 93% of samples, and in 90% to 95%
+#' with robust standard errors. Intervals for thresholds and logits covered it
+#' in 95%.
 #'
-#' Before the rotation every row of loadings is divided by the standard
-#' deviation of its indicator among people of the same profile and cluster, as
-#' Mplus does at the within level of a two-level exploratory model;
-#' `standardize` in the list changes this. A rotated solution is chosen for
-#' being simple. It does not show that the indicators have this structure rather
-#' than another rotation of it.
+#' [compare_models()] compares fits on information criteria, which do not
+#' depend on standard errors. It has no likelihood ratio test for these models.
 #'
-#' @section What is not fitted:
-#' `cluster` does not take more than one factor of the cluster, factors with
-#' indicators of their own (`n_factors` as a list), loadings that differ across
-#' profiles, `factor_variances = "zero"`, the `variance_model` structures other
-#' than `"equal"` and `"varying"`, or `weights`. Several factors of the person,
-#' `direct_effects` and `factor_regressions` need continuous indicators, and
-#' `factor_regressions` a single factor of the person. With classes of clusters
-#' `intercepts` must be `"varying"`, because the classes are defined by their
-#' intercepts.
+#' An estimate at a boundary, such as zero variance or a threshold of 15 or -15
+#' for a response nobody in a profile gives, has no standard error. Other
+#' standard errors treat it as fixed. A warning and the printed fit name it,
+#' and the `boundary` column marks it. When two thresholds of an ordinal
+#' indicator meet, the upper one is marked and receives the lower one's
+#' standard error.
+#'
+#' A fit also lacks standard errors when data do not identify a parameter, such
+#' as when two profiles coincide and the likelihood is invariant to how people
+#' split between them. Tables report estimates with `NA` standard errors and an
+#' explanatory message, and `vcov()` stops with an error. Fit fewer profiles or
+#' cluster classes, or use more starts.
 #'
 #' @return
-#' A fitted model of class `latents_fmm_two_level`. [get_results()] returns its
-#' tables, with standard errors and confidence intervals:
-#' * `"coefficients"`: every free parameter;
-#' * `"loadings"`: the loadings at each `level`, `"within"` for the factors of a
-#'   person and `"between"` for the factor of a cluster, with the `factor` when a
-#'   person has several;
-#' * `"intercepts"` or `"thresholds"`: one row per indicator in each profile and
-#'   class of clusters, and per `cut` between two categories of an ordinal one;
-#' * `"factor_means"`, `"factor_variances"` and `"unique_variances"`; with
-#'   several factors of the person also `"factor_covariances"`, and after a
-#'   rotation `"factor_correlations"` and `"rotation"`, which says how the
-#'   rotation was found and whether its starts agree;
-#' * `"profile_probabilities"` and `"group_classes"`: the proportions of the
-#'   profiles and of the classes of clusters, averaged over the covariates, and
-#'   the number of people or clusters expected in each;
-#' * `"covariate_effects"`: the effect of each covariate, on the logit of a
-#'   profile or of a class of clusters, or on a factor;
-#' * `"direct_effects"`: the effect of each covariate on an indicator, with the
-#'   `profile` where the effect differs across profiles;
-#' * `"responses"`: the mean of a continuous indicator, or the probability of the
-#'   higher answer of a binary one, in each profile at the average covariates;
-#'   `"ordinal"` has the probability of every category and `"count_means"` the
-#'   mean counts;
-#' * `"clusters"`: one row per cluster, with its posterior class probabilities or
-#'   the posterior means and standard deviations of its two effects;
-#' * `"assignments"`: the most likely profile of each person and the posterior
-#'   probabilities;
-#' * `"fit"`: the log likelihood and information criteria. `bic` counts people
-#'   and `bic_groups` clusters;
-#' * `"starts"`: the log likelihood each start reached.
+#' A fitted model. [get_results()] returns its tables with standard errors and
+#' confidence intervals:
 #'
-#' [plot()] draws the means or probabilities by profile, [simulate()] draws new data from the model,
-#' and [compare_models()] compares fits of the same data on their criteria.
+#' * `"coefficients"`: Every free parameter.
+#' * `"loadings"`: Loadings at each `level` (`"within"` for person factors and
+#'   `"between"` for the cluster factor), with `factor` when a person has
+#'   several.
+#' * `"intercepts"` or `"thresholds"`: One row per indicator in each profile
+#'   and cluster class, and per `cut` between categories of an ordinal
+#'   indicator.
+#' * `"factor_means"`, `"factor_variances"`, and `"unique_variances"`: Factor
+#'   means, variances, and unique variances; with multiple person factors also
+#'   `"factor_covariances"`, and after rotation `"factor_correlations"` and
+#'   `"rotation"`.
+#' * `"profile_probabilities"` and `"group_classes"`: Proportions of profiles
+#'   and cluster classes averaged over covariates, plus expected counts of
+#'   people or clusters.
+#' * `"covariate_effects"`: Covariate effects on the logit of a profile or
+#'   cluster class, or on a factor.
+#' * `"direct_effects"`: Covariate effects on an indicator, with `profile`
+#'   where effects differ across profiles.
+#' * `"responses"`: Mean of a continuous indicator or probability of the higher
+#'   category of a binary indicator in each profile at average covariates;
+#'   `"ordinal"` gives category probabilities and `"count_means"` gives mean
+#'   counts.
+#' * `"clusters"`: One row per cluster with posterior class probabilities or
+#'   posterior means and standard deviations of its two effects.
+#' * `"assignments"`: Most likely profile per person and posterior
+#'   probabilities.
+#' * `"fit"`: Log likelihood and information criteria (`bic` counts people;
+#'   `bic_groups` counts clusters).
+#' * `"starts"`: Log likelihood reached by each start.
 #'
+#' `plot()` draws means or probabilities by profile, `simulate()` draws new
+#' data from the model, and [compare_models()] compares fits of the same data
+#' on their criteria.
 #' @references
 #' Asparouhov, T., & Muthen, B. (2008). Multilevel mixture models. In G. R.
-#' Hancock & K. M. Samuelsen (Eds.), *Advances in latent variable mixture
-#' models* (pp. 27-51). Information Age Publishing.
+#' Hancock & K. M. Samuelsen (Eds.), _Advances in latent variable mixture
+#' models_ (pp. 27-51). Information Age Publishing.
 #'
-#' Trefethen, L. N., & Weideman, J. A. C. (2014). The exponentially
-#' convergent trapezoidal rule. *SIAM Review, 56*, 385-458.
-#' @seealso [fmm()] for the arguments; [multilpa()] for profiles of people in
-#'   clusters without factors.
+#' Trefethen, L. N., & Weideman, J. A. C. (2014). The exponentially convergent
+#' trapezoidal rule. _SIAM Review, 56_, 385-458.
+#' @seealso
+#' [fmm()] for the arguments; [multilpa()] for profiles of people in clusters
+#' without factors.
 #' @examples
 #' \donttest{
 #' # Courses taken by the same student: two profiles of courses, and two classes

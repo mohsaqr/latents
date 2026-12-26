@@ -7,39 +7,50 @@
 get_response_patterns(x)
 }
 \arguments{
-\item{x}{A converged class model from \code{\link[=lca]{lca()}}, \code{\link[=multilca]{multilca()}} or \code{\link[=lta]{lta()}}
-whose indicators are all categorical or ordinal, without direct effects,
-sampling weights, a survey design (\code{strata}, \code{fpc}) or a prior (other
-than \code{bayes_constants(0, 0, 0)}, which is maximum likelihood). Membership
-covariates and groups of several rows are allowed; a transition model
-must have one transition matrix for all occasions and no covariates,
-known classes or clusters. Missing indicator values are allowed.}
+\item{x}{A converged model from \code{\link[=lca]{lca()}}, \code{\link[=multilca]{multilca()}}, or \code{\link[=lta]{lta()}} whose
+indicators are all categorical or ordinal. The model cannot include direct
+effects, sampling weights, a survey design (\code{strata}, \code{fpc}), or a prior
+other than \code{bayes_constants(0, 0, 0)} (maximum likelihood). Membership
+covariates and multi-row groups are allowed, and missing indicator values
+are permitted. A transition model must use one transition matrix across all
+occasions without covariates, known classes, or clusters.}
 }
 \value{
-A data frame of class \code{latents_table}, one row per observed
-pattern, ordered by the indicators' categories: \code{pattern} (the
-categories in the order of the indicators, separated by spaces, \code{.}
-for a missing value; each row is one response, so two rows can print
-alike when a category holds a space),
-\code{observed_indicators}, \code{observed}, \code{expected}, \code{standardized_residual},
-\code{pearson} and \code{likelihood_ratio}.
-
-Errors: as \code{\link[=goodness_of_fit]{goodness_of_fit()}}.
+A data frame with one row per observed pattern, ordered by the indicators'
+categories:
+\itemize{
+\item \code{pattern}: Indicator categories in indicator order, separated by spaces,
+with \code{.} for missing values. Each row represents one response, so two rows
+can print identically when a category contains a space.
+\item \code{observed_indicators}: Number of indicators observed in the pattern.
+\item \code{observed}: Observed count of the pattern.
+\item \code{expected}: Model-expected count of the pattern.
+\item \code{standardized_residual}: Standardized residual z-score.
+\item \code{pearson}: Contribution to the Pearson chi-square statistic.
+\item \code{likelihood_ratio}: Contribution to the likelihood-ratio statistic.
+}
 }
 \description{
-\code{get_response_patterns()} returns one row per observed response pattern
-of a latent class model: how often it was observed, how often the model
-expects it, the standardized residual, and its contributions to the
-Pearson and likelihood-ratio statistics of \code{\link[=goodness_of_fit]{goodness_of_fit()}}. It is the
-table Mplus prints under TECH10.
+\code{get_response_patterns()} returns a table with one row per observed response
+pattern in a latent class model. For each pattern, it reports the observed
+count, the model-expected count, the standardized residual, and the
+contributions to the Pearson and likelihood-ratio statistics from
+\code{\link[=goodness_of_fit]{goodness_of_fit()}}. It is the table Mplus prints under TECH10.
 }
 \details{
-The standardized residual is \code{(n - m) / sqrt(m (1 - m / N_u))}, the
-Mplus z-score, with \code{n} and \code{m} the observed and expected counts and
-\code{N_u} the cases that observed the same indicators. The Pearson
-contribution is \code{(n - m)^2 / m} and the likelihood-ratio contribution
-\verb{2 n log(n / m)}; patterns never observed are not listed, and their
-expected counts make up the rest of \code{X2}.
+Each row summarizes an observed pattern rather than every theoretically
+possible pattern. Patterns that never occur in the data are omitted, and
+their expected counts make up the rest of \code{X2}.
+
+The table computes three quantities from observed counts \code{n} and expected
+counts \code{m}:
+\itemize{
+\item Standardized residual: \code{(n - m) / sqrt(m * (1 - m / N_u))}, the Mplus
+z-score, where \code{N_u} denotes the number of cases that observed the same
+indicators.
+\item Pearson contribution: \code{(n - m)^2 / m}.
+\item Likelihood-ratio contribution: \code{2 * n * log(n / m)}.
+}
 }
 \examples{
 fit <- lca(student_esm, c("time_with_friends", "on_social_media", "sports",
@@ -48,8 +59,8 @@ fit <- lca(student_esm, c("time_with_friends", "on_social_media", "sports",
 get_response_patterns(fit)
 }
 \references{
-Muthén, L. K., & Muthén, B. O. (1998-2017). \emph{Mplus user's guide} (8th
-ed.), TECH10. Muthén & Muthén.
+Muth\enc{é}{e}n, L. K., & Muth\enc{é}{e}n, B. O. (1998-2017). \emph{Mplus user's
+guide} (8th ed.), TECH10. Muth\enc{é}{e}n & Muth\enc{é}{e}n.
 }
 \seealso{
 \code{\link[=goodness_of_fit]{goodness_of_fit()}} for the overall statistics.

@@ -2,55 +2,51 @@
 % Please edit documentation in R/wildcards.R
 \name{plot_deltas}
 \alias{plot_deltas}
-\title{Plot how much the information criterion falls each time a class or a group
-class is added}
+\title{Plot how much the information criterion falls each time a class or a group class is added}
 \usage{
 plot_deltas(x, main = NULL, subtitle = NULL)
 }
 \arguments{
-\item{x}{An enumeration grid from \code{\link[=enumerate_lpa]{enumerate_lpa()}}, \code{\link[=enumerate_lca]{enumerate_lca()}},
-\code{\link[=enumerate_classes]{enumerate_classes()}} or \code{\link[=enumerate_regressions]{enumerate_regressions()}}. A grid of
-group-class families (\code{enumerate_classes(family = )}) has no such view
-and is refused.}
+\item{x}{An enumeration grid produced by \code{\link[=enumerate_lpa]{enumerate_lpa()}},
+\code{\link[=enumerate_lca]{enumerate_lca()}}, \code{\link[=enumerate_classes]{enumerate_classes()}}, or \code{\link[=enumerate_regressions]{enumerate_regressions()}}.
+Grids of group-class families from \code{enumerate_classes(family = )} are not
+accepted because they have no delta view. A grid over distributions,
+\code{enumerate_lpa(distribution = )}, is not accepted.}
 
-\item{main, subtitle}{Title and subtitle of the plot. \code{NULL} (default)
-keeps the view's own text.}
+\item{main}{The main title shown above the plot. The default is \code{NULL},
+which keeps the text supplied by the view. Changing it replaces that title.}
+
+\item{subtitle}{The subtitle shown beneath the plot title. The default is
+\code{NULL}, which keeps the view's own text. Changing it replaces that subtitle.}
 }
 \value{
 A ggplot object.
-
-Errors:
-\itemize{
-\item \code{latents_nothing_to_plot} when the package returned \code{x} but this
-function has no plot of it: a fitted model, a comparison or another
-result, a grid of group-class families, or a grid in which no converged
-candidate has a converged neighbour one step smaller. For an object of
-the wrong kind, the message names the plot functions that apply to it;
-\item \code{latents_not_a_fit} when \code{x} is not a fit, grid or other result of the
-package, for example a data frame;
-\item \code{latents_missing_package} when ggplot2 is not installed.
-}
 }
 \description{
-\code{plot_deltas()} plots how much the information criterion of an enumeration
-grid falls each time one class, or one group class, is added.
+\code{plot_deltas()} shows how much an information criterion drops as you add one
+class or one group class across an enumeration grid. It helps researchers
+spot where adding more classes brings little further improvement.
 }
 \details{
-The plot has up to two panels. In the left panel the x-axis is the number
-of classes after the step, and each point is the decrease in the
-criterion from the candidate with one class fewer and the same number of
-group classes. There is one line per number of group classes, named at
-its right end. In the right panel the x-axis is the number of group
-classes after the step, and each point is the decrease from the candidate
-with one group class fewer and the same number of classes; a grid with
-one number of group classes has no such panel. A point above the zero
-line means that the larger model has the lower criterion. A small
-decrease after a large one is where further classes stop paying.
+The figure contains up to two panels. In the left panel, the horizontal axis
+shows the number of classes after the step, and each point gives the drop in
+the criterion relative to the candidate with one fewer class, the same
+group-class count, and the same covariance structure. Each line represents
+one group-class count, and one structure when the grid has several, and
+carries its label at the right end.
 
-The criterion is \code{bic_groups} (BIC with the number of groups as the
-sample size) on a profile or class grid and \code{bic} on a transition or
-regression grid. \code{plot_selection(x, what = "deltas", using = )} draws the
-same view with another criterion.
+In the right panel, the horizontal axis shows the number of group classes
+after the step, and each point gives the drop relative to the candidate with
+one fewer group class and the same class count. Grids with only one
+group-class count omit this panel. A candidate has a point only when it and
+its smaller neighbour both converged. Points above zero indicate that the
+larger model has the lower criterion, and a small drop after a large one
+signals diminishing returns.
+
+Profile and class grids use \code{bic_groups} (BIC with the number of groups as
+the sample size). Transition and regression grids use \code{bic}. Calling
+\code{plot_selection(x, what = "deltas", using = )} draws the same view with a
+different criterion.
 }
 \examples{
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
@@ -61,6 +57,6 @@ plot_deltas(grid)
 \dontshow{\}) # examplesIf}
 }
 \seealso{
-\code{\link[=get_deltas]{get_deltas()}} and \code{\link[=get_knees]{get_knees()}} for the numbers of a profile or
-class grid; \code{\link[=plot_selection]{plot_selection()}} for the other selection views.
+\code{\link[=get_deltas]{get_deltas()}} and \code{\link[=get_knees]{get_knees()}} return the numeric values for a profile or
+class grid, and \code{\link[=plot_selection]{plot_selection()}} provides the other selection views.
 }

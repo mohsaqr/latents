@@ -2,8 +2,7 @@
 % Please edit documentation in R/lpa.R
 \name{lpa}
 \alias{lpa}
-\title{Fit a latent profile model that groups observations by their pattern on
-continuous indicators}
+\title{Fit a latent profile model}
 \usage{
 lpa(
   data,
@@ -23,361 +22,471 @@ lpa(
 \item{vars}{Names of the indicator columns. Numeric columns are continuous
 indicators; categorical ones are named in \code{categorical}.}
 
-\item{n_profiles}{Number of profiles; a positive integer.}
+\item{n_profiles}{Number of profiles; a positive integer, no larger than the
+number of distinct rows.}
 
-\item{...}{Further arguments, passed to \code{\link[=multilpa]{multilpa()}}, which documents all
-of them. The ones used most often:
+\item{...}{Further arguments, passed to \code{\link[=multilpa]{multilpa()}}, which documents all of
+them. The \code{id} and \code{n_group_classes} arguments are not accepted because they
+belong to the two-level model. The most common arguments are:
 \itemize{
 \item \code{variance_model}: \code{"varying"} (default) gives each profile its own
 variances; \code{"equal"} gives all profiles the same variances.
 \item \code{covariance_model}: \code{"diagonal"} (default) treats the indicators as
 uncorrelated within a profile; \code{"full"} estimates their within-profile
 covariances.
-\item \code{model}: the covariance structure as one of mclust's fourteen codes
-(\code{"EII"}, \code{"VII"}, \code{"EEI"}, \code{"VEI"}, \code{"EVI"}, \code{"VVI"}, \code{"EEE"},
-\code{"VEE"}, \code{"EVE"}, \code{"VVE"}, \code{"EEV"}, \code{"VEV"}, \code{"EVV"}, \code{"VVV"}),
-instead of \code{variance_model} and \code{covariance_model}. The default
-structure is \code{"VVI"}.
+\item \code{model}: Covariance structure as one of mclust's fourteen codes (\code{"EII"},
+\code{"VII"}, \code{"EEI"}, \code{"VEI"}, \code{"EVI"}, \code{"VVI"}, \code{"EEE"}, \code{"VEE"}, \code{"EVE"},
+\code{"VVE"}, \code{"EEV"}, \code{"VEV"}, \code{"EVV"}, \code{"VVV"}), used instead of
+\code{variance_model} and \code{covariance_model}. The default structure is \code{"VVI"}.
 \item \code{missing}: \code{"error"} (default) stops when an indicator has a missing
 value; \code{"fiml"} keeps every row and uses the values it has.
-\item \code{categorical}, \code{ordinal}, \code{count}, \code{censored}: indicators in \code{vars}
-that are not continuous; \code{count_model} (Poisson, negative binomial,
-zero-inflated), \code{censoring} (\code{"below"}, \code{"above"}, \code{"both"}) and
-\code{ordinal_model} / \code{link} (adjacent-category, or cumulative logit or
-probit) choose their models.
-\item \code{positive}, \code{proportion}: indicators in \code{vars} that are greater than
-zero and skewed (\code{positive_model}: gamma, lognormal, Weibull or
-zero-truncated normal) or proportions strictly between 0 and 1 (beta).
-\item \code{n_starts} (default 10) and \code{seed}: the number of starts and the seed
-that makes them reproducible.
-\item \code{boundary}: \code{"allow"} (default) or \code{"exclude"}, whether a solution
-with a variance at its lower bound may be reported.
-\item \code{prior}, \code{noise} and \code{profile_covariates}: a prior on the Gaussian
-parameters, a noise component for outliers, and covariates that
-predict profile membership.
-\item \code{direct_effects}: covariates that act on an indicator within the
-profiles, written \code{"indicator ~ covariate"}, shifting a continuous
-indicator's mean (or a categorical indicator's log odds, an ordinal
-one's location, a count's log mean) by the same amount in every
-profile, or by one amount per profile with
-\code{list("indicator ~ covariate" = "varying")}. \code{\link[=multilpa]{multilpa()}} documents
-the argument and \code{\link[=lca]{lca()}} the model on categorical indicators.
-}
-
-\code{id} and \code{n_group_classes} are not accepted: they belong to the
-two-level model.}
-
-\item{known_class}{\code{NULL} (default), or the name of a column of \code{data}
-holding an observed grouping (gender, country, cohort) without missing
-values: a class variable whose membership is known, Mplus's
-\code{KNOWNCLASS}. Its values are the known classes. See \emph{Known classes}.}
-
-\item{invariance}{With \code{known_class}, what is equal across the known
-classes:
-\itemize{
-\item \code{"measurement"} (default): the profile means and variances, so the
-profiles are the same in every known class and only their sizes
-differ;
-\item \code{"full"}: the profile sizes too;
-\item \code{"means"}: the profile means only; the variances (covariances) and
-sizes differ (a diagonal structure only);
-\item \code{"none"}: nothing, a separate mixture in every known class.
+\item \code{categorical}: Indicators in \code{vars} with categories.
+\item \code{ordinal}: Ordered indicators. \code{ordinal_model} and \code{link} choose an
+adjacent-category model, or a cumulative logit or probit model.
+\item \code{count}: Counts. \code{count_model} chooses a Poisson, negative binomial, or
+zero-inflated model.
+\item \code{censored}: Censored indicators. \code{censoring} is \code{"below"}, \code{"above"}, or
+\code{"both"}.
+\item \code{positive}: Indicators that are greater than zero and skewed.
+\code{positive_model} chooses gamma, lognormal, Weibull, or zero-truncated
+normal.
+\item \code{proportion}: Proportions strictly between 0 and 1, modelled as beta.
+\item \code{n_starts} (default 10) and \code{seed}: Number of starts and the seed that
+makes them reproducible.
+\item \code{boundary}: \code{"allow"} (default) or \code{"exclude"}, controlling whether a
+solution with a variance at its lower bound may be reported.
+\item \code{prior}, \code{noise}, and \code{profile_covariates}: A prior on the Gaussian
+parameters, a noise component for outliers, and covariates that predict
+profile membership.
+\item \code{direct_effects}: Covariates that act on an indicator within the profiles,
+written \code{"indicator ~ covariate"}. The effect is the same in every
+profile, or one per profile with
+\code{list("indicator ~ covariate" = "varying")}. See Direct effects.
 }}
 
-\item{defaults}{Whose defaults fill in the arguments the call leaves out:
-\code{"latents"} (default), the package's own, or \code{"mplus"}, those of Mplus
-9.1. An argument given in the call always wins. See \emph{Program defaults}.}
+\item{known_class}{\code{NULL} (default), or the name of a column of \code{data}
+holding an observed grouping, such as gender, country, or cohort. Its values
+are the known classes (Mplus's \code{KNOWNCLASS}). The column has no missing
+values and at least two different values. See Known classes.}
 
-\item{distribution}{The distribution of the indicators within a profile:
-\code{"normal"} (default) or \code{"t"}, a multivariate t distribution with estimated
-degrees of freedom (Peel and McLachlan 2000), which keeps heavy tails from
-being fitted as extra profiles. A \code{"t"} fit takes \code{variance_model},
-\code{covariance_model}, \code{n_starts}, \code{max_iter}, \code{tol} and \code{seed} through \code{...},
-and \code{df}: \code{"varying"} (default; one value per profile), \code{"equal"}, or a
-number that fixes it; estimated values stay within 2 and 200. A profile
-whose value reaches 200 is all but normal, and is given its limit, a
-normal profile, when that does not lower the log likelihood: its degrees
-of freedom are then reported as \code{Inf}, with \code{at_bound} \code{TRUE} in the
-\code{"degrees_of_freedom"} table, and still count as a parameter. It needs
-complete data and returns a fit of class \code{latents_lpa_distribution} whose
-tables are \code{"profiles"} (mean, scale, implied variance and degrees of
-freedom per profile and indicator), \code{"covariances"}, \code{"degrees_of_freedom"},
-\code{"profile_probabilities"}, \code{"fit"}, \code{"posteriors"}, \code{"normality"} and
-\code{"starts"}. \code{"skew_normal"} fits multivariate skew-normal profiles
-(Azzalini and Dalla Valle 1996; Cabral, Lachos and Prates 2012), an
-indicator being \code{location + skew * |u| + e} with \code{u} standard normal and
-\code{e} normal with the profile's scale matrix; it takes the same arguments
-without \code{df}, and its \code{"profiles"} table has the implied mean, the
-location, the skew, the scale and the implied variance. \code{"skew_t"} fits
-multivariate skew-t profiles (Azzalini and Capitanio 2003; Cabral, Lachos
-and Prates 2012; \code{DISTRIBUTION = SKEWT} of Mplus), an indicator being
-\verb{location + (skew * |u| + e) / sqrt(w)} with \code{w} a gamma variable of shape
-and rate \code{df / 2}: skewed profiles with heavy tails. It takes the
-arguments of \code{"t"}, \code{df} included, and its tables are those of
-\code{"skew_normal"} with the degrees of freedom; the degrees of freedom
-maximise the log likelihood itself at every iteration. The scale matrix
-of a skewed profile (\code{"skew_normal"}, \code{"skew_t"}) can run to a singular
-one, a profile with a hard edge on one side, which the likelihood
-approaches without a maximum short of it. Its variances (the eigenvalues
-of a full scale matrix) are kept at or above \code{min_variance} (in \code{...};
-by default 1e-5 of the smallest variance among the indicators), and a
-start that reaches the bound ends there: the fit is a boundary fit, with
-a \code{latents_boundary} warning, \code{boundary} \code{TRUE} in the \code{"fit"} and
-\code{"starts"} tables, and a log likelihood that depends on \code{min_variance}.
-\code{boundary = "exclude"} (in \code{...}) reports the best start that is not on
-the bound, when there is one. Two or more skewed profiles are given one
-start beyond \code{n_starts} (when \code{n_starts} is at least 2), from an inner
-and an outer shell of the largest group: the start of two profiles that
-share their origin and differ in spread, which a skewed group with heavy
-tails is fitted by. \code{\link[=enumerate_lpa]{enumerate_lpa()}} crosses the distributions with the
-numbers of profiles.}
-\item{estimator}{\code{"ml"} (default): maximum likelihood, as described above.
-\code{"bayes"}: the posterior distribution by Gibbs sampling with data
-augmentation of profile membership, for numeric indicators that are
-uncorrelated within a profile and have profile-specific variances (the
-structure \code{"VVI"}). The priors are independent: Dirichlet(\code{class_prior})
-on the profile sizes (default 1), a normal on every mean (\code{mean_prior = c(mean, variance)}; default the indicator's mean and 100 times its
-variance) and an inverse gamma on every variance (\code{variance_prior = c(shape, scale)}; default shape 1 and the indicator's variance as scale). That
-default moves the variance of a tight profile up by about 10\% at 120
-units; give \code{variance_prior} a smaller scale for estimates nearer to
-maximum likelihood.
-The sampler takes, in \code{...}, only \code{n_chains}, \code{n_iter}, \code{burn_in},
-\code{thin}, \code{seed}, \code{class_prior}, \code{mean_prior}, \code{variance_prior} and
-\code{pivot}, and returns a \code{latents_bayes} result with the tables described
-for \code{estimator} in \code{\link[=lca]{lca()}}; its parameters are \code{class_size}, \code{mean} and
-\code{variance}.}
+\item{invariance}{With \code{known_class}, what is equal across the known
+classes.
+\itemize{
+\item \code{"measurement"} (default): Profile means and variances are equal, so only
+sizes differ.
+\item \code{"full"}: Profile sizes are equal too.
+\item \code{"means"}: Only profile means are equal, while variances (covariances) and
+sizes differ. It takes diagonal structures only.
+\item \code{"none"}: A separate mixture is fitted in every known class.
+}}
+
+\item{defaults}{Which program's defaults fill in arguments left out of the
+call. \code{"latents"} (default) uses the package's own defaults, and \code{"mplus"}
+uses those of Mplus 9.1. An argument given in the call always wins. See
+Program defaults.}
+
+\item{distribution}{Distribution of the indicators within a profile. The
+non-normal ones do not currently accept \code{known_class} or \code{defaults}, and
+\code{invariance} and \code{estimator} have no effect with them. See Non-normal
+distributions.
+\itemize{
+\item \code{"normal"} (default): A normal mixture.
+\item \code{"t"}: A multivariate t distribution with estimated degrees of freedom
+(Peel and McLachlan 2000). It keeps heavy tails from being fitted as extra
+profiles.
+\item \code{"skew_normal"}: Multivariate skew-normal profiles (Azzalini and Dalla
+Valle 1996; Cabral, Lachos and Prates 2012).
+\item \code{"skew_t"}: Multivariate skew-t profiles (Azzalini and Capitanio 2003;
+Cabral, Lachos and Prates 2012), as with Mplus \code{DISTRIBUTION = SKEWT}.
+}}
+
+\item{estimator}{How the model is estimated.
+\itemize{
+\item \code{"ml"} (default): Maximum likelihood.
+\item \code{"bayes"}: The posterior distribution, by Gibbs sampling with data
+augmentation of profile membership, for numeric indicators under \code{"VVI"}.
+It does not accept \code{known_class}, \code{invariance}, or \code{defaults}. See
+Bayesian estimation.
+}}
 }
 \value{
-A fitted model of class \code{multilpa}, or \code{multilpa_covariates} when
-\code{profile_covariates} is given, or \code{multilpa_known_class} with
-\code{known_class}. Printing it shows the log likelihood,
-convergence, profile sizes and profile means; \code{summary()} prints every
-table. \code{\link[=get_results]{get_results()}} returns the tables by name, among them:
+A fitted latent profile model. \code{get_results(fit, "all")} returns its tables
+together, and the \code{call} element of the fit stores the original \code{lpa()}
+call. The tables of non-normal and Bayesian fits are described above. For
+the default model they include:
 \itemize{
-\item \code{"profiles"} (also \code{as.data.frame(fit)}): one row per profile and
-indicator, with the mean, variance and their standard errors;
-\item \code{"profile_probabilities"}: the proportion of each profile;
-\item \code{"assignments"}: the data with each row's most likely profile and its
-posterior probabilities;
-\item \code{"classification"} and \code{"entropy"}: how clearly the rows are
-classified;
-\item \code{"information_criteria"}: the log likelihood, AIC, BIC and related
-criteria;
-\item \code{"starts"}: the log likelihood and convergence of every start.
+\item \code{"profiles"} (also \code{as.data.frame(fit)}): One row per profile and
+indicator with mean, variance, and standard errors.
+\item \code{"profile_probabilities"}: Proportion of each profile.
+\item \code{"assignments"}: Input data with each row's most likely profile and
+posterior probabilities.
+\item \code{"classification"} and \code{"entropy"}: Classification clarity summaries.
+\item \code{"information_criteria"}: Log likelihood, AIC, BIC, and related criteria.
+\item \code{"starts"}: Log likelihood and convergence for every start.
 }
-
-\code{get_results(fit, "all")} returns every table. The fit's \code{call} records
-the original \code{lpa()} call.
 }
 \description{
-\code{lpa()} fits a latent profile model, which describes heterogeneity in
-continuous indicators through a specified number of latent profiles. Each
-profile represents a pattern of indicator means and within-profile variation,
-estimated as a finite mixture of multivariate normal distributions.
+\code{lpa()} fits a latent profile model that groups observations by their
+pattern on continuous indicators. Each profile represents a pattern of
+indicator means and within-profile variation, estimated as a finite mixture
+of multivariate normal distributions. For example, an educational researcher
+might use it to see whether students fall into distinct study-habit profiles
+across test anxiety, self-efficacy, and cognitive strategies.
 
-By default, indicators are independent within profiles and their variances
-differ across profiles. Alternative covariance structures allow associations
-between indicators within profiles and equality constraints across profiles.
-The fitted model provides profile means, variances, proportions, and
-posterior membership probabilities for each observation, together with
-model-fit and classification summaries.
+The fitted model gives profile means, variances, proportions, and posterior
+membership probabilities for each observation, together with model-fit and
+classification summaries.
+}
+\section{When to use it}{
+
+Use \code{lpa()} when you have a single-level sample of continuous indicators and
+want to group observations into latent profiles. It differs from latent
+class analysis because the indicators are continuous rather than
+categorical. It differs from standard regression because it groups cases
+into unobserved classes instead of predicting one outcome from predictors.
+
+By default, indicators are independent within profiles and variances differ
+across profiles. Alternative covariance structures allow within-profile
+associations or equality constraints across profiles. Additional measurement
+options support mixed continuous and discrete indicators.
 
 The model treats observations as independent. For observations nested within
-groups, use \code{\link[=multilpa]{multilpa()}}. Additional measurement options support mixed
-continuous and discrete indicators.
-}
-\section{Conditions}{
-
-Errors: \code{latents_bad_argument} when \code{id} or \code{n_group_classes} is passed
-or an argument has a value that is not accepted; \code{latents_bad_data} when
-a column is missing from \code{data} or an indicator has missing values under
-\code{missing = "error"}; \code{latents_unidentified} when there are more profiles
-than distinct rows. Warnings: \code{latents_unconverged} when the reported
-start did not converge, \code{latents_boundary} when a variance is at its
-lower bound, and \code{latents_small_classes} when a profile is nearly empty.
-\code{\link[=multilpa]{multilpa()}} raises the others, and \link{latents-conditions} lists them all.
+groups, use \code{\link[=multilpa]{multilpa()}}.
 }
 
-\section{Clustered observations}{
+\section{How to ask for it}{
 
-\code{lpa()} treats the rows as independent. For rows nested in clusters,
-such as students in schools (Mplus \code{TYPE = COMPLEX}), fit the same model
-with \code{\link[=multilpa]{multilpa()}}, \code{id} the cluster and \code{n_group_classes = 1}: its
-estimates and likelihood are those of \code{lpa()}, while
-\code{parameter_inference(fit, vcov_type = "robust")} gives standard errors
-clustered on \code{id} and \code{compare_models(test = "scaled_lrt")} scales the
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{fit <- lpa(srl, c("cognitive_strategies", "intrinsic_value",
+                  "self_efficacy", "self_regulation", "test_anxiety"),
+           n_profiles = 2, variance_model = "equal",
+           covariance_model = "full", n_starts = 3, seed = 1)
+}\if{html}{\out{</div>}}
+
+The options are described under Arguments, and those of \code{...} in full under
+\code{\link[=multilpa]{multilpa()}}.
+}
+
+\section{Reading the result}{
+
+Printing the fitted object shows log likelihood, convergence, profile sizes,
+and profile means, while \code{summary()} prints every table. \code{\link[=get_results]{get_results()}}
+extracts tables by name.
+
+Start with these:
+\itemize{
+\item \code{"profiles"}: One row is one profile and one indicator, with its mean,
+variance, and standard errors. The means show what each profile looks
+like.
+\item \code{"profile_probabilities"}: The proportion of each profile.
+\item \code{"entropy"} and \code{"classification"}: How clearly the observations are
+classified.
+}
+}
+
+\section{Requirements}{
+
+\code{data} must be a data frame with one row per observation, and \code{vars} must
+name the indicator columns. \code{n_profiles} must be a positive integer no
+larger than the number of distinct rows. All non-normal distributions
+require complete data.
+}
+
+\section{Technical details}{
+
+\subsection{Clustered observations}{
+
+\code{lpa()} treats the rows as independent. For rows nested in clusters, such as
+students in schools (Mplus \code{TYPE = COMPLEX}), fit the same model with
+\code{\link[=multilpa]{multilpa()}}, \code{id} set to the cluster, and \code{n_group_classes = 1}. Its
+estimates and likelihood match \code{lpa()}.
+
+\code{parameter_inference(fit, vcov_type = "robust")} then gives standard errors
+clustered on \code{id}, and \code{compare_models(test = "scaled_lrt")} scales the
 likelihood-ratio test for the clustering.
 }
 
-\section{Known classes}{
+\subsection{Known classes}{
 
-With \code{known_class} the model has two class variables, the observed one
-and the profiles: a multiple-group mixture. Its likelihood is
-\verb{prod_i P(g_i) sum_k P(k | g_i) f(y_i | k, g_i)}, with \code{P(g)} the
-observed proportions; as in Mplus, the log likelihood includes their
-multinomial term and the parameter count their \code{G - 1} proportions, so
-both equal Mplus's. The levels are nested (\code{"full"} within
-\code{"measurement"} within \code{"means"} within \code{"none"}), and
-\code{compare_models(..., test = "lrt")} tests one against the next, the
-likelihood-ratio test of measurement invariance. Every table has a
-\code{known_class} column; under \code{"none"} the profiles are numbered separately
-in each known class. \code{"known_classes"} lists the known classes and their
-sizes, and \code{\link[=parameter_inference]{parameter_inference()}} gives Wald standard errors
-(\code{known_class} is \code{NA} for a parameter shared by every known class).
+With \code{known_class}, the model has two class variables: the observed grouping
+and the latent profiles. Its likelihood is
+\verb{prod_i P(g_i) sum_k P(k | g_i) f(y_i | k, g_i)}, where \code{P(g)} are the
+observed proportions. As in Mplus, the log likelihood includes their
+multinomial term and the parameter count includes their \code{G - 1} proportions,
+so both equal those of Mplus.
 
-\code{known_class} takes the structure arguments, \code{missing}, \code{categorical},
-the start and convergence controls; \code{ordinal} and \code{count} only under
-\code{"none"}. Covariates, weights, \code{prior}, \code{noise}, \code{start}, \code{fixed},
-\code{local_dependence}, \code{direct_effects}, centring and scaling are refused
-(\code{latents_bad_argument}), as are a column with missing values or a single
-value (\code{latents_bad_data}). \code{coef()}, \code{vcov()} and \code{confint()}
-(\link{known-class-coefficients}) agree with \code{\link[=parameter_inference]{parameter_inference()}};
-\code{\link[=diagnostics]{diagnostics()}} reports classification and local independence in every
-known class and over all units; \code{\link[=label_profiles]{label_profiles()}} names the profiles
-except under \code{"none"}; \code{\link[=three_step]{three_step()}} and \code{\link[=r3step]{r3step()}} take it except under
-\code{"none"}, with the classification errors pooled over the known classes.
-\code{\link[=enumerate_lpa]{enumerate_lpa()}}, \code{\link[=bootstrap_lrt]{bootstrap_lrt()}}, \code{\link[=sensitivity]{sensitivity()}} and the bootstrap
-of \code{\link[=parameter_inference]{parameter_inference()}} refuse the fit, saying why; \code{plot()} draws the
-profile means in every known class.
-}
+The invariance levels are nested: \code{"full"} within \code{"measurement"}, within
+\code{"means"}, within \code{"none"}. \code{compare_models(..., test = "lrt")} therefore
+tests one level against the next, the likelihood-ratio test of measurement
+invariance.
 
-\section{Program defaults}{
+The parameter and classification tables include a \code{known_class} column, and
+\code{"known_classes"} lists the classes and their sizes. \code{\link[=parameter_inference]{parameter_inference()}}
+gives Wald standard errors, with \code{known_class} \code{NA} for shared parameters.
+Under \code{"none"}, profiles are numbered separately in each known class.
 
-\code{defaults} sets other arguments to the values another program uses when
-its user leaves them out, so that the fit is the model that program fits
-by default (the model, not every digit it prints). It is the same as
-writing those arguments in the call, and an argument the call gives wins
-(for \code{variance_model}, also \code{model}, \code{volume}, \code{shape} or \code{orientation}).
-\code{print()} names the preset, and \code{get_results(fit, "defaults")} has one
-row per argument it sets: \code{preset}, \code{program}, \code{argument}, \code{value} and
-\code{applied} (\code{FALSE} where the call's own argument won). \code{\link[=update]{update()}} keeps
-the preset, the bootstrap, \code{\link[=bootstrap_lrt]{bootstrap_lrt()}} and \code{\link[=sensitivity]{sensitivity()}} refit
-the same model, and \code{\link[=enumerate_lpa]{enumerate_lpa()}} and \code{\link[=enumerate_lca]{enumerate_lca()}} take
-\code{defaults} for every candidate.
+\code{known_class} accepts the structure arguments, \code{missing}, \code{categorical}, and
+the start and convergence controls. \code{ordinal} and \code{count} are accepted only
+under \code{"none"}. Except under \code{"none"}, every known class must contain every
+category of a categorical indicator. These are not accepted:
 \itemize{
-\item \code{"mplus"} (Mplus 9.1, \code{TYPE = MIXTURE}): \code{variance_model = "equal"},
-variances equal across the profiles and covariances zero, and
-\code{missing = "fiml"}, every row with an observed indicator. In \code{\link[=lca]{lca()}}
-\code{missing = "fiml"} only, as Mplus's latent class model is latents'
-own; growth mixtures are in \code{\link[=mixture_regression]{mixture_regression()}}.
-\item Latent GOLD 6.1 has no preset: its Cluster model (profile-specific
-variances, local independence) is latents' own, and its Bayes
-constants of 1, which make its estimates posterior modes, are
-\code{prior = bayes_constants()} (\code{\link[=bayes_constants]{bayes_constants()}}).
-\item The preset does not cover the standard errors (Mplus's MLR errors are
-\code{vcov_type = "robust"} without the factor n/(n - 1)), the entropy
-(latents' is Mplus's; Latent GOLD's entropy R-squared divides by the
-entropy of the class sizes), the reference class of covariate tables
-(the last class in latents and Mplus, effect coding in Latent GOLD),
-the random starts and convergence criteria (they decide whether the
-maximum is found, not which model has it), or ordinal and count
-indicators, which are fitted as latents fits them.
+\item Covariates, weights, and \code{direct_effects}.
+\item \code{prior}, \code{noise}, \code{start}, \code{fixed}, and \code{constraints}.
+\item \code{local_dependence}, centering, and scaling.
+\item \code{censored}, \code{positive}, or \code{proportion} indicators.
 }
 
-Compared in \code{equivalence/presets} with default runs of the Mplus Demo
-9.1.1 and Latent GOLD 6.1 on the User's Guide examples 7.9, 7.3 and 8.1,
-with and without missing values: the log likelihood, parameter count,
-estimates and standard errors agree. Latent GOLD's default
-(posterior-mode) run of example 7.9 has a log likelihood 0.002 lower.
-}
-
-\section{Fixed and equal means, variances and class proportions}{
-
-\code{constraints} (see \code{\link[=lca]{lca()}} for response probabilities) also fixes and
-equates means, variances and class proportions, as Mplus does with \code{@}
-and equality labels in a class-specific \code{MODEL} and Latent GOLD with
-\code{=} restrictions. Its rows carry \code{parameter}: \code{"mean"} and
-\code{"variance"} with \code{class} (or \code{profile}) and \code{indicator};
-\code{"proportion"} with \code{class} alone; and either \code{value}, the number the
-parameter is fixed at (on the data's own scale), or \code{equal}, a label
-shared by parameters held equal, across classes or indicators. A row
-without \code{parameter} (or with \code{"probability"}) is a response
-probability, so the tables \code{\link[=lca]{lca()}} takes are unchanged.
+Other functions take the fit as follows:
 \itemize{
-\item Under a structure with equal variances (\code{"EEI"}) a class has no
-variance of its own: a variance row restricts the shared variance of
-its indicator, whichever class it names.
-\item Estimation: a constrained M-step, exact for the proportions (one
-simplex, as for response probabilities) and conditional for the
-Gaussian part, an expectation/conditional-maximisation step (Meng and
-Rubin, 1993): the means given the previous variances (an equality
-set is the precision-weighted pooled mean), then the variances given
-the means (an equality set pools the sums of squares). Each step
-raises the likelihood, missing values are integrated out under
-\code{missing = "fiml"}, and every start begins on the constraints. The
-parameter count is the dimension of the constrained set; a fixed
-parameter has no standard error (\code{NA} in \code{"profiles"}, named in
-\code{fixed_by_constraints}), equal parameters share one, and
-\code{compare_models(constrained, free, test = "lrt")} tests the
-constraints. Class numbers are kept as described in \code{\link[=lca]{lca()}}.
-\item Means and variances are constrained under a diagonal structure,
-\code{"VVI"} or \code{"EEI"} (\code{variance_model} and \code{covariance_model} at their
-defaults, or \code{"equal"}), and not with centring or scaling, known
-classes, \code{prior}, \code{noise}, \code{fixed} or \code{direct_effects}
-(\code{latents_bad_argument}). They take \code{profile_covariates}; the
-proportions do not, as membership covariates make them functions of
-the covariates.
-A row that names an unknown class or indicator, fixes a variance
-below \code{min_variance} or a proportion outside (0, 1), sets
-proportions that cannot sum to one, names a parameter twice or puts
-two kinds in one set is refused with \code{latents_bad_constraints}.
+\item \code{coef()}, \code{vcov()}, and \code{confint()} match \code{\link[=parameter_inference]{parameter_inference()}} (see
+\link{known-class-coefficients}).
+\item \code{\link[=diagnostics]{diagnostics()}} reports classification and local independence per known
+class and overall.
+\item \code{\link[=label_profiles]{label_profiles()}} names profiles except under \code{"none"}.
+\item \code{\link[=three_step]{three_step()}} and \code{\link[=r3step]{r3step()}} accept the fit except under \code{"none"}, with
+the classification errors pooled over the known classes.
+\item \code{plot()} draws profile means in every known class.
+\item \code{\link[=enumerate_lpa]{enumerate_lpa()}}, \code{\link[=bootstrap_lrt]{bootstrap_lrt()}}, \code{\link[=sensitivity]{sensitivity()}}, and bootstrap
+\code{\link[=parameter_inference]{parameter_inference()}} do not accept the fit.
+}
 }
 
-Compared in \code{equivalence/constraints-parameters} with the Mplus Demo
-9.1.1 (ML and MLR) and Latent GOLD 6.1 on three data sets, with missing
-values and a binary indicator: log likelihood, parameter count,
-estimates and standard errors agree. Mplus's errors of a fixed class
-proportion with the others free, which it can write only through
-\verb{MODEL CONSTRAINT}, are up to 3\% from the inverse Hessian, which
-latents gives. Equal proportions also agree with mclust's \code{equalPro},
-MoEClust and Rmixmod. With a membership covariate, compared in
-\code{equivalence/constraints-covariates} with both programs.
+\subsection{Program defaults}{
+
+\code{defaults} sets omitted arguments to another program's defaults, so the
+fitted model is the one that program fits by default. It is the model that
+agrees, not every digit the program prints. The preset is the same as
+writing those arguments in the call.
+
+Explicit arguments in the call win. For \code{variance_model}, so do \code{model},
+\code{volume}, \code{shape}, or \code{orientation}. \code{print()} names the preset.
+\code{get_results(fit, "defaults")} has one row per argument the preset sets,
+with \code{preset}, \code{program}, \code{argument}, \code{value}, and \code{applied}, which is
+\code{FALSE} where the call's own argument won.
+
+\code{update()} keeps the preset. The bootstrap, \code{\link[=bootstrap_lrt]{bootstrap_lrt()}}, and
+\code{\link[=sensitivity]{sensitivity()}} refit the same model, and \code{\link[=enumerate_lpa]{enumerate_lpa()}} and
+\code{\link[=enumerate_lca]{enumerate_lca()}} take \code{defaults} for every candidate.
+
+\code{"mplus"} (Mplus 9.1, \code{TYPE = MIXTURE}) sets two arguments:
+\itemize{
+\item \code{variance_model = "equal"}: Equal variances across profiles, zero
+covariances.
+\item \code{missing = "fiml"}: Every row with an observed indicator is used.
 }
 
-\section{Direct effects by class and on ordinal and count indicators}{
+In \code{\link[=lca]{lca()}}, only \code{missing = "fiml"} applies, because Mplus's latent class
+model is the package's own. Growth mixtures are in \code{\link[=mixture_regression]{mixture_regression()}}.
 
-An effect on an ordinal indicator adds \verb{b' z} to its class location: in
-the adjacent-category model \verb{log P(c + 1) / P(c) = a_c + eta_k + b' z}, in
-the cumulative one \verb{P(u <= c) = F(tau_c - eta_k - b' z)} (Mplus \verb{u ON z}
-for a \code{CATEGORICAL} item, with the class thresholds held parallel;
-\code{MASS::polr()} with one class). An effect on a count indicator multiplies
-its class mean by \verb{exp(b' z)} (Mplus \code{COUNT} \verb{u ON z}; \code{glm()},
-\code{MASS::glm.nb()} and \code{pscl::zeroinfl(u ~ z | 1)} with one class). The
-class locations and means are reported at covariate zero.
+Latent GOLD 6.1 has no preset. Its Cluster model, with profile-specific
+variances and local independence, is the package's own. Its Bayes constants
+of 1, which make its estimates posterior modes, correspond to
+\code{prior = bayes_constants()}.
 
-\code{list("u ~ z" = "varying")} estimates one effect per class (Mplus
-\verb{\%c#k\% u ON z}, Latent GOLD \verb{u <- 1 + Cluster + z | Cluster}), on any
-kind of indicator; \code{"direct_effects"} then has a first column \code{profile},
-\code{NA} for an effect the classes share. With every continuous indicator
-given the same class-varying covariates the model is the expert network
-of a Gaussian mixture of experts (\code{MoEClust::MoE_clust(expert = ~ z)};
-Murphy and Murphy 2020), fitted under any of the 14 covariance structures
-by a weighted least squares per class (Zellner 1962). Otherwise effects on
-continuous indicators need a diagonal structure (EEI or VVI).
-Class-varying effects on continuous indicators are not combined with
-factor structures; effects on ordinal and count indicators, like those on
-categorical ones, combine with membership covariates and not with \code{time},
-\code{prior}, \code{noise}, \code{fixed} or \code{start}; censored indicators take none.
-\code{equivalence/direct-effects-varying} and
-\code{equivalence/direct-effects-ordinal-count} compare the models with Mplus
-9.1.1 (ML and MLR), Latent GOLD 6.1 and MoEClust.
+The preset does not change the following:
+\itemize{
+\item The standard errors. The MLR errors of Mplus are \code{vcov_type = "robust"}
+without the factor \code{n / (n - 1)}.
+\item The entropy. It is that of Mplus; the entropy R-squared of Latent GOLD
+divides by the entropy of the class sizes.
+\item The reference class of covariate tables. It is the last class here and in
+Mplus, while Latent GOLD uses effect coding.
+\item The random starts and convergence criteria. They decide whether the
+maximum is found, not which model has it.
+\item Ordinal and count indicators, which are fitted as the package fits them.
 }
 
-\references{
-Meng, X.-L., & Rubin, D. B. (1993). Maximum likelihood estimation via
-the ECM algorithm: A general framework. \emph{Biometrika}, 80(2), 267-278.
-\doi{10.1093/biomet/80.2.267}
-
-Murphy, K., & Murphy, T. B. (2020). Gaussian parsimonious clustering
-models with covariates and a noise component. \emph{Advances in Data
-Analysis and Classification}, 14(2), 293-325.
-\doi{10.1007/s11634-019-00373-8}
-
-Zellner, A. (1962). An efficient method of estimating seemingly
-unrelated regressions and tests for aggregation bias. \emph{Journal of the
-American Statistical Association}, 57(298), 348-368.
-\doi{10.1080/01621459.1962.10480664}
+The presets were compared with default runs of Mplus Demo 9.1.1 and Latent
+GOLD 6.1. The runs use User's Guide examples 7.9, 7.3, and 8.1, with and
+without missing values. The log likelihood, parameter count, estimates, and
+standard errors agree. The one exception is that Latent GOLD's
+posterior-mode run of example 7.9 has a log likelihood 0.002 lower.
 }
+
+\subsection{Constraints on means, variances, and proportions}{
+
+\code{constraints} can fix or equate means, variances, and class proportions,
+matching Mplus \code{@} / equality labels and Latent GOLD \code{=} restrictions.
+\code{\link[=lca]{lca()}} describes it for response probabilities. Each row of the table has
+these columns:
+\itemize{
+\item \code{parameter}: \code{"mean"}, \code{"variance"}, or \code{"proportion"}. Rows without
+\code{parameter} or with \code{"probability"} remain response-probability
+constraints.
+\item \code{class} or \code{profile}: The class.
+\item \code{indicator}: The indicator, for a mean or a variance. A proportion is
+named by \code{class} alone.
+\item \code{value}: A fixed value on the data scale.
+\item \code{equal}: Instead of \code{value}, a label shared by parameters held equal,
+across classes or indicators.
+}
+
+Under an equal-variance structure such as \code{"EEI"}, a variance constraint
+restricts the shared indicator variance regardless of which class is named.
+
+Estimation is exact for the proportions. For the Gaussian part it uses an
+expectation/conditional-maximisation step (Meng and Rubin, 1993), which
+updates one block of parameters while holding the other fixed. The step
+first computes precision-weighted pooled means given the previous variances,
+then pooled sums of squares given the means. Each step raises the
+likelihood, with missing values integrated out under \code{missing = "fiml"} and
+every start initialized on the constraints.
+
+The parameter count is the dimension of the constrained set, and class
+numbers are kept as described in \code{\link[=lca]{lca()}}. Fixed parameters have \code{NA}
+standard errors in \code{"profiles"} (listed in \code{fixed_by_constraints}), and
+equal parameters share a standard error.
+\code{compare_models(constrained, free, test = "lrt")} tests the constraints.
+
+The constraints must satisfy these rules:
+\itemize{
+\item Mean and variance constraints require the diagonal structure \code{"VVI"} or
+\code{"EEI"}.
+\item They cannot be combined with centering, scaling, known classes, \code{prior},
+\code{noise}, \code{fixed}, or \code{direct_effects}.
+\item They allow \code{profile_covariates}, whereas proportion constraints do not.
+\item A fixed variance cannot be below \code{min_variance}.
+\item A fixed proportion must lie strictly between 0 and 1, and the constrained
+proportions must be able to sum to one.
+\item Each parameter may be named once, and an equality set holds parameters of
+one kind.
+}
+
+The results match Mplus Demo 9.1.1 (ML and MLR) and Latent GOLD 6.1. The
+comparison uses three data sets, with missing values and a binary indicator,
+and includes models with a membership covariate.
+
+The exception is the standard errors of a fixed class proportion with the
+others free, which Mplus can write only through \verb{MODEL CONSTRAINT}. They are
+up to 3\% from the inverse Hessian, which \code{lpa()} gives. The equal
+proportions also match \code{mclust}'s \code{equalPro}, \code{MoEClust}, and \code{Rmixmod}.
+}
+
+\subsection{Direct effects}{
+
+A direct effect moves an indicator within the profiles. By default it moves
+it by the same amount in every profile:
+\itemize{
+\item A continuous indicator: the mean.
+\item A categorical indicator: the log odds. \code{\link[=lca]{lca()}} describes this model.
+\item An ordinal indicator: \verb{b' z} is added to its class location. This gives
+\verb{log P(c + 1) / P(c) = a_c + eta_k + b' z} for adjacent-category models
+and \verb{P(u <= c) = F(tau_c - eta_k - b' z)} for cumulative models.
+\item A count indicator: the class mean is multiplied by \verb{exp(b' z)}.
+}
+
+Class locations and means are reported at covariate zero.
+
+The effect on an ordinal indicator is Mplus \verb{u ON z} for a \code{CATEGORICAL}
+item, with the class thresholds held parallel, and \code{MASS::polr()} for one
+class. The effect on a count indicator is Mplus \code{COUNT} \verb{u ON z}. For one
+class it matches \code{glm()}, \code{MASS::glm.nb()}, and \code{pscl::zeroinfl(u ~ z | 1)}.
+
+\code{list("u ~ z" = "varying")} estimates class-specific effects on any
+indicator type that takes direct effects. This is Mplus \verb{\%c#k\% u ON z} and
+Latent GOLD \code{u <- 1 + Cluster + z | Cluster}. It adds a \code{profile} column to
+\code{"direct_effects"}, \code{NA} for shared effects.
+
+When every continuous indicator shares the same class-varying covariates,
+the model matches the expert network of a Gaussian mixture of experts
+(\code{MoEClust::MoE_clust(expert = ~ z)}; Murphy and Murphy 2020). It is then
+fitted under any of the 14 covariance structures by per-class weighted least
+squares (Zellner 1962). Otherwise continuous-indicator effects require
+\code{"EEI"} or \code{"VVI"}, and class-varying ones cannot use factor structures.
+
+Ordinal, count, and categorical effects combine with membership covariates
+but not with \code{time}, \code{prior}, \code{noise}, \code{fixed}, or \code{start}. Censored
+indicators take none.
+
+These models were compared with Mplus 9.1.1 (ML and MLR), Latent GOLD 6.1,
+and MoEClust.
+}
+
+\subsection{Non-normal distributions}{
+
+For \code{distribution = "t"}, \code{...} accepts \code{variance_model},
+\code{covariance_model}, \code{n_starts}, \code{max_iter}, \code{tol}, \code{seed}, and \code{df}. \code{df}
+sets the degrees of freedom:
+\itemize{
+\item \code{"varying"} (default): Estimated per profile.
+\item \code{"equal"}: One estimate shared by the profiles.
+\item A number: Fixed at that value.
+}
+
+Estimated values stay in \verb{[2, 200]}. A profile hitting 200 is assigned its
+normal limit when the log likelihood does not drop. It then reports \code{Inf}
+degrees of freedom with \code{at_bound = TRUE} in \code{"degrees_of_freedom"}, while
+still counting as a parameter.
+
+\code{"skew_normal"} models an indicator as \verb{location + skew * |u| + e}, with \code{u}
+standard normal and \code{e} normal with the profile's scale matrix. It uses the
+same arguments without \code{df}.
+
+\code{"skew_t"} models an indicator as \verb{location + (skew * |u| + e) / sqrt(w)},
+with \code{w} a gamma variable of shape and rate \code{df / 2}. This gives skewed
+profiles with heavy tails. It accepts the \code{"t"} arguments including \code{df},
+and the degrees of freedom maximise the log likelihood itself at every
+iteration.
+
+The returned object has these tables:
+\itemize{
+\item \code{"profiles"}: One row per profile and indicator. Under \code{"t"} it has the
+mean, scale, implied variance, and degrees of freedom. Under
+\code{"skew_normal"} it has the implied mean, location, skew, scale, and
+implied variance. Under \code{"skew_t"} it has those of \code{"skew_normal"} with
+the degrees of freedom.
+\item \code{"covariances"}, \code{"degrees_of_freedom"}, and \code{"profile_probabilities"}.
+\item \code{"fit"}, \code{"posteriors"}, \code{"normality"}, and \code{"starts"}.
+}
+
+\code{\link[=enumerate_lpa]{enumerate_lpa()}} crosses distributions with profile counts.
+}
+
+\subsection{Boundary solutions of skewed profiles}{
+
+Skewed profiles can approach singular scale matrices, a profile with a hard
+edge on one side, which the likelihood approaches without a maximum short of
+it. Variances, or eigenvalues of a full scale matrix, are therefore kept at
+or above \code{min_variance}. It is given in \code{...}, and its default is \code{1e-5}
+times the smallest indicator variance.
+
+A start that reaches the bound ends there, and its log likelihood depends on
+\code{min_variance}. Boundary starts are flagged with \code{boundary = TRUE} in
+\code{"fit"} and \code{"starts"}, and \code{boundary = "exclude"} picks the best
+non-boundary start when available.
+
+Two or more skewed profiles add one extra start beyond \code{n_starts} (when
+\code{n_starts >= 2}) from inner and outer shells of the largest group. It starts
+two profiles that share their origin and differ in spread, which a skewed
+group with heavy tails is fitted by.
+}
+
+\subsection{Bayesian estimation}{
+
+For \code{estimator = "bayes"}, the priors are independent:
+\itemize{
+\item Dirichlet(\code{class_prior}) on the profile sizes (default \code{1}).
+\item Normal on each mean, set by \code{mean_prior = c(mean, variance)}. The default
+is the indicator mean and 100 times its variance.
+\item Inverse gamma on each variance, set by \code{variance_prior = c(shape, scale)}.
+The default is shape \code{1} with the indicator variance as scale, which
+raises a tight profile's variance by about 10\% at 120 units. A smaller
+scale gives estimates nearer to maximum likelihood.
+}
+
+Gibbs sampling draws each block of parameters in turn from its distribution
+given the others. In \code{...} it accepts only these arguments:
+\itemize{
+\item \code{n_chains}, \code{n_iter}, \code{burn_in}, and \code{thin}.
+\item \code{class_prior}, \code{mean_prior}, and \code{variance_prior}.
+\item \code{seed} and \code{pivot}.
+}
+
+The result has the tables described for \code{estimator} in \code{\link[=lca]{lca()}}, and its
+parameters are \code{class_size}, \code{mean}, and \code{variance}.
+}
+}
+
 \examples{
 fit <- lpa(srl, c("cognitive_strategies", "intrinsic_value",
                   "self_efficacy", "self_regulation", "test_anxiety"),
@@ -415,7 +524,38 @@ constrained <- lpa(srl, vars, n_profiles = 2, constraints = rules,
 get_results(constrained, "constraints")
 compare_models(constrained, free, test = "lrt")
 }
+\references{
+Azzalini, A., & Capitanio, A. (2003). Distributions generated by
+perturbation of symmetry with emphasis on a multivariate skew
+t-distribution. \emph{Journal of the Royal Statistical Society: Series B}, 65(2),
+367-389. \doi{10.1111/1467-9868.00391}
+
+Azzalini, A., & Dalla Valle, A. (1996). The multivariate skew-normal
+distribution. \emph{Biometrika}, 83(4), 715-726. \doi{10.1093/biomet/83.4.715}
+
+Cabral, C. R. B., Lachos, V. H., & Prates, M. O. (2012). Multivariate
+mixture modeling using skew-normal independent distributions. \emph{Computational
+Statistics & Data Analysis}, 56(1), 126-142.
+\doi{10.1016/j.csda.2011.06.026}
+
+Meng, X.-L., & Rubin, D. B. (1993). Maximum likelihood estimation via the
+ECM algorithm: A general framework. \emph{Biometrika}, 80(2), 267-278.
+\doi{10.1093/biomet/80.2.267}
+
+Murphy, K., & Murphy, T. B. (2020). Gaussian parsimonious clustering models
+with covariates and a noise component. \emph{Advances in Data Analysis and
+Classification}, 14(2), 293-325. \doi{10.1007/s11634-019-00373-8}
+
+Zellner, A. (1962). An efficient method of estimating seemingly unrelated
+regressions and tests for aggregation bias. \emph{Journal of the American
+Statistical Association}, 57(298), 348-368.
+\doi{10.1080/01621459.1962.10480664}
+
+Peel, D., & McLachlan, G. J. (2000). Robust mixture modelling using the t
+distribution. \emph{Statistics and Computing}, 10(4), 339-348.
+\doi{10.1023/a:1008981510081}
+}
 \seealso{
-\code{\link[=lca]{lca()}} for categorical indicators; \code{\link[=multilpa]{multilpa()}} for the two-level
-model; \code{\link[=enumerate_lpa]{enumerate_lpa()}} to compare numbers of profiles.
+\code{\link[=lca]{lca()}} for categorical indicators; \code{\link[=multilpa]{multilpa()}} for the two-level model;
+\code{\link[=enumerate_lpa]{enumerate_lpa()}} to compare numbers of profiles.
 }

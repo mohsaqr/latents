@@ -2,8 +2,7 @@
 % Please edit documentation in R/plot-descriptive.R
 \name{plot_group_means}
 \alias{plot_group_means}
-\title{Plot each group's mean of each variable, ranked, with its spread and the
-distribution of the group means}
+\title{Plot each group's mean of each variable, ranked, with its spread and the distribution of the group means}
 \usage{
 plot_group_means(
   x,
@@ -16,71 +15,73 @@ plot_group_means(
 )
 }
 \arguments{
-\item{x}{A data frame, with \code{vars} and \code{id} naming its columns, or a
-two-level profile fit that \code{\link[=descriptives]{descriptives()}} accepts (from \code{\link[=multilpa]{multilpa()}} or
-\code{\link[=lta]{lta()}}), which is drawn on its own indicators and groups.}
+\item{x}{Supplies the data to plot, either as a data frame or as a two-level
+profile fit accepted by \code{\link[=descriptives]{descriptives()}} (from \code{\link[=multilpa]{multilpa()}} or \code{\link[=lta]{lta()}}).
+When \code{x} is a fit object, the function uses its continuous indicators and
+groups, and \code{vars} and \code{id} are left out. When \code{x} is a data frame, \code{vars}
+and \code{id} identify the columns to use.}
 
-\item{vars}{For a data frame: the numeric columns to draw; \code{NULL}
-(default) draws every numeric column except \code{id}.}
+\item{vars}{Names the numeric columns to plot when \code{x} is a data frame. The
+default \code{NULL} selects every numeric column except \code{id}.}
 
-\item{id}{For a data frame: the column that identifies the groups.}
+\item{id}{Names the column that identifies groups when \code{x} is a data frame.}
 
-\item{main, subtitle}{Title and subtitle of the plot. \code{NULL} (default)
-keeps the plot's own text.}
+\item{main}{Sets the overall plot title. The default \code{NULL} keeps the
+function's own title.}
 
-\item{mean_labels}{Where the two means are printed: \code{"corner"} (default)
-writes both in each panel's top-left corner, \code{"line"} beside their own
-lines at the top of the panel, \code{"title"} in the panel title, \code{"below"}
-under the density where the lines end, and \code{"none"} leaves them out.}
+\item{subtitle}{Sets the overall plot subtitle. The default \code{NULL} keeps the
+function's own subtitle.}
 
-\item{digits}{Decimal places of the printed means. \code{NULL} (default)
-chooses them per variable from its standard deviation, three significant
-digits of it: one decimal for ratings on 0 to 100.}
+\item{mean_labels}{Chooses where the two overall means are printed in each
+panel. The default \code{"corner"} places both in the top-left corner, \code{"line"}
+places them beside their lines at the top, \code{"title"} puts them in the panel
+title, \code{"below"} puts them under the density where the lines end, and
+\code{"none"} omits them.}
+
+\item{digits}{Sets how many decimal places are printed for the two means.
+The default \code{NULL} picks decimal places per variable from three significant
+digits of its standard deviation, which gives one decimal place for 0 to 100
+ratings.}
 }
 \value{
 A ggplot object.
-
-Errors: as \code{\link[=plot_icc]{plot_icc()}}, except that a variable needs only one group;
-\code{latents_bad_argument} for a \code{mean_labels} or \code{digits} it cannot use.
 }
 \description{
-\code{plot_group_means()} plots, in one panel per variable, every group's mean
-as a point, the groups ranked up the vertical axis from the lowest mean to
-the highest, with a line over the middle 80\% of the group's values, from
-its 10th to its 90th percentile. Below the groups sits the density of the
-group means.
+\code{plot_group_means()} draws one panel per variable to show how groups compare
+on their average values and spread. Each group appears as a point at its
+mean, ordered from lowest to highest up the vertical axis. A horizontal line
+spans the group's middle 80\% of values, and a density curve below the groups
+shows how the group means are distributed.
 }
 \details{
-The panel separates the two parts of a variable's spread. Each group's line
-is its spread around its own mean: the variation within groups. The
-density along the bottom is the distribution of the group means: the
-variation between groups. A narrow density under long lines is a variable
-that differs little between groups; a wide density under short lines
-differs mostly between them.
+Each panel separates within-group spread from between-group differences. The
+horizontal line for a group shows its spread around its own mean, while the
+density curve at the bottom shows how the group means vary. A narrow density
+beneath long lines indicates little difference between groups, whereas a
+wide density beneath short lines indicates mostly between-group differences.
 
-Two vertical lines mark two means, which differ when the groups have
-different numbers of values. The orange dashed line, which also crosses the
-density, is the mean of the group means, each group counted once: the
-centre of the between-group distribution. The grey line is the grand
-mean, the mean of all the values, each value counted once, which is the
-group means weighted by their sizes. Both values are printed in the panel,
-in their lines' colours and named in words; \code{mean_labels} chooses where,
-and \code{digits} how many decimals.
+Two vertical reference lines highlight two overall averages, which diverge
+when groups have unequal sizes. An orange dashed line, which also crosses
+the density, marks the mean of the group means so each group counts once. A
+grey line marks the grand mean across all values so each observation counts
+once, matching the group means weighted by group size. Both values appear in
+text colored to match their lines and named in words, placed by
+\code{mean_labels} and rounded by \code{digits}.
 
-The line is a percentile range, not a standard deviation either side of
-the mean, so it stays within the observed values and shows their skew: on
-ratings piled up at zero it runs from the floor into the tail, where a
-standard deviation would run below zero.
+Each group's line runs from the 10th to the 90th percentile rather than plus
+or minus one standard deviation. Percentile bounds stay inside the observed
+range and reveal skewness, such as ratings piled at zero extending upward
+into a tail.
 
-The density is a Gaussian kernel density of the group means
-(\code{\link[stats:bw.nrd0]{stats::bw.nrd0()}} bandwidth), reflected at the smallest and largest
-observed value (Silverman, 1986) so that means piled up at a bound peak
-there; it is drawn over the range of the group means.
+The density curve is a Gaussian kernel estimate of the group means using the
+\code{stats::bw.nrd0()} bandwidth. It is reflected at the minimum and maximum
+observed values (Silverman, 1986) so that means piled up at a bound peak
+there, and it spans the range of the group means.
 
-A group's mean and percentiles use its observed values of the variable; a
-group with one value has no line, and a group with none is left out of
-that panel. The density needs at least two distinct group means and is
-left out of a panel that has fewer.
+Calculations use each group's observed values for that variable. A group
+with one value has no line, and a group with no observed values is omitted
+from that panel. The density curve requires at least two distinct group
+means and is omitted when fewer are present.
 }
 \examples{
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
@@ -94,6 +95,6 @@ analysis}. Chapman and Hall.
 }
 \seealso{
 \code{\link[=plot_icc]{plot_icc()}} for the same spread summarised by variable;
-\code{\link[=plot_group_series]{plot_group_series()}} for the groups' values in order;
-\code{\link[=descriptives]{descriptives()}} for the numbers.
+\code{\link[=plot_group_series]{plot_group_series()}} for the groups' values in order; \code{\link[=descriptives]{descriptives()}} for
+the numbers.
 }

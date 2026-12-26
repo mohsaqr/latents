@@ -16,160 +16,205 @@
 #' Score tests and expected parameter changes for omitted local dependencies
 #'
 #' @description
-#' `score_tests()` asks, for every pair of indicators and every class, how
-#' much the fit of a profile or class model would improve if the two
-#' indicators were allowed to depend on each other within that class (and
-#' within all classes at once), without fitting any of those models. Each row
-#' is a score test, the estimated drop in `-2 log L` from freeing that
-#' dependence, with its expected parameter change (EPC), the value the freed
-#' parameter is expected to take.
+#' `score_tests()` tests whether a fitted latent profile or latent class model
+#' would fit better if omitted local dependencies were freed. It evaluates
+#' every pair of indicators across each class, as well as shared and
+#' class-varying scopes, without refitting those extended models. Each row
+#' reports a score test as the estimated drop in `-2 log L` and its expected
+#' parameter change (EPC), which approximates the value the freed parameter
+#' would take. It is computed in one step from the fitted model, so it can be
+#' far off when the omitted effect is strong.
 #'
 #' @details
-#' For two continuous indicators the omitted parameter is their partial
-#' association within the class, the off-diagonal element of the pair's
-#' within-class precision (inverse covariance) matrix, as Mplus
-#' (`y1 WITH y2` in a class) and Latent GOLD (`y1 <-> y2 | Class`)
-#' parameterize it, and the EPC is the within-class covariance it implies
-#' (Mplus's EPC); a `"shared"` continuous row frees one covariance common to
-#' every class. For two categorical
-#' indicators, the log-linear association of the pair within the class,
-#' `P(a = s, b = t | k)` proportional to `P(a = s | k) P(b = t | k) exp(d_st)`
-#' with `d_st = 0` for the first category of either (one log odds ratio for
-#' two binary items; Latent GOLD's `a <-> b`, whose effect-coded parameter
-#' is a quarter of it). `class` is `"profile_k"` for a dependence in class
-#' `k` alone (Mplus's modification index for `WITH` in a class),
-#' `"shared"` for one dependence common to every class (Latent GOLD's
-#' `a <-> b`), and `"varying"` for a separate dependence in every class,
-#' tested jointly (Latent GOLD's `a <-> b | Class`). A one-class model
-#' has `"profile_1"` rows only: with one class the shared and the varying
-#' dependence are that same restriction.
+#' Local dependence means that two indicators still relate to one another after
+#' conditioning on the latent class. For example, in a reading test, two items
+#' from the same passage may share extra covariance beyond the reader's latent
+#' profile.
 #'
-#' The score statistic is referred to the chi-square distribution with `df`
-#' degrees of freedom (`(C_a - 1)(C_b - 1)` for categorical items and 1 for
-#' a covariance, times the number of classes for `"varying"`); `p_adjusted`
-#' corrects across all rows with `adjust`. The EPC
-#' and its standardized form (the EPC divided by its standard error under
-#' the extended model, a z value) are reported for a one-parameter set. The
-#' derivatives are the observed information at the restricted estimates,
-#' computed by central differences of the complex-step gradient, each
-#' coordinate probed on its own scale (a mean on its standard deviation, an
-#' omitted covariance on the fitted variances). With the
-#' observed information the statistic depends on how the omitted parameter
-#' enters (a covariance gives another value than the precision element when
-#' the dependence is strong); a large score marks a dependence to free and
-#' refit, not an estimate of the likelihood-ratio statistic.
+#' For two continuous indicators, the omitted parameter is their within-class
+#' partial association, which is the off-diagonal entry of their within-class
+#' precision (inverse covariance) matrix. This matches `y1 WITH y2` in a class
+#' in Mplus and `y1 <-> y2 | Class` in Latent GOLD. The EPC is the within-class
+#' covariance implied by that parameter, matching Mplus's EPC. A `"shared"`
+#' continuous row frees one covariance common to every class.
 #'
-#' For a fit with `profile_covariates` the rows are instead the direct
-#' effects of every covariate on every indicator, the same in every class
-#' (differential item functioning; Masyn 2017): the shift of a continuous
-#' indicator's mean, or of each baseline-category logit of a categorical one
-#' (`df` is its categories minus one), per unit of the covariate, as
-#' `direct_effects = "indicator ~ covariate"` would estimate it. Such a fit
-#' meets the conditions of `x` below other than the membership covariates.
+#' For two categorical indicators, the test targets the within-class log-linear
+#' association. The joint probability `P(a = s, b = t | k)` is proportional to
+#' `P(a = s | k) * P(b = t | k) * exp(d_st)`, with `d_st = 0` for the first
+#' category of either indicator. For two binary items, this is one log odds
+#' ratio, and Latent GOLD's `a <-> b` effect-coded parameter equals one quarter
+#' of it.
 #'
-#' With `covariates` the rows are the omitted direct effects of the named
-#' covariates on every indicator, whether or not the covariates are in the
-#' model: the effect in one class alone (`"profile_k"`; Mplus's modification
-#' index of `y ON x` in a class), one effect common to every class
-#' (`"shared"`, uniform differential item functioning; Latent GOLD's
-#' `y <- x`) and a separate effect in every class, tested jointly
-#' (`"varying"`, non-uniform differential item functioning; Latent GOLD's
-#' `y <- x | Class`). The effect is the shift of a continuous indicator's
-#' mean, or of each baseline-category logit of a categorical one, per unit of
-#' the covariate. Each scope follows the program that reports it: for a
-#' continuous indicator the effect in one class alone enters over that
-#' class's variance (the natural parameter of the normal density, which
-#' reproduces Mplus's index), the other two as the slope itself (Latent
-#' GOLD's); the statistics differ in the second order when the effect is
-#' large, and the EPC is the slope in every scope. The fit is a model of [lpa()] or [lca()] under the
-#' conditions of `x` below, with or without `profile_covariates`, or a latent
-#' transition model of [lta()] with first-order transitions (the same at
-#' every occasion or `transitions = "occasion"`, with or without
-#' `initial_covariates` and `transition_covariates`), measurement equal over
-#' the occasions, diagonal covariances, one group class and every person
-#' observed at every occasion; there a covariate may change over the
-#' occasions, and `"profile_k"` is state `k`. These tests are evaluated at
-#' the maximum of the fitted model's likelihood, which Newton steps reach
-#' from the fitted estimates (EM stops about 1e-5 short of it, and a score is
-#' of first order in that distance).
+#' In the `class` column, `"profile_k"` denotes a dependence in class `k` alone
+#' (matching Mplus's modification index for `WITH` in a class). `"shared"`
+#' denotes one dependence common to all classes (matching Latent GOLD's
+#' `a <-> b`). `"varying"` denotes a separate dependence in every class, tested
+#' jointly (matching Latent GOLD's `a <-> b | Class`). A one-class model
+#' produces only `"profile_1"` rows because shared and varying restrictions
+#' coincide when there is one class.
 #'
-#' @param x A fitted model. A single-level model from [lpa()] (diagonal covariance,
-#'   `"EEI"` or `"VVI"`, every indicator continuous) or [lca()] (every
-#'   indicator categorical), converged, without missing values, membership
-#'   covariates, direct effects, local dependencies, constraints of any kind,
-#'   fixed parameters, a parameter on its bound, sampling weights, a survey
-#'   design (`strata`, `fpc`), a prior (other than
-#'   `bayes_constants(0, 0, 0)`, which is maximum likelihood) or a noise
-#'   component. With `covariates`, also such a model with membership
-#'   covariates, or a latent transition model from [lta()] (see Details).
-#' @param adjust Multiplicity correction across the rows, any
-#'   [stats::p.adjust()] method (default `"BH"`).
-#' @param alpha For a fit with `profile_covariates`: the level a direct
-#'   effect is flagged at, on its adjusted p-value (default 0.05).
-#' @param refit For a fit with `profile_covariates`: `TRUE` fits the model
-#'   again with the flagged direct effects freed and returns the comparison
-#'   of the two fits instead of the screen (for categorical indicators:
-#'   direct effects on continuous indicators are not fitted together with
-#'   `profile_covariates`, and such a refit raises `latents_refit_failed`).
-#' @param covariates The covariates whose omitted direct effects on the
-#'   indicators are tested: names of columns of the data the model was fitted
-#'   to, or a data frame (or a matrix with column names) with one row per row
-#'   of that data, in its order. Numeric, without missing values. `NULL` (the
-#'   default) gives the tables described above.
-#' @return A data frame of class `latents_table`, one row per pair of
-#'   indicators and scope (`"profile_1"`, ..., `"shared"`, `"varying"`; one
-#'   `"profile_1"` row per pair for a one-class model):
-#'   `class`, `indicator_1`,
-#'   `indicator_2`, `parameter` (`"covariance"` or `"association"`), `df`,
-#'   `statistic`, `p_value`, `p_adjusted`, `epc` and `epc_z` (`NA` when
-#'   `df > 1`; `epc_z` is positive for a positive dependence).
+#' ## Testing and screening
 #'
-#'   For a fit with `profile_covariates`, one row per covariate and
-#'   indicator: `covariate`, `indicator`, `df`, `statistic`, `p_value`,
-#'   `p_adjusted`, `epc` (the expected direct effect, in the units of
-#'   `get_results(fit, "direct_effects")`; `NA` when `df > 1`) and `flagged`
-#'   (`p_adjusted < alpha`). With `refit = TRUE`, one row per quantity:
-#'   `quantity` (`"log_likelihood"`, `"n_parameters"`, `"bic"`, then every
-#'   membership coefficient as `"<term> -> <class>"`), `screened`,
-#'   `refitted` and `change`; `latents_no_flagged_effects` is raised when
-#'   no effect is flagged.
+#' The score statistic is referred to a chi-square distribution with `df`
+#' degrees of freedom. For categorical pairs, `df` is `(C_a - 1) * (C_b - 1)`,
+#' and for a covariance it is `1`, multiplied by the number of classes for
+#' `"varying"`. The column `p_adjusted` applies `adjust` across all rows. For a
+#' one-parameter set, `epc_z` gives the EPC divided by its standard error under
+#' the extended model, signed by the direction of the EPC scale so positive
+#' values indicate positive dependence.
 #'
-#'   With `covariates`, one row per covariate, indicator and scope
-#'   (`"profile_1"`, ..., `"shared"`, `"varying"`): `class`, `covariate`,
-#'   `indicator`, `df` (the categories of a categorical indicator minus one,
-#'   times the number of classes for `"varying"`), `statistic`, `p_value`,
-#'   `p_adjusted`, `epc` and `epc_z` (the expected direct effect and its z
-#'   value, `NA` when `df > 1`) and `flagged` (`p_adjusted < alpha`).
+#' When `x` includes `profile_covariates`, the rows instead test direct effects
+#' of each covariate on each indicator, constrained to be equal across classes
+#' (differential item functioning; Masyn, 2017). For continuous indicators this
+#' is a mean shift per unit of the covariate; for categorical indicators it is
+#' a shift in each baseline-category logit (`df` equals categories minus one).
+#' This matches `direct_effects = "indicator ~ covariate"`. The fit must
+#' satisfy the conditions for `x` except for membership covariates.
 #'
-#'   Errors: `latents_unsupported_fit_statistic` for a fit outside the
-#'   models above; `latents_not_a_fit` for an object that is not a fit;
-#'   `latents_singular_information` when the information of the free
-#'   parameters is singular; `latents_bad_argument` for `covariates` that are
-#'   not in the data, not numeric, constant, or of another number of rows.
-#'   Warning: `latents_unidentified_dependence`
-#'   when a freed set is not identified at the fitted estimates (its
-#'   information given the free parameters is not positive definite, as for
-#'   a dependence in every class of a pair with many categories); its
-#'   statistic is `NA`.
+#' When `covariates` is supplied, the rows test omitted direct effects of the
+#' named covariates on every indicator, whether or not those covariates are
+#' already in the model. Scopes are `"profile_k"` (Mplus modification index for
+#' `y ON x` in a class), `"shared"` (uniform differential item functioning;
+#' Latent GOLD `y <- x`), and `"varying"` (non-uniform differential item
+#' functioning; Latent GOLD `y <- x | Class`). For a continuous indicator,
+#' `"profile_k"` enters over that class's variance (reproducing Mplus), whereas
+#' `"shared"` and `"varying"` use the slope itself (matching Latent GOLD); the
+#' EPC is always the slope. The statistics of these scopes therefore differ in
+#' the second order when the effect is large. For a categorical indicator the
+#' effect is the shift in each baseline-category logit per unit of the
+#' covariate. Eligible fits are [lpa()] or [lca()] models meeting the `x`
+#' conditions (with or without `profile_covariates`), or [lta()] latent
+#' transition models with first-order transitions (constant or
+#' `transitions = "occasion"`, with or without `initial_covariates` and
+#' `transition_covariates`), equal measurement across occasions, diagonal
+#' covariances, one group class, and complete observation at every occasion,
+#' where covariates may vary across occasions and `"profile_k"` denotes state
+#' `k`.
+#'
+#' ## Information and derivatives
+#'
+#' The derivatives are evaluated at the fitted estimates. With `covariates`,
+#' they are evaluated at the maximum of the fitted model's likelihood, which
+#' Newton steps reach from the fitted estimates (EM stops about `1e-5` short of
+#' it, and a score is of first order in that distance). The tests use the
+#' observed information (minus the Hessian) from central differences of the
+#' complex-step gradient. Each coordinate is probed on its own scale, such as a
+#' mean on its indicator's standard deviation or an omitted covariance on the
+#' fitted variances.
+#'
+#' Because the statistic uses observed information, its value depends on how
+#' the omitted parameter is parameterized when dependence is strong. Treat a
+#' large score statistic as a guide to which dependence to free and refit,
+#' rather than as an estimate of the likelihood-ratio statistic.
+#'
+#' @param x A fitted model object passed to the test. By default, it must be a
+#'   single-level model from [lpa()] with diagonal covariance (`"EEI"` or
+#'   `"VVI"`) and all continuous indicators, or from [lca()] with all categorical
+#'   indicators. The fit must be converged and free of missing values, membership
+#'   covariates, direct effects, local dependencies, constraints, fixed
+#'   parameters, boundary parameters, sampling weights, survey design elements
+#'   (`strata`, `fpc`), priors other than `bayes_constants(0, 0, 0)` (which
+#'   corresponds to maximum likelihood), and noise components. When `covariates`
+#'   is supplied, the fit may also include membership covariates or be a latent
+#'   transition model from [lta()] under the conditions in Details.
+#' @param adjust The method used to adjust p-values for multiple testing across
+#'   all rows. It accepts any method supported by `stats::p.adjust()` and
+#'   defaults to `"BH"`. Changing it alters the multiple-testing correction
+#'   applied to `p_adjusted`.
+#' @param alpha The significance threshold on adjusted p-values used to flag
+#'   direct effects when screening a fit with `profile_covariates` or testing
+#'   `covariates`. It defaults to `0.05` and must be a single finite number
+#'   between `0` and `1`. Changing it changes which rows receive `flagged = TRUE`
+#'   and, when `refit = TRUE`, which direct effects are freed in the refit.
+#' @param refit Controls whether a `profile_covariates` screen refits the model
+#'   with the flagged direct effects freed and returns the model comparison
+#'   instead of the screening table. It defaults to `FALSE` and must be `TRUE` or
+#'   `FALSE`. It cannot be combined with `covariates`, and it cannot be used when
+#'   the fit has no `profile_covariates` screen or when no effect is flagged. The
+#'   refit works for categorical indicators only, because direct effects on
+#'   continuous indicators are not fitted together with `profile_covariates`.
+#' @param covariates Specifies covariates whose omitted direct effects on the
+#'   indicators are tested. You can supply column names from the data used to fit
+#'   `x`, or a numeric data frame or named matrix with one row per row of that
+#'   data in the same order, with no missing values and no constant column. The
+#'   default `NULL` returns the standard local-dependence or `profile_covariates`
+#'   tables described in Value.
+#' @return
+#' A data frame with one row per indicator pair and scope (`"profile_1"`, ...,
+#' `"shared"`, `"varying"`, or only `"profile_1"` for a one-class model):
+#'
+#' * `class`: Scope label for the tested dependence.
+#' * `indicator_1`: Name of the first indicator in the pair.
+#' * `indicator_2`: Name of the second indicator in the pair.
+#' * `parameter`: Parameter type, `"covariance"` or `"association"`.
+#' * `df`: Degrees of freedom for the score test.
+#' * `statistic`: Score test statistic, or `NA`, with a warning, when the freed
+#'   dependence is not identified at the fitted estimates (as for a dependence
+#'   in every class of a pair with many categories).
+#' * `p_value`: Upper-tail chi-square p-value for `statistic`.
+#' * `p_adjusted`: Multiplicity-adjusted p-value computed with `adjust`.
+#' * `epc`: Expected parameter change for a one-parameter set, or `NA` when
+#'   `df > 1` or unidentified.
+#' * `epc_z`: Standardized EPC (`epc` divided by its standard error) for a
+#'   one-parameter set, or `NA` when `df > 1` or unidentified.
+#'
+#' For a fit with `profile_covariates` and `refit = FALSE`, the table has one
+#' row per covariate and indicator:
+#'
+#' * `covariate`: Covariate name.
+#' * `indicator`: Indicator name.
+#' * `df`: Degrees of freedom (categories minus one for categorical
+#'   indicators).
+#' * `statistic`: Score test statistic.
+#' * `p_value`: Upper-tail chi-square p-value.
+#' * `p_adjusted`: Multiplicity-adjusted p-value computed with `adjust`.
+#' * `epc`: Expected direct effect in the units of
+#'   `get_results(fit, "direct_effects")`, or `NA` when `df > 1`.
+#' * `flagged`: Logical indicator of whether `p_adjusted < alpha`.
+#'
+#' With `profile_covariates` and `refit = TRUE`, the returned table compares
+#' the screened and refitted models, with one row per quantity:
+#'
+#' * `quantity`: `"log_likelihood"`, `"n_parameters"`, `"bic"`, or
+#'   `"<term> -> <class>"` for each membership coefficient.
+#' * `screened`: Value from the initial model.
+#' * `refitted`: Value after freeing the flagged direct effects.
+#' * `change`: Difference between the refitted and screened values.
+#'
+#' With `covariates` supplied, the table has one row per covariate, indicator,
+#' and scope (`"profile_1"`, ..., `"shared"`, `"varying"`):
+#'
+#' * `class`: Scope label (`"profile_k"` denotes state `k` for [lta()]).
+#' * `covariate`: Covariate name.
+#' * `indicator`: Indicator name.
+#' * `df`: Degrees of freedom (categories minus one for categorical indicators,
+#'   multiplied by the number of classes for `"varying"`).
+#' * `statistic`: Score test statistic.
+#' * `p_value`: Upper-tail chi-square p-value.
+#' * `p_adjusted`: Multiplicity-adjusted p-value computed with `adjust`.
+#' * `epc`: Expected direct effect, or `NA` when `df > 1`.
+#' * `epc_z`: Standardized EPC, or `NA` when `df > 1`.
+#' * `flagged`: Logical indicator of whether `p_adjusted < alpha`.
 #' @references
 #' Oberski, D. L., van Kollenburg, G. H., & Vermunt, J. K. (2013). A Monte
-#' Carlo evaluation of three methods to detect local dependence in binary
-#' data latent class models. *Advances in Data Analysis and
-#' Classification*, 7(3), 267-279.
+#' Carlo evaluation of three methods to detect local dependence in binary data
+#' latent class models. _Advances in Data Analysis and Classification_, 7(3),
+#' 267-279.
 #'
 #' Masyn, K. E. (2017). Measurement invariance and differential item
 #' functioning in latent class analysis with stepwise multiple indicator
-#' multiple cause modeling. *Structural Equation Modeling*, 24(2), 180-197.
+#' multiple cause modeling. _Structural Equation Modeling_, 24(2), 180-197.
 #'
-#' Sorbom, D. (1989). Model modification. *Psychometrika*, 54(3), 371-384.
+#' Sorbom, D. (1989). Model modification. _Psychometrika_, 54(3), 371-384.
 #'
-#' Rao, C. R. (1948). Large sample tests of statistical hypotheses
-#' concerning several parameters with applications to problems of
-#' estimation. *Mathematical Proceedings of the Cambridge Philosophical
-#' Society*, 44(1), 50-57.
-#' @seealso [get_residuals()] for bivariate residuals, [get_moment_residuals()]
-#'   for residual covariances; `local_dependence` in [lca()] and [lpa()] to
-#'   free a dependence the tests point to.
+#' Rao, C. R. (1948). Large sample tests of statistical hypotheses concerning
+#' several parameters with applications to problems of estimation.
+#' _Mathematical Proceedings of the Cambridge Philosophical Society_, 44(1),
+#' 50-57.
+#' @seealso
+#' [get_residuals()] for bivariate residuals, [get_moment_residuals()] for
+#' residual covariances; `local_dependence` in [lca()] and [lpa()] to free a
+#' dependence the tests point to.
 #' @examples
 #' # Three scores that depend on each other only through the profile.
 #' set.seed(1)

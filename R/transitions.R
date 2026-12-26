@@ -537,445 +537,575 @@
   cross_sectional + n_group_classes * n_profiles * (n_profiles - 1L)
 }
 
-#' Fit a latent transition model of how units move between latent states over
-#' repeated occasions
+#' Fit a latent transition model
 #'
 #' @description
-#' `lta()` fits a latent transition model, which describes stability and change
-#' in latent states across repeated occasions. The states (profiles) are
-#' patterns in continuous or discrete indicators; transition probabilities give
-#' the chance of staying in a state or moving to another between successive
-#' occasions. The measurement and transition parameters are estimated jointly.
+#' `lta()` fits a latent transition model to describe how units move between
+#' unobserved states across repeated occasions. Each latent state, called a
+#' profile, is a pattern in continuous, categorical, ordinal, count, or
+#' censored indicators. Transition probabilities give the chance of staying in
+#' a profile or moving to another between successive occasions. The function
+#' estimates measurement and transition parameters together. For example, a
+#' researcher might track student engagement profiles across course modules to
+#' see who stays engaged and who shifts away.
 #'
-#' By default the chain is first order and time-homogeneous: the state at an
-#' occasion depends on the state before it, with the same transition matrix
-#' at every occasion. The measurement parameters are shared across occasions
-#' and across group classes, so a state means the same thing throughout and
-#' group classes differ only in their initial distribution and transitions.
-#' Options add covariate-dependent transitions, occasion-specific
-#' transitions or measurement, second-order dependence, a mover-stayer
-#' class, sampling weights and ordinal or count indicators; any of these
-#' changes the result class (see *Value*).
+#' @section When to use it:
+#' Use `lta()` when you have longitudinal data on the same units across
+#' repeated occasions and want to ask how people move between unobserved
+#' profiles over time. Cross-sectional latent class or latent profile analysis
+#' fits one snapshot at a time, so it cannot estimate the probability of moving
+#' from one profile to another.
 #'
-#' @inheritParams multilpa
-#' @param id Name of the column identifying the units (persons) whose
-#'   occasions are followed (character, factor or numeric, without missing
-#'   values). Required.
-#' @param n_profiles Number of profiles, at least two. One number per
-#'   occasion, such as `c(2, 3, 3)`, fits a model whose number of profiles
-#'   differs between occasions; see *Different numbers of profiles*.
-#' @param time Column giving each row's occasion within its group. Required;
-#'   values must be unique within a group and sort in their intended order
-#'   (numbers numerically, factors by level, text alphabetically, so `"T2"`,
-#'   `"T10"` is refused; use a factor or zero-pad).
-#' @param n_group_classes Number of group classes (default 1). With 1, every
-#'   unit follows the same initial and transition probabilities. More than
-#'   one fits a mixture of transition models: each unit belongs to one group
-#'   class, and each group class has its own initial and transition
-#'   probabilities.
-#' @param n_starts Number of EM starts (default 10). The first is
-#'   deterministic (Ward's clustering), the rest random; the reported start
-#'   need not have converged, so check `converged`. See *Starts and
-#'   convergence* under [multilpa()].
-#' @param max_iter Maximum EM updates per start (default 5000). The fit
-#'   warns when its reported start stopped short. `max_iter = 0` evaluates
-#'   the starting values without updating them and reports
+#' By default, `lta()` makes three assumptions:
+#'
+#' * The chain is first-order: the profile at one occasion depends only on the
+#'   immediately preceding occasion.
+#' * Transitions are time-homogeneous: the same transition matrix applies at
+#'   every step.
+#' * Measurement is invariant: each profile keeps the same definition across
+#'   occasions and group classes.
+#'
+#' Options relax each of these assumptions. They also add covariate effects, a
+#' mover-stayer class, complex survey designs, and Bayesian estimation.
+#'
+#' @section How to ask for it:
+#' Call `lta()` with your indicator columns, unit ID, profile count, and
+#' occasion column:
+#'
+#' ```
+#' fit <- lta(
+#'   course_engagement,
+#'   vars = c("browse", "lectures", "forum_read", "forum_post", "attendance"),
+#'   id = "student", n_profiles = 2, time = "sequence", n_starts = 2, seed = 1
+#' )
+#' ```
+#'
+#' The options that extend this model are listed under Arguments.
+#'
+#' @section Reading the result:
+#' Retrieve tables with [get_results()]. The main table is `"transitions"`,
+#' which has one row per group class, `from`, and `to`. Each row shows the
+#' transition probability, the expected moves, and the flags `supported` and
+#' `estimated`, explained under Occasions without data.
+#'
+#' `"initial"` gives the probability of each profile at the first occasion and
+#' its prevalence over all occasions. `"profiles"` and `"responses"` describe
+#' the profiles themselves, and `"assignments"` the profile of each unit at
+#' each occasion.
+#'
+#' Profile labels are arbitrary across fits without alignment. The tables of
+#' the more general models are listed under Value.
+#'
+#' @section Requirements:
+#' `data` must be a data frame containing the indicators, the `id` column, and
+#' the `time` column. `id` has no missing values, and `time` values must be
+#' unique within each unit and sort in their intended order. `n_profiles` must
+#' be at least `2`, or a vector of counts with one value per occasion.
+#' Covariates must be complete under both values of `missing`. Specific
+#' extensions add their own requirements, such as at least three occasions for
+#' `order = 2`, weights for `replicate_weights`, and one group class for
+#' sampling designs.
+#'
+#' @section Technical details:
+#' ## Different numbers of profiles
+#'
+#' Passing a vector such as `n_profiles = c(2, 3, 3)` assigns a separate number
+#' of profiles to each occasion, ordered by distinct `time` values. This
+#' matches Mplus's model with one class variable per occasion,
+#' `CLASSES = c1(2) c2(3) c3(3)`, where each class variable is regressed on the
+#' one before.
+#'
+#' Measurement parameters are estimated separately at each occasion. Each
+#' transition matrix has one row per profile of the occasion it leaves and one
+#' column per profile of the next. A unit's missing occasion stays at its place
+#' under `missing = "fiml"` or when the row is absent.
+#'
+#' Within an occasion, profiles are ordered by the mean, or expected category,
+#' of the first indicator. The same number at two occasions does not mean the
+#' same profile.
+#'
+#' These fits return the following tables through [get_results()]:
+#'
+#' * `"transitions"`, the default.
+#' * `"prevalence"`, the share of the units in each profile at each occasion.
+#' * `"profiles"`, `"responses"`, and `"coefficients"`.
+#' * `"assignments"`, `"posteriors"`, and `"entropy"`.
+#' * `"fit"` and `"starts"`.
+#'
+#' Their standard errors use observed information, or `"robust"` and `"opg"`,
+#' holding zero-estimated probabilities fixed for the others. Only continuous
+#' and categorical indicators, `variance_model`, `missing`, and start settings
+#' are accepted here; other arguments are refused. [compare_models()],
+#' `simulate()`, and `plot()` take these fits.
+#'
+#' ## Random intercept
+#'
+#' The model of `random_intercept = TRUE` is described in lta-random-intercept.
+#'
+#' ## Occasions without data
+#'
+#' Transitions out of a profile that nobody occupies are not estimated. If no
+#' unit in a group class occupies a profile before its last occasion, that row
+#' of the transition matrix is uniform by construction. The fit flags it with
+#' `estimated = FALSE`, excludes it from `n_parameters`, AIC, and BIC, and
+#' warns. On a basic fit, `get_results(fit, "transitions", estimated = FALSE)`
+#' lists such rows.
+#'
+#' Nonzero origin rows with fewer than one expected outgoing move are flagged
+#' as weak support (`supported = FALSE`) with a warning, and Wald inference is
+#' withheld. They remain estimated and counted in criteria: the flag describes
+#' support and does not declare the row unidentified. Transition tables report
+#' expected moves in `origin_expected_count`. Homogeneous rows pool support
+#' across their moves, while occasion-specific rows use that occasion's count.
+#'
+#' Under `missing = "fiml"`, additional unidentified blocks are flagged in the
+#' same way:
+#'
+#' * Moves into an occasion with no observed indicators under
+#'   `transitions = "occasion"`. After the last observed occasion such a move
+#'   does not enter the likelihood. Before it, the move enters only through its
+#'   product with the move out.
+#' * Second-order logits when nothing is observed from occasion 3 onward under
+#'   `order = 2`.
+#' * The measurement block of an empty occasion under
+#'   `measurement = "occasion"`.
+#'
+#' For second-order occasion-specific chains with an empty interior occasion,
+#' the remaining logits stay counted and the parameter count is an upper bound.
+#'
+#' In a second-order fit, the first-order table reflects only the move into
+#' occasion 2. The second-order table averages over groups and applicable
+#' occasions using move-frequency weights. Its `supported` flag is false if any
+#' separately fitted occasion has fewer than one expected outgoing move.
+#'
+#' ## Short panels
+#'
+#' A model is identified when the data can tell its parameters apart. Without
+#' initial or transition covariates, short panels cannot do this for some
+#' models:
+#'
+#' * Two occasions cannot identify multiple group classes or a stayer class.
+#' * Three occasions cannot identify multiple freely moving group classes with
+#'   occasion-specific transitions, or multiple classes in a second-order
+#'   chain.
+#'
+#' These models are refused, because convergence cannot resolve the lack of
+#' identification. Models whose chain coordinates outnumber the latent path
+#' probabilities are also refused.
+#'
+#' ## Bootstrap
+#'
+#' In bootstrap resampling, resamples whose occasions or factor levels alter
+#' the coefficient set are recorded as failed. Intervals use retained resamples
+#' only, with a warning and the recorded reasons, and are conditional on those
+#' resamples supporting the coefficients.
+#'
+#' Initial or transition probabilities at their numerical bound set
+#' `boundary = TRUE`, and bootstrap likelihood-ratio tests refuse such fits.
+#'
+#' ## Sampling design and replicate weights
+#'
+#' The sampled units are the persons of `id`, or their clusters when `cluster`
+#' is given. This is Mplus `TYPE = COMPLEX` with `STRATIFICATION`, `FINITE`,
+#' and `SUBPOPULATION`. With `subpopulation`, the model is estimated from the
+#' marked rows while every sampled unit stays in the design. Unit scores are
+#' centered within strata.
+#'
+#' A design needs one group class. It cannot be combined with:
+#'
+#' * `random_intercept`, `random_logits`, or `known_class`.
+#' * `time_model = "continuous"`.
+#' * a number of profiles per occasion.
+#' * the bootstrap.
+#'
+#' With `replicate_weights`, the full-sample `weights` are required. The model
+#' is refitted under each set of weights from the main estimates, or from the
+#' fit's own starts where that start does not converge. Profiles are matched on
+#' the measurement, and the covariance of the coefficients is
+#' `sum_r scale_r (theta_r - theta) t(theta_r - theta)`. `vcov()`,
+#' [parameter_inference()], and the coefficient tables then report it, with
+#' `vcov_type` `"replicate"`.
+#'
+#' Replicate weights carry the design, so `strata`, `fpc`, and `cluster` are
+#' not given with them, while `subpopulation` can be. They are fitted with one
+#' group class, for continuous indicators with diagonal covariance matrices and
+#' for categorical ones. They cannot be combined with:
+#'
+#' * `ordinal`, `count`, or `censored`.
+#' * `direct_effects` or `group_covariates`.
+#' * `mover_stayer` or `constraints`.
+#' * the options the design refuses.
+#'
+#' A replicate that does not converge or cannot be matched stops the call.
+#' Replicates whose posterior probabilities overlap the fit's by less than 0.85
+#' on average are counted in a warning and stay in the covariance. Mplus does
+#' not take replicate weights with a mixture model.
+#'
+#' ## Bayesian estimation
+#'
+#' `estimator = "bayes"` gives the posterior distribution of the basic model:
+#' first-order transitions, invariant measurement, and one group class. Each
+#' unit's sequence of profiles is drawn by forward filtering and backward
+#' sampling. Of the other arguments, the sampler takes only these, and any
+#' other is refused:
+#'
+#' * `id`, `time`, and `occasions`.
+#' * `categorical`, `variance_model`, and `missing`.
+#' * `transitions`, `initial_covariates`, and `transition_covariates`.
+#' * `seed`.
+#'
+#' The priors are independent:
+#'
+#' * `Dirichlet(class_prior)` on the initial probabilities (default 1,
+#'   uniform).
+#' * `Dirichlet(transition_prior)` on each row of the transition matrix
+#'   (default 1, uniform).
+#' * `Dirichlet(item_prior)` on the response probabilities of a categorical
+#'   indicator, which may have any number of categories.
+#' * `mean_prior` and `variance_prior` of [lpa()] on a continuous indicator.
+#'
+#' With `transitions = "occasion"`, every step has its own transition matrix
+#' under the same prior, and the table names the occasion moved into in
+#' `occasion`.
+#'
+#' With `initial_covariates`, the initial logits against the last profile are
+#' linear in the covariates. With `transition_covariates`, the logits of a move
+#' against staying are linear in the covariates, with the same coefficients at
+#' every step. This is not combined with `transitions = "occasion"`.
+#'
+#' The coefficients have normal priors of mean zero and variance
+#' `coefficient_prior` (default 5). The initial coefficients are differences
+#' from the last profile of independent coefficients of half that variance, one
+#' set per profile. The prior therefore does not depend on which profile is
+#' last.
+#'
+#' The coefficients are drawn by a Metropolis-Hastings step, which proposes
+#' candidate values and accepts or rejects them. The proposal is a t
+#' distribution at the mode of their conditional density, and `what = "chains"`
+#' gives the share of proposals accepted.
+#'
+#' The result has the tables described for `estimator` in [lca()]. Its
+#' parameters are:
+#'
+#' * `initial`, `response_probability`, `mean`, and `variance`.
+#' * `transition`, from profile `class` to profile `to`.
+#' * `initial_coefficient`, of profile `class` against the last, with
+#'   covariates only.
+#' * `transition_coefficient`, of the move from `class` to `to` against
+#'   staying, with covariates only.
+#'
+#' The two kinds of coefficients name the covariate or `(Intercept)` in
+#' `indicator`. With covariates, `initial` and `transition` are averages over
+#' the units and over the moves. `what = "posteriors"` has one row per row of
+#' `data`, with the probabilities of the profiles at that occasion given all of
+#' the unit's occasions.
+#'
+#' @param data A data frame containing the indicators and the group identifier.
+#' @param vars Names of the indicator columns. Columns not listed in
+#'   `categorical`, `ordinal`, `count`, or `censored` are treated as continuous.
+#' @param id Name of the column identifying each unit, such as a student or
+#'   person, across occasions. Values must be character, factor, or numeric
+#'   without missing values, and this argument is required.
+#' @param n_profiles Number of profiles, at least `2`. Supplying one value per
+#'   occasion, such as `c(2, 3, 3)`, fits a model where the number of profiles
+#'   can differ by occasion; see Different numbers of profiles.
+#' @param time Column giving each row's occasion within its unit. This argument
+#'   is required, and values must be unique within each unit. Values must sort in
+#'   their intended order: numbers numerically, factors by level, text
+#'   alphabetically. The values `"T2"` and `"T10"` are therefore refused; use a
+#'   factor or zero-pad.
+#' @param n_group_classes Number of mover group classes, defaulting to `1L`.
+#'   With `1`, every unit follows the same initial and transition probabilities.
+#'   Higher values fit a mixture of transition models with class-specific initial
+#'   and transition distributions. When `mover_stayer = TRUE`, this counts mover
+#'   classes only.
+#' @param variance_model Whether profiles share the variances of continuous
+#'   indicators.
+#'   * `"varying"` (default): Separate variances or covariance matrices per
+#'     profile.
+#'   * `"equal"`: One variance or covariance structure for all profiles, so they
+#'     differ only in their means. It uses fewer parameters and is less prone to
+#'     a variance collapsing towards zero.
+#' @param n_starts Number of EM starts, defaulting to `10L`. The first start
+#'   uses deterministic Ward clustering and the rest are random. The selected
+#'   start need not have converged, so check `converged`. See Starts and
+#'   convergence under [multilpa()].
+#' @param max_iter Maximum EM updates per start, defaulting to `5000L`. The fit
+#'   warns when its reported start stopped short. Setting `max_iter = 0`
+#'   evaluates starting values without updating them and reports
 #'   `converged = FALSE`.
-#' @param tol Convergence tolerance (default `1e-10`): EM stops when a step
-#'   changes the log likelihood by no more than `tol` times the number of
+#' @param tol Convergence tolerance, defaulting to `1e-10`. EM stops when a
+#'   step changes the log likelihood by at most `tol` times the number of
 #'   observed indicator values.
-#' @param missing What to do with missing indicator values:
-#'   * `"error"` (default): stop, naming the indicators that have them;
-#'   * `"fiml"`: keep every row and fit each one on the indicators it
-#'     observes (full-information maximum likelihood), valid when the
-#'     missingness depends only on observed values. A row with no observed
-#'     indicator keeps its place in the sequence.
+#' @param min_variance Lower bound on every variance or full-covariance
+#'   eigenvalue. `NULL` (default) uses `1e-6` times the smallest sample variance
+#'   of the continuous indicators on the fitted scale. A number sets an absolute
+#'   bound in squared indicator units. An estimate at the bound is a boundary
+#'   solution and warns.
+#' @param seed Optional integer seed for reproducibility. The caller's
+#'   random-number state is restored when the function exits.
+#' @param missing What happens to missing indicator values. Covariates must be
+#'   complete in both cases. See Occasions without data.
+#'   * `"error"` (default): Stops and names affected indicators.
+#'   * `"fiml"`: Retains all rows and fits each row on its observed indicators
+#'     under missing-at-random assumptions. A row with no observed indicator
+#'     keeps its place in the sequence.
+#' @param covariance_model Whether continuous indicators are correlated within
+#'   a profile. Together with `variance_model`, it gives the structures VVI
+#'   (varying, diagonal), EEI (equal, diagonal), VVV (varying, full), and EEE
+#'   (equal, full).
+#'   * `"diagonal"` (default): Assumes within-profile independence.
+#'   * `"full"`: Estimates within-profile covariances, one matrix per profile or
+#'     one shared matrix as `variance_model` says.
+#' @param categorical Names of indicators modelled with profile-specific
+#'   response probabilities across observed categories. Binary, ordered, and
+#'   unordered indicators share this parameterization, and naming a subset of
+#'   `vars` fits a mixed-mode model.
+#' @param min_probability Lower bound on every categorical response
+#'   probability, defaulting to `1e-10`.
+#' @param occasions How a unit's rows map onto occasions. The two values agree
+#'   when every unit is observed at every value of `time`. Both count occasions
+#'   from each unit's own first row, also for occasion-specific transitions and
+#'   measurement.
+#'   * `"observed"` (default): Numbers each unit's rows consecutively, so a
+#'     transition always links two adjacent rows whatever the gap in time.
+#'   * `"grid"`: Places rows on the grid of all `time` values seen in the data. A
+#'     skipped value is still passed through by a transition but has no
+#'     measurement.
+#' @param select_start Which start is reported as the primary fit.
+#'   `get_results(fit, "starts")` reports every start.
+#'   * `"likelihood"` (default): The highest log likelihood, preferring a
+#'     converged start on ties within tolerance.
+#'   * `"converged"`: The highest log likelihood among converged starts, or among
+#'     all starts if none converged.
+#' @param transitions Whether transition probabilities are constant across
+#'   moves. See Occasions without data.
+#'   * `"homogeneous"` (default): One transition matrix for every move.
+#'   * `"occasion"`: A separate matrix per move, with
+#'     `n_profiles * (n_profiles - 1)` extra parameters per group class for each
+#'     added move.
+#' @param transition_covariates Names of columns shifting, for each origin
+#'   profile, the log odds of moving to each other profile relative to staying,
+#'   evaluated at the destination occasion. Factors expand to indicator columns
+#'   after dropping unused levels. Under `occasions = "grid"`, skipped positions
+#'   have no covariate row and are refused. Use `"observed"`, or add the skipped
+#'   rows with their covariate values and missing indicators under
+#'   `missing = "fiml"`.
+#' @param initial_covariates Names of columns shifting initial profile log odds
+#'   relative to the last profile, read at each unit's first occasion. Factors
+#'   expand as in `transition_covariates`, and the default `character()` includes
+#'   no covariates.
+#' @param measurement Whether profile definitions stay fixed over time. See
+#'   lta-options.
+#'   * `"invariant"` (default): Shares parameters across occasions.
+#'   * `"occasion"`: Estimates them separately per occasion, so the same label
+#'     need not mean the same thing at two occasions.
+#'   * `list(occasion = c("y1", "y2"))`: Partial invariance, with only the named
+#'     indicators estimated per occasion.
+#'   * `"perfect"`: Takes the categories of a single observed-state indicator as
+#'     the profiles.
+#' @param order Chain order.
+#'   * `1` (default): Conditions on the immediately preceding occasion.
+#'   * `2`: Conditions on the prior two occasions from occasion 3 onward, keeping
+#'     the first transition first-order. It requires at least three occasions.
+#' @param model Optional covariance code among mclust's 14 structures (`"EII"`,
+#'   `"VII"`, `"EEI"`, `"VEI"`, `"EVI"`, `"VVI"`, `"EEE"`, `"VEE"`, `"EVE"`,
+#'   `"VVE"`, `"EEV"`, `"VEV"`, `"EVV"`, `"VVV"`), explained under [multilpa()].
+#'   `NULL` (default) follows `variance_model` and `covariance_model`. When
+#'   supplied alongside them, `model` takes precedence and the other two are
+#'   ignored. The basic fit (see Value) gives standard errors for EEI, VVI, EEE,
+#'   and VVV only; the extended fit gives them for every structure.
+#' @param mover_stayer Logical indicator, defaulting to `FALSE`. Setting `TRUE`
+#'   adds a stayer class, reported as `"stayers"`, whose units never change
+#'   profile and have their own initial distribution.
+#' @param weights Optional column name holding one constant sampling weight per
+#'   `id` for pseudo maximum likelihood with sandwich standard errors, as under
+#'   [multilpa()]. The model-implied initial and transition tables then average
+#'   the units with their weights. `NULL` (default) weights every unit equally.
+#' @param ordinal,count,censored Names of indicators modelled as ordinal, as
+#'   counts, or as censored normal, as under [multilpa()]. Censoring is at the
+#'   observed bounds. With `measurement = "occasion"` their parameters are
+#'   estimated per occasion. A random-intercept model takes only
+#'   adjacent-category ordinal indicators and Poisson counts. Read them with
+#'   `get_results(fit, "ordinal")`, `"count_means"`, and `"censored"`.
+#' @param count_model `"poisson"` (default), `"negative_binomial"`,
+#'   `"zero_inflated_poisson"`, or `"zero_inflated_negative_binomial"`.
+#' @param count_dispersion `"varying"` (default) or `"equal"` across profiles.
+#' @param censoring `"below"` (default), `"above"`, `"both"`, or a named
+#'   vector.
+#' @param ordinal_model `"adjacent"` (default) or `"cumulative"`.
+#' @param link The link of the cumulative model, `"logit"` (default) or
+#'   `"probit"`.
+#' @param drop_empty Logical, defaulting to `TRUE`. Estimation is the same
+#'   either way, and fits with different settings are not compared.
+#'   * `TRUE`: Excludes empty rows and all-empty units from sample sizes,
+#'     entropies, and classification tables, as in Mplus. Their rows stay in the
+#'     assignment tables with `NA`.
+#'   * `FALSE`: Includes them in entropies, tables, and group counts. In
+#'     transition models it counts all positive-weight rows in individual-level
+#'     BIC, whereas the default counts rows with observed indicators.
+#' @param search Starting-value search strategy. Unlike [multilpa()], `lta()`
+#'   does not pick the default by covariance structure.
+#'   * `"kmeans"` (default): Runs all `n_starts` starts to convergence.
+#'   * `"emEM"`: Screens `n_screen` starts with short EM runs, then converges the
+#'     first start plus the best remaining starts up to `n_starts`.
+#' @param n_screen Pool size for `search = "emEM"`, defaulting to five times
+#'   `n_starts` (at least `n_starts`). It is refused under the default
+#'   `search = "kmeans"`.
+#' @param acceleration Controls EM acceleration, defaulting to `"squarem"`,
+#'   which usually lowers iteration counts without decreasing likelihood, with
+#'   `"none"` selecting plain EM.
+#' @param cores Number of processor cores used across starts, defaulting to
+#'   `1L`. With `seed`, results match single-core execution. For comparing
+#'   multiple models, pass `cores` to [enumerate_classes()] instead.
+#' @param random_intercept Logical flag, defaulting to `FALSE`. Setting `TRUE`
+#'   fits the random-intercept latent transition model of Muthen and Asparouhov
+#'   (2022), where stable between-unit differences are carried by the intercept
+#'   and not by staying in a profile. It takes binary, ordinal, count, and
+#'   continuous indicators and a part of the options, described in
+#'   lta-random-intercept.
+#' @param screen_iter Short EM iteration budget per screened start under
+#'   `search = "emEM"`, defaulting to `20` (at most `max_iter`). Each screened
+#'   start stops at the end of the accelerated EM cycle reaching `screen_iter`,
+#'   at most two iterations later. With `n_screen` and `n_starts` it otherwise
+#'   corresponds to Mplus STARTS = n_screen n_starts; STITERATIONS = screen_iter.
+#'   Latent GOLD's `sets` and `iterations` are close, but add a second stage for
+#'   the best tenth.
+#' @param known_class Optional column name giving an observed unit-level
+#'   grouping constant across occasions (Mplus `KNOWNCLASS`). Initial and
+#'   transition probabilities are estimated freely within each known class while
+#'   measurement parameters are shared. See lta-options.
+#' @param constraints Optional data frame specifying fixed or equal initial and
+#'   transition probabilities, with one row per probability. It needs homogeneous
+#'   transitions and one group class (see latents-constraints). With group
+#'   classes, it is a table of the logits held equal across them (see
+#'   lta-options). Its columns are:
+#'   * `parameter`: `"initial"` or `"transition"`.
+#'   * `from`: The origin profile, `NA` for an initial probability.
+#'   * `to`: The profile of an initial probability, or the destination of a move.
+#'   * `value` or `equal`: The fixed value, or the label of an equality set.
+#' @param group_covariates Unit-level columns constant within each unit that
+#'   predict group-class membership via multinomial logit, with class 1 as
+#'   reference. Requires at least two group classes. See lta-options.
+#' @param direct_effects Character vector of `"y ~ z"` terms specifying direct
+#'   covariate effects on indicators within every profile, read per row, as under
+#'   [multilpa()]. See lta-options.
+#' @param time_model How time enters the model.
+#'   * `"discrete"` (default): Only the order of the occasions counts.
+#'   * `"continuous"`: Transition intensities in continuous time, for unequal
+#'     observation intervals. `time` then holds the times of observation. See
+#'     lta-continuous-time.
+#' @param cluster Optional column naming each unit's cluster. With multiple
+#'   group classes, the group classes are classes of clusters, shared by all
+#'   units of a cluster (Mplus `BETWEEN = cb`). With one group class, clusters
+#'   only define the units for robust covariance. See lta-options.
+#' @param random_logits Optional specification of cluster-level normal random
+#'   effects on `"initial"` logits and one of `"transition"` or `"destination"`
+#'   logits. It needs `cluster`. See lta-random-logits.
+#' @param transition_structure Pattern for homogeneous single-class
+#'   transitions. A structure is fitted as the `constraints` table it stands for
+#'   and is not combined with `constraints`.
+#'   * `"free"` (default): No pattern.
+#'   * `"symmetric"`: Moving from profile i to j is as probable as moving from j
+#'     to i.
+#'   * `"tridiagonal"`: Non-adjacent moves are fixed at `min_probability`.
+#'     Adjacency refers to the profiles as the fit numbers them, which depends on
+#'     the start, so use several starts.
+#'   * `"equal_moves"`: Every off-diagonal probability is equal.
+#' @param strata,fpc,subpopulation Columns of a complex survey design.
+#'   Estimates match the fit without the design, while standard errors use the
+#'   design-based sandwich (`vcov_type = "robust"`). See Sampling design and
+#'   replicate weights.
+#'   * `strata`: The stratum of each unit.
+#'   * `fpc`: The finite population correction, read as sampling fractions if all
+#'     are at most `1` and otherwise as population sizes.
+#'   * `subpopulation`: The rows of the subpopulation, marked `TRUE` or `1`.
+#' @param replicate_weights,replicate_scale Replicate weight columns and
+#'   scaling specification alongside full-sample `weights`, one per `id`.
+#'   [multilpa()] documents the scale for each replication method. See Sampling
+#'   design and replicate weights.
+#' @param estimator Estimation engine, `"ml"` (default) for maximum likelihood
+#'   or `"bayes"` for Gibbs sampling of the basic model. See Bayesian estimation.
+#' @param ... Additional sampler settings accepted only when
+#'   `estimator = "bayes"` (`n_chains`, `n_iter`, `burn_in`, `thin`,
+#'   `class_prior`, `transition_prior`, `item_prior`, `mean_prior`,
+#'   `variance_prior`, `coefficient_prior`, and `pivot`), as in [lca()] and
+#'   [lpa()].
+#' @return
+#' The function returns a fitted model object whose class depends on the
+#' specification. The main fits and their [get_results()] tables are listed
+#' here.
 #'
-#'   Covariates must be complete either way. See *Occasions without data*.
-#' @param occasions How a group's rows are placed on the sequence of
-#'   occasions:
-#'   * `"observed"` (default): each group's own rows are numbered
-#'     consecutively, so a transition always links two adjacent rows,
-#'     whatever the gap between their `time` values;
-#'   * `"grid"`: the rows are placed on the grid of every `time` value seen
-#'     in the data, so a group that skips a value still makes a transition
-#'     across the gap and contributes no measurement at it.
+#' The basic fit has these tables:
 #'
-#'   The two agree when every group is observed at every `time` value. Under
-#'   either, a group's first row is its first occasion: occasion-specific
-#'   transitions and measurement count occasions from each group's own
-#'   start, not from the first `time` value in the data.
-#' @param select_start Which start is reported:
-#'   * `"likelihood"` (default): the start with the highest log likelihood,
-#'     whether or not it converged. Among starts tied within the convergence
-#'     tolerance, a converged one is preferred;
-#'   * `"converged"`: the start with the highest log likelihood among those
-#'     that converged, or among all starts when none converged.
+#' * `"transitions"`, `"initial"`, `"profiles"` (also `as.data.frame(fit)`),
+#'   and `"responses"`.
+#' * `"assignments"`, `"sequences"`, `"sequence_summary"`, and
+#'   `"sequence_lengths"`.
+#' * `"classification"`, `"entropy"`, `"information_criteria"`, and `"starts"`.
 #'
-#'   `summary()` and `get_results(fit, "starts")` report every start.
-#' @param transitions Whether the transition probabilities change over
-#'   occasions:
-#'   * `"homogeneous"` (default): one transition matrix for every move, so
-#'     the chance of moving from one profile to another is the same at every
-#'     occasion;
-#'   * `"occasion"`: a separate matrix for each move (occasion 1 to 2, 2 to
-#'     3, and so on), with `n_profiles * (n_profiles - 1)` more parameters
-#'     per group class for each additional move.
+#' The extended transition fit results from any of these options:
 #'
-#'   See *Occasions without data*.
-#' @param transition_covariates Columns whose values shift the transition
-#'   probabilities through a multinomial logit per origin profile (the log
-#'   odds of moving to each other profile rather than staying). A column may
-#'   change over occasions; the value at the destination occasion is used.
-#'   Factors are expanded to indicator columns after dropping unused levels.
-#'   With `occasions = "grid"`, a skipped position has no row to read the
-#'   covariates from and is refused: use `"observed"`, or add the skipped
-#'   rows with their covariate values and missing indicators under FIML.
-#'   The default, `character()`, is no covariates.
-#' @param initial_covariates Columns that shift the initial profile
-#'   distribution (a multinomial logit, last profile as reference), read at
-#'   each group's first occasion. Factors are expanded as for
-#'   `transition_covariates`. The default, `character()`, is no covariates.
-#' @param measurement Whether the profiles keep their definition over
-#'   occasions:
-#'   * `"invariant"` (default): the profiles' means, variances and response
-#'     probabilities are equal at every occasion, so a profile means the
-#'     same thing throughout and a transition is a change of profile;
-#'   * `"occasion"`: they are estimated separately at each occasion. The
-#'     profiles may then drift, and the same label need not mean the same
-#'     thing at two occasions;
-#'   * `list(occasion = c("y1", "y2"))`: partial invariance, the listed
-#'     indicators per occasion and the others invariant;
-#'   * `"perfect"`: the one indicator is the observed state and its
-#'     categories are the profiles (a manifest Markov chain). See [lta-options].
-#' @param order The order of the chain:
-#'   * `1` (default): the profile at an occasion depends on the profile at
-#'     the previous occasion only;
-#'   * `2`: from the third occasion on it depends on the profiles at the two
-#'     previous occasions; the first transition stays first order. This
-#'     needs at least three occasions.
-#' @param model The covariance structure as one of mclust's fourteen codes
-#'   (`"EII"`, `"VII"`, `"EEI"`, `"VEI"`, `"EVI"`, `"VVI"`, `"EEE"`, `"VEE"`,
-#'   `"EVE"`, `"VVE"`, `"EEV"`, `"VEV"`, `"EVV"`, `"VVV"`), explained under
-#'   [multilpa()]. `NULL` (default) follows `variance_model` and
-#'   `covariance_model`. Unlike in `multilpa()`, a `model` given together
-#'   with `variance_model` or `covariance_model` is not refused: `model` is
-#'   used and the other two are ignored. A `multilpa_transitions` fit gives
-#'   standard errors for EEI, VVI, EEE and VVV only; a `multilpa_lta` fit
-#'   (see *Value*) gives them for every structure.
-#' @param mover_stayer `FALSE` (default) fits the model as described.
-#'   `TRUE` adds a class of stayers: units that never change profile, with
-#'   their own initial distribution (the mover-stayer model). It separates
-#'   units that are stable throughout from units that can move.
-#'   `n_group_classes` then counts the mover classes only, and the stayer
-#'   class is reported as `"stayers"`.
-#' @param weights Name of a column holding one sampling weight per `id`
-#'   (constant over its occasions): pseudo maximum likelihood with sandwich
-#'   standard errors, as under [multilpa()]. The model-implied
-#'   `"transitions"` and `"initial"` tables then average the units with their
-#'   weights. `NULL` (default) weights every unit equally.
-#' @param ordinal,count,count_model,count_dispersion,censored,censoring,ordinal_model,link
-#'   Ordinal, count and censored-normal indicators, as under [multilpa()]:
-#'   `count_model` is `"poisson"` (default), `"negative_binomial"`,
-#'   `"zero_inflated_poisson"` or `"zero_inflated_negative_binomial"`;
-#'   `count_dispersion` is `"varying"` (default, one dispersion per profile)
-#'   or `"equal"`; `censoring` is `"below"` (default), `"above"` or `"both"`
-#'   (at the observed bounds), or a vector named by the `censored`
-#'   indicators; `ordinal_model` is `"adjacent"` (default) or
-#'   `"cumulative"`, the latter with `link = "logit"` (default) or
-#'   `"probit"`. With `measurement = "occasion"` their parameters are
-#'   estimated per occasion. A random-intercept model takes the
-#'   adjacent-category ordinal and Poisson counts only. Read with
-#'   `get_results(fit, "ordinal")`, `get_results(fit, "count_means")` and
-#'   `get_results(fit, "censored")`.
-#' @param search How the starting values are searched:
-#'   * `"kmeans"` (default): every one of the `n_starts` starts is run to
-#'     convergence;
-#'   * `"emEM"`: a larger pool of `n_screen` starts is screened with a short
-#'     EM run each, and only the first start and the best of the rest,
-#'     `n_starts` in all, are run to convergence.
+#' * occasion-specific transitions, transition or initial covariates,
+#'   non-invariant measurement, `order = 2`, or `mover_stayer = TRUE`.
+#' * `weights` or `cluster`.
+#' * ordinal, count, or censored indicators.
+#' * `group_covariates`, `direct_effects`, or logit constraints.
 #'
-#'   Unlike `multilpa()`, `lta()` does not pick the default by covariance
-#'   structure.
-#' @param n_screen For `search = "emEM"` only, the size of the screened pool
-#'   (default five times `n_starts`, at least `n_starts`). It is refused
-#'   under `search = "kmeans"`, the default.
-#' @param acceleration How EM is run:
-#'   * `"squarem"` (default): EM accelerated with SQUAREM, which usually
-#'     needs fewer iterations and never lowers the likelihood;
-#'   * `"none"`: plain EM.
-#' @param cores Number of processor cores for the starts (default 1); with
-#'   `seed` the result is identical to one core. To fit several models, give
-#'   `cores` to [enumerate_classes()] instead.
-#' @param random_intercept Whether each unit has a random intercept (default
-#'   `FALSE`). `TRUE` fits the random-intercept latent transition model of
-#'   Muthen and Asparouhov (2022), in which stable differences between units
-#'   are carried by the intercept and not by staying in a profile. It takes
-#'   binary, ordinal, count and continuous indicators and a part of the
-#'   options (see *Random intercept*).
-#' @param known_class `NULL` (default), or a column of `data` holding an
-#'   observed grouping of the units (Mplus `KNOWNCLASS`), the same at every
-#'   occasion of a unit. The initial and transition probabilities are then
-#'   free in every known class and the measurement is shared (see
-#'   [lta-options]).
-#' @param constraints `NULL` (default), or a data frame of fixed and equal initial and transition probabilities, one row per probability: `parameter` (`"initial"` or `"transition"`), `from` (`NA` for an initial probability), `to`, and `value` or `equal` (homogeneous transitions, one group class; see [latents-constraints]). With group classes, a table of the logits held equal across them (see [lta-options]).
-#' @param transition_structure The pattern of the transition matrix (homogeneous transitions, one group class): `"free"` (default), `"symmetric"` (the probability of moving from profile i to j equals that of moving from j to i), `"tridiagonal"` (moves to a non-adjacent profile fixed at `min_probability`) or `"equal_moves"` (every off-diagonal probability equal: one probability of moving, spread evenly). A structure is fitted as the `constraints` table it stands for and is not combined with `constraints`. `"tridiagonal"` refers to the profiles as the fit numbers them, which depends on the start: use several starts.
-#' @param strata,fpc,subpopulation A complex sampling design, as in [multilpa()]: `strata` names the column of each unit's stratum, `fpc` the column of each stratum's finite population correction (sampling fractions when all are at most 1, else population sizes, as `survey::svydesign()` reads them) and `subpopulation` the column marking the rows of the analysed subpopulation (`TRUE` or 1); the model is then estimated from those rows while every sampled unit stays in the design (Mplus `TYPE = COMPLEX` with `STRATIFICATION`, `FINITE` and `SUBPOPULATION`). The sampled units are the persons of `id`, or their clusters when `cluster` is given. The estimates are those of the fit without the design; the standard errors are design-based (the sandwich, unit scores centred within strata), the only `vcov_type` being `"robust"`. Fitted with one group class; `random_intercept`, `random_logits`, `known_class`, `time_model = "continuous"`, a number of profiles per occasion and the bootstrap are refused (`latents_bad_argument`).
-#' @param replicate_weights,replicate_scale Replicate weights of a complex sample, as in [multilpa()], which documents `replicate_scale` for each replication method: `replicate_weights` names the columns holding one set of sampling weights per replicate, beside the full-sample `weights` (one weight per person of `id`), which is then required. The model is fitted again under each set from the fit's estimates as its one start (with the fit's own starts where that start does not converge), each refit's profiles are matched to the fit's on the measurement, and the covariance of the coefficients is `sum_r scale_r (theta_r - theta) t(theta_r - theta)`: [vcov()], [parameter_inference()] and the coefficient tables of [get_results()] then report it (`vcov_type` `"replicate"`). The replicate weights carry the design, so `strata`, `fpc` and `cluster` are not given with them; `subpopulation` is. Fitted with one group class, for continuous indicators with diagonal covariance matrices and for categorical ones; `ordinal`, `count`, `censored`, `direct_effects`, `group_covariates`, `mover_stayer`, `constraints` and the options the design refuses are refused (`latents_bad_argument`). A replicate whose fit does not converge or cannot be matched raises `latents_replicate_failed`; replicates whose posterior class probabilities overlap the fit's by less than 0.85 on average (a label switch or another maximum) are counted in a `latents_replicate_far` warning and stay in the covariance. Mplus does not take replicate weights with a mixture model.
-#' @param group_covariates Unit-level columns, constant within a unit, that
-#'   predict its group class by a multinomial logit (group class 1 the
-#'   reference); needs two or more group classes. See [lta-options].
-#' @param direct_effects Direct effects of covariates on indicators within
-#'   every profile, `"y ~ z"` terms as under [multilpa()], read at each row.
-#'   See [lta-options].
-#' @param time_model `"discrete"` (default): `time` orders the occasions.
-#'   `"continuous"`: `time` holds the times of observation, and transition
-#'   intensities are estimated for unequal gaps; the fit is a
-#'   `multilpa_ct_lta`. See [lta-continuous-time].
-#' @param cluster,random_logits `cluster`: `NULL` (default), or a column of `data` naming each unit's cluster. With group classes they are then classes of clusters, shared by all units of a cluster (Mplus `BETWEEN = cb`); with one group class the clusters are only the units of the robust covariance (see [lta-options]). With `random_logits`, any of `"initial"` and one of `"transition"` and `"destination"`, the clusters move those logits by normal random effects and the fit is a `multilpa_random_lta` (see [lta-random-logits]).
-#' @param estimator `"ml"` (default): maximum likelihood, as described above.
-#'   `"bayes"`: the posterior distribution of the basic model (first-order
-#'   transitions, invariant measurement, one group class) by
-#'   Gibbs sampling, each unit's sequence of profiles drawn by forward
-#'   filtering and backward sampling. The priors are independent:
-#'   Dirichlet(`class_prior`) on the initial probabilities and
-#'   Dirichlet(`transition_prior`) on each row of the transition matrix (both
-#'   default 1, uniform), Dirichlet(`item_prior`) on the response
-#'   probabilities of a categorical indicator, and on a continuous indicator
-#'   the `mean_prior` and `variance_prior` of [lpa()]. Of the arguments above
-#'   the sampler takes `id`, `time`, `variance_model`, `missing`,
-#'   `categorical`, `occasions`, `transitions`, `initial_covariates`,
-#'   `transition_covariates` and `seed`; any other is
-#'   refused. A categorical indicator may have any number of categories. The
-#'   result has class `latents_bayes`, with the tables described for
-#'   `estimator` in [lca()]: its parameters are `initial`, `transition` (from
-#'   profile `class` to profile `to`), `response_probability`, `mean` and
-#'   `variance`, and `what = "posteriors"` has one row per row of `data` with
-#'   the probabilities of the profiles at that occasion given all of the
-#'   unit's occasions. With `transitions = "occasion"` every step has its own
-#'   transition matrix, each row of each with the Dirichlet(`transition_prior`)
-#'   prior, and the table names the occasion moved into in `occasion`. With
-#'   `initial_covariates` the initial logits against the last profile are
-#'   linear in the covariates, read at each unit's first occasion; with
-#'   `transition_covariates` (not with `transitions = "occasion"`) the logits
-#'   of a move against staying are linear in the covariates read at the
-#'   occasion moved into, the same coefficients at every step. The
-#'   coefficients have normal priors of mean zero and variance
-#'   `coefficient_prior` (default 5; the initial coefficients are the
-#'   differences from the last profile of independent coefficients of half
-#'   that variance, one set per profile, so the prior does not depend on which
-#'   profile is last) and are drawn by a Metropolis-Hastings step inside the
-#'   Gibbs sampler, whose proposal is a t distribution at the mode of their
-#'   conditional density; `what = "chains"` gives the share of proposals
-#'   accepted. The table then has `initial_coefficient` (of profile `class`
-#'   against the last) and `transition_coefficient` (of the move from `class`
-#'   to `to` against staying), one row per covariate and `(Intercept)` in
-#'   `indicator`, and `initial` and `transition` are the probabilities
-#'   averaged over the units and over the moves.
-#' @param ... With `estimator = "bayes"` only, the sampler's settings:
-#'   `n_chains`, `n_iter`, `burn_in`, `thin`, `class_prior`,
-#'   `transition_prior`, `item_prior`, `mean_prior`, `variance_prior`,
-#'   `coefficient_prior` and `pivot`, as in [lca()] and [lpa()].
+#' Its parameter tables label profiles and group classes `"profile_1"`,
+#' `"group_class_1"`, and so on, where the basic fit numbers them. It has these
+#' tables:
 #'
-#' @return A fitted model of one of three classes (four with `known_class`).
+#' * `"transitions"` (also `as.data.frame(fit)`): The model-implied
+#'   probabilities, per occasion where they differ.
+#' * `"transition_coefficients"` and `"initial_coefficients"`: Logits with Wald
+#'   standard errors, confidence limits, and odds ratios.
+#' * `"initial"`, `"profiles"`, `"group_classes"` (with the stayers),
+#'   `"group_coefficients"`, and `"direct_effects"`.
+#' * `"assignments"`, `"posteriors"`, `"entropy"`, `"information_criteria"`,
+#'   `"fit"`, and `"starts"`.
 #'
-#'   **`multilpa_transitions`** is returned for the basic model: continuous
-#'   or categorical indicators, homogeneous first-order transitions,
-#'   invariant measurement, no covariates, no stayer class and no weights.
-#'   [get_results()] returns its tables by name, among them:
-#'   * `"transitions"`: one row per group class, origin profile (`from`) and
-#'     destination profile (`to`), with the transition probability, the
-#'     expected number of moves, and the flags `supported` and `estimated`
-#'     (see *Occasions without data*);
-#'   * `"initial"`: the probability of each profile at the first occasion
-#'     and its prevalence over all occasions;
-#'   * `"profiles"` (also `as.data.frame(fit)`) and `"responses"`: the
-#'     profile means and variances, and the response probabilities of
-#'     categorical indicators;
-#'   * `"assignments"`: the data with each row's most likely profile, its
-#'     unit's group class and the posterior probabilities;
-#'   * `"sequences"`, `"sequence_summary"` and `"sequence_lengths"`: the
-#'     profile assigned to each unit at each occasion, and the lengths of
-#'     the sequences;
-#'   * `"classification"`, `"entropy"`, `"information_criteria"` and
-#'     `"starts"`, as for a [multilpa()] fit.
+#' The random-intercept fit (`random_intercept = TRUE`) has the tables of the
+#' options and indicators used:
 #'
-#'   Profiles and group classes are numbered 1, 2, and so on.
+#' * `"transitions"` (also `as.data.frame(fit)`), `"initial"`,
+#'   `"group_classes"`, and `"second_order_transitions"`.
+#' * `"loadings"`, `"responses"`, `"ordinal"`, `"count_means"`, `"profiles"`,
+#'   `"direct_effects"`, and `"group_coefficients"`. Response and category
+#'   probabilities and mean counts are averaged over the random intercept.
+#' * `"coefficients"`: Every parameter on its estimation scale.
+#' * `"random_intercepts"`: The posterior mean and standard deviation of each
+#'   unit's intercept.
+#' * `"assignments"`, `"posteriors"`, `"entropy"`, `"information_criteria"`,
+#'   `"fit"`, and `"starts"`.
 #'
-#'   **`multilpa_lta`** is returned when any of these is used:
-#'   `transitions = "occasion"`, `transition_covariates`,
-#'   `initial_covariates`, a `measurement` other than `"invariant"`, `order = 2`,
-#'   `mover_stayer = TRUE`, `weights`, `ordinal`, `count`, `group_covariates`,
-#'   `direct_effects`, `cluster` or logit `constraints`. Its tables:
-#'   * `"transitions"` (also `as.data.frame(fit)`): the model-implied
-#'     transition probabilities, per occasion where they differ, with
-#'     `supported` and `estimated`;
-#'   * `"transition_coefficients"` and `"initial_coefficients"`: the logit
-#'     coefficients with Wald standard errors, confidence limits and odds
-#'     ratios;
-#'   * `"initial"`: the initial profile probabilities;
-#'   * `"profiles"`: the measurement parameters, per occasion under
-#'     `measurement = "occasion"`;
-#'   * `"group_classes"`: the proportion of each group class, the stayers
-#'     included; `"group_coefficients"` and `"direct_effects"` (with those
-#'     arguments) the logits and effects with Wald columns;
-#'   * `"assignments"`, `"posteriors"`, `"entropy"`,
-#'     `"information_criteria"`, `"fit"` and `"starts"`.
+#' Its tables carry Wald standard errors and confidence limits from the
+#' observed information. With `vcov_type = "robust"` or `"opg"` they come from
+#' the sandwich or the outer product of the scores.
 #'
-#'   The parameter tables of this class label profiles and group classes
-#'   `"profile_1"`, `"group_class_1"`, and so on; its `"assignments"` table
-#'   numbers them.
+#' Standard methods include `summary()`, `coef()`, `vcov()`, `logLik()`, and
+#' `nobs()`. For the basic and extended fits, these functions are also
+#' available:
 #'
-#'   For both classes [parameter_inference()] gives Wald or bootstrap
-#'   standard errors, [bootstrap_lrt()] compares nested fits,
-#'   [plot_transitions()] draws the transition probabilities,
-#'   [plot_sequences()] the sequences, and [get_viterbi()] and
-#'   [get_filtered()] decode them. Profile labels are arbitrary and not
-#'   comparable across fits without alignment.
+#' * [plot_transitions()] draws the transition probabilities, and
+#'   [plot_sequences()] draws the sequences.
+#' * [get_viterbi()] and [get_filtered()] decode the sequences.
+#' * [parameter_inference()] gives Wald or bootstrap standard errors.
+#' * [bootstrap_lrt()] compares nested fits.
 #'
-#'   **`multilpa_ri_lta`** is returned under `random_intercept = TRUE`. Its
-#'   tables carry Wald standard errors and confidence limits, from the
-#'   observed information or, with `vcov_type = "robust"` or `"opg"` in
-#'   [get_results()], the sandwich or the outer product of the scores:
-#'   * `"transitions"` (also `as.data.frame(fit)`) and `"initial"`: the
-#'     transition and initial probabilities; with `mover_stayer = TRUE` also
-#'     `"group_classes"`, and with `order = 2` `"second_order_transitions"`;
-#'   * `"loadings"`: the loading of each indicator on the random intercept;
-#'   * `"responses"`, `"ordinal"`, `"count_means"` and `"profiles"`, each for
-#'     the indicators of its kind (binary, ordinal, count, continuous): the
-#'     response probabilities, the category probabilities and the mean count of
-#'     each profile, averaged over the random intercept, and the mean and
-#'     residual variance of a continuous indicator;
-#'   * `"coefficients"`: every parameter on its estimation scale (intercepts,
-#'     loadings, initial and transition logits, category intercepts and log
-#'     variances, direct effects and group-class logits);
-#'   * `"direct_effects"` (with `direct_effects`), `"group_classes"` and
-#'     `"group_coefficients"` (with two or more group classes);
-#'   * `"random_intercepts"`: the posterior mean and standard deviation of
-#'     each unit's intercept;
-#'   * `"assignments"`, `"posteriors"`, `"entropy"`,
-#'     `"information_criteria"`, `"fit"` and `"starts"`.
-#'
-#'   `plot(fit)` draws its transition probabilities, [get_tna()] returns
-#'   them as a transition network, and `summary()`, `coef()`, `vcov()`,
-#'   `logLik()` and `nobs()` apply. The other verbs of the package,
-#'   [enumerate_classes()] included, do not take this class yet.
-#'
-#' @section Conditions:
-#' Errors: `latents_bad_argument` when `id` or `time` is left out or an
-#' argument has a value that is not accepted; `latents_bad_data` for a
-#' column that `data` does not have or missing indicator values under
-#' `missing = "error"`; `latents_bad_time` for `time` values that repeat
-#' within a group or do not sort; `latents_bad_transition` for fewer than
-#' two profiles, for data in which no group is observed at two occasions or
-#' no indicator is observed after the first occasion, and for `order = 2`
-#' with fewer than three occasions; `latents_unidentified` for the
-#' specifications listed under *Short panels and bootstrap support*, and
-#' for more profiles than distinct rows or more group classes than groups;
-#' `latents_bad_covariate` for a constant or collinear covariate.
-#'
-#' Warnings: `latents_unconverged` when the reported start stopped at
-#' `max_iter`; `latents_boundary` when a variance or a probability is at its
-#' bound; `latents_empty_transition_row`, `latents_weak_transition_support`
-#' and `latents_unidentified_occasion` for the cases under *Occasions
-#' without data*; `latents_small_classes` when a profile or group class has
-#' an effective size below one; `latents_failed_starts` when some starts
-#' failed. [latents-conditions] lists every condition.
-#'
-#' Under `random_intercept = TRUE`: `latents_bad_argument` for an option the
-#' model does not combine with; `latents_bad_data` for an indicator in
-#' `categorical` with more than two categories;
-#' `latents_unidentified` when the model has more parameters than the
-#' indicators have response patterns. `latents_unconverged` is also raised
-#' when the integral over the random intercept is not settled at the finest
-#' quadrature rule, when the estimates are not at a stationary point, and
-#' when the log likelihood is below that of the model without the intercept;
-#' `latents_boundary` when the observed information is not positive
-#' definite.
-#'
-#' @section Random intercept:
-#' The model of `random_intercept = TRUE` is described in [lta-random-
-#' intercept].
-#' @section Different numbers of profiles:
-#' `n_profiles = c(2, 3, 3)` gives each occasion its own number of profiles,
-#' Mplus's model with one class variable per occasion (`CLASSES = c1(2) c2(3)
-#' c3(3)`, each regressed on the one before). The profiles then belong to their
-#' occasion: the means, variances and response probabilities are estimated
-#' separately at each, and each transition matrix has one row per profile of
-#' the occasion it leaves and one column per profile of the next. The numbers
-#' are given in the order of the distinct values of `time`, and a unit's
-#' missing occasion (under `missing = "fiml"`, or a row that is not there)
-#' stays at its place. Within an occasion the profiles are numbered by the
-#' mean, or the expected category, of the first indicator; the same number at
-#' two occasions does not mean the same profile.
-#'
-#' The fit has class `latents_occasion_profiles`. [get_results()] returns
-#' `"transitions"` (by default), `"prevalence"` (the share of the units in each
-#' profile at each occasion), `"profiles"`, `"responses"`, `"coefficients"`,
-#' `"assignments"`, `"posteriors"`, `"entropy"`, `"fit"` and `"starts"`, with
-#' observed-information standard errors (or `vcov_type = "robust"`, `"opg"`); a
-#' probability estimated at zero is held there for the standard errors of the
-#' others. [compare_models()] compares such fits, and [simulate()] and [plot()]
-#' take them. The model takes continuous and categorical indicators,
-#' `variance_model`, `missing` and the settings of the starts; other arguments
-#' are refused (`latents_bad_argument`).
-#' @section Occasions without data:
-#' A transition the data never observe is not estimated. A profile that no
-#' unit of a group class occupies before the unit's last occasion has no
-#' move out of it: its row of the transition matrix is uniform by
-#' construction, flagged `estimated = FALSE`, not counted in `n_parameters`,
-#' AIC or BIC, and reported with a warning. On a `multilpa_transitions` fit,
-#' `get_results(fit, "transitions", estimated = FALSE)` lists such rows.
-#' Nonzero origins with fewer than one expected outgoing move trigger a weak-
-#' support warning. Transition tables show `origin_expected_count` and
-#' `supported`; Wald inference is withheld. These nonzero rows remain formally
-#' estimated and counted in the criteria: this is a support diagnostic, not a
-#' declaration of structural non-identification.
-#' Homogeneous rows pool support across their applicable moves; occasion-
-#' specific rows use that occasion's count. The averaged second-order table
-#' reports the total count, but `supported` is false if any separately fitted
-#' occasion has fewer than one expected outgoing move.
-#'
-#' Under FIML, three more things are unidentified and flagged the same way:
-#' under `transitions = "occasion"`, a move into an occasion at which no row
-#' observes an indicator (after the last observed occasion it does not enter
-#' the likelihood; before it, only through its product with the move out);
-#' under `order = 2`, the second-order logits when nothing is observed from
-#' occasion 3 on; under `measurement = "occasion"`, the measurement block of
-#' an empty occasion.
-#'
-#' For second-order occasion-specific chains, an empty interior occasion does
-#' not use the first-order product rule: remaining logits stay counted and the
-#' parameter count is an upper bound. A second-order fit's first-order table
-#' describes only the move into occasion 2. The second-order table averages
-#' over groups and applicable occasions, with move-frequency weights.
-#'
-#' @section Short panels and bootstrap support:
-#' Without initial or transition covariates, two occasions cannot identify
-#' multiple group classes or a separate stayer class. Three occasions cannot
-#' identify multiple freely moving group classes with occasion-specific
-#' transitions, or multiple classes in a second-order chain. These
-#' specifications are refused; convergence cannot resolve an identification
-#' ridge. Specifications whose chain coordinates outnumber the latent path
-#' probabilities are refused as well.
-#'
-#' Bootstrap resamples whose occasions or factor levels change the coefficient
-#' set are recorded as failed resamples. Intervals use retained resamples only,
-#' with a warning and recorded reasons, and are conditional on those resamples
-#' supporting the requested coefficients. With `drop_empty = FALSE`, both
-#' engines count every positive-weight row in the individual BIC; the default
-#' counts rows that observe an indicator.
-#' Initial or transition probabilities at the effective numerical bound also
-#' set `boundary = TRUE` in both engines; bootstrap likelihood-ratio tests
-#' refuse such inputs, as they already do for general transition fits.
-#'
-#' @references Muthen, B., & Asparouhov, T. (2022). Latent transition
-#'   analysis with random intercepts (RI-LTA). *Psychological Methods*,
-#'   27(1), 1-16. \doi{10.1037/met0000370}
-#' @seealso [get_results()] for the transition table and the assignments;
-#'   [plot_transitions()] and [plot_sequences()]; [multilpa()] for the
-#'   cross-sectional model whose measurement this one shares;
-#'   [enumerate_classes()] to compare numbers of profiles.
+#' A random-intercept fit takes none of these six verbs, nor
+#' [enumerate_classes()]. For it, `plot(fit)` draws its transition
+#' probabilities and [get_tna()] returns them as a transition network.
+#' @references
+#' Muthen, B., & Asparouhov, T. (2022). Latent transition analysis with random
+#' intercepts (RI-LTA). _Psychological Methods_, 27(1), 1-16.
+#' \doi{10.1037/met0000370}
+#' @seealso
+#' * [get_results()] for transition tables and assignments.
+#' * [plot_transitions()] and [plot_sequences()] for visualising transitions
+#'   and sequences.
+#' * [multilpa()] for the cross-sectional measurement model.
+#' * [enumerate_classes()] for comparing numbers of profiles.
 #' @examples
 #' # Model engagement transitions across each student's course sequence.
 #' fit <- lta(
@@ -1907,127 +2037,223 @@ plot.multilpa_transitions <-function(x, what = c("transitions", "profiles",
 #' Random intercept of a latent transition model
 #'
 #' @description
-#' The random-intercept latent transition model that `lta()` fits with
-#' `random_intercept = TRUE`.
+#' This page describes the random-intercept latent transition model that
+#' [lta()] fits when `random_intercept = TRUE`. It adds to the measurement
+#' model an intercept that is the same at every occasion of a person. For
+#' example, a researcher can use it to study how students move across reading
+#' profiles over time while separating lasting personal response tendencies
+#' from true profile shifts.
 #'
-#' @section Random intercept:
-#' With `random_intercept = TRUE` indicator `d` of a unit in profile `s` has,
-#' at every occasion, the linear predictor
-#' \deqn{\nu_{sd} + \lambda_d \eta,}
-#' where the intercept \eqn{\eta} is standard normal and is the same at
-#' every occasion of the unit. The predictor is the logit of the second
-#' category of a binary indicator (one named in `categorical`), the slope of
-#' the adjacent-category logits of an indicator in `ordinal`, whose category
-#' intercepts the profiles share, the log of the mean of an indicator in
-#' `count`, and the mean of a continuous indicator, whose residual variance
-#' follows `variance_model`. The loadings \eqn{\lambda_d} are free, one
-#' per indicator, and are reported with a positive sum (the likelihood is the
-#' same with all their signs reversed). With every loading at zero the model
-#' is the one fitted without the intercept, whose log likelihood and number
-#' of parameters the print method and the `"fit"` table show beside the
-#' fit's own.
+#' @section When to use it:
+#' Use this model with longitudinal data where people have repeated indicators
+#' across occasions and you want to separate stable person-level tendencies
+#' from profile transitions. It fits questions about whether apparent movement
+#' between profiles reflects genuine change or a constant person-specific
+#' offset. Compared with the simpler model without the intercept, it adds one
+#' person-level random intercept `eta` and free indicator loadings `lambda_d`.
 #'
-#' `weights` are taken, and `drop_empty` and `min_probability` are at their
-#' defaults. With
-#' `measurement = "occasion"` the intercepts \eqn{\nu_{sd}}, an ordinal
-#' indicator's category intercepts and a continuous one's residual variances
-#' are estimated at each occasion, and with
-#' `measurement = list(occasion = c("y1", "y2"))` those of the named
-#' indicators only; the loadings stay one per indicator, the intercept being
-#' the unit's. The measurement tables then have a block per occasion
-#' (`occasion`, `NA` for an invariant indicator). When every indicator is
-#' measured per occasion nothing in the model ties profile 1 of one occasion
-#' to profile 1 of another: the profiles of each occasion are numbered on
-#' their own, as in the model without the intercept, and are to be read from
-#' that occasion's measurement. `measurement = "perfect"` is refused, and
-#' `direct_effects` with a list for `measurement`, as without the intercept.
-#' With `direct_effects` a term `"y ~ z"` adds
-#' \eqn{\gamma_d z} to the linear predictor of indicator `y` at each row's
-#' value of `z`, the same in every profile or, given as
-#' `list("y ~ z" = "varying")`, one per profile, and per occasion for an
-#' indicator measured per occasion; the `"direct_effects"` table holds them
-#' (`direct.<indicator>.<covariate>` in `"coefficients"`) and the
-#' measurement tables are then at covariate values of zero. With
-#' `n_group_classes` above 1 each unit belongs to one group class with its own
-#' initial and transition logits
-#' (`transition.group_class_<g>.<origin>-><destination>`), the measurement
-#' and the intercept shared; the class is a multinomial logit, against
-#' the first class, of the `group_covariates`
-#' (`group.<covariate>.group_class_<g>`). The `"transitions"` and
-#' `"initial"` tables are then by `group_class`, `"group_classes"` holds the
-#' classes' shares and `"group_coefficients"` their logits, [get_tna()]
-#' pools the classes by their expected moves and [get_group_tna()] gives one
-#' network per class. With `transitions = "occasion"` each move
-#' has its own transition matrix, and the `"transitions"` table a block per
-#' occasion moved into (`occasion`); [get_tna()] pools the moves by their
-#' expected counts. With `initial_covariates` the initial logits (against
-#' the last profile) are linear in the covariates: the `"coefficients"`
-#' table holds them, named `initial.<covariate>.<profile>`, and the
-#' `"initial"` table the probabilities averaged over the units. With
-#' `transition_covariates` the logits of moving to another profile, against
-#' staying, are linear in the covariates read at the destination occasion,
-#' with a slope per origin and destination
-#' (`transition.<covariate>.<origin>-><destination>` in `"coefficients"`);
-#' the `"transitions"` table then holds, per occasion moved into, the
-#' probabilities averaged over the units that make the move. With
-#' `mover_stayer = TRUE` a class of units that never change profile is
-#' added, with its own initial distribution: `stayer.class` in
-#' `"coefficients"` is the logit of its share against the movers', the
-#' `"group_classes"` table gives the two shares, the `"initial"` table the
-#' initial distribution of each class (`group_class`), and the
-#' `"transitions"` table the movers' transitions. With `initial_covariates`
-#' the stayers' initial logits have slopes of their own
-#' (`stayer.initial.<covariate>.<profile>`); with `group_covariates` the
-#' logit of the stayers' share is linear in them (`stayer.<covariate>.class`),
-#' and with `n_group_classes` above 1 the stayers are one more class of
-#' units, last in the `"group_classes"` table, their logit against the first
-#' class. With `order = 2` the moves after the
-#' first have a logit, against staying, per pair of the profile before and
-#' the current one (`transition2.<before>.<origin>-><destination>` in
-#' `"coefficients"`); the `"transitions"` table then holds the first move
-#' and `"second_order_transitions"` the later ones, with the expected moves.
-#' With `transitions = "occasion"` each later move has its own set of these
-#' logits (`transition2.occasion_<t>.<before>.<origin>-><destination>`), and
-#' with `transition_covariates` each of them a slope
-#' (`transition2.<covariate>.<before>.<origin>-><destination>`); the
-#' `"second_order_transitions"` table is then by occasion moved into, and
-#' with `measurement = "occasion"`, or a list naming a part of the
-#' indicators, the measurement is estimated at each occasion as without the
-#' second order. `direct_effects` are taken beside a
-#' stayer class and beside a second-order chain, and `measurement =
-#' "occasion"`, or a list naming a part of the indicators, beside a stayer
-#' class. With `order = 2` and `mover_stayer =
-#' TRUE` the movers' chain is of second order. A second-order chain is not
-#' offered with `n_group_classes` above 1 or `group_covariates`: this pair
-#' is refused (`latents_bad_argument`). A
-#' fit with a stayer class or a second-order chain has no
-#' [get_tna()] or [get_group_tna()] network (`latents_unsupported_tna`). An
-#' indicator in `categorical` has two categories, counts are Poisson, and
-#' continuous indicators are uncorrelated within a profile, without `model`,
-#' their variances bounded below by `min_variance` as without the intercept.
-#' Missing responses are handled under `missing = "fiml"`, sequences may
-#' differ in length, and a person of weight zero is not part of the sample.
+#' @section How to ask for it:
+#' Turn the model on in [lta()] with `random_intercept = TRUE`.
 #'
-#' The intercept is integrated out numerically, on equally spaced nodes
+#' ```
+#' lta(..., random_intercept = TRUE)
+#' ```
+#'
+#' * `random_intercept = TRUE`: Adds the person-level random intercept to the
+#'   measurement model.
+#' * `measurement`: Controls whether parameters are shared across occasions or
+#'   estimated per occasion, including a list form such as
+#'   `list(occasion = c("y1", "y2"))`.
+#' * `direct_effects`: Adds covariate terms `"y ~ z"` to indicator linear
+#'   predictors, optionally with `list("y ~ z" = "varying")`.
+#' * `n_group_classes` and `group_covariates`: Add latent group classes when
+#'   `n_group_classes` is greater than `1`, and covariates of the class of a
+#'   unit.
+#' * `transitions`: Sets transition structure, including `"occasion"` for a
+#'   separate transition matrix per move.
+#' * `initial_covariates` and `transition_covariates`: Model initial profile
+#'   logits and transition logits using covariates.
+#' * `mover_stayer = TRUE`: Adds a class of people who never change profile.
+#' * `order = 2`: Fits a second-order transition chain for later moves.
+#' * `variance_model` and `min_variance`: Control residual variances and their
+#'   lower bound for continuous indicators.
+#' * `weights`, `missing = "fiml"`, `n_starts`, `max_iter`, and `tol`: Control
+#'   weighting, missing data, starting values, and search stopping.
+#'
+#' @section Reading the result:
+#' The `"fit"` table matters first because it reports the baseline no-intercept
+#' log likelihood and parameter count next to the current fit, plus `n_nodes`
+#' and `quadrature_error`. The `"starts"` output reports how many starts
+#' reached the reported optimum. Measurement tables hold profile-level
+#' parameters, with a block per occasion when `measurement = "occasion"` or a
+#' partial list is used, and `occasion` as `NA` for an invariant indicator.
+#'
+#' One row in a parameter or transition table represents a specific estimate,
+#' profile, group class, move, or covariate term. Read `"initial"` as initial
+#' profile probabilities or class-specific initial distributions, and
+#' `"transitions"` as transition probabilities or averaged move probabilities
+#' across units. Read `"group_classes"` and `"group_coefficients"` for class
+#' shares and logits, `"direct_effects"` and `direct.<indicator>.<covariate>`
+#' in `"coefficients"` for direct effects, and `"second_order_transitions"` for
+#' later moves under `order = 2`.
+#'
+#' @section Requirements:
+#' Rows with no observed indicator are not classified. Sequences may differ in
+#' length, and missing responses follow `missing = "fiml"`. People with a
+#' weight of zero are excluded from the sample. A random intercept cannot be
+#' combined with `cluster`, `known_class`, `constraints`, `censored`, a
+#' cumulative ordinal model, or a `count_model` other than `"poisson"`. The
+#' arguments `drop_empty` and `min_probability` stay at their defaults, and
+#' `model` cannot be given. The option `measurement = "perfect"` is not
+#' allowed. Direct effects cannot be combined with a list for `measurement`.
+#' Second-order chains cannot be combined with `n_group_classes` above `1` or
+#' `group_covariates`. Neither stayer nor second-order fits support [get_tna()]
+#' or [get_group_tna()].
+#'
+#' @section Technical details:
+#' ## The model
+#'
+#' A loading `lambda_d` links the person's intercept `eta` to indicator `d`.
+#' The loadings are free, one per indicator, and are reported with a positive
+#' sum. The software reports them this way because the likelihood is the same
+#' with all their signs reversed.
+#'
+#' Setting every loading to zero recovers the model without the intercept. The
+#' print method and the `"fit"` table show that baseline model's log likelihood
+#' and parameter count next to the current fit.
+#'
+#' At each occasion, indicator `d` for a person in profile `s` has the linear
+#' predictor `nu_sd + lambda_d * eta`. Here `eta` is standard normal and
+#' constant across occasions for that person.
+#'
+#' For binary indicators in `categorical` with two categories, the predictor is
+#' the logit of the second category. For `ordinal` indicators, it is the slope
+#' of the adjacent-category logits, whose category intercepts the profiles
+#' share.
+#'
+#' For `count` indicators (Poisson), the predictor is the log of the mean. For
+#' continuous indicators, it is the mean, and their residual variances follow
+#' `variance_model` and are bounded below by `min_variance`. Continuous
+#' indicators are uncorrelated within a profile.
+#'
+#' `weights` are applied, while `drop_empty` and `min_probability` stay at
+#' their defaults. With `measurement = "occasion"`, `nu_sd`, ordinal category
+#' intercepts, and continuous residual variances are estimated per occasion.
+#'
+#' Using `measurement = list(occasion = c("y1", "y2"))` restricts per-occasion
+#' estimation to the named indicators, while `lambda_d` stays one value per
+#' indicator. The measurement tables then have a block per occasion, with
+#' `occasion` as `NA` for an invariant indicator.
+#'
+#' When every indicator is measured per occasion, profile labels are not linked
+#' across occasions. You must read them from each occasion's measurement table.
+#'
+#' With `direct_effects`, a term `"y ~ z"` adds `gamma_d * z` to the linear
+#' predictor of `y` at each row's value of `z`. The effect is the same in every
+#' profile by default.
+#'
+#' Given as `list("y ~ z" = "varying")`, the effect is one per profile. It is
+#' also one per occasion for an indicator measured per occasion.
+#'
+#' Those terms appear in `"direct_effects"` and as
+#' `direct.<indicator>.<covariate>` in `"coefficients"`. The measurement tables
+#' are then at covariate values of zero.
+#'
+#' With `n_group_classes` greater than `1`, units belong to latent group
+#' classes with shared measurement and intercept. They have class-specific
+#' initial and transition logits, written
+#' `transition.group_class_<g>.<origin>-><destination>`.
+#'
+#' They also have multinomial class logits against the first class on
+#' `group_covariates`, written `group.<covariate>.group_class_<g>`. The
+#' `"transitions"` and `"initial"` tables are then by `group_class`,
+#' `"group_classes"` holds class shares, and `"group_coefficients"` holds
+#' logits.
+#'
+#' [get_tna()] pools classes by expected moves, and [get_group_tna()] returns
+#' one network per class unless the transitions vary by occasion or covariate.
+#'
+#' `transitions = "occasion"` estimates a separate transition matrix per move,
+#' with a block per occasion moved into in `"transitions"`. [get_tna()] pools
+#' moves by expected counts.
+#'
+#' `initial_covariates` models initial logits against the last profile as
+#' `initial.<covariate>.<profile>` in `"coefficients"`. The `"initial"` table
+#' then averages probabilities across units.
+#'
+#' `transition_covariates` models the logits of moving to another profile
+#' against staying on covariates read at the destination occasion. It uses a
+#' slope per origin and destination, written
+#' `transition.<covariate>.<origin>-><destination>`.
+#'
+#' The `"transitions"` table then holds probabilities averaged over the units
+#' that make the move, per occasion moved into.
+#'
+#' `mover_stayer = TRUE` adds a class that never changes profile. The logit of
+#' its share against the movers appears as `stayer.class` in `"coefficients"`.
+#'
+#' With `mover_stayer = TRUE`, the two shares appear in `"group_classes"`.
+#' Initial distributions per `group_class` appear in `"initial"`, and mover
+#' transitions appear in `"transitions"`.
+#'
+#' Stayers have their own `initial_covariates` slopes, written
+#' `stayer.initial.<covariate>.<profile>`. They also have their own
+#' `group_covariates` slopes, written `stayer.<covariate>.class`.
+#'
+#' When `n_group_classes` exceeds `1`, stayers are the last class in
+#' `"group_classes"` with their logit against the first class.
+#'
+#' With `order = 2`, later moves use logits against staying per prior-current
+#' pair, written `transition2.<before>.<origin>-><destination>`. First moves
+#' sit in `"transitions"`, and later moves with expected moves sit in
+#' `"second_order_transitions"`.
+#'
+#' With `transitions = "occasion"`, each later move has its own logits, written
+#' `transition2.occasion_<t>.<before>.<origin>-><destination>`. With
+#' `transition_covariates`, each logit has a slope, written
+#' `transition2.<covariate>.<before>.<origin>-><destination>`. In both cases
+#' the table is by occasion moved into.
+#'
+#' With `mover_stayer = TRUE`, the movers' chain is of second order.
+#' `measurement = "occasion"` or a partial list still estimates measurement per
+#' occasion.
+#'
+#' `direct_effects` works with stayer and second-order models. Partial or full
+#' occasion-specific measurement works with stayers.
+#'
+#' ## Integration
+#'
+#' Numerical integration, a method that approximates an integral using weighted
+#' points, evaluates the integral over `eta`. It uses equally spaced nodes
 #' placed at each response pattern's posterior mean and standard deviation.
-#' The number of nodes is doubled, from 31 up to 481, until doubling it
-#' again moves the patterns' log likelihoods, added in absolute value, by no
-#' more than `1e-9` per observed value;
-#' the `"fit"` table reports the number used (`n_nodes`) and the remaining
-#' change (`quadrature_error`). The likelihood is maximised by a
-#' quasi-Newton method from `n_starts` starting values, the first taken from
-#' the model without the intercept, and finished with Newton steps on the
-#' observed information. `max_iter` bounds the quasi-Newton iterations of a
-#' start, and a start stops at the larger of `tol` and `1e-7` per observed
-#' value, the error allowed in the integral while starts are compared. The
-#' fit takes longer than the model without the intercept: seconds to
-#' minutes, growing with the number of distinct response patterns, which
-#' with a count or a continuous indicator is the number of units.
 #'
-#' The model has local maxima, some of them close in log likelihood; the
-#' `"starts"` table shows how many starts reached the reported one. Rows
-#' with no observed indicator are not classified.
-#' @return Nothing; this page documents [lta()].
-#' @seealso [lta()]
+#' Doubling from `31` up to `481` nodes stops when the sum of absolute
+#' log-likelihood changes per observed value is at most `1e-9`. The `"fit"`
+#' table records `n_nodes` and `quadrature_error`.
+#'
+#' ## Starting values
+#'
+#' Estimation uses a quasi-Newton search, an iterative optimizer that builds an
+#' approximate curvature matrix, from `n_starts` starts. The first start comes
+#' from the no-intercept fit.
+#'
+#' Because local maxima can lie close together, `"starts"` reports how many
+#' starts reached the reported optimum.
+#'
+#' ## Convergence
+#'
+#' Each start is bounded by `max_iter` iterations. It stops at the larger of
+#' `tol` and `1e-7` per observed value. The search is finished with Newton
+#' steps on the observed information, the curvature of the log likelihood at
+#' the solution.
+#'
+#' The fit takes longer than the model without the intercept. Runtimes range
+#' from seconds to minutes and grow with the number of distinct response
+#' patterns, which is the number of units with a count or continuous indicator.
+#'
+#' @return
+#' Nothing; this page documents [lta()].
+#' @seealso
+#' [lta()]
 #' @name lta-random-intercept
 NULL

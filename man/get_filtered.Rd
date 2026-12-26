@@ -7,34 +7,39 @@
 get_filtered(x)
 }
 \arguments{
-\item{x}{A latent transition fit from \code{\link[=lta]{lta()}}, without a random intercept.}
+\item{x}{A latent transition fit from \code{\link[=lta]{lta()}} without a random intercept and
+without \code{cluster}.}
 }
 \value{
-A data frame with one row per observation and profile, ordered by
-unit, occasion and profile:
+A data frame with one row per observation and profile, ordered by unit,
+occasion, and profile:
 \itemize{
-\item \code{group}, \code{time}: the unit and the occasion;
-\item \code{profile}: the profile;
-\item \code{probability}: its filtered probability; the probabilities of an
-observation sum to one;
-\item \code{modal}: whether it is the observation's most probable profile.
+\item \code{group}: Unit identifier.
+\item \code{time}: Occasion identifier.
+\item \code{profile}: Profile number.
+\item \code{probability}: Filtered probability for the profile, summing to \code{1} within
+each observation.
+\item \code{modal}: Indicator of whether the profile is the most probable one for the
+observation.
 }
-
-Errors: as for \code{\link[=get_viterbi]{get_viterbi()}}.
 }
 \description{
-\code{get_filtered()} returns the filtered profile probabilities of a latent
-transition fit: at each occasion, the probability of each profile given
-the unit's data up to and including that occasion, and none after it.
+\code{get_filtered()} returns filtered profile probabilities from a latent
+transition fit. At each occasion, it gives the probability of each profile
+using only the unit's data up to and including that occasion, with no later
+observations.
 }
 \details{
-The posterior probabilities of \code{get_results(fit, "posteriors")} condition
-on the whole sequence, later occasions included (smoothing). The filtered
-probabilities are what could be known at the time: the normalised forward
-probabilities of the hidden Markov chain (Zucchini, MacDonald and Langrock
-2016, section 5.3), depmixS4's \code{forwardbackward()$alpha} and Latent GOLD's
-\code{classification=forward} output. At a unit's last occasion the two agree. With group classes the probabilities are summed
-over the classes, each weighted by its probability given the same data.
+Posterior probabilities from \code{get_results(fit, "posteriors")} use the full
+sequence, including later occasions (smoothing). Filtered probabilities
+reflect what could be known at the time, matching the normalized forward
+probabilities of a hidden Markov chain (Zucchini, MacDonald, and Langrock,
+2016, section 5.3), \code{forwardbackward()$alpha} in \code{depmixS4}, and
+\code{classification=forward} in Latent GOLD.
+
+At a unit's final occasion, filtered and smoothed probabilities agree. When
+group classes are present, probabilities are summed over those classes, each
+weighted by its probability given the same data up to that occasion.
 }
 \examples{
 fit <- lta(course_engagement, vars = c("browse", "lectures", "forum_read"),
@@ -43,9 +48,8 @@ fit <- lta(course_engagement, vars = c("browse", "lectures", "forum_read"),
 head(get_filtered(fit))
 }
 \references{
-Zucchini, W., MacDonald, I. L., & Langrock, R. (2016).
-\emph{Hidden Markov models for time series: An introduction using R} (2nd
-ed.). Chapman and Hall/CRC.
+Zucchini, W., MacDonald, I. L., & Langrock, R. (2016). \emph{Hidden Markov models
+for time series: An introduction using R} (2nd ed.). Chapman and Hall/CRC.
 }
 \seealso{
 \code{\link[=get_viterbi]{get_viterbi()}} for the most probable sequence.

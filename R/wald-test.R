@@ -6,72 +6,96 @@
 #'
 #' @description
 #' `wald_test()` tests whether linear combinations of a fitted model's
-#' parameters equal given values, using the estimates and their covariance
-#' matrix from [parameter_inference()]: for example, whether a class mean
-#' is the same in every class, without fitting the restricted model. Each
-#' test may hold several restrictions, tested jointly, and one call may
-#' carry several tests.
+#' parameters equal specified values. It uses the parameter estimates and their
+#' covariance matrix from [parameter_inference()], so you can test hypotheses
+#' such as equal class means without refitting a restricted model. A single
+#' call can run several tests, and each test can evaluate one or more
+#' restrictions jointly.
 #'
 #' @details
-#' `hypothesis` names the parameters by the columns of
-#' `parameter_inference(x)` (`level`, `outcome`, `term`, `parameter`): any
-#' of these columns it has must identify exactly one parameter per row. A
-#' restriction `sum_j c_j theta_j = d` is the rows sharing a `restriction`
-#' label, with `c_j` in `weight` (default 1) and `d` in `value` (default 0,
-#' the same on every row of a restriction). Restrictions sharing a `test`
-#' label are tested together. Without a `restriction` column the rows of a
-#' test form one restriction, one linear combination (give each row its own
-#' `restriction` label to test several parameters jointly); without `test`
-#' every restriction is in one test. This is
-#' Latent GOLD's `{(c1) p1 + (c2) p2 = (d)}` and Mplus's
+#' To specify a hypothesis, build a data frame in which each row identifies one
+#' parameter from `parameter_inference(x)` using its key columns (`known_class`
+#' for known-class fits, plus `level`, `outcome`, `term`, and `parameter`).
+#' Rows with the same `restriction` label (defaulting to `1` for all rows)
+#' within a `test` define one linear restriction `sum_j c_j * theta_j = d`. The
+#' weights `c_j` come from `weight` (default `1`), and if the same parameter
+#' appears more than once in a restriction, its weights are summed. The target
+#' `d` comes from `value` (default `0`) and must be equal on every row of a
+#' given restriction. Restrictions sharing a `test` label (defaulting to
+#' `"test_1"`) are tested jointly; if `restriction` is omitted, the rows of a
+#' test form one restriction. To test several parameters jointly, give each row
+#' its own `restriction` label. This matches Latent GOLD's
+#' `{(c1) p1 + (c2) p2 = (d)}` syntax and Mplus's
 #' `MODEL TEST: d = c1 p1 + c2 p2`.
 #'
-#' With `R` the restrictions' weights, `r` their values, `theta` the
-#' estimates and `V` their covariance, the statistic
-#' `W = (R theta - r)' (R V R')^-1 (R theta - r)` is referred to the
-#' chi-square distribution with as many degrees of freedom as restrictions.
-#' A test of one restriction also reports the contrast `R theta - r`, its
-#' standard error and confidence interval, the effect size the test is
-#' about. The tests are on the scale `parameter_inference()` reports
-#' (probabilities, not logits, for categorical indicators); a Wald test is
-#' not invariant to a nonlinear change of scale. `p_adjusted` corrects the
-#' p-values across the tests of the call.
+#' Let `R` be the matrix of restriction weights for a test, `r` the vector of
+#' target values, `theta` the parameter estimates, and `V` the covariance
+#' matrix restricted to the parameters used by that test. The test computes the
+#' contrast `R theta - r` and the Wald statistic
+#' `W = (R theta - r)' (R V R')^-1 (R theta - r)`. Under the null hypothesis,
+#' `W` is referred to a chi-square distribution with degrees of freedom equal
+#' to the number of restrictions in the test. The restrictions of one test must
+#' be linearly independent given the covariance: two restrictions that say the
+#' same, or the probabilities of one indicator that sum to one, cannot be
+#' tested jointly. Rescaling the weights of a restriction does not change this.
 #'
-#' @param x A fitted model that [parameter_inference()] accepts, including
-#'   a fit with membership covariates or with known classes (`known_class`).
-#' @param hypothesis A data frame, one row per parameter entering a
-#'   restriction: one or more of `level`, `outcome`, `term` and `parameter`
-#'   (and `known_class` for a fit with known classes) to name it, and optionally `weight`, `value`, `restriction` and `test`
-#'   (see *Details*).
-#' @param vcov_type The covariance of the estimates, as in
-#'   [parameter_inference()]: `"observed"` (default; `"robust"` for a
-#'   weighted fit), `"robust"` or `"opg"`.
-#' @param level Confidence level of the contrasts' intervals (default 0.95).
-#' @param adjust Multiplicity correction across the tests, any
-#'   [stats::p.adjust()] method (default `"BH"`).
-#' @return A data frame of class `latents_table`, one row per test: `test`,
-#'   `n_restrictions`, `statistic` (the Wald chi-square), `df`, `p_value`,
-#'   `p_adjusted` and, for a test of one restriction, `estimate`,
-#'   `standard_error`, `conf_low` and `conf_high` of its contrast (`NA` for
-#'   joint tests).
+#' When a test has one restriction, the output also reports the contrast
+#' estimate, its standard error (`sqrt(R V R')`), and a normal-based confidence
+#' interval at `level`. Tests are evaluated on the scale reported by
+#' [parameter_inference()] (probabilities rather than logits for categorical
+#' indicators). Because a Wald test is not invariant to nonlinear
+#' reparameterizations, changing the scale can change the result. Across the
+#' tests in a call, `p_adjusted` applies `stats::p.adjust()` with `adjust`.
 #'
-#'   Errors: `latents_bad_argument` for a malformed `hypothesis` (a column
-#'   not described above, a row naming no parameter or several, unequal
-#'   values within a restriction, a parameter without a standard error);
-#'   `latents_singular_restriction` when a test's restrictions are linearly
-#'   dependent given the covariance (for example two restrictions that say
-#'   the same, or probabilities of one indicator that sum to one), judged on
-#'   their correlation scale so that rescaling a restriction's weights does
-#'   not change the verdict; and the
-#'   errors of [parameter_inference()].
+#' @param x A profile, class or basic transition fit accepted by
+#'   [parameter_inference()], including a fit with membership covariates or a fit
+#'   with known classes.
+#' @param hypothesis A data frame with at least one row, where each row names
+#'   one parameter entering a restriction. It must include one or more of the key
+#'   columns `level`, `outcome`, `term`, and `parameter` (plus `known_class` for
+#'   a fit with known classes), and may also include `weight`, `value`,
+#'   `restriction`, and `test`. Each row's key values must match exactly one
+#'   parameter in `parameter_inference(x)` that has a finite, positive standard
+#'   error.
+#' @param vcov_type The covariance estimator passed to [parameter_inference()].
+#'   The default `NULL` uses that function's default (`"observed"`, or `"robust"`
+#'   for a weighted fit). For a known-class fit, `NULL` defaults to `"observed"`.
+#'   Accepted values are `"observed"`, `"robust"`, or `"opg"`. Changing
+#'   `vcov_type` changes the covariance matrix used in the Wald statistic,
+#'   standard errors, and confidence intervals.
+#' @param level A single number strictly between `0` and `1` giving the
+#'   confidence level for the contrast intervals, defaulting to `0.95`. Higher
+#'   values widen the confidence intervals reported for single-restriction tests.
+#' @param adjust The method for adjusting p-values across all tests in the
+#'   call, matched to the methods supported by `stats::p.adjust()` and defaulting
+#'   to `"BH"`. Changing `adjust` alters `p_adjusted` without changing `p_value`
+#'   or the test statistics.
+#' @return
+#' A data frame with one row per test, containing:
+#'
+#' * `test`: The test label.
+#' * `n_restrictions`: The number of restrictions in the test.
+#' * `statistic`: The Wald chi-square statistic.
+#' * `df`: The degrees of freedom, equal to `n_restrictions`.
+#' * `p_value`: The upper-tail chi-square p-value for `statistic`.
+#' * `p_adjusted`: The p-value adjusted across tests using `adjust`.
+#' * `estimate`: The contrast `R theta - r` for a single-restriction test, or
+#'   `NA` for a joint test.
+#' * `standard_error`: The standard error of the contrast for a
+#'   single-restriction test, or `NA` for a joint test.
+#' * `conf_low`: The lower confidence bound for a single-restriction test, or
+#'   `NA` for a joint test.
+#' * `conf_high`: The upper confidence bound for a single-restriction test, or
+#'   `NA` for a joint test.
 #' @references
 #' Wald, A. (1943). Tests of statistical hypotheses concerning several
-#' parameters when the number of observations is large. *Transactions of the
-#' American Mathematical Society*, 54(3), 426-482.
+#' parameters when the number of observations is large. _Transactions of the
+#' American Mathematical Society_, 54(3), 426-482.
 #'
-#' Agresti, A. (2013). *Categorical data analysis* (3rd ed.). Wiley.
-#' @seealso [parameter_inference()] for the parameters and their names;
-#'   [compare_models()] for likelihood-ratio tests of nested fits.
+#' Agresti, A. (2013). _Categorical data analysis_ (3rd ed.). Wiley.
+#' @seealso
+#' [parameter_inference()] for the parameters and their names;
+#' [compare_models()] for likelihood-ratio tests of nested fits.
 #' @examples
 #' fit <- lpa(student_esm, c("happy", "relaxed", "exhausted"),
 #'            n_profiles = 2, n_starts = 2, seed = 1)

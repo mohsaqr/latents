@@ -2,55 +2,44 @@
 % Please edit documentation in R/wildcards.R
 \name{plot_classification}
 \alias{plot_classification}
-\title{Plot each person's posterior probability of every class in a growth model as
-a stacked bar}
+\title{Plot each person's posterior probability of every class in a growth model as a stacked bar}
 \usage{
 plot_classification(x, main = NULL, subtitle = NULL)
 }
 \arguments{
-\item{x}{One of:
-\itemize{
-\item a growth mixture: a fit from \code{\link[=mixture_regression]{mixture_regression()}} with \code{random};
-\item a fit from \code{\link[=mixture_regression]{mixture_regression()}} with \code{class_level = "group"}, which
-classifies persons;
-\item a \code{\link[=diagnostics]{diagnostics()}} result, which is drawn from the fit it checked.
-}}
+\item{x}{The model or summary object to plot. It accepts a growth mixture
+fit from \code{\link[=mixture_regression]{mixture_regression()}} with \code{random}, a \code{\link[=mixture_regression]{mixture_regression()}} fit
+with \code{class_level = "group"} that classifies people, or a \code{\link[=diagnostics]{diagnostics()}}
+result from such a fit. A mixture regression that classifies observations is
+refused, also with \code{n_group_classes} of two or more, and so are fits of any
+other family and enumeration grids.}
 
-\item{main, subtitle}{Title and subtitle of the plot. \code{NULL} (default)
-keeps the view's own text.}
+\item{main}{Title of the plot. The default \code{NULL} keeps the view's own text.}
+
+\item{subtitle}{Subtitle of the plot. The default \code{NULL} keeps the view's
+own text.}
 }
 \value{
-A ggplot object.
-
-Errors:
-\itemize{
-\item \code{latents_nothing_to_plot} when the package returned \code{x} but this
-function has no plot of it: a mixture regression that classifies
-observations (including one with \code{n_group_classes} of two or more), a
-fit of any other family or an enumeration grid. For an object of the
-wrong kind, the message names the plot functions that apply to it;
-\item \code{latents_not_a_fit} when \code{x} is not a fit, grid or other result of the
-package, for example a data frame;
-\item \code{latents_missing_package} when ggplot2 is not installed.
-}
+A \code{ggplot2} plot object.
 }
 \description{
-\code{plot_classification()} plots one stacked bar per person of a growth model,
-split by the person's posterior probability of each class.
+\code{plot_classification()} draws one stacked bar per person from a growth
+model, divided by that person's posterior probability for each class. It
+helps you see how cleanly people separate across classes rather than only
+reading their top assignment.
 }
 \details{
-The x-axis holds the persons and the y-axis the posterior probability,
-from 0 to 1. Each bar is one person and is divided into one segment per
-class, filled in the class's colour, so that a bar of a single colour is
-a person classified with certainty. There is one panel per assigned (most
-likely) class, the largest first; within a panel the persons are ordered
-from the most to the least certain. On the bar of the least certain
-person of each panel the segments are labelled with their class, where
-they are wide enough. The subtitle gives, for each class, the average
-probability of the assigned class.
+The horizontal axis lists people and the vertical axis shows posterior
+probability from \code{0} to \code{1}. Each bar represents one person and splits into
+class-coloured segments, so a single-colour bar means certainty.
 
-\code{\link[=plot_posteriors]{plot_posteriors()}} shows only the probability of the assigned class, and
-takes fits of every family.
+Panels group people by their most likely class, largest panel first. Within
+each panel, people run from most to least certain. On the least certain
+person's bar in each panel, wide enough segments carry class labels. The
+subtitle reports each class's mean probability among people assigned to it.
+
+\code{\link[=plot_posteriors]{plot_posteriors()}} shows only the assigned class's probability and accepts
+fits from every family.
 }
 \examples{
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
@@ -61,6 +50,6 @@ plot_classification(fit)
 \dontshow{\}) # examplesIf}
 }
 \seealso{
-\code{\link[=plot_posteriors]{plot_posteriors()}} for the certainty of the assigned class
-alone; \code{\link[=plot_individuals]{plot_individuals()}}; \code{\link[=get_classification]{get_classification()}} for the table.
+\code{\link[=plot_posteriors]{plot_posteriors()}} for certainty of the assigned class alone,
+\code{\link[=plot_individuals]{plot_individuals()}}, and \code{\link[=get_classification]{get_classification()}} for the table.
 }

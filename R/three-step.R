@@ -280,509 +280,545 @@
   inverse
 }
 
-#' Compare latent classes on an outcome not used to define them, correcting for
-#' classification error
+#' Compare latent classes on an outcome not used to define them, correcting for classification error
 #'
 #' @description
 #' `three_step()` estimates how an outcome that was not used to define the
-#' classes differs between them: the mean of a numeric outcome in each
-#' class, or the probability of each category of a categorical one. The
-#' measurement model is held fixed, so the classes keep their meaning.
+#' latent classes differs across them. For a numeric outcome it estimates the
+#' mean in each class, and for a categorical outcome it estimates the
+#' probability of each category in each class. The measurement model stays
+#' fixed during this step, so the classes keep their original meaning. For
+#' example, a researcher might compare end-of-term test scores across
+#' study-habit profiles after fitting the profiles from survey items alone.
 #'
-#' Comparing classes by modal assignment treats uncertain assignments as
-#' certain and biases the differences. The three-step methods correct for
-#' the classification error of the fitted model: step one is the fitted
-#' model, step two assigns each unit to its most probable class and
-#' measures how often each true class is assigned to another, and step
-#' three relates the outcome to the classes with those error rates built
-#' in. The default is the Bolck-Croon-Hagenaars (`"bch"`) weighting; the
-#' maximum-likelihood (`"ml"`) method models the outcome given the true
-#' class instead. Both assume that the outcome and the assigned class are
-#' independent given the true class; the differences are associations, not
-#' effects of class membership.
+#' @section When to use it:
+#' Use `three_step()` when you have already fit a latent class, profile,
+#' transition, or trajectory model and want to compare classes on an external
+#' outcome without refitting the classes. The outcome can be numeric,
+#' categorical, a count, or a time to an event with censoring.
 #'
-#' @param x The fitted model whose classes are compared. It must have no
-#'   membership covariates. Accepted:
-#'   * a profile or class fit from [lpa()], [lca()], [multilpa()] or
-#'     [multilca()] (the default `family = "profiles"`);
-#'   * an [lta()] fit with its default homogeneous first-order transitions,
-#'     invariant measurement and continuous or categorical indicators;
-#'   * a trajectory model that classifies persons: [mixture_regression()]
-#'     with `class_level = "group"`, with or without `random`, fitted
-#'     without `membership` covariates and without `cluster`;
-#'   * a fit with known classes ([lpa()] or [lca()] with `known_class`)
-#'     whose profiles are shared, `invariance` `"full"`, `"measurement"` or
-#'     `"means"`: see *Known classes*.
+#' Putting each unit in its single most likely class (modal assignment) treats
+#' uncertain assignments as certain and biases the differences. Three-step
+#' methods correct for classification error from the fitted model:
 #'
-#'   Refused with `latents_unsupported_three_step`: a fit with membership
-#'   covariates; the other `multilpa()` families (additive, dispersion and
-#'   cross-level); an `lta()` fit with occasion-specific, second-order or
-#'   covariate transitions, initial covariates, occasion-specific
-#'   measurement, a stayer class, or ordinal or count indicators; a mixture
-#'   regression that classifies observations; a multilevel growth
-#'   mixture (`cluster`); and a fit with known classes under
-#'   `invariance = "none"`. A fit with sampling weights raises
-#'   `latents_unsupported_weights`, and one with a noise component
-#'   `latents_unsupported_noise`.
+#' 1. Step one fits the model.
+#' 2. Step two assigns each unit to its most probable class and records the
+#'    error rates.
+#' 3. Step three relates the outcome to the classes using those error rates.
 #'
-#'   A fit with direct effects of a covariate on its indicators has
-#'   classification errors that differ with the covariate, and one error
-#'   matrix pooled over every unit reads that difference in measurement as a
-#'   difference between the classes. Under `"bch"` and `"ml"` its class
-#'   means and probabilities are given with a `latents_pooled_errors`
-#'   warning, and `covariates`, `confounders` and a count `family` are
-#'   refused for it (`latents_unsupported_three_step`). [r3step()]
-#'   conditions on the direct effects with `dif`.
-#' @param data The data frame carrying the outcome, in the fit's row order;
-#'   columns shared with the fit are checked row by row, and a frame that
-#'   does not match raises `latents_bad_inference_data`. For a trajectory
-#'   model, the data the model was fitted to.
-#' @param outcome Name of the outcome column. It must not be an indicator of
-#'   `x`, must have no infinite values, and must have no missing values
-#'   unless `missing = "exclude"`. A numeric column gives a mean in each
-#'   class; a factor, character or logical column gives the probability of
-#'   each category in each class. For `level = "groups"` the outcome must
-#'   be constant within each group; for a trajectory model, within each
-#'   person.
-#' @param level Which classes the outcome is related to:
-#'   * `"individuals"` (default): the profiles (classes) of the
-#'     observations;
-#'   * `"groups"`: the group classes of a two-level fit.
-#'   * `"transitions"`: the pairs (profile at one occasion, profile at the
-#'     next) of an [lta()] fit, `K^2` classes. Every pair of consecutive
-#'     occasions of a person is a unit, its outcome is read at the later
-#'     occasion, and persons are the clusters of the standard errors. Each
-#'     occasion is classified from its own indicators, so the
-#'     classification-error matrix of the pair is the Kronecker product of
-#'     the occasion matrix with itself (Di Mari, Oberski and Vermunt 2016).
-#'     The result has `from` and `to` in place of `class`. The fit may have
-#'     occasion-specific or second-order transitions; it must have one group
-#'     class, invariant measurement and no covariates. `covariates`,
-#'     `confounders`, `event`, `method = "lanza"` and
-#'     `step_one = "estimated"` raise `latents_unsupported_three_step`.
+#' The default `"bch"` method applies Bolck-Croon-Hagenaars weights, while
+#' `"ml"` models the outcome given the true class. Both assume that the outcome
+#' and the assigned class are independent given the true class, so the
+#' differences are associations rather than effects of class membership.
 #'
-#'   A trajectory model has person classes only: leave `level` at its
-#'   default (the result reports `level = "persons"`); `"groups"` raises
-#'   `latents_bad_argument`.
-#' @param method How step three relates the outcome to the classes:
-#'   * `"bch"` (default): Bolck-Croon-Hagenaars weights. Each unit gets one
-#'     weight per class, taken from the inverse of the classification-error
-#'     matrix, and the class means are weighted means;
-#'   * `"ml"`: the maximum-likelihood step-three model. The assigned class
-#'     is an indicator of the true class with the step-one error
-#'     probabilities, and the outcome has a normal (numeric) or multinomial
-#'     (categorical) distribution within each true class;
-#'   * `"proportional"`: each unit is weighted by its posterior class
-#'     probabilities, without correction for classification error;
-#'   * `"modal"`: each unit counts fully in its most probable class,
-#'     without correction;
-#'   * `"lanza"`: the Lanza-Tran-Bray approach (Lanza, Tran and Bray 2013;
-#'     Mplus's former DCON and DCAT). `x` must have the outcome among its
-#'     `profile_covariates`, so the classes were estimated with it, and the
-#'     class means are its posterior-weighted means in that fit (Latent
-#'     GOLD's `profile = LTB`). Adding the outcome's square as a second
-#'     covariate relaxes the equal-variance assumption (Bakk, Oberski and
-#'     Vermunt 2016). At `level = "individuals"`, without `covariates`,
-#'     `confounders` or `family`; the standard errors of the means are the
-#'     sandwich of the weighted means and ignore that the step-one weights
-#'     are estimated. For a categorical outcome (DCAT) the
-#'     `profile_covariates` of `x` must be a full coding of its categories
-#'     and nothing else, a 0/1 column for each category but one: Bayes'
-#'     theorem then turns the class probabilities given the category and the
-#'     sample shares of the categories into the probability of each category
-#'     in each class, and the standard errors are the delta method on it with
-#'     the sandwich covariance of the step-one coefficients (Asparouhov and
-#'     Muthen 2014). The joint model of class and outcome is then saturated,
-#'     so the estimates are those of the step-one model with the outcome as
-#'     one more nominal indicator; the outcome must be observed for every
-#'     unit;
-#'   * `"pseudo_class"`: pseudo-class draws (Wang, Brown and Bandeen-Roche
-#'     2005; Mplus's former `AUXILIARY (e)`). Each unit's class is drawn `draws`
-#'     times from its posterior class probabilities, the uncorrected
-#'     analysis of `"modal"` is run on the drawn classes, and the draws are
-#'     pooled with Rubin's rules, as [pool_imputations()] pools imputed data
-#'     sets: the estimate is the mean over the draws and its variance adds
-#'     `(1 + 1/draws)` times the variance between the draws to the mean
-#'     variance within them. The table gains `df` (Rubin's degrees of
-#'     freedom, which the intervals and tests use), `within`, `between` and
-#'     `fmi` (the fraction of missing information). Estimates are pooled on
-#'     the reported scale, so the pooled interval of a probability is
-#'     symmetric and can leave the unit interval. Like `"proportional"`,
-#'     it does not correct for classification error. The draws use R's
-#'     random number generator: call `set.seed()` first for a reproducible
-#'     table. `contrast = "overall"` tests that a numeric outcome has the
-#'     same mean in every class (Mplus's test of `AUXILIARY (e)`): the
-#'     differences of the class means are averaged over the draws, their
-#'     covariance is the mean covariance within the draws plus
-#'     `(1 + 1/draws)` times the covariance between them, and the Wald
-#'     statistic has a chi-square distribution with one degree of freedom
-#'     per class but one. Without `event`, `confounders` or `step_one =
-#'     "estimated"`, and not for known classes or trajectory fits.
-#'   * `"two_stage"`: the two-stage joint estimator of a time to an event
-#'     (`event`; Bakk and Kuha 2018; `lcmm::externVar(method =
-#'     "twoStageJoint")`). The joint likelihood of the step-one model and the
-#'     time is maximized over the survival model alone, with the step-one
-#'     parameters held at their estimates: each unit's class has its
-#'     step-one posterior probability as prior. `variance = "equal"` with
-#'     the Weibull `family` gives the classes proportional hazards. The
-#'     standard errors hold step one fixed.
+#' `three_step()` also differs from a joint latent class model with the outcome
+#' included as an indicator, because here the outcome cannot shift class
+#' definitions.
 #'
-#'   `"proportional"` and `"modal"` are the uncorrected comparisons the
-#'   correction is judged against. See *Methods*.
-#' @param ci_level Confidence level of the intervals (default 0.95).
-#' @param contrast What is reported:
-#'   * `"none"` (default): the outcome mean of each class (for a
-#'     categorical outcome, the probability of each category in each
-#'     class), with a confidence interval and no test;
-#'   * `"pairs"`: the difference between every pair of classes, each tested
-#'     against zero;
-#'   * `"overall"`: one Wald test that every class has the same mean (the
-#'     same category distribution).
-#' @param adjust Multiplicity correction of the p-values across the pairwise
-#'   differences, giving `p_adjusted`. One of the [stats::p.adjust()]
-#'   methods:
-#'   * `"BH"` (default): Benjamini-Hochberg, controls the false discovery
-#'     rate;
-#'   * `"holm"`, `"hochberg"`, `"hommel"`, `"bonferroni"`: control the
-#'     family-wise error rate;
-#'   * `"BY"`: Benjamini-Yekutieli, controls the false discovery rate under
-#'     any dependence;
-#'   * `"none"`: no correction (`p_adjusted` equals `p_value`).
+#' @section How to ask for it:
+#' Pass the fitted model `x`, `data`, and `outcome` to `three_step()`, adding
+#' options such as `contrast = "pairs"` when needed:
 #'
-#'   Used only with `contrast = "pairs"`. With a binary outcome, its two
-#'   complementary category rows count as one test per class pair; with
-#'   more categories, every reported category difference enters the family.
-#' @param vcov_type The variance of the estimates. The first two are sandwich
-#'   variances and differ in the units they treat as independent:
-#'   * `"cluster"` (default): the fit's groups (the persons of a transition
-#'     fit or a trajectory model), as the nesting requires. For a
-#'     single-level fit every observation is its own group;
-#'   * `"independent"`: every observation, ignoring the nesting;
-#'   * `"observed"`: the inverse of the observed information of the step-three
-#'     model, which also ignores the nesting. Only for `method = "ml"` with a
-#'     numeric outcome; these are the errors Mplus reports for DU3STEP and
-#'     DE3STEP under `ESTIMATOR = ML`.
-#' @param variance The outcome variances of the `"ml"` model for a numeric
-#'   outcome:
-#'   * `"varying"` (default): one variance in each class;
-#'   * `"equal"`: one variance shared by the classes.
+#' ```
+#' three_step(fit, example_data, "y")
+#' three_step(fit, example_data, "y", contrast = "pairs")
+#' ```
 #'
-#'   Supplying it with another method or with a categorical outcome raises
-#'   `latents_bad_argument`.
-#' @param step_one Whether the standard errors include the uncertainty of
-#'   the step-one estimates:
-#'   * `"fixed"` (default): they condition on the step-one estimates;
-#'   * `"estimated"`: the uncertainty of the classification-error
-#'     probabilities (and, under `"ml"`, of the class sizes) is added to
-#'     the step-three covariance. Available for [lpa()], [lca()],
-#'     [multilpa()] and [multilca()] fits at either level, when their Wald
-#'     inference is available and their measurement was estimated jointly.
-#'     A transition fit, a trajectory model, a staged fit and a fit holding
-#'     a measurement block fixed are refused.
+#' All options are described under Arguments.
 #'
-#'   See *Step-one uncertainty*.
-#' @param missing What to do with units whose outcome is missing:
-#'   * `"error"` (default): a missing outcome value raises
-#'     `latents_bad_argument`;
-#'   * `"exclude"`: the units without the outcome are left out of step
-#'     three's class estimates. The step-one fit and its posteriors are
-#'     unchanged. The classification errors, and the class sizes the ML model
-#'     holds fixed, describe step one and are those of every classified unit,
-#'     with or without the outcome, as in Mplus's BCH, DU3STEP and DE3STEP;
-#'     the estimates and standard errors are of the units analysed. This
-#'     assumes the outcome is missing at random given the classes. At
-#'     `level = "groups"` a group's outcome must be missing on all its rows
-#'     or on none.
+#' @section Reading the result:
+#' The result is a data frame that prints as a formatted table. What one row is
+#' depends on `contrast`:
 #'
-#'   An outcome missing for every unit is refused under either value.
-#' @param covariates Numeric, complete columns of `data` that predict a
-#'   numeric outcome within each class: step three is then a regression in
-#'   every class (intercept and slopes class-specific) under the chosen
-#'   correction, the distal-outcome model of Bakk and Vermunt (2016) and
-#'   Mplus's manual BCH and ML three-step regressions. Under `"ml"` the
-#'   covariates also predict class membership (a multinomial logit estimated
-#'   jointly), as in Latent GOLD's `Cluster <- 1 + x`. Not for a
-#'   categorical outcome or a fit with known classes (refused). Default:
-#'   none.
-#' @param family The distribution of a numeric outcome within a class:
-#'   * `NULL` (default): `"gaussian"`;
-#'   * `"gaussian"`: normal, identity link;
-#'   * `"poisson"`: Poisson counts, log link;
-#'   * `"negative_binomial"`: negative binomial counts (NB2: variance
-#'     `mu + alpha mu^2`), log link, with a dispersion `alpha` in each class.
+#' * `"none"`: One row is one class, or one category in a class. Read
+#'   `estimate`, the mean or the probability, with its interval from `conf_low`
+#'   to `conf_high`.
+#' * `"pairs"`: One row is a pair of classes. `estimate` is `class` minus
+#'   `reference_class`, and `p_adjusted` is its p-value after `adjust`.
+#' * `"overall"`: One row holds the Wald test that every class has the same
+#'   mean, or the same category distribution.
 #'
-#'   A count family needs non-negative whole numbers (`latents_bad_outcome`
-#'   otherwise). Without covariates, `"bch"`, `"proportional"` and
-#'   `"modal"` give the same class means under every family; `"ml"` uses the
-#'   family's likelihood. `variance` does not apply to `"poisson"`.
-#' @param confounders Numeric, complete columns of `data` that confound the
-#'   effect of class membership, taken as the exposure, on the outcome.
-#'   The propensity of each class is its probability given the
-#'   confounders in [r3step()]'s bias-adjusted model, and the BCH class
-#'   means are weighted by the inverse propensities (see `ipw`). The
-#'   propensities are held fixed in the standard errors, as in Latent GOLD.
-#'   Only with `method = "bch"` and a numeric outcome. Default: none.
-#' @param ipw The inverse propensity weights, with `confounders`:
-#'   * `"class"` (default): a unit's weight for class `k` is
-#'     `1 / e_k(z)`, the inverse of its propensity for that class (Le,
-#'     Clouth and Vermunt 2025; Latent GOLD's default). The weighted class
-#'     means estimate the mean outcome had every unit been in each class,
-#'     provided the confounders are all measured, every unit has a positive
-#'     propensity for every class and the propensity model holds;
-#'   * `"bray"`: one weight for every class,
-#'     `1 / sum_k p_ik e_k(z_i)`, the inverse of the unit's propensities
-#'     averaged over its posterior class probabilities `p_ik`: the weights
-#'     of Latent GOLD's `bray` option, named for Bray et al. (2019), whose
-#'     class means this reproduces. With certain classification it is the
-#'     inverse propensity of the unit's own class. With uncertain
-#'     classification the one weight mixes the classes' propensities and
-#'     does not balance the confounders between the classes, so the means
-#'     are not those had every unit been in each class: with two equally
-#'     frequent values of a confounder, propensities 0.1 and 0.5, four in
-#'     five units classified correctly and an outcome equal to the
-#'     confounder in both classes, they are 0.634 and 0.505 where `"class"`
-#'     gives 0.5 and 0.5.
-#' @param draws The number of pseudo-class draws of `method =
-#'   "pseudo_class"` (default 20, the number Mplus uses), a whole number of
-#'   at least 2. Giving it with another method raises `latents_bad_argument`.
-#' @param event `NULL`, or the column of an event indicator (1 or `TRUE` for
-#'   an event, 0 or `FALSE` for a right-censored time): `outcome` is then a
-#'   time to an event, and `family` its survival model in each class,
-#'   `"weibull"` (default), `"exponential"`, `"lognormal"` or
-#'   `"loglogistic"` (log time is a location plus a scale times an error,
-#'   as in [survival-mixtures]). `"ml"` maximizes the step-three likelihood
-#'   with the class sizes and classification errors fixed (`variance =
-#'   "equal"` shares the scale; refused for `"exponential"`, which has
-#'   none). `"bch"`, `"proportional"` and `"modal"` solve each class's
-#'   weighted score; BCH weights can be negative, so a class whose weighted
-#'   events are not positive or whose weighted log likelihood has no
-#'   maximum is refused (`latents_inseparable_classes`). A class without an
-#'   event of its own (its log likelihood flat as its location grows) has
-#'   no survival model under any method: `latents_boundary_fit`. `event`
-#'   cannot be a column that defined the classes.
-#'   The table has one row per class and `parameter`: `"location"`,
-#'   `"scale"` and `"median"` (the median time), with `events` (the
-#'   weighted events of the class); `contrast` compares the locations
-#'   (differences of log time). Not with `covariates`, `confounders`,
-#'   `step_one = "estimated"`, `"lanza"`, known classes or a Cox model
-#'   (`latents_unsupported_three_step`).
+#' @section Requirements:
+#' `x` must be a supported fitted model without membership covariates, except
+#' under `"lanza"`. `data` must match the row order of the fit, and trajectory
+#' models expect the fitting data. `outcome` cannot be an indicator of `x`,
+#' cannot contain infinite values, and must be constant within each group for
+#' `level = "groups"` or within each person for trajectory models. Missing
+#' outcomes require `missing = "exclude"` and cannot affect every unit.
 #'
-#' @return A data frame of class `latents_table` (a `data.frame` that
-#'   prints as a formatted table). Its rows depend on `contrast`:
-#'   * `contrast = "none"`: one row per class, or per class and category
-#'     for a categorical outcome. Columns: `level`, `method`, `class`,
-#'     `category` (categorical outcomes only), `estimate` (the class mean,
-#'     or the probability of the category in the class), `standard_error`,
-#'     `conf_low`, `conf_high`, `variance` (the outcome variance in the
-#'     class; `method = "ml"` with a numeric outcome only) and
-#'     `effective_n` (Kish's effective number of units behind the class's
-#'     weights; under `"ml"` the expected number of units in the class).
-#'     Means are not tested, and a probability's interval is formed on the
-#'     logit scale;
-#'   * `contrast = "pairs"`: one row per pair of classes, or per pair and
-#'     category. Columns: `level`, `method`, `class`, `reference_class`,
-#'     `category` (categorical outcomes only), `estimate` (class minus
-#'     reference), `standard_error`, `statistic` (the estimate over its
-#'     standard error), `p_value`, `p_adjusted`, `conf_low` and
-#'     `conf_high`;
-#'   * `contrast = "overall"`: one row. Columns: `level`, `method`,
-#'     `statistic` (the Wald chi-square), `df` (`K - 1` for a mean with `K`
-#'     classes, `(K - 1)(C - 1)` for `C` categories) and `p_value`.
+#' @section Technical details:
+#' ## How the correction works
 #'
-#'   The attributes `vcov_type` and `step_one` record those choices;
-#'   `adjust` is recorded on a pairs result and `variance` on a numeric ML
-#'   result with `contrast = "none"`. `plot()` draws the means,
-#'   probabilities or class differences as a forest plot with the numbers beside
-#'   it, shading rows with a p-value below `1 - ci_level`; a table without one
-#'   raises `latents_nothing_to_plot`.
+#' Start with a small example of one outcome and two classes. If a learner has
+#' posterior probabilities `0.90` for Class A and `0.10` for Class B, modal
+#' assignment puts the learner in Class A with weight `1`, while proportional
+#' weighting uses `0.90` and `0.10`. When classification errors are estimated
+#' in step two, `"bch"` inverts the error matrix to correct for them.
 #'
-#'   With `covariates`, `contrast = "none"` gives one row per class and
-#'   term (`term`: `(Intercept)` and each covariate, on the scale of the
-#'   link), with `statistic`, `p_value` and `p_adjusted` (the slopes only),
-#'   then a `residual_variance` (gaussian) or `dispersion` (negative
-#'   binomial) row per class; `"pairs"` gives the class differences of each
-#'   term; `"overall"` one Wald test per term that it is equal across
-#'   classes, as Latent GOLD's `Wald(=)`. A count outcome without covariates
-#'   under `"ml"` gives the class means (`exp` of the log mean, with a delta
-#'   method error) and a `dispersion` column for the negative binomial. The
-#'   attribute `family` records the family.
+#' ## Accepted fits
 #'
-#'   For a fit with known classes the table starts with a `known_class`
-#'   column: `NA` on the rows over every unit, then the same rows for each
-#'   known class (not under `"ml"`). See *Known classes*.
+#' * A profile or class model from [lpa()], [lca()], [multilpa()], or
+#'   [multilca()] with the default `"profiles"` family.
+#' * An [lta()] fit with homogeneous first-order transitions, invariant
+#'   measurement, and continuous or categorical indicators.
+#' * A trajectory model from [mixture_regression()] with
+#'   `class_level = "group"`, without `membership` covariates or `cluster`. A
+#'   growth mixture (`random`) must be Gaussian.
+#' * A known-class [lpa()] or [lca()] fit with shared profiles, that is,
+#'   `invariance` set to `"full"`, `"measurement"`, or `"means"`.
 #'
-#'   Errors: `latents_unsupported_three_step`,
-#'   `latents_unsupported_weights` and `latents_unsupported_noise` for a
-#'   fit the correction does not cover (see `x`); `latents_bad_outcome`
-#'   for an outcome that is an indicator of `x` (also of class
-#'   `multilpa_indicator_reused`), that varies within a group or person
-#'   where one value is needed, that takes a single category (under
-#'   `"ml"`, a single value), or that `missing = "exclude"` leaves on fewer
-#'   than two units; `latents_bad_covariate` for `covariates` that are
-#'   collinear, or constant on the units analysed; `latents_boundary_fit`
-#'   and `latents_singular_information` for a regression or count model
-#'   that is not at an interior maximum (see *Class regressions and count
-#'   outcomes*);
-#'   `latents_bad_data` when `data` has no column named by `outcome`;
-#'   `latents_bad_inference_data` when `data` is not the fit's data;
-#'   `latents_bad_argument` for any other invalid argument;
-#'   `latents_inseparable_classes` when the classification-error matrix
-#'   cannot be inverted or a single class is asked for a contrast; and
-#'   `latents_too_few_groups` when there are no more independent units
-#'   than classes. Warnings: `latents_bch_out_of_range`,
-#'   `latents_boundary` and `latents_small_classes`, described under
-#'   *Methods* and *Standard errors*, `latents_pooled_errors` (see `x`), and
-#'   `latents_unconverged` when the `"ml"` model did not converge. [latents-conditions] describes each
-#'   class.
+#' These fits are rejected:
 #'
-#' @section Methods:
-#' BCH gives each observation one weight per class, the row of the inverse
-#' classification-error matrix for its assigned class, and takes weighted
-#' means. With `method = "ml"` the assigned
-#' class is an
-#' indicator of the true class with the step-one error probabilities, and
-#' the outcome is normal within each true class (a multinomial distribution
-#' for a categorical outcome), with the class sizes fixed at the average
-#' posteriors, as in Latent GOLD's step-three model. The likelihood is
-#' maximised from a fixed set of starts plus twenty seeded random ones, so
-#' the result does not depend on the caller's seed; the global maximum is
-#' not guaranteed.
-#' ML depends on the within-class outcome distribution: skewness or a wrong
-#' equal-variance constraint can bias the means, and BCH is less sensitive to
-#' that.
+#' * Fits with membership covariates, sampling weights, a sampling design, or a
+#'   noise component.
+#' * [lta()] fits with a stayer class or ordinal or count indicators.
+#' * Mixture regressions that classify observations.
+#' * Known-class fits under `invariance = "none"`.
 #'
-#' A categorical outcome is described by its probability in each class. BCH
-#' weights can be negative, so with poorly separated classes a share can
-#' fall outside 0 to 1; it is then reported without an interval or test,
-#' with a `latents_bch_out_of_range` warning. The ML probabilities stay in
-#' range; where the BCH shares do not, the ML maximum usually sits on the
-#' bound and is reported without standard errors, with a
-#' `latents_boundary` warning.
+#' When a covariate has direct effects on indicators, classification errors
+#' vary with that covariate. One error matrix pooled over every unit then reads
+#' that difference in measurement as a difference between the classes. Under
+#' `"bch"` and `"ml"` such a fit gives its means and probabilities with a
+#' warning, and `covariates`, `confounders`, and count families are rejected.
+#' [r3step()] conditions on the direct effects with `dif`.
 #'
-#' On an [lta()] fit, `level = "individuals"` uses one row per occasion and
-#' relates the outcome to the profile at that occasion, with the
-#' group-clustered variance accounting for the repeated occasions. It is a
-#' marginal profile-outcome analysis, not a model of outcome effects on
-#' transitions.
+#' ## Methods and boundary behavior
 #'
-#' @section Class regressions and count outcomes:
-#' With `covariates`, or a count `family` under `"ml"`, step three is a
-#' generalized linear model in each class. The ML model is searched from the
-#' proportional and the modal fit, and from the BCH fit when the error
-#' matrix can be inverted; a start that does not exist (BCH weights with a
-#' negative residual variance, a class whose modal units do not vary in a
-#' covariate) is left out. Its result is reported only at an interior
-#' maximum of the likelihood. A stationary point whose information is not
-#' positive definite (a saddle, or coefficients the units do not identify)
-#' raises `latents_singular_information`. A boundary raises
-#' `latents_boundary_fit`: a normal class with no residual variance left, a
-#' negative-binomial dispersion at zero (the Poisson limit; use
-#' `family = "poisson"`), or a count class whose fitted mean is zero for
-#' every unit (a class of zero counts), under any method.
+#' `"bch"` and `"ml"` are the main bias-corrected estimators, whereas
+#' `"proportional"` and `"modal"` serve as uncorrected baselines. Under `"ml"`,
+#' the class sizes are fixed at the average posteriors, as in Latent GOLD's
+#' step-three model. Because `"ml"` relies on within-class distributional
+#' assumptions, skewness or a wrong variance constraint can bias means more
+#' than `"bch"`.
 #'
-#' BCH weights can be negative, so the weighted mean of a count without
-#' covariates can be negative too; it is then reported without a standard
-#' error, an interval or a test, with a `latents_bch_out_of_range` warning.
-#' With `confounders`, the BCH means of a normal outcome need no variance,
-#' so a negative weighted variance does not stop them.
+#' For categorical outcomes, negative BCH weights can push estimated
+#' probabilities outside `[0, 1]`. Intervals and tests are then omitted with a
+#' warning. Under `"ml"`, probabilities stay in range. Where the BCH shares do
+#' not, however, the ML maximum usually sits on the bound, and boundary
+#' solutions omit standard errors with a warning.
 #'
-#' A sandwich variance sums the scores of each independent unit. A term
-#' whose scores sum to zero within every unit (a covariate that varies in
-#' one group only) has no estimable variance: its standard error, and its
-#' tests, are `NA`, with a `latents_small_classes` warning.
+#' On [lta()] fits, `level = "individuals"` analyzes occasion-level marginal
+#' associations rather than outcome effects on transitions. It uses one row per
+#' occasion, and the group-clustered variance accounts for the repeated
+#' occasions.
 #'
-#' @section Standard errors:
-#' The variance is a sandwich over the `G` independent units (the groups,
-#' or the observations under `vcov_type = "independent"`) with the
-#' `G / (G - 1)` small-sample factor. It needs more units than classes;
-#' with as many or fewer, the analysis is refused
-#' (`latents_too_few_groups`). A class carried by one unit (Kish's
-#' effective number of units carrying it below 1.5) has no standard error:
-#' its interval and the contrasts involving it are `NA`, with a
-#' `latents_small_classes` warning.
+#' ## Transitions as classes
 #'
-#' @section Step-one uncertainty:
-#' With `step_one = "fixed"` the intervals ignore the uncertainty of the
+#' With `level = "transitions"`, every pair of consecutive occasions at which a
+#' person was observed is a unit. Each occasion is classified from its own
+#' indicators. The classification-error matrix of the pair is therefore the
+#' Kronecker product of the occasion matrix with itself (Di Mari, Oberski and
+#' Vermunt 2016), a matrix that holds every product of two of its entries.
+#'
+#' The fit may have occasion-specific or second-order transitions. It must have
+#' one group class, invariant measurement, no covariates, and no stayer class.
+#' `covariates`, `confounders`, `event`, `"lanza"`, and
+#' `step_one = "estimated"` are not available here.
+#'
+#' ## The Lanza-Tran-Bray method
+#'
+#' `"lanza"` is the approach of Lanza, Tran and Bray (2013), Mplus's former
+#' DCON and DCAT and Latent GOLD's `profile = LTB`. The classes of `x` were
+#' estimated with the outcome among its `profile_covariates`. The method takes
+#' `level = "individuals"` without `covariates`, `confounders`, or `family`.
+#'
+#' For a numeric outcome, adding its square as a second covariate of `x`
+#' relaxes the equal-variance assumption (Bakk, Oberski and Vermunt 2016). The
+#' standard errors are the sandwich of the weighted means and ignore that the
+#' step-one weights are estimated. The sandwich is a variance estimator that
+#' does not rely on the model for the outcome being right.
+#'
+#' For a categorical outcome, the `profile_covariates` of `x` must be a full
+#' coding of its categories and nothing else: a 0/1 column for each category
+#' but one. The outcome must be observed for every unit, and `x` must have one
+#' group class.
+#'
+#' Bayes' theorem then gives the probability of each category in each class. It
+#' starts from the class probabilities given the category and from the sample
+#' shares of the categories. The standard errors are the delta method on it, a
+#' first-order approximation, with the sandwich covariance of the step-one
+#' coefficients (Asparouhov and Muthen 2014). The joint model of class and
+#' outcome is then saturated, so the estimates are those of the step-one model
+#' with the outcome as one more nominal indicator.
+#'
+#' ## Pseudo-class draws
+#'
+#' `"pseudo_class"` is the method of Wang, Brown and Bandeen-Roche (2005),
+#' Mplus's former `AUXILIARY (e)`. The estimate is the mean over the draws. Its
+#' variance adds `(1 + 1/draws)` times the variance between the draws to the
+#' mean variance within them, as [pool_imputations()] pools imputed data sets.
+#'
+#' The table gains these columns:
+#'
+#' * `df`: Rubin's degrees of freedom, which the intervals and tests use.
+#' * `within` and `between`: The variance within and between the draws.
+#' * `fmi`: The fraction of missing information.
+#'
+#' Estimates are pooled on the reported scale, so the interval of a probability
+#' is symmetric and can leave the unit interval.
+#'
+#' `contrast = "overall"` tests that a numeric outcome has the same mean in
+#' every class, and is not available for a categorical outcome or with
+#' `covariates`. The class differences are averaged over the draws and their
+#' covariances are pooled in the same way. The Wald statistic has a chi-square
+#' distribution with one degree of freedom per class but one.
+#'
+#' The method is not available with `event`, `confounders`,
+#' `step_one = "estimated"`, known classes, or trajectory fits.
+#'
+#' ## Class regressions and count outcomes
+#'
+#' With `covariates` or count families under `"ml"`, step three fits
+#' class-specific generalized linear models. They are initialized from
+#' proportional, modal, and (when invertible) BCH fits, and a start that does
+#' not exist is left out.
+#'
+#' The result is reported only at an interior maximum of the likelihood. These
+#' results are therefore refused:
+#'
+#' * A normal class with no residual variance left.
+#' * A negative-binomial dispersion at zero; use `family = "poisson"`.
+#' * A class of zero counts, under any method.
+#' * A stationary point that the units do not identify.
+#'
+#' Negative BCH weights can make the weighted mean of a count without
+#' covariates negative. It is then reported without a standard error, an
+#' interval, or a test, with a warning. With `confounders`, BCH means for
+#' normal outcomes do not require a variance estimate, so negative weighted
+#' variances do not halt estimation.
+#'
+#' A term whose scores sum to zero within every independent unit, such as a
+#' covariate that varies in one group only, has no estimable variance. Its
+#' standard error and tests are `NA`, with a warning.
+#'
+#' ## Inverse propensity weights
+#'
+#' Under `ipw = "class"`, the weighted class means estimate the mean outcome
+#' had every unit been in each class. This holds provided the confounders are
+#' all measured, every unit has a positive propensity for every class, and the
+#' propensity model holds.
+#'
+#' Under `ipw = "bray"`, one weight serves every class. With certain
+#' classification it is the inverse propensity of the unit's own class. With
+#' uncertain classification it mixes the classes' propensities and does not
+#' balance the confounders between the classes.
+#'
+#' For example, take two equally frequent values of a confounder,
+#' propensities 0.1 and 0.5, four in five units classified correctly, and an
+#' outcome equal to the confounder in both classes. The means are then 0.634
+#' and 0.505, where `"class"` gives 0.5 and 0.5.
+#'
+#' ## Time to an event
+#'
+#' With `event`, the logarithm of time in each class is a location plus a scale
+#' times an error, as in survival-mixtures. The table has one row per class and
+#' `parameter`, with `events`, the weighted events of the class. The values of
+#' `parameter` are:
+#'
+#' * `"location"`.
+#' * `"scale"`, which `"exponential"` does not have.
+#' * `"median"`, the median time.
+#'
+#' `contrast` compares the locations, which are differences of log time. The
+#' methods differ in what they maximize:
+#'
+#' * `"ml"` maximizes the step-three likelihood with the class sizes and
+#'   classification errors fixed. `variance = "equal"` shares the scale, and is
+#'   refused for `"exponential"`, which has none.
+#' * `"bch"`, `"proportional"`, and `"modal"` solve each class's weighted
+#'   score. BCH weights can be negative, so a class whose weighted events are
+#'   not positive, or whose weighted log likelihood has no maximum, is refused.
+#' * `"two_stage"` is the two-stage joint estimator (Bakk and Kuha 2018;
+#'   `lcmm::externVar(method = "twoStageJoint")`). It maximizes the joint
+#'   likelihood of the step-one model and the time over the survival model
+#'   alone, with each unit's step-one posterior probabilities as the prior of
+#'   its class. `variance = "equal"` with `"weibull"` gives the classes
+#'   proportional hazards. The standard errors hold step one fixed.
+#'
+#' A class without an event of its own has no survival model under any method
+#' and is refused. `event` cannot be a column that defined the classes. It
+#' cannot be combined with `covariates`, `confounders`,
+#' `step_one = "estimated"`, `"lanza"`, `"pseudo_class"`, known classes, or a
+#' Cox model.
+#'
+#' ## Starting values
+#'
+#' Likelihoods under `"ml"` are maximized from fixed starts plus 20 seeded
+#' random starts. Results therefore do not depend on the caller's seed, though
+#' a global maximum is not guaranteed.
+#'
+#' ## Standard errors and step-one uncertainty
+#'
+#' Sandwich variances sum scores across `G` independent units with the
+#' `G / (G - 1)` small-sample factor and require more units than classes. A
+#' class carried by a single independent unit has no standard error. This is
+#' the case when Kish's effective number of units carrying it is below `1.5`.
+#' Its interval and the contrasts involving it are `NA`, with a warning.
+#'
+#' Under `step_one = "fixed"`, the intervals ignore the uncertainty of the
 #' classification-error probabilities, which lowers their coverage when
-#' classification is uncertain. `"estimated"` adds the first-order
-#' contribution of the step-one covariance, with the data and modal
-#' assignments held fixed; the estimates
-#' are unchanged, the standard errors and intervals grow, and the tests use
-#' the corrected covariance. The first-stage contribution uses its
-#' model-based observed information, even when the step-three sandwich is
-#' clustered; it does not add a robust first-stage covariance for residual
-#' dependence outside the fitted model. The correction is a large-sample one: in a
-#' small, poorly separated sample the intervals still cover less than the
-#' nominal level. The modal method is unaffected, as it uses no posteriors.
-#' A staged fit or a fit with a held measurement block does not carry the
-#' measurement covariance needed by this correction; use `step_one = "fixed"`
-#' to report inference conditional on that measurement.
+#' classification is uncertain.
+#'
+#' Setting `step_one = "estimated"` adds first-order measurement covariance to
+#' the step-three covariance while keeping point estimates unchanged, so
+#' standard errors and intervals grow. It uses model-based observed information
+#' for the first stage, even when the step-three sandwich is clustered. It is a
+#' large-sample correction: in a small, poorly separated sample the intervals
+#' still cover less than the nominal level. The modal method is unaffected, as
+#' it uses no posteriors.
+#'
 #' Neither option includes the uncertainty of having selected the class
 #' solution.
 #'
-#' @section Known classes:
-#' On a fit with known classes the classification errors are pooled over
-#' the known classes: one error matrix from every classified unit of every
-#' known class, each unit's posteriors those under its own known class, and
-#' for ML one set of class sizes, the average posteriors over every unit.
-#' These are the errors whose inverse Mplus's BCH weights use under
-#' `KNOWNCLASS` (`SAVEDATA: SAVE = BCHWEIGHTS`) and whose logits its manual
-#' three-step model fixes (Asparouhov and Muthen 2014). When the known
-#' classes are classified with different accuracy, weights conditioned on the
-#' known class would differ from these; they are not offered.
+#' ## Known classes
 #'
-#' The first rows (`known_class` `NA`) relate the outcome to the profiles
-#' over every unit. With `"bch"`, `"proportional"` and `"modal"`, the same
-#' analysis follows on the units of each known class, with the pooled
-#' errors, as a user of Mplus's BCH weights would run it in each known
-#' class; contrasts and the `adjust` correction are within each set of rows.
-#' The ML model gives the rows over every unit only: within a known class it
-#' would also need that class's sizes, which it does not choose. A known
-#' class has no group classes and no step-one correction:
-#' `level = "groups"` raises `latents_bad_argument` and
-#' `step_one = "estimated"` raises `latents_unsupported_three_step`. Under
-#' `invariance = "none"` each known class numbers its own profiles, so
-#' pooling their errors is meaningless, and the fit is refused.
+#' For fits with known classes, classification errors are pooled across known
+#' classes using each unit's posteriors under its own known class, and ML uses
+#' overall average posteriors as class sizes. These are the errors whose
+#' inverse Mplus's BCH weights use under `KNOWNCLASS` (Asparouhov and Muthen
+#' 2014). Weights conditioned on the known class would differ from these when
+#' the known classes are classified with different accuracy; they are not
+#' offered.
 #'
+#' The table begins with overall rows, whose `known_class` is `NA`. For
+#' `"bch"`, `"proportional"`, and `"modal"`, the same rows within each known
+#' class follow. `"ml"` gives only the overall rows, because within a known
+#' class it would also need that class's sizes. Contrasts and the `adjust`
+#' correction are within each set of rows.
+#'
+#' A known class has no group classes, so `level = "groups"` is refused, as is
+#' `step_one = "estimated"`. Under `invariance = "none"` each known class
+#' numbers its own profiles, so pooling their errors would be meaningless.
+#'
+#' @param x The fitted model whose classes are compared, which must have no
+#'   membership covariates (except under `"lanza"`). The supported fits are
+#'   listed under Accepted fits.
+#' @param data The data frame containing the outcome in the same row order as
+#'   the fit. Shared columns are checked row by row against the fit, and
+#'   trajectory models expect the data used to fit the model.
+#' @param outcome Name of the outcome column in `data`, which cannot be an
+#'   indicator of `x` or contain infinite values. Missing values need
+#'   `missing = "exclude"`. Numeric columns yield class means, whereas factor,
+#'   character, or logical columns yield category probabilities. For
+#'   `level = "groups"` the outcome must be constant within each group, and for
+#'   trajectory models it must be constant within each person.
+#' @param level Which class level receives the outcome comparison, defaulting
+#'   to `"individuals"`. A trajectory model has person classes only, so leave the
+#'   default; the output then reports `"persons"`.
+#'   * `"individuals"`: Relates the outcome to the observation-level profiles or
+#'     classes.
+#'   * `"groups"`: Relates the outcome to the group classes of a two-level fit.
+#'   * `"transitions"`: Relates the outcome to pairs of consecutive [lta()]
+#'     profiles (`K^2` classes, reported as `from` and `to`), reading the outcome
+#'     at the later occasion and clustering standard errors by person. See
+#'     Transitions as classes.
+#' @param method How step three links the outcome to the classes, defaulting to
+#'   `"bch"`.
+#'   * `"bch"`: Applies Bolck-Croon-Hagenaars weights from the inverse
+#'     classification-error matrix to compute weighted means. Each unit gets one
+#'     weight per class.
+#'   * `"proportional"`: Weights each unit by its posterior class probabilities
+#'     without correcting for classification error.
+#'   * `"modal"`: Assigns each unit fully to its most probable class without
+#'     correcting for classification error.
+#'   * `"ml"`: Fits a maximum-likelihood step-three model where assigned classes
+#'     reflect true classes through step-one error rates. The outcome has a
+#'     normal or multinomial distribution within each true class.
+#'   * `"lanza"`: Uses posterior-weighted means from a fit that already included
+#'     the outcome in `profile_covariates` (or Bayes' theorem on full dummy
+#'     coding for categorical outcomes). See The Lanza-Tran-Bray method.
+#'   * `"pseudo_class"`: Draws classes `draws` times from posterior
+#'     probabilities, runs uncorrected modal analyses, and pools results with
+#'     Rubin's rules. Like `"proportional"`, it does not correct for
+#'     classification error. See Pseudo-class draws.
+#'   * `"two_stage"`: Fits a two-stage joint survival model for a time-to-event
+#'     outcome specified in `event`, holding step-one parameters fixed. See Time
+#'     to an event.
+#' @param ci_level Confidence level for intervals, defaulting to `0.95`.
+#'   Changing it widens or narrows all reported intervals.
+#' @param contrast What summary table is returned, defaulting to `"none"`.
+#'   * `"none"`: Reports each class's mean or each category's probability with a
+#'     confidence interval and no test.
+#'   * `"pairs"`: Reports pairwise class differences, each tested against zero.
+#'   * `"overall"`: Reports one Wald test that every class has the same mean, or
+#'     the same category distribution.
+#' @param adjust Multiplicity adjustment applied to pairwise p-values in
+#'   `p_adjusted`, defaulting to `"BH"`. With a binary outcome, its two
+#'   complementary category rows count as one test per class pair; with more
+#'   categories, every reported category difference counts.
+#'   * `"BH"`: Benjamini-Hochberg false discovery rate control.
+#'   * `"holm"`: Holm family-wise error rate control.
+#'   * `"hochberg"`: Hochberg family-wise error rate control.
+#'   * `"hommel"`: Hommel family-wise error rate control.
+#'   * `"bonferroni"`: Bonferroni family-wise error rate control.
+#'   * `"BY"`: Benjamini-Yekutieli false discovery rate control under arbitrary
+#'     dependence.
+#'   * `"none"`: Leaves `p_adjusted` equal to `p_value`.
+#' @param vcov_type How the covariance matrix of estimates is computed,
+#'   defaulting to `"cluster"`.
+#'   * `"cluster"`: Uses a cluster sandwich variance over the fit's groups
+#'     (persons in transition and trajectory fits, observations in single-level
+#'     fits).
+#'   * `"independent"`: Uses a sandwich variance treating every observation as
+#'     independent, which ignores the nesting.
+#'   * `"observed"`: Uses the inverse observed information of the step-three
+#'     model, available only for `"ml"` with a numeric outcome or `"two_stage"`.
+#'     It also ignores the nesting. These are the errors Mplus reports for
+#'     DU3STEP and DE3STEP under `ESTIMATOR = ML`.
+#' @param variance Controls whether numeric outcome variances in `"ml"` are
+#'   `"varying"` (default) across classes or `"equal"` across classes. The
+#'   argument also applies to `method = "two_stage"`. It is rejected with the
+#'   other methods, with a categorical outcome, and with `family = "poisson"`.
+#' @param step_one Whether standard errors include the uncertainty of the
+#'   step-one measurement parameters. See Standard errors and step-one
+#'   uncertainty.
+#'   * `"fixed"` (default): Treats the step-one parameters as known.
+#'   * `"estimated"`: Adds their first-order uncertainty. It is available for
+#'     supported [lpa()], [lca()], [multilpa()], and [multilca()] fits at either
+#'     level, when their Wald inference is available and their measurement was
+#'     estimated jointly. Transition fits, trajectory models, staged fits, fits
+#'     with a held measurement block, and fits with `constraints` are refused. It
+#'     is also not available with `covariates` or a count `family` under `"ml"`.
+#' @param missing How missing outcome values are handled. An outcome missing
+#'   for every unit is refused. At `level = "groups"`, missingness must be
+#'   uniform within each group.
+#'   * `"error"` (default): Stops when the outcome has a missing value.
+#'   * `"exclude"`: Drops units lacking the outcome from step-three estimates.
+#'     Step-one posteriors, error rates, and ML class sizes still come from all
+#'     classified units, as in Mplus. This assumes the outcome is missing at
+#'     random given the classes.
+#' @param covariates Numeric, complete columns of `data` that predict a numeric
+#'   outcome within each class, through class-specific regressions with an
+#'   intercept and slopes under the chosen correction. This is the distal-outcome
+#'   model of Bakk and Vermunt (2016) and of Mplus's manual BCH and ML three-step
+#'   regressions. Under `"ml"`, they also predict class membership in a joint
+#'   multinomial logit, as in Latent GOLD's `Cluster <- 1 + x`. They are refused
+#'   for a categorical outcome or a fit with known classes. Defaults to
+#'   `character()`.
+#' @param family Distribution family for a numeric outcome within classes,
+#'   defaulting to `NULL` (which uses `"gaussian"`). A count family needs
+#'   non-negative whole numbers. Without covariates, `"bch"`, `"proportional"`,
+#'   and `"modal"` give the same class means under every family, whereas `"ml"`
+#'   uses the family's likelihood.
+#'   * `"gaussian"`: Normal distribution with identity link.
+#'   * `"poisson"`: Poisson counts with log link.
+#'   * `"negative_binomial"`: Negative binomial counts (NB2 with variance
+#'     `mu + alpha * mu^2`) with log link and class-specific dispersion `alpha`.
+#' @param confounders Numeric, complete columns of `data` treated as
+#'   confounders of class membership on a numeric outcome under `method = "bch"`.
+#'   Class membership is taken as the exposure. The propensity of each class is
+#'   its probability given the confounders in the bias-adjusted model of
+#'   [r3step()], and propensities are held fixed in standard errors, as in Latent
+#'   GOLD. See Inverse propensity weights. Defaults to `character()`.
+#' @param ipw Inverse propensity weighting scheme used with `confounders`,
+#'   defaulting to `"class"`.
+#'   * `"class"`: Weights unit `i` for class `k` by `1 / e_k(z_i)` (Le, Clouth
+#'     and Vermunt 2025; Latent GOLD's default).
+#'   * `"bray"`: Uses one weight per unit, `1 / sum_k(p_ik * e_k(z_i))`, where
+#'     `p_ik` is the unit's posterior class probability. These are the weights of
+#'     Latent GOLD's `bray` option, named for Bray et al. (2019).
+#' @param event Optional name of an event indicator column, `1` or `TRUE` for
+#'   an event and `0` or `FALSE` for right-censoring. It turns `outcome` into the
+#'   time to an event. `family` is then `"weibull"` (default), `"exponential"`,
+#'   `"lognormal"`, or `"loglogistic"`. See Time to an event.
+#' @param draws Number of posterior draws for `method = "pseudo_class"`,
+#'   defaulting to `20` and requiring a whole number of at least `2`. Giving it
+#'   with another method is refused. Call `set.seed()` beforehand for
+#'   reproducibility.
+#' @return
+#' Returns a data frame that prints as a formatted table, whose rows and
+#' columns depend on `contrast`.
+#'
+#' With `contrast = "none"`, there is one row per class, or per class and
+#' category. The interval of a probability is formed on the logit scale. The
+#' columns are:
+#'
+#' * `level`, `method`, `class`, and `category` for a categorical outcome.
+#' * `estimate`, `standard_error`, `conf_low`, and `conf_high`.
+#' * `variance`: The outcome variance in the class, for a numeric outcome under
+#'   `"ml"`.
+#' * `effective_n`: Kish's effective number of units behind the class's
+#'   weights. Under `"ml"` it is the expected number of units in the class.
+#'
+#' With `contrast = "pairs"`, there is one row per class pair, or per pair and
+#' category. The columns are:
+#'
+#' * `level`, `method`, `class`, `reference_class`, and `category` for a
+#'   categorical outcome.
+#' * `estimate` (class minus reference) and `standard_error`.
+#' * `statistic`, `p_value`, `p_adjusted`, `conf_low`, and `conf_high`.
+#'
+#' With `contrast = "overall"`, there is one row, with these columns:
+#'
+#' * `level` and `method`.
+#' * `statistic`: The Wald chi-square.
+#' * `df`: `K - 1` for a mean with `K` classes, and `(K - 1)(C - 1)` for `C`
+#'   categories.
+#' * `p_value`.
+#'
+#' With `covariates`, the rows are different:
+#'
+#' * `"none"` gives one row per class and `term` on the scale of the link, with
+#'   `statistic`, `p_value`, and `p_adjusted` (for slopes). A
+#'   `residual_variance` or `dispersion` row per class follows.
+#' * `"pairs"` gives the class differences of each term.
+#' * `"overall"` gives one Wald test per term that it is equal across classes,
+#'   as Latent GOLD's Wald(=).
+#'
+#' A count outcome without covariates under `"ml"` gives the class means with a
+#' delta method error, and a `dispersion` column for the negative binomial.
+#'
+#' Attributes record `vcov_type`, `step_one`, and (where applicable) `adjust`,
+#' `variance`, and `family`. Known-class tables begin with a `known_class`
+#' column.
+#'
+#' `plot()` draws the means, probabilities, or class differences as a forest
+#' plot with the numbers beside it. It shades rows with a p-value, adjusted by
+#' `adjust`, below `1 - ci_level`. Overall tests, class regressions, and tables
+#' of a time to an event have no plot.
 #' @references
 #' Asparouhov, T., & Muthen, B. (2014). Auxiliary variables in mixture
 #' modeling: Using the BCH method in Mplus to estimate a distal outcome model
-#' and an arbitrary secondary model. *Mplus Web Notes*, 21.
+#' and an arbitrary secondary model. _Mplus Web Notes_, 21.
+#'
+#' Bakk, Z., & Kuha, J. (2018). Two-step estimation of models between latent
+#' classes and external variables. _Psychometrika_, 83(4), 871-892.
+#' \doi{10.1007/s11336-017-9592-7}
 #'
 #' Bakk, Z., & Vermunt, J. K. (2016). Robustness of stepwise latent class
-#' modeling with continuous distal outcomes. *Structural Equation Modeling*,
+#' modeling with continuous distal outcomes. _Structural Equation Modeling_,
 #' 23(1), 20-31.
 #'
 #' Bakk, Z., Oberski, D. L., & Vermunt, J. K. (2016). Relating latent class
 #' membership to continuous distal outcomes: Improving the LTB approach and a
-#' modified three-step implementation. *Structural Equation Modeling*, 23(2),
+#' modified three-step implementation. _Structural Equation Modeling_, 23(2),
 #' 278-289.
 #'
 #' Di Mari, R., Oberski, D. L., & Vermunt, J. K. (2016). Bias-adjusted
-#' three-step latent Markov modeling with covariates. *Structural Equation
-#' Modeling*, 23(5), 649-660.
+#' three-step latent Markov modeling with covariates. _Structural Equation
+#' Modeling_, 23(5), 649-660.
 #'
-#' Wang, C.-P., Brown, C. H., & Bandeen-Roche, K. (2005). Residual
-#' diagnostics for growth mixture models: Examining the impact of a
-#' preventive intervention on multiple trajectories of aggressive behavior.
-#' *Journal of the American Statistical Association*, 100(471), 1054-1076.
+#' Wang, C.-P., Brown, C. H., & Bandeen-Roche, K. (2005). Residual diagnostics
+#' for growth mixture models: Examining the impact of a preventive intervention
+#' on multiple trajectories of aggressive behavior. _Journal of the American
+#' Statistical Association_, 100(471), 1054-1076.
 #'
-#' Lanza, S. T., Tran, Y., & Bray, B. C. (2013). Inclusion of a distal
-#' outcome in mixture models: A new approach. *Structural Equation
-#' Modeling*, 20(1), 1-26.
+#' Lanza, S. T., Tran, Y., & Bray, B. C. (2013). Inclusion of a distal outcome
+#' in mixture models: A new approach. _Structural Equation Modeling_, 20(1),
+#' 1-26.
 #'
 #' Bray, B. C., Dziak, J. J., Patrick, M. E., & Lanza, S. T. (2019). Inverse
 #' propensity score weighting with a latent class exposure: Estimating the
-#' causal effect of reported reasons for alcohol use on problem alcohol use
-#' 16 years later. *Prevention Science*, 20, 394-406.
+#' causal effect of reported reasons for alcohol use on problem alcohol use 16
+#' years later. _Prevention Science_, 20, 394-406.
 #'
 #' Le, T. T., Clouth, F. J., & Vermunt, J. K. (2025). Causal latent class
 #' analysis with distal outcomes: A modified three-step method using inverse
-#' propensity weighting. *Multivariate Behavioral Research*.
-#'
-#' @seealso [r3step()] for covariates of class membership; [fit_staged()];
-#'   `get_results(x, "classification_errors")` for the error matrix the
-#'   correction uses.
+#' propensity weighting. _Multivariate Behavioral Research_.
+#' @seealso
+#' [r3step()] for covariates of class membership; [fit_staged()];
+#' `get_results(x, "classification_errors")` for the error matrix the
+#' correction uses.
 #' @examples
 #' set.seed(11)
 #' group <- rep(seq_len(40), each = 10)
@@ -1555,236 +1591,218 @@ three_step <- function(x, data, outcome,
   scaled / rowSums(scaled)
 }
 
-#' Regress latent class membership on covariates not used to define the classes,
-#' correcting for classification error
+#' Regress latent class membership on covariates not used to define the classes, correcting for classification error
 #'
 #' @description
 #' `r3step()` regresses membership in the classes of a fitted model on
-#' covariates that were not used to define them, holding the measurement
-#' model fixed. Treating the assigned classes as known outcomes distorts the
-#' associations; the three-step approach instead treats each assignment as
-#' an imperfect indicator of the true class, with the classification-error
-#' probabilities of the fitted model built into a multinomial logit.
-#' Coefficients are changes in the log odds of a class
-#' against the reference class, the last one, holding the other covariates
-#' constant; their exponentials are odds ratios. A transition fit can also
-#' have its initial state and transitions regressed on covariates, a
-#' separate specification. The correction assumes the classification-error
-#' probabilities do not vary with the covariates within a class; the
-#' standard errors treat them as fixed and ignore the choice of class
-#' solution, so interval coverage can fall below the nominal level when the
-#' classes are poorly separated; inspect the error matrix with
+#' covariates that were not used to define them, while holding the measurement
+#' model fixed. Treating assigned classes as known outcomes distorts the
+#' associations. The three-step approach instead treats each assignment as an
+#' imperfect indicator of the true class, building the classification-error
+#' probabilities of the fitted model into a multinomial logit.
+#'
+#' Each coefficient gives the change in the log odds of a class relative to the
+#' last class, which acts as the reference class, while holding the other
+#' covariates constant. Taking the exponent of a coefficient gives an odds
+#' ratio. For a transition fit, you can also regress the initial state and
+#' transitions on covariates as a separate specification.
+#'
+#' The correction assumes that classification-error probabilities do not vary
+#' with the covariates within a class. Standard errors treat those
+#' probabilities as fixed and ignore the choice of class solution, so interval
+#' coverage can fall below the nominal level when classes are poorly separated.
+#' You can inspect the error matrix with
 #' `get_results(x, "classification_errors")`. Associations are not causal
 #' effects.
 #'
-#' @param x The fitted model whose class membership is regressed. It must
-#'   have no membership covariates, unless they are among `dif`. Accepted:
-#'   * a profile or class fit from [lpa()], [lca()], [multilpa()] or
-#'     [multilca()] (the default `family = "profiles"`): takes `covariates`;
-#'   * an [lta()] fit with its default homogeneous first-order transitions,
-#'     invariant measurement and continuous or categorical indicators:
-#'     takes `covariates`, or `initial_covariates` and
-#'     `transition_covariates`;
-#'   * an [lta()] fit with occasion-specific or second-order transitions,
-#'     or ordinal or count indicators, and invariant measurement: takes
-#'     `initial_covariates` and `transition_covariates` only;
-#'   * a trajectory model that classifies persons: [mixture_regression()]
-#'     with `class_level = "group"`, with or without `random`, fitted
-#'     without `membership` covariates and without `cluster`: takes
-#'     `covariates`;
-#'   * a fit with known classes ([lpa()] or [lca()] with `known_class`)
-#'     whose profiles are shared (`invariance` other than `"none"`): takes
-#'     `covariates`. One regression over every unit, with the classification
-#'     errors pooled over the known classes as in [three_step()] (see its
-#'     *Known classes*) and Mplus's manual three-step; an indicator of the
-#'     known class can be one of the `covariates`. `level = "groups"` and
-#'     `by_group_class = TRUE` raise `latents_bad_argument`.
+#' @details
+#' ## Transition fits
 #'
-#'   Refused with `latents_unsupported_three_step`: a fit with membership
-#'   covariates; the other `multilpa()` families (additive, dispersion and
-#'   cross-level); an `lta()` fit with initial or transition covariates, a
-#'   stayer class or, for `initial_covariates` and `transition_covariates`,
-#'   occasion-specific measurement or more than one group class; a mixture
-#'   regression that classifies observations; a multilevel growth
-#'   mixture (`cluster`); and a fit with known classes under
-#'   `invariance = "none"`. A fit with sampling weights raises
-#'   `latents_unsupported_weights`, and one with a noise component
-#'   `latents_unsupported_noise`.
-#' @param data The data frame carrying the covariates, in the fit's row
-#'   order; columns shared with the fit are checked row by row, and a frame
-#'   that does not match raises `latents_bad_inference_data`.
-#' @param covariates Names of numeric columns, complete and finite, that
-#'   are not indicators of `x`. For `level = "groups"` each must be
-#'   constant within a group; for a trajectory model, constant within a
-#'   person and not part of the trajectory regression.
-#' @param level Which class membership is predicted:
-#'   * `"individuals"` (default): membership of the observations in the
-#'     profiles (classes);
-#'   * `"groups"`: membership of the groups in the group classes of a
-#'     two-level fit.
-#'
-#'   A trajectory model has person classes only: leave `level` at its
-#'   default (the result reports `level = "persons"` and the outcomes
-#'   `class_1`, `class_2` and so on); `"groups"` raises
-#'   `latents_bad_argument`.
-#' @param ci_level Confidence level of the intervals (default 0.95).
-#' @param vcov_type Covariance estimator of the coefficients:
-#'   * `"robust"` (default): the sandwich clustered on the independent
-#'     units (the fit's groups; the persons of a trajectory model or a
-#'     transition chain). It needs more units than the regression has
-#'     coefficients, and raises `latents_too_few_groups` otherwise;
-#'   * `"observed"`: the inverse of the observed information, which treats
-#'     every observation as independent in the pooled regression; with
-#'     `by_group_class = TRUE`, the model-based variance of the two-level
-#'     likelihood.
-#' @param adjust Multiplicity correction of the p-values across the
-#'   covariate terms of every non-reference class (not the intercepts),
-#'   giving `p_adjusted`. One of the [stats::p.adjust()] methods:
-#'   * `"BH"` (default): Benjamini-Hochberg, controls the false discovery
-#'     rate;
-#'   * `"holm"`, `"hochberg"`, `"hommel"`, `"bonferroni"`: control the
-#'     family-wise error rate;
-#'   * `"BY"`: Benjamini-Yekutieli, controls the false discovery rate under
-#'     any dependence;
-#'   * `"none"`: no correction (`p_adjusted` equals `p_value`).
-#' @param by_group_class Whether the profile intercepts differ between
-#'   group classes:
-#'   * `FALSE` (default): one pooled multinomial logit, with one intercept
-#'     per non-reference profile;
-#'   * `TRUE`: the two-level form of the one-step model, with profile
-#'     intercepts per group class, slopes shared across group classes, and
-#'     the group-class proportions estimated jointly; the group classes
-#'     then capture between-group differences in membership the covariates
-#'     do not explain. Only for `level = "individuals"` on a profile or
-#'     class fit; a transition fit, a trajectory model and
-#'     `level = "groups"` raise `latents_bad_argument`.
-#' @param initial_covariates,transition_covariates For an [lta()] fit with
-#'   one group class: covariates of the profile at the first occasion
-#'   (constant within a person) and of every transition (read at the
-#'   destination occasion, so they may vary over occasions). Either one fits
-#'   the three-step latent Markov model (see *Transition fits*) instead of
-#'   the occasion-by-occasion profile regression; `covariates`, `level` and
-#'   `by_group_class` are refused then (`latents_bad_argument`).
-#' @param draws `NULL` (default) for the correction for classification error,
-#'   or the number of pseudo-class draws (Wang, Brown and Bandeen-Roche 2005;
-#'   a whole number of at least 2, Mplus uses 20). Each unit's class is then
-#'   drawn that many times from its posterior class probabilities, the
-#'   multinomial regression of the drawn class on the covariates is fitted
-#'   in every draw without a correction, and the draws are pooled with
-#'   Rubin's rules as in [three_step()] with `method = "pseudo_class"`; the
-#'   table gains `method`, `df`, `within`, `between` and `fmi`. The slopes
-#'   are attenuated towards zero when classification is uncertain. Call
-#'   `set.seed()` first for a reproducible table. Not with `by_group_class`,
-#'   `dif`, `initial_covariates`, `transition_covariates`, known classes or
-#'   trajectory fits (`latents_unsupported_three_step`).
-#' @param dif Covariates among `covariates` with differential item
-#'   functioning: the step-one fit has a direct effect of them on an
-#'   indicator, or has them as membership covariates. The classification
-#'   errors are then computed in each category of the `dif` covariates (at
-#'   most 10 values each), and each unit's assigned class is weighed by the
-#'   errors of its own category (Vermunt and Magidson 2021, Latent GOLD's
-#'   `dif =`). Every step-one covariate must be in `dif`, and every `dif`
-#'   covariate must enter step one: errors computed within the categories of
-#'   a covariate step one never used would absorb part of its effect on
-#'   class membership (`latents_bad_argument`). Fit step one as
-#'   they prescribe, with the `dif` covariates both as `profile_covariates`
-#'   and in `direct_effects`: with the direct effects alone, the classes'
-#'   dependence on the covariate leaks into the direct effects and the
-#'   adjustment removes only part of the bias. Only for a profile or class
-#'   fit at `level = "individuals"` without `by_group_class`; other fits
-#'   raise `latents_unsupported_three_step`. Default: none.
-#'
-#' @return A `data.frame`, one row per coefficient.
-#'
-#'   With `covariates`: one row per non-reference class and term (the
-#'   intercept and each covariate), with the columns `level`, `outcome`
-#'   (the class the logit is for: `profile_1`, `group_class_1` or
-#'   `class_1`), `term`, `estimate` (log odds against the last class),
-#'   `standard_error`, `statistic` (the estimate over its standard error),
-#'   `p_value`, `p_adjusted` (`NA` on the intercept rows), `conf_low` and
-#'   `conf_high`. The attribute `reference_class` holds the number of the
-#'   reference class; `vcov_type` and `adjust` are attributes too. With
-#'   `by_group_class = TRUE` each non-reference profile has one intercept
-#'   row per group class (`term` is `group_class_1`, `group_class_2` and so
-#'   on), then the shared slopes; rows with `level = "groups"` hold the
-#'   group-class logits, and the attributes `by_group_class` and
-#'   `log_likelihood` are added.
-#'
-#'   With `initial_covariates` or `transition_covariates`: one row per
-#'   coefficient of the step-three chain, with the columns `block`
-#'   (`"initial"` or `"transition"`), `from` (the origin profile, `NA` for
-#'   an initial logit), `to`, `term` and the estimate columns above
-#'   (`p_adjusted` on the covariate terms), and the attributes
-#'   `log_likelihood`, `classification_errors` (the step-two error matrix,
-#'   rows the true profile), `vcov_type` and `adjust`. Initial logits are
-#'   against the last profile, transition logits against staying, as in
-#'   `lta(initial_covariates =, transition_covariates =)`.
-#'
-#'   Errors: `latents_unsupported_three_step`,
-#'   `latents_unsupported_weights` and `latents_unsupported_noise` for a
-#'   fit the correction does not cover (see `x`); `latents_bad_covariate`
-#'   for a covariate that is an indicator of `x` (also of class
-#'   `multilpa_indicator_reused`), that varies within a group or person
-#'   where one value is needed, or that makes the design rank deficient;
-#'   `latents_bad_data` when `data` lacks a named column;
-#'   `latents_bad_inference_data` when `data` is not the fit's data;
-#'   `latents_bad_argument` for any other invalid argument, including a
-#'   covariate that is not numeric, complete and finite;
-#'   `latents_inseparable_classes` for a fit with a single class at the
-#'   level; `latents_too_few_groups` (see `vcov_type`);
-#'   `latents_no_converge` when the regression does not converge; and
-#'   `latents_boundary_fit` for a separated regression (see *Boundary
-#'   estimates*). [latents-conditions] describes each class.
-#'
-#' @section Plot:
-#' `plot()` on the result of `covariates` returns a ggplot: a forest plot of
-#' the odds ratios `exp(estimate)` of every covariate, class by class, against
-#' the reference class, on a log axis with a line at 1. The odds ratios, their
-#' intervals and p-values (adjusted as `adjust` says) stand beside the points;
-#' the intercepts are left out. Rows with a p-value below `1 - ci_level` are
-#' shaded, with a filled point. `main` and `subtitle` replace the titles, and
-#' `subset()` keeps some of the rows. The classes have the names and colours
-#' of [label_profiles()]. The regressions of `initial_covariates` and
-#' `transition_covariates` have no plot (`latents_nothing_to_plot`).
-#'
-#' @section Transition fits:
-#' With `covariates` and `level = "individuals"`, an [lta()] fit is treated
-#' occasion by occasion: the covariates predict the marginal profile at each
-#' occasion, with the scores clustered by group under `"robust"`. That is
-#' not a model of the initial state or the transitions.
+#' With `covariates` and `level = "individuals"`, an [lta()] fit is analysed
+#' occasion by occasion. Covariates predict the marginal profile at each
+#' occasion, with scores clustered by group under `"robust"`, which does not
+#' model initial states or transitions.
 #'
 #' With `initial_covariates` or `transition_covariates`, each occasion is
-#' classified from its own indicators by the transition fit's measurement
-#' model (with the profile shares pooled over occasions) and assigned to its
-#' modal profile; step three is a hidden Markov model for those assignments
-#' with the classification errors fixed and the initial and transition
-#' logits regressed on the covariates.
-#' The transition fit's own posteriors are not used, because they draw on a
-#' person's other occasions and their errors would not be independent across
-#' occasions as step three assumes. The step-one fit must have one group
-#' class and no covariates.
-#' The step-three chain is homogeneous and first order, even when the
-#' step-one transition structure varies over occasions or has higher order.
-#' It uses one classification-error matrix pooled over occasions. Step-one
-#' occasion-specific measurement is refused because its error probabilities
-#' can change over occasions.
+#' classified from its own indicators using the transition fit's measurement
+#' model (with profile shares pooled over occasions) and assigned to its modal
+#' profile. Step three then fits a hidden Markov model to those assignments
+#' with classification errors fixed and initial and transition logits regressed
+#' on the covariates. The fit's own posteriors are not used, because they draw
+#' on a person's other occasions and their errors would not be independent
+#' across occasions, as step three assumes.
 #'
-#' @section Boundary estimates:
-#' A step-three logit with a coefficient exceeding 20 in centred, scaled
-#' design coordinates, or an average class probability at or below 1e-6
-#' over the contributing design rows, is treated as separated or on a boundary. Wald
-#' inference is refused for that regression (`latents_boundary_fit`), under
-#' both covariance types; changing the covariance estimator does not make
-#' the boundary regular.
+#' The step-one fit must have one group class and no covariates. The step-three
+#' chain is homogeneous and first order, even if step one had occasion-specific
+#' transitions or higher order, and it uses one pooled classification-error
+#' matrix. Step-one occasion-specific measurement is not accepted because error
+#' probabilities can change over occasions.
 #'
+#' ## Boundary estimates
+#'
+#' A step-three logit with a coefficient above 20 in absolute value in centred,
+#' scaled design coordinates, or an average class probability at or below
+#' `1e-6` over the contributing design rows, is treated as separated or on a
+#' boundary. Wald inference is not performed for that regression under either
+#' covariance estimator, and switching `vcov_type` does not remove the boundary
+#' condition.
+#'
+#' @section Plot:
+#' Calling `plot()` on a `covariates` result returns a ggplot forest plot of
+#' odds ratios `exp(estimate)` for every covariate, class by class, against the
+#' reference class on a log axis with a reference line at `1`. Odds ratios,
+#' intervals, and p-values (adjusted as `adjust` says) appear beside the
+#' points, while intercepts are omitted. Rows with a p-value below
+#' `1 - ci_level` are shaded with a filled point. `main` and `subtitle` replace
+#' the titles, `subset()` keeps some of the rows, and classes use the names and
+#' colours from [label_profiles()]. Regressions of `initial_covariates` and
+#' `transition_covariates` have no plot.
+#'
+#' @param x The fitted model whose class membership is regressed. It must have
+#'   no membership covariates unless they appear in `dif`. Accepted models are:
+#'   * a profile or class fit from [lpa()], [lca()], [multilpa()], or
+#'     [multilca()] (the default `family = "profiles"`), which takes
+#'     `covariates`;
+#'   * an [lta()] fit with its default homogeneous first-order transitions,
+#'     invariant measurement, and continuous or categorical indicators, which
+#'     takes `covariates` or `initial_covariates` and `transition_covariates`;
+#'   * an [lta()] fit with occasion-specific or second-order transitions, or
+#'     ordinal or count indicators, with invariant measurement, which takes
+#'     `initial_covariates` and `transition_covariates` only;
+#'   * a trajectory model that classifies persons ([mixture_regression()] with
+#'     `class_level = "group"`, with or without `random`, fitted without
+#'     `membership` covariates and without `cluster`), which takes `covariates`;
+#'   * a fit with known classes ([lpa()] or [lca()] with `known_class`) whose
+#'     profiles are shared (`invariance` other than `"none"`), which takes
+#'     `covariates` and runs one regression over every unit with classification
+#'     errors pooled over the known classes as in [three_step()] (see its *Known
+#'     classes*) and Mplus's manual three-step. An indicator of the known class
+#'     can be one of the `covariates`, and `level = "groups"` and
+#'     `by_group_class = TRUE` are not available.
+#'
+#'   Other fits are not accepted, including fits with membership covariates that
+#'   are not in `dif`, the other [multilpa()] families (additive, dispersion, and
+#'   cross-level), [lta()] fits with initial or transition covariates, a stayer
+#'   class, occasion-specific measurement, or (for `initial_covariates` and
+#'   `transition_covariates`) more than one group class, mixture regressions that
+#'   classify observations, multilevel growth mixtures (`cluster`), known-class
+#'   fits under `invariance = "none"`, fits with sampling weights, fits with a
+#'   sampling design (`strata`, `fpc`, or replicate weights), and fits with a
+#'   noise component.
+#' @param data The data frame that supplies the covariates in the fit's row
+#'   order. Columns shared with the fit are checked row by row against the fit's
+#'   data.
+#' @param covariates Names of numeric columns in `data` that are complete,
+#'   finite, and not indicators of `x`. A constant column, or one that is a
+#'   linear combination of the others, is refused. For `level = "groups"`, each
+#'   column must be constant within a group. For a trajectory model, each column
+#'   must be constant within a person and not part of the trajectory regression.
+#' @param level Which class membership is predicted. The default
+#'   `"individuals"` predicts membership of observations in the profiles or
+#'   classes, while `"groups"` predicts membership of groups in the group classes
+#'   of a two-level fit. The fit needs at least two classes at that level. A
+#'   trajectory model has person classes only, so leave `level` at its default;
+#'   the returned table then reports `level = "persons"` and outcomes named
+#'   `class_1`, `class_2`, and so on.
+#' @param ci_level Confidence level for the intervals. The default is `0.95`.
+#'   Changing it scales the critical value used to form `conf_low` and
+#'   `conf_high` and sets the threshold `1 - ci_level` used for shading in
+#'   `plot()`.
+#' @param vcov_type Covariance estimator for the coefficients. The default
+#'   `"robust"` computes the sandwich covariance clustered on the independent
+#'   units (the fit's groups, or the persons in a trajectory model or transition
+#'   chain), and it requires more units than the regression has coefficients. The
+#'   alternative `"observed"` uses the inverse of the observed information,
+#'   treating every observation as independent in the pooled regression, or the
+#'   model-based variance of the two-level likelihood when
+#'   `by_group_class = TRUE`.
+#' @param adjust Multiplicity correction applied to p-values across the
+#'   covariate terms of every non-reference class (excluding intercepts),
+#'   producing `p_adjusted`. Accepted values are `stats::p.adjust()` methods:
+#'   * `"BH"` (default): Benjamini-Hochberg, controlling the false discovery
+#'     rate.
+#'   * `"holm"`, `"hochberg"`, `"hommel"`, `"bonferroni"`: methods controlling
+#'     the family-wise error rate.
+#'   * `"BY"`: Benjamini-Yekutieli, controlling the false discovery rate under
+#'     any dependence.
+#'   * `"none"`: no adjustment, so `p_adjusted` equals `p_value`.
+#' @param by_group_class Controls whether profile intercepts differ between
+#'   group classes. The default `FALSE` fits one pooled multinomial logit with
+#'   one intercept per non-reference profile. Setting `TRUE` fits the two-level
+#'   form of the one-step model with profile intercepts per group class, slopes
+#'   shared across group classes, and jointly estimated group-class proportions
+#'   so group classes capture unexplained between-group membership differences.
+#'   It applies only to `level = "individuals"` on a profile or class fit, not to
+#'   transition fits, trajectory models, or `level = "groups"`.
+#' @param initial_covariates,transition_covariates For an [lta()] fit with one
+#'   group class, these name covariates for the profile at the first occasion
+#'   (constant within a person) and for every transition (read at the destination
+#'   occasion, so they may vary over occasions). Supplying either one fits the
+#'   three-step latent Markov model (see *Transition fits*) instead of
+#'   occasion-by-occasion profile regression, and `covariates`, `level`,
+#'   `by_group_class`, and `dif` cannot be used with it.
+#' @param dif Covariates among `covariates` that have differential item
+#'   functioning in step one, either through a direct effect on an indicator or
+#'   as membership covariates. Classification errors are computed within each
+#'   category of the `dif` covariates (at most 10 values each), and each unit's
+#'   assigned class is weighted by its own category's error matrix (Vermunt and
+#'   Magidson 2021, Latent GOLD's `dif =`). Every step-one covariate must be in
+#'   `dif`, and every `dif` covariate must enter step one; errors computed within
+#'   the categories of a covariate that step one never used would absorb part of
+#'   its effect on class membership. Fit step one with the `dif` covariates both
+#'   as `profile_covariates` and in `direct_effects`. With the direct effects
+#'   alone, the dependence of the classes on the covariate leaks into the direct
+#'   effects, and the adjustment removes only part of the bias. This option
+#'   applies only to a profile or class fit at `level = "individuals"` without
+#'   `by_group_class`, and the default is empty.
+#' @param draws Default `NULL` uses the classification-error correction.
+#'   Supplying a whole number of at least 2 (Mplus uses 20) runs pseudo-class
+#'   draws (Wang, Brown and Bandeen-Roche 2005): each unit's class is drawn that
+#'   many times from its posterior probabilities, multinomial regression is
+#'   fitted without error correction in each draw, and results are pooled with
+#'   Rubin's rules as in [three_step()] with `method = "pseudo_class"`, adding
+#'   `method`, `df`, `within`, `between`, and `fmi`. Slopes attenuate toward zero
+#'   under classification uncertainty, and calling `set.seed()` first makes the
+#'   table reproducible. It cannot be combined with `by_group_class`, `dif`,
+#'   `initial_covariates`, `transition_covariates`, known classes, or trajectory
+#'   fits.
+#' @return
+#' A data frame with one row per coefficient.
+#'
+#' With `covariates`, each non-reference class and term (intercept and each
+#' covariate) has one row containing `level`, `outcome` (the class the logit
+#' targets, such as `profile_1`, `group_class_1`, or `class_1`), `term`,
+#' `estimate` (log odds against the last class), `standard_error`, `statistic`
+#' (`estimate / standard_error`), `p_value`, `p_adjusted` (`NA` on intercept
+#' rows), `conf_low`, and `conf_high`. Attributes include `reference_class`
+#' (the number of the reference class), `vcov_type`, and `adjust`. With
+#' `by_group_class = TRUE`, each non-reference profile has an intercept row per
+#' group class (`term` is `group_class_1`, `group_class_2`, and so on) followed
+#' by shared slopes, rows with `level = "groups"` hold group-class logits
+#' (`p_adjusted` is `NA` on these too), and `by_group_class` and
+#' `log_likelihood` are added as attributes.
+#'
+#' With `initial_covariates` or `transition_covariates`, rows represent
+#' coefficients of the step-three chain with `block` (`"initial"` or
+#' `"transition"`), `from` (origin profile, `NA` for initial logits), `to`,
+#' `term`, and the estimate columns above (`p_adjusted` on covariate terms),
+#' plus attributes `log_likelihood`, `classification_errors` (step-two error
+#' matrix with true profile in rows), `vcov_type`, and `adjust`. Initial logits
+#' compare against the last profile, and transition logits compare against
+#' staying, as in `lta(initial_covariates =, transition_covariates =)`.
 #' @references
 #' Vermunt, J. K., & Magidson, J. (2021). How to perform three-step latent
-#' class analysis in the presence of measurement non-invariance or
-#' differential item functioning. *Structural Equation Modeling*, 28(3),
-#' 356-364.
+#' class analysis in the presence of measurement non-invariance or differential
+#' item functioning. *Structural Equation Modeling*, 28(3), 356-364.
 #'
-#' @seealso [three_step()] for a distal outcome;
-#'   `multilpa(profile_covariates = )` for the one-step alternative.
+#' Wang, C.-P., Brown, C. H., & Bandeen-Roche, K. (2005). Residual diagnostics
+#' for growth mixture models: Examining the impact of a preventive intervention
+#' on multiple trajectories of aggressive behavior. *Journal of the American
+#' Statistical Association*, 100(471), 1054-1076.
+#' \doi{10.1198/016214505000000501}
+#' @seealso
+#' [three_step()] for a distal outcome; `multilpa(profile_covariates = )` for
+#' the one-step alternative.
 #' @examples
 #' set.seed(21)
 #' g <- rep(seq_len(50), each = 12)

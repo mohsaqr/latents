@@ -2,72 +2,69 @@
 % Please edit documentation in R/wildcards.R
 \name{get_candidates}
 \alias{get_candidates}
-\title{Get the table of every candidate model in an enumeration grid, with its
-criteria and diagnostics}
+\title{Get the table of every candidate model in an enumeration grid, with its criteria and diagnostics}
 \usage{
 get_candidates(x)
 }
 \arguments{
-\item{x}{An enumeration grid of any kind, from \code{\link[=enumerate_lpa]{enumerate_lpa()}},
-\code{\link[=enumerate_lca]{enumerate_lca()}}, \code{\link[=enumerate_classes]{enumerate_classes()}} or \code{\link[=enumerate_regressions]{enumerate_regressions()}};
-or a Monte Carlo study from \code{\link[=monte_carlo]{monte_carlo()}}.}
+\item{x}{The enumeration grid or Monte Carlo object whose candidate table
+you want to inspect. It accepts output from \code{\link[=enumerate_lpa]{enumerate_lpa()}},
+\code{\link[=enumerate_lca]{enumerate_lca()}}, \code{\link[=enumerate_classes]{enumerate_classes()}}, \code{\link[=enumerate_regressions]{enumerate_regressions()}}, or
+\code{\link[=monte_carlo]{monte_carlo()}}. Changing \code{x} changes which columns are present because the
+table adapts to the model family.}
 }
 \value{
-A data frame with one row per candidate. The columns depend on
-the kind of grid:
+A data frame containing one row per candidate, or per replication and
+analysis model in a Monte Carlo study. The columns depend on the input
+object:
 \itemize{
-\item a Monte Carlo study: one row per replication and analysis model,
-with \code{replication}, \code{model}, \code{n_classes}, \code{log_likelihood},
+\item Monte Carlo study: \code{replication}, \code{model}, \code{n_classes}, \code{log_likelihood},
 \code{n_parameters}, \code{aic}, \code{bic}, \code{sabic}, \code{converged}, \code{valid},
-\code{permutation}, \code{error}, \code{warnings}, \code{lrt_statistic}, \code{lrt_df} and
-\code{lrt_p_value} (see \code{\link[=monte_carlo]{monte_carlo()}});
-\item a profile or class grid: \code{candidate} (its name), \code{n_profiles},
-\code{n_group_classes}, \code{model} (the covariance structure),
-\code{log_likelihood}, \code{n_parameters}, the criteria (\code{aic}, \code{kic}, \code{aic3}, and
-\code{bic}, \code{sabic}, \code{caic}, \code{awe}, \code{icl} and \code{clc} with the suffix
-\verb{_groups} or \verb{_individual} for the sample size they use),
-\code{profile_entropy} and \code{group_entropy} (relative entropy at each
-level), \code{avepp_min}, \code{avepp_max}, \code{avepp_mean} and \code{avepp_below}
-(the average posterior probabilities of the classes and how many
-fall below the cutoff 0.8; with the prefix \code{group_} for the group
-classes), \code{converged}, \code{boundary}, \code{min_standardized_eigenvalue}
-and \code{min_gaussian_mass} (checks of Gaussian indicators) and
+\code{permutation}, \code{error}, \code{warnings}, \code{lrt_statistic}, \code{lrt_df}, and
+\code{lrt_p_value} (see \code{\link[=monte_carlo]{monte_carlo()}}).
+\item Profile or class grid: \code{candidate} (its name), \code{n_profiles},
+\code{n_group_classes}, \code{model}, \code{log_likelihood}, \code{n_parameters}, criteria
+(\code{aic}, \code{kic}, \code{aic3}, plus \code{bic}, \code{sabic}, \code{caic}, \code{awe}, \code{icl}, and
+\code{clc} with \verb{_groups} or \verb{_individual} suffixes for the sample size they
+use), \code{profile_entropy} and \code{group_entropy} (relative entropy at each
+level), \code{avepp_min}, \code{avepp_max}, \code{avepp_mean}, \code{avepp_below} (the average
+posterior probabilities of the classes and how many fall below the
+cutoff 0.8, with \code{group_} prefixes for group classes), \code{converged},
+\code{boundary}, \code{min_standardized_eigenvalue}, \code{min_gaussian_mass}, and
 \code{n_best_replicated} (the number of starts that reached the best log
-likelihood);
-\item a transition grid: \code{candidate}, \code{n_profiles}, \code{n_group_classes},
+likelihood).
+\item Transition grid: \code{candidate}, \code{n_profiles}, \code{n_group_classes},
 \code{log_likelihood}, \code{n_parameters}, \code{aic}, \code{bic}, \code{bic_individual},
-\code{entropy}, \code{converged}, \code{boundary} and \code{n_best_replicated};
-\item a grid of group-class families: \code{candidate}, \code{model}, \code{family},
-\code{between_variance}, \code{n_group_classes}, \code{log_likelihood},
-\code{n_parameters}, \code{aic}, \code{bic}, \code{bic_individual}, \code{entropy},
-\code{smallest_class}, \code{min_effective_groups}, \code{converged}, \code{boundary}
-and \code{n_best_replicated};
-\item a profile grid over distributions (\code{enumerate_lpa(distribution = )}):
-\code{candidate}, \code{n_profiles}, \code{distribution}, \code{model}, \code{log_likelihood},
-\code{n_parameters}, \code{aic}, \code{bic}, \code{sabic}, \code{entropy}, \code{smallest_profile},
-\code{min_df}, \code{converged}, \code{n_best_replicated} and \code{error}, every column
-kept;
-\item a regression grid: \code{n_classes}, \code{n_group_classes}, \code{log_likelihood},
+\code{entropy}, \code{converged}, \code{boundary}, and \code{n_best_replicated}.
+\item Group-class family grid: \code{candidate}, \code{model}, \code{family},
+\code{between_variance}, \code{n_group_classes}, \code{log_likelihood}, \code{n_parameters},
+\code{aic}, \code{bic}, \code{bic_individual}, \code{entropy}, \code{smallest_class},
+\code{min_effective_groups}, \code{converged}, \code{boundary}, and \code{n_best_replicated}.
+\item Distribution profile grid: \code{candidate}, \code{n_profiles}, \code{distribution},
+\code{model}, \code{log_likelihood}, \code{n_parameters}, \code{aic}, \code{bic}, \code{sabic},
+\code{entropy}, \code{smallest_profile}, \code{min_df}, \code{converged}, \code{boundary},
+\code{n_best_replicated}, and \code{error}.
+\item Regression grid: \code{n_classes}, \code{n_group_classes}, \code{log_likelihood},
 \code{n_parameters}, \code{aic}, \code{bic}, \code{bic_rows}, \code{sabic}, \code{icl}, \code{entropy},
-\code{smallest_share}, \code{converged}, \code{n_best_replicated} and \code{best_bic}
-(\code{TRUE} for the candidate with the lowest BIC). It has no
-\code{candidate} or \code{boundary} column.
+\code{smallest_share}, \code{converged}, \code{n_best_replicated}, and \code{best_bic} (\code{TRUE}
+for the lowest BIC). It has no \code{candidate} or \code{boundary} column.
 }
-
-Errors: \code{latents_not_a_fit} when \code{x} is not an enumeration grid.
 }
 \description{
-\code{get_candidates()} returns the main table of an enumeration grid: one row per
-candidate model, with its numbers of classes, its log likelihood, its
-information criteria, its classification quality and whether its estimation
-can be relied on.
+\code{get_candidates()} returns the main table of an enumeration grid or a Monte
+Carlo study. Each row represents one candidate model, or one replication and
+analysis model in a Monte Carlo study. Researchers use it to compare class
+counts, fit statistics, classification quality, and estimation checks in one
+view.
 }
 \details{
-The table is \code{get_results(x, "candidates")} without the columns that are
-empty in every row. On a class grid, for example, the covariance
-structure \code{model} and the checks of Gaussian indicators are left out,
-and the columns \code{warnings} and \code{error} appear only when a candidate has
-a warning or failed.
+For most enumeration grids, \code{get_candidates()} starts from the candidates
+table and removes columns that are empty in every row. On a class grid, this
+drops columns such as the covariance structure \code{model} and Gaussian
+indicator checks when they contain no data. The columns \code{warnings} and
+\code{error} appear only when a candidate has a warning or failed. For a
+distribution enumeration grid (\code{enumerate_lpa(distribution = )}), the
+function returns the stored table with every column kept.
 }
 \examples{
 grid <- enumerate_lpa(faithful, c("eruptions", "waiting"),
@@ -76,7 +73,6 @@ grid <- enumerate_lpa(faithful, c("eruptions", "waiting"),
 get_candidates(grid)
 }
 \seealso{
-\code{\link[=get_best]{get_best()}}, \code{\link[=get_deltas]{get_deltas()}} and \code{\link[=get_knees]{get_knees()}} for what the
-criteria say; \code{\link[=plot_criteria]{plot_criteria()}} draws them; \code{\link[=get_results]{get_results()}} for the
-full table.
+\code{\link[=get_best]{get_best()}}, \code{\link[=get_deltas]{get_deltas()}}, and \code{\link[=get_knees]{get_knees()}} summarize the criteria.
+\code{\link[=plot_criteria]{plot_criteria()}} plots them, and \code{\link[=get_results]{get_results()}} returns the full table.
 }

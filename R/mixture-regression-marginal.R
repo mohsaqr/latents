@@ -21,65 +21,82 @@
 
 #' Average marginal effects of a mixture regression
 #'
-#' The average change in each class's expected outcome per unit of each
-#' predictor of the regression, and, for a factor, the change from its
-#' reference level: Latent GOLD's *Average Marginal Effects*. A model whose
-#' link is not the identity (Poisson, binomial, ordinal and the others) has
-#' coefficients on the link scale; these effects are on the outcome's own
-#' scale: the mean, a count's expectation, a binomial outcome's success
-#' probability (per trial, as Latent GOLD and `predict.glm()` report it) and
-#' an ordinal outcome's expected category score (categories scored 1, 2,
-#' ...).
+#' @description
+#' `get_marginal_effects()` computes the average change in each class's
+#' expected outcome per unit of each predictor of a mixture regression, or for
+#' a factor, the change from its reference level. These are Latent GOLD's
+#' average marginal effects. When a model uses a link function other than the
+#' identity link, as Poisson, binomial, and ordinal models do, its coefficients
+#' sit on the link scale. These marginal effects report changes on the
+#' outcome's own scale: the mean, an expected count, a success probability per
+#' trial (matching Latent GOLD and `predict.glm()`), or an expected category
+#' score for ordinal outcomes with categories scored `1`, `2`, and so on.
 #'
-#' @param x A [mixture_regression()] fit with a single-level or group-level
-#'   class (not a nominal outcome).
-#' @param ci_level Confidence level of the intervals (default 0.95).
-#' @param vcov_type The covariance of the estimates the delta method uses:
-#'   `NULL` (default) the fit's stored one, or `"observed"`, `"robust"` or
-#'   `"opg"` as in `summary()`.
-#' @param ... Unused.
-#' @return A base `data.frame`, one row per class and effect: `class` (the
-#'   class, under the name [label_profiles()] gave it), `predictor` (a
-#'   variable of the regression formula), `level` (`NA` for a derivative;
-#'   the level compared with the reference level for a discrete predictor),
-#'   `estimate` (the average marginal effect), `standard_error` (delta
-#'   method), `statistic`, `p_value`, `conf_low` and `conf_high`. An effect
-#'   that no estimated parameter moves (its coefficient is fixed by
-#'   `constraints`) has no standard error, test or interval (`NA`). The
-#'   attribute `vcov_type` records the covariance used.
+#' @details
+#' How `get_marginal_effects()` treats a predictor follows the fitted
+#' regression formula.
 #'
-#'   A row's contribution to class `k` is weighted by its posterior
-#'   probability of the class, held fixed in the standard error, as Latent
-#'   GOLD does, times its sampling weight in a fit with `weights`: a row of
-#'   weight zero moves no average.
-#'
-#'   How a predictor is treated follows the fitted formula. One that is a
-#'   factor, a character or a logical column, or that the formula makes a
-#'   factor (`factor(x)`), is discrete: its effect is the change from its
-#'   reference level. A numeric predictor taking the values 0 and 1 only is
-#'   a binary indicator, and its effect is the change from 0 to 1 (`level`
-#'   `"1"`), the convention of `marginaleffects::avg_slopes()`. Any other
-#'   numeric predictor has the derivative of the class mean, taken through
-#'   every term it enters (a polynomial, an interaction or an `offset()`
-#'   included) and computed inside the terms' domain (`log(x)` near zero).
-#'   Effects on class membership, and the effects of covariates of a
-#'   zero-inflation probability that are not in the regression, are not
+#' * Discrete predictors: A column that is a factor, character, or logical, or
+#'   a term wrapped as `factor(x)` in the formula, is treated as discrete. Its
+#'   effect is the change from its reference level.
+#' * Binary numeric indicators: A numeric predictor that takes only `0` and `1`
+#'   is treated as a binary indicator. Its effect is the change from `0` to `1`
+#'   (reported in `level` as `"1"`), following the convention of
+#'   `marginaleffects::avg_slopes()`.
+#' * Continuous numeric predictors: Any other numeric predictor uses the
+#'   derivative of the class mean across every term where it appears, including
+#'   polynomials, interactions, and `offset()` terms. The derivative is
+#'   evaluated inside each term's domain, such as `log(x)` near zero, so the
+#'   terms must exist on at least one side of every observed value.
+#' * Excluded effects: Effects on class membership and effects of
+#'   zero-inflation covariates that do not enter the regression are not
 #'   reported.
 #'
-#'   Errors: `latents_bad_argument` for an object other than a
-#'   [mixture_regression()] fit, a nominal outcome, a two-level fit or an
-#'   invalid argument; `latents_bad_data` when a numeric predictor's terms
-#'   cannot be evaluated on either side of an observed value.
-#' @references
-#' Bartus, T. (2005). Estimation of marginal effects using margeff. *The
-#' Stata Journal*, 5(3), 309-329.
+#' Each row's contribution to class `k` is weighted by its posterior
+#' probability for that class, held fixed in the delta-method standard error as
+#' in Latent GOLD, and multiplied by any sampling weight. A row with weight `0`
+#' does not move an average.
 #'
-#' Vermunt, J. K., & Magidson, J. (2025). *Upgrade manual for LatentGOLD
-#' Basic, Advanced, Syntax, and Choice versions 6.0 and 6.1*. Statistical
-#' Innovations Europe.
-#' @seealso [get_marginal_means()] for the estimated values behind a
-#'   factor's effects; `predict(x, type = "class_response")` for each row's
-#'   class means.
+#' @param x A [mixture_regression()] fit with a single-level or group-level
+#'   class, and not a nominal outcome. Growth mixtures and fits with several
+#'   outcomes are not accepted.
+#' @param ... Unused.
+#' @param ci_level Confidence level for the intervals, defaulting to `0.95`.
+#'   Changing it changes the width of the interval from `conf_low` to
+#'   `conf_high`.
+#' @param vcov_type Covariance matrix used by the delta method for standard
+#'   errors. The default is `NULL`, which uses the fit's stored covariance, or
+#'   you can request `"observed"`, `"robust"`, or `"opg"` as in `summary()`.
+#' @return
+#' A base `data.frame` with one row per class and effect, containing these
+#' columns:
+#'
+#' * `class`: The class, under the name assigned by [label_profiles()] if there
+#'   is one.
+#' * `predictor`: The predictor name from the regression formula.
+#' * `level`: `NA` for a derivative, or the compared level relative to the
+#'   reference level for a discrete predictor.
+#' * `estimate`: The average marginal effect.
+#' * `standard_error`: The delta-method standard error.
+#' * `statistic`: The test statistic.
+#' * `p_value`: The p-value.
+#' * `conf_low`: Lower confidence bound.
+#' * `conf_high`: Upper confidence bound.
+#'
+#' When no estimated parameter moves an effect because its coefficient is fixed
+#' by `constraints`, `standard_error`, `statistic`, `p_value`, `conf_low`, and
+#' `conf_high` are `NA`. The `vcov_type` attribute records which covariance
+#' matrix was used.
+#' @references
+#' Bartus, T. (2005). Estimation of marginal effects using margeff. _The Stata
+#' Journal_, 5(3), 309-329.
+#'
+#' Vermunt, J. K., & Magidson, J. (2025). _Upgrade manual for LatentGOLD Basic,
+#' Advanced, Syntax, and Choice versions 6.0 and 6.1_. Statistical Innovations
+#' Europe.
+#' @seealso
+#' [get_marginal_means()] for the estimated values behind a factor's effects;
+#' `predict(x, type = "class_response")` for each row's class means.
 #' @examples
 #' set.seed(3)
 #' n <- 300
@@ -97,22 +114,38 @@ get_marginal_effects <- function(x, ...) UseMethod("get_marginal_effects")
 
 #' Marginal estimated values of a mixture regression
 #'
-#' Each class's expected outcome with every row set to one level of a
-#' factor of the regression, averaged over the rows with their posterior
-#' class probabilities (times their sampling weights) as weights: Latent
-#' GOLD's *Marginal Estimated Values*, whose differences from the reference
-#' level are the factor's average marginal effects
-#' ([get_marginal_effects()]). A factor is a factor, character or logical
-#' column, or a variable the formula makes one (`factor(x)`).
+#' @description
+#' `get_marginal_means()` computes each class's expected outcome when every row
+#' is set to one level of a factor in the regression. Those predictions are
+#' averaged across rows using posterior class probabilities multiplied by
+#' sampling weights, which gives Latent GOLD's marginal estimated values.
+#' Differences from the reference level give the factor's average marginal
+#' effects from [get_marginal_effects()].
 #'
-#' @inheritParams get_marginal_effects
-#' @return A base `data.frame`, one row per class, factor and level:
-#'   `class`, `predictor`, `level`, `estimate` (the marginal estimated
-#'   value), `standard_error` (delta method), `statistic`, `p_value`,
-#'   `conf_low` and `conf_high`; no rows when the regression has no factor.
-#'   The attribute `vcov_type` records the covariance used. Errors as for
-#'   [get_marginal_effects()].
-#' @seealso [get_marginal_effects()].
+#' @details
+#' A factor can be a factor, character, or logical column, or a variable
+#' converted to a factor inside the formula with `factor(x)`. If the regression
+#' contains no factor, the returned table has no rows.
+#'
+#' @param x A [mixture_regression()] fit with a single-level or group-level
+#'   class, excluding models with a nominal outcome. A growth mixture (a fit with
+#'   `random`) is refused.
+#' @param ... Unused additional arguments.
+#' @param ci_level Sets the confidence level for the intervals. The default is
+#'   `0.95`, and changing it widens or narrows the returned intervals
+#'   accordingly.
+#' @param vcov_type Selects the covariance matrix used by the delta method for
+#'   standard errors. The default is `NULL`, which uses the fit's stored
+#'   covariance, or you can specify `"observed"`, `"robust"`, or `"opg"` as in
+#'   `summary()`.
+#' @return
+#' A data frame with one row per class, factor, and level, recording `class`,
+#' `predictor`, `level`, `estimate` (the marginal estimated value),
+#' `standard_error` (from the delta method), `statistic`, `p_value`,
+#' `conf_low`, and `conf_high`. The `vcov_type` attribute records which
+#' covariance matrix was used.
+#' @seealso
+#' [get_marginal_effects()].
 #' @examples
 #' set.seed(3)
 #' n <- 300

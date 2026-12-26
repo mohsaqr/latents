@@ -5,335 +5,462 @@
 # one observation per unit and no group classes. `multilpa(id = NULL)` fits it;
 # these two verbs name it, so that the ordinary analysis reads as what it is.
 
-#' Fit a latent profile model that groups observations by their pattern on
-#' continuous indicators
+#' Fit a latent profile model
 #'
 #' @description
-#' `lpa()` fits a latent profile model, which describes heterogeneity in
-#' continuous indicators through a specified number of latent profiles. Each
-#' profile represents a pattern of indicator means and within-profile variation,
-#' estimated as a finite mixture of multivariate normal distributions.
+#' `lpa()` fits a latent profile model that groups observations by their
+#' pattern on continuous indicators. Each profile represents a pattern of
+#' indicator means and within-profile variation, estimated as a finite mixture
+#' of multivariate normal distributions. For example, an educational researcher
+#' might use it to see whether students fall into distinct study-habit profiles
+#' across test anxiety, self-efficacy, and cognitive strategies.
 #'
-#' By default, indicators are independent within profiles and their variances
-#' differ across profiles. Alternative covariance structures allow associations
-#' between indicators within profiles and equality constraints across profiles.
-#' The fitted model provides profile means, variances, proportions, and
-#' posterior membership probabilities for each observation, together with
-#' model-fit and classification summaries.
+#' The fitted model gives profile means, variances, proportions, and posterior
+#' membership probabilities for each observation, together with model-fit and
+#' classification summaries.
+#'
+#' @section When to use it:
+#' Use `lpa()` when you have a single-level sample of continuous indicators and
+#' want to group observations into latent profiles. It differs from latent
+#' class analysis because the indicators are continuous rather than
+#' categorical. It differs from standard regression because it groups cases
+#' into unobserved classes instead of predicting one outcome from predictors.
+#'
+#' By default, indicators are independent within profiles and variances differ
+#' across profiles. Alternative covariance structures allow within-profile
+#' associations or equality constraints across profiles. Additional measurement
+#' options support mixed continuous and discrete indicators.
 #'
 #' The model treats observations as independent. For observations nested within
-#' groups, use [multilpa()]. Additional measurement options support mixed
-#' continuous and discrete indicators.
+#' groups, use [multilpa()].
+#'
+#' @section How to ask for it:
+#' ```
+#' fit <- lpa(srl, c("cognitive_strategies", "intrinsic_value",
+#'                   "self_efficacy", "self_regulation", "test_anxiety"),
+#'            n_profiles = 2, variance_model = "equal",
+#'            covariance_model = "full", n_starts = 3, seed = 1)
+#' ```
+#'
+#' The options are described under Arguments, and those of `...` in full under
+#' [multilpa()].
+#'
+#' @section Reading the result:
+#' Printing the fitted object shows log likelihood, convergence, profile sizes,
+#' and profile means, while `summary()` prints every table. [get_results()]
+#' extracts tables by name.
+#'
+#' Start with these:
+#'
+#' * `"profiles"`: One row is one profile and one indicator, with its mean,
+#'   variance, and standard errors. The means show what each profile looks
+#'   like.
+#' * `"profile_probabilities"`: The proportion of each profile.
+#' * `"entropy"` and `"classification"`: How clearly the observations are
+#'   classified.
+#'
+#' @section Requirements:
+#' `data` must be a data frame with one row per observation, and `vars` must
+#' name the indicator columns. `n_profiles` must be a positive integer no
+#' larger than the number of distinct rows. All non-normal distributions
+#' require complete data.
+#'
+#' @section Technical details:
+#' ## Clustered observations
+#'
+#' `lpa()` treats the rows as independent. For rows nested in clusters, such as
+#' students in schools (Mplus `TYPE = COMPLEX`), fit the same model with
+#' [multilpa()], `id` set to the cluster, and `n_group_classes = 1`. Its
+#' estimates and likelihood match `lpa()`.
+#'
+#' `parameter_inference(fit, vcov_type = "robust")` then gives standard errors
+#' clustered on `id`, and `compare_models(test = "scaled_lrt")` scales the
+#' likelihood-ratio test for the clustering.
+#'
+#' ## Known classes
+#'
+#' With `known_class`, the model has two class variables: the observed grouping
+#' and the latent profiles. Its likelihood is
+#' `prod_i P(g_i) sum_k P(k | g_i) f(y_i | k, g_i)`, where `P(g)` are the
+#' observed proportions. As in Mplus, the log likelihood includes their
+#' multinomial term and the parameter count includes their `G - 1` proportions,
+#' so both equal those of Mplus.
+#'
+#' The invariance levels are nested: `"full"` within `"measurement"`, within
+#' `"means"`, within `"none"`. `compare_models(..., test = "lrt")` therefore
+#' tests one level against the next, the likelihood-ratio test of measurement
+#' invariance.
+#'
+#' The parameter and classification tables include a `known_class` column, and
+#' `"known_classes"` lists the classes and their sizes. [parameter_inference()]
+#' gives Wald standard errors, with `known_class` `NA` for shared parameters.
+#' Under `"none"`, profiles are numbered separately in each known class.
+#'
+#' `known_class` accepts the structure arguments, `missing`, `categorical`, and
+#' the start and convergence controls. `ordinal` and `count` are accepted only
+#' under `"none"`. Except under `"none"`, every known class must contain every
+#' category of a categorical indicator. These are not accepted:
+#'
+#' * Covariates, weights, and `direct_effects`.
+#' * `prior`, `noise`, `start`, `fixed`, and `constraints`.
+#' * `local_dependence`, centering, and scaling.
+#' * `censored`, `positive`, or `proportion` indicators.
+#'
+#' Other functions take the fit as follows:
+#'
+#' * `coef()`, `vcov()`, and `confint()` match [parameter_inference()] (see
+#'   [known-class-coefficients]).
+#' * [diagnostics()] reports classification and local independence per known
+#'   class and overall.
+#' * [label_profiles()] names profiles except under `"none"`.
+#' * [three_step()] and [r3step()] accept the fit except under `"none"`, with
+#'   the classification errors pooled over the known classes.
+#' * `plot()` draws profile means in every known class.
+#' * [enumerate_lpa()], [bootstrap_lrt()], [sensitivity()], and bootstrap
+#'   [parameter_inference()] do not accept the fit.
+#'
+#' ## Program defaults
+#'
+#' `defaults` sets omitted arguments to another program's defaults, so the
+#' fitted model is the one that program fits by default. It is the model that
+#' agrees, not every digit the program prints. The preset is the same as
+#' writing those arguments in the call.
+#'
+#' Explicit arguments in the call win. For `variance_model`, so do `model`,
+#' `volume`, `shape`, or `orientation`. `print()` names the preset.
+#' `get_results(fit, "defaults")` has one row per argument the preset sets,
+#' with `preset`, `program`, `argument`, `value`, and `applied`, which is
+#' `FALSE` where the call's own argument won.
+#'
+#' `update()` keeps the preset. The bootstrap, [bootstrap_lrt()], and
+#' [sensitivity()] refit the same model, and [enumerate_lpa()] and
+#' [enumerate_lca()] take `defaults` for every candidate.
+#'
+#' `"mplus"` (Mplus 9.1, `TYPE = MIXTURE`) sets two arguments:
+#'
+#' * `variance_model = "equal"`: Equal variances across profiles, zero
+#'   covariances.
+#' * `missing = "fiml"`: Every row with an observed indicator is used.
+#'
+#' In [lca()], only `missing = "fiml"` applies, because Mplus's latent class
+#' model is the package's own. Growth mixtures are in [mixture_regression()].
+#'
+#' Latent GOLD 6.1 has no preset. Its Cluster model, with profile-specific
+#' variances and local independence, is the package's own. Its Bayes constants
+#' of 1, which make its estimates posterior modes, correspond to
+#' `prior = bayes_constants()`.
+#'
+#' The preset does not change the following:
+#'
+#' * The standard errors. The MLR errors of Mplus are `vcov_type = "robust"`
+#'   without the factor `n / (n - 1)`.
+#' * The entropy. It is that of Mplus; the entropy R-squared of Latent GOLD
+#'   divides by the entropy of the class sizes.
+#' * The reference class of covariate tables. It is the last class here and in
+#'   Mplus, while Latent GOLD uses effect coding.
+#' * The random starts and convergence criteria. They decide whether the
+#'   maximum is found, not which model has it.
+#' * Ordinal and count indicators, which are fitted as the package fits them.
+#'
+#' The presets were compared with default runs of Mplus Demo 9.1.1 and Latent
+#' GOLD 6.1. The runs use User's Guide examples 7.9, 7.3, and 8.1, with and
+#' without missing values. The log likelihood, parameter count, estimates, and
+#' standard errors agree. The one exception is that Latent GOLD's
+#' posterior-mode run of example 7.9 has a log likelihood 0.002 lower.
+#'
+#' ## Constraints on means, variances, and proportions
+#'
+#' `constraints` can fix or equate means, variances, and class proportions,
+#' matching Mplus `@` / equality labels and Latent GOLD `=` restrictions.
+#' [lca()] describes it for response probabilities. Each row of the table has
+#' these columns:
+#'
+#' * `parameter`: `"mean"`, `"variance"`, or `"proportion"`. Rows without
+#'   `parameter` or with `"probability"` remain response-probability
+#'   constraints.
+#' * `class` or `profile`: The class.
+#' * `indicator`: The indicator, for a mean or a variance. A proportion is
+#'   named by `class` alone.
+#' * `value`: A fixed value on the data scale.
+#' * `equal`: Instead of `value`, a label shared by parameters held equal,
+#'   across classes or indicators.
+#'
+#' Under an equal-variance structure such as `"EEI"`, a variance constraint
+#' restricts the shared indicator variance regardless of which class is named.
+#'
+#' Estimation is exact for the proportions. For the Gaussian part it uses an
+#' expectation/conditional-maximisation step (Meng and Rubin, 1993), which
+#' updates one block of parameters while holding the other fixed. The step
+#' first computes precision-weighted pooled means given the previous variances,
+#' then pooled sums of squares given the means. Each step raises the
+#' likelihood, with missing values integrated out under `missing = "fiml"` and
+#' every start initialized on the constraints.
+#'
+#' The parameter count is the dimension of the constrained set, and class
+#' numbers are kept as described in [lca()]. Fixed parameters have `NA`
+#' standard errors in `"profiles"` (listed in `fixed_by_constraints`), and
+#' equal parameters share a standard error.
+#' `compare_models(constrained, free, test = "lrt")` tests the constraints.
+#'
+#' The constraints must satisfy these rules:
+#'
+#' * Mean and variance constraints require the diagonal structure `"VVI"` or
+#'   `"EEI"`.
+#' * They cannot be combined with centering, scaling, known classes, `prior`,
+#'   `noise`, `fixed`, or `direct_effects`.
+#' * They allow `profile_covariates`, whereas proportion constraints do not.
+#' * A fixed variance cannot be below `min_variance`.
+#' * A fixed proportion must lie strictly between 0 and 1, and the constrained
+#'   proportions must be able to sum to one.
+#' * Each parameter may be named once, and an equality set holds parameters of
+#'   one kind.
+#'
+#' The results match Mplus Demo 9.1.1 (ML and MLR) and Latent GOLD 6.1. The
+#' comparison uses three data sets, with missing values and a binary indicator,
+#' and includes models with a membership covariate.
+#'
+#' The exception is the standard errors of a fixed class proportion with the
+#' others free, which Mplus can write only through `MODEL CONSTRAINT`. They are
+#' up to 3% from the inverse Hessian, which `lpa()` gives. The equal
+#' proportions also match `mclust`'s `equalPro`, `MoEClust`, and `Rmixmod`.
+#'
+#' ## Direct effects
+#'
+#' A direct effect moves an indicator within the profiles. By default it moves
+#' it by the same amount in every profile:
+#'
+#' * A continuous indicator: the mean.
+#' * A categorical indicator: the log odds. [lca()] describes this model.
+#' * An ordinal indicator: `b' z` is added to its class location. This gives
+#'   `log P(c + 1) / P(c) = a_c + eta_k + b' z` for adjacent-category models
+#'   and `P(u <= c) = F(tau_c - eta_k - b' z)` for cumulative models.
+#' * A count indicator: the class mean is multiplied by `exp(b' z)`.
+#'
+#' Class locations and means are reported at covariate zero.
+#'
+#' The effect on an ordinal indicator is Mplus `u ON z` for a `CATEGORICAL`
+#' item, with the class thresholds held parallel, and `MASS::polr()` for one
+#' class. The effect on a count indicator is Mplus `COUNT` `u ON z`. For one
+#' class it matches `glm()`, `MASS::glm.nb()`, and `pscl::zeroinfl(u ~ z | 1)`.
+#'
+#' `list("u ~ z" = "varying")` estimates class-specific effects on any
+#' indicator type that takes direct effects. This is Mplus `%c#k% u ON z` and
+#' Latent GOLD `u <- 1 + Cluster + z | Cluster`. It adds a `profile` column to
+#' `"direct_effects"`, `NA` for shared effects.
+#'
+#' When every continuous indicator shares the same class-varying covariates,
+#' the model matches the expert network of a Gaussian mixture of experts
+#' (`MoEClust::MoE_clust(expert = ~ z)`; Murphy and Murphy 2020). It is then
+#' fitted under any of the 14 covariance structures by per-class weighted least
+#' squares (Zellner 1962). Otherwise continuous-indicator effects require
+#' `"EEI"` or `"VVI"`, and class-varying ones cannot use factor structures.
+#'
+#' Ordinal, count, and categorical effects combine with membership covariates
+#' but not with `time`, `prior`, `noise`, `fixed`, or `start`. Censored
+#' indicators take none.
+#'
+#' These models were compared with Mplus 9.1.1 (ML and MLR), Latent GOLD 6.1,
+#' and MoEClust.
+#'
+#' ## Non-normal distributions
+#'
+#' For `distribution = "t"`, `...` accepts `variance_model`,
+#' `covariance_model`, `n_starts`, `max_iter`, `tol`, `seed`, and `df`. `df`
+#' sets the degrees of freedom:
+#'
+#' * `"varying"` (default): Estimated per profile.
+#' * `"equal"`: One estimate shared by the profiles.
+#' * A number: Fixed at that value.
+#'
+#' Estimated values stay in `[2, 200]`. A profile hitting 200 is assigned its
+#' normal limit when the log likelihood does not drop. It then reports `Inf`
+#' degrees of freedom with `at_bound = TRUE` in `"degrees_of_freedom"`, while
+#' still counting as a parameter.
+#'
+#' `"skew_normal"` models an indicator as `location + skew * |u| + e`, with `u`
+#' standard normal and `e` normal with the profile's scale matrix. It uses the
+#' same arguments without `df`.
+#'
+#' `"skew_t"` models an indicator as `location + (skew * |u| + e) / sqrt(w)`,
+#' with `w` a gamma variable of shape and rate `df / 2`. This gives skewed
+#' profiles with heavy tails. It accepts the `"t"` arguments including `df`,
+#' and the degrees of freedom maximise the log likelihood itself at every
+#' iteration.
+#'
+#' The returned object has these tables:
+#'
+#' * `"profiles"`: One row per profile and indicator. Under `"t"` it has the
+#'   mean, scale, implied variance, and degrees of freedom. Under
+#'   `"skew_normal"` it has the implied mean, location, skew, scale, and
+#'   implied variance. Under `"skew_t"` it has those of `"skew_normal"` with
+#'   the degrees of freedom.
+#' * `"covariances"`, `"degrees_of_freedom"`, and `"profile_probabilities"`.
+#' * `"fit"`, `"posteriors"`, `"normality"`, and `"starts"`.
+#'
+#' [enumerate_lpa()] crosses distributions with profile counts.
+#'
+#' ## Boundary solutions of skewed profiles
+#'
+#' Skewed profiles can approach singular scale matrices, a profile with a hard
+#' edge on one side, which the likelihood approaches without a maximum short of
+#' it. Variances, or eigenvalues of a full scale matrix, are therefore kept at
+#' or above `min_variance`. It is given in `...`, and its default is `1e-5`
+#' times the smallest indicator variance.
+#'
+#' A start that reaches the bound ends there, and its log likelihood depends on
+#' `min_variance`. Boundary starts are flagged with `boundary = TRUE` in
+#' `"fit"` and `"starts"`, and `boundary = "exclude"` picks the best
+#' non-boundary start when available.
+#'
+#' Two or more skewed profiles add one extra start beyond `n_starts` (when
+#' `n_starts >= 2`) from inner and outer shells of the largest group. It starts
+#' two profiles that share their origin and differ in spread, which a skewed
+#' group with heavy tails is fitted by.
+#'
+#' ## Bayesian estimation
+#'
+#' For `estimator = "bayes"`, the priors are independent:
+#'
+#' * Dirichlet(`class_prior`) on the profile sizes (default `1`).
+#' * Normal on each mean, set by `mean_prior = c(mean, variance)`. The default
+#'   is the indicator mean and 100 times its variance.
+#' * Inverse gamma on each variance, set by `variance_prior = c(shape, scale)`.
+#'   The default is shape `1` with the indicator variance as scale, which
+#'   raises a tight profile's variance by about 10% at 120 units. A smaller
+#'   scale gives estimates nearer to maximum likelihood.
+#'
+#' Gibbs sampling draws each block of parameters in turn from its distribution
+#' given the others. In `...` it accepts only these arguments:
+#'
+#' * `n_chains`, `n_iter`, `burn_in`, and `thin`.
+#' * `class_prior`, `mean_prior`, and `variance_prior`.
+#' * `seed` and `pivot`.
+#'
+#' The result has the tables described for `estimator` in [lca()], and its
+#' parameters are `class_size`, `mean`, and `variance`.
 #'
 #' @param data A data frame with one row per observation.
 #' @param vars Names of the indicator columns. Numeric columns are continuous
 #'   indicators; categorical ones are named in `categorical`.
-#' @param n_profiles Number of profiles; a positive integer.
-#' @param ... Further arguments, passed to [multilpa()], which documents all
-#'   of them. The ones used most often:
+#' @param n_profiles Number of profiles; a positive integer, no larger than the
+#'   number of distinct rows.
+#' @param ... Further arguments, passed to [multilpa()], which documents all of
+#'   them. The `id` and `n_group_classes` arguments are not accepted because they
+#'   belong to the two-level model. The most common arguments are:
 #'   * `variance_model`: `"varying"` (default) gives each profile its own
 #'     variances; `"equal"` gives all profiles the same variances.
 #'   * `covariance_model`: `"diagonal"` (default) treats the indicators as
 #'     uncorrelated within a profile; `"full"` estimates their within-profile
 #'     covariances.
-#'   * `model`: the covariance structure as one of mclust's fourteen codes
-#'     (`"EII"`, `"VII"`, `"EEI"`, `"VEI"`, `"EVI"`, `"VVI"`, `"EEE"`,
-#'     `"VEE"`, `"EVE"`, `"VVE"`, `"EEV"`, `"VEV"`, `"EVV"`, `"VVV"`),
-#'     instead of `variance_model` and `covariance_model`. The default
-#'     structure is `"VVI"`.
+#'   * `model`: Covariance structure as one of mclust's fourteen codes (`"EII"`,
+#'     `"VII"`, `"EEI"`, `"VEI"`, `"EVI"`, `"VVI"`, `"EEE"`, `"VEE"`, `"EVE"`,
+#'     `"VVE"`, `"EEV"`, `"VEV"`, `"EVV"`, `"VVV"`), used instead of
+#'     `variance_model` and `covariance_model`. The default structure is `"VVI"`.
 #'   * `missing`: `"error"` (default) stops when an indicator has a missing
 #'     value; `"fiml"` keeps every row and uses the values it has.
-#'   * `categorical`, `ordinal`, `count`, `censored`: indicators in `vars`
-#'     that are not continuous; `count_model` (Poisson, negative binomial,
-#'     zero-inflated), `censoring` (`"below"`, `"above"`, `"both"`) and
-#'     `ordinal_model` / `link` (adjacent-category, or cumulative logit or
-#'     probit) choose their models.
-#'   * `positive`, `proportion`: indicators in `vars` that are greater than
-#'     zero and skewed (`positive_model`: gamma, lognormal, Weibull or
-#'     zero-truncated normal) or proportions strictly between 0 and 1 (beta).
-#'   * `n_starts` (default 10) and `seed`: the number of starts and the seed
-#'     that makes them reproducible.
-#'   * `boundary`: `"allow"` (default) or `"exclude"`, whether a solution
-#'     with a variance at its lower bound may be reported.
-#'   * `prior`, `noise` and `profile_covariates`: a prior on the Gaussian
-#'     parameters, a noise component for outliers, and covariates that
-#'     predict profile membership.
-#'   * `direct_effects`: covariates that act on an indicator within the
-#'     profiles, written `"indicator ~ covariate"`, shifting a continuous
-#'     indicator's mean (or a categorical indicator's log odds, an ordinal
-#'     one's location, a count's log mean) by the same amount in every
-#'     profile, or by one amount per profile with
-#'     `list("indicator ~ covariate" = "varying")`. [multilpa()] documents
-#'     the argument and [lca()] the model on categorical indicators.
-#'
-#'   `id` and `n_group_classes` are not accepted: they belong to the
-#'   two-level model.
+#'   * `categorical`: Indicators in `vars` with categories.
+#'   * `ordinal`: Ordered indicators. `ordinal_model` and `link` choose an
+#'     adjacent-category model, or a cumulative logit or probit model.
+#'   * `count`: Counts. `count_model` chooses a Poisson, negative binomial, or
+#'     zero-inflated model.
+#'   * `censored`: Censored indicators. `censoring` is `"below"`, `"above"`, or
+#'     `"both"`.
+#'   * `positive`: Indicators that are greater than zero and skewed.
+#'     `positive_model` chooses gamma, lognormal, Weibull, or zero-truncated
+#'     normal.
+#'   * `proportion`: Proportions strictly between 0 and 1, modelled as beta.
+#'   * `n_starts` (default 10) and `seed`: Number of starts and the seed that
+#'     makes them reproducible.
+#'   * `boundary`: `"allow"` (default) or `"exclude"`, controlling whether a
+#'     solution with a variance at its lower bound may be reported.
+#'   * `prior`, `noise`, and `profile_covariates`: A prior on the Gaussian
+#'     parameters, a noise component for outliers, and covariates that predict
+#'     profile membership.
+#'   * `direct_effects`: Covariates that act on an indicator within the profiles,
+#'     written `"indicator ~ covariate"`. The effect is the same in every
+#'     profile, or one per profile with
+#'     `list("indicator ~ covariate" = "varying")`. See Direct effects.
 #' @param known_class `NULL` (default), or the name of a column of `data`
-#'   holding an observed grouping (gender, country, cohort) without missing
-#'   values: a class variable whose membership is known, Mplus's
-#'   `KNOWNCLASS`. Its values are the known classes. See *Known classes*.
+#'   holding an observed grouping, such as gender, country, or cohort. Its values
+#'   are the known classes (Mplus's `KNOWNCLASS`). The column has no missing
+#'   values and at least two different values. See Known classes.
 #' @param invariance With `known_class`, what is equal across the known
-#'   classes:
-#'   * `"measurement"` (default): the profile means and variances, so the
-#'     profiles are the same in every known class and only their sizes
-#'     differ;
-#'   * `"full"`: the profile sizes too;
-#'   * `"means"`: the profile means only; the variances (covariances) and
-#'     sizes differ (a diagonal structure only);
-#'   * `"none"`: nothing, a separate mixture in every known class.
-#' @param defaults Whose defaults fill in the arguments the call leaves out:
-#'   `"latents"` (default), the package's own, or `"mplus"`, those of Mplus
-#'   9.1. An argument given in the call always wins. See *Program defaults*.
-#' @param distribution The distribution of the indicators within a profile:
-#'   `"normal"` (default) or `"t"`, a multivariate t distribution with estimated
-#'   degrees of freedom (Peel and McLachlan 2000), which keeps heavy tails from
-#'   being fitted as extra profiles. A `"t"` fit takes `variance_model`,
-#'   `covariance_model`, `n_starts`, `max_iter`, `tol` and `seed` through `...`,
-#'   and `df`: `"varying"` (default; one value per profile), `"equal"`, or a
-#'   number that fixes it; estimated values stay within 2 and 200. A profile
-#'   whose value reaches 200 is all but normal, and is given its limit, a
-#'   normal profile, when that does not lower the log likelihood: its degrees
-#'   of freedom are then reported as `Inf`, with `at_bound` `TRUE` in the
-#'   `"degrees_of_freedom"` table, and still count as a parameter. It needs
-#'   complete data and returns a fit of class `latents_lpa_distribution` whose
-#'   tables are `"profiles"` (mean, scale, implied variance and degrees of
-#'   freedom per profile and indicator), `"covariances"`, `"degrees_of_freedom"`,
-#'   `"profile_probabilities"`, `"fit"`, `"posteriors"`, `"normality"` and
-#'   `"starts"`. `"skew_normal"` fits multivariate skew-normal profiles
-#'   (Azzalini and Dalla Valle 1996; Cabral, Lachos and Prates 2012), an
-#'   indicator being `location + skew * |u| + e` with `u` standard normal and
-#'   `e` normal with the profile's scale matrix; it takes the same arguments
-#'   without `df`, and its `"profiles"` table has the implied mean, the
-#'   location, the skew, the scale and the implied variance. `"skew_t"` fits
-#'   multivariate skew-t profiles (Azzalini and Capitanio 2003; Cabral, Lachos
-#'   and Prates 2012; `DISTRIBUTION = SKEWT` of Mplus), an indicator being
-#'   `location + (skew * |u| + e) / sqrt(w)` with `w` a gamma variable of shape
-#'   and rate `df / 2`: skewed profiles with heavy tails. It takes the
-#'   arguments of `"t"`, `df` included, and its tables are those of
-#'   `"skew_normal"` with the degrees of freedom; the degrees of freedom
-#'   maximise the log likelihood itself at every iteration. The scale matrix
-#'   of a skewed profile (`"skew_normal"`, `"skew_t"`) can run to a singular
-#'   one, a profile with a hard edge on one side, which the likelihood
-#'   approaches without a maximum short of it. Its variances (the eigenvalues
-#'   of a full scale matrix) are kept at or above `min_variance` (in `...`;
-#'   by default 1e-5 of the smallest variance among the indicators), and a
-#'   start that reaches the bound ends there: the fit is a boundary fit, with
-#'   a `latents_boundary` warning, `boundary` `TRUE` in the `"fit"` and
-#'   `"starts"` tables, and a log likelihood that depends on `min_variance`.
-#'   `boundary = "exclude"` (in `...`) reports the best start that is not on
-#'   the bound, when there is one. Two or more skewed profiles are given one
-#'   start beyond `n_starts` (when `n_starts` is at least 2), from an inner
-#'   and an outer shell of the largest group: the start of two profiles that
-#'   share their origin and differ in spread, which a skewed group with heavy
-#'   tails is fitted by. [enumerate_lpa()] crosses the distributions with the
-#'   numbers of profiles.
-#' @param estimator `"ml"` (default): maximum likelihood, as described above.
-#'   `"bayes"`: the posterior distribution by Gibbs sampling with data
-#'   augmentation of profile membership, for numeric indicators that are
-#'   uncorrelated within a profile and have profile-specific variances (the
-#'   structure `"VVI"`). The priors are independent: Dirichlet(`class_prior`)
-#'   on the profile sizes (default 1), a normal on every mean (`mean_prior =
-#'   c(mean, variance)`; default the indicator's mean and 100 times its
-#'   variance) and an inverse gamma on every variance (`variance_prior =
-#'   c(shape, scale)`; default shape 1 and the indicator's variance as scale).
-#'   That default moves the variance of a tight profile up by about 10% at 120
-#'   units; give `variance_prior` a smaller scale for estimates nearer to
-#'   maximum likelihood.
-#'   The sampler takes, in `...`, only `n_chains`, `n_iter`, `burn_in`,
-#'   `thin`, `seed`, `class_prior`, `mean_prior`, `variance_prior` and
-#'   `pivot`, and returns a `latents_bayes` result with the tables described
-#'   for `estimator` in [lca()]; its parameters are `class_size`, `mean` and
-#'   `variance`.
-#' @return A fitted model of class `multilpa`, or `multilpa_covariates` when
-#'   `profile_covariates` is given, or `multilpa_known_class` with
-#'   `known_class`. Printing it shows the log likelihood,
-#'   convergence, profile sizes and profile means; `summary()` prints every
-#'   table. [get_results()] returns the tables by name, among them:
-#'   * `"profiles"` (also `as.data.frame(fit)`): one row per profile and
-#'     indicator, with the mean, variance and their standard errors;
-#'   * `"profile_probabilities"`: the proportion of each profile;
-#'   * `"assignments"`: the data with each row's most likely profile and its
-#'     posterior probabilities;
-#'   * `"classification"` and `"entropy"`: how clearly the rows are
-#'     classified;
-#'   * `"information_criteria"`: the log likelihood, AIC, BIC and related
-#'     criteria;
-#'   * `"starts"`: the log likelihood and convergence of every start.
+#'   classes.
+#'   * `"measurement"` (default): Profile means and variances are equal, so only
+#'     sizes differ.
+#'   * `"full"`: Profile sizes are equal too.
+#'   * `"means"`: Only profile means are equal, while variances (covariances) and
+#'     sizes differ. It takes diagonal structures only.
+#'   * `"none"`: A separate mixture is fitted in every known class.
+#' @param defaults Which program's defaults fill in arguments left out of the
+#'   call. `"latents"` (default) uses the package's own defaults, and `"mplus"`
+#'   uses those of Mplus 9.1. An argument given in the call always wins. See
+#'   Program defaults.
+#' @param distribution Distribution of the indicators within a profile. The
+#'   non-normal ones do not currently accept `known_class` or `defaults`, and
+#'   `invariance` and `estimator` have no effect with them. See Non-normal
+#'   distributions.
+#'   * `"normal"` (default): A normal mixture.
+#'   * `"t"`: A multivariate t distribution with estimated degrees of freedom
+#'     (Peel and McLachlan 2000). It keeps heavy tails from being fitted as extra
+#'     profiles.
+#'   * `"skew_normal"`: Multivariate skew-normal profiles (Azzalini and Dalla
+#'     Valle 1996; Cabral, Lachos and Prates 2012).
+#'   * `"skew_t"`: Multivariate skew-t profiles (Azzalini and Capitanio 2003;
+#'     Cabral, Lachos and Prates 2012), as with Mplus `DISTRIBUTION = SKEWT`.
+#' @param estimator How the model is estimated.
+#'   * `"ml"` (default): Maximum likelihood.
+#'   * `"bayes"`: The posterior distribution, by Gibbs sampling with data
+#'     augmentation of profile membership, for numeric indicators under `"VVI"`.
+#'     It does not accept `known_class`, `invariance`, or `defaults`. See
+#'     Bayesian estimation.
+#' @return
+#' A fitted latent profile model. `get_results(fit, "all")` returns its tables
+#' together, and the `call` element of the fit stores the original `lpa()`
+#' call. The tables of non-normal and Bayesian fits are described above. For
+#' the default model they include:
 #'
-#'   `get_results(fit, "all")` returns every table. The fit's `call` records
-#'   the original `lpa()` call.
-#' @section Conditions:
-#'   Errors: `latents_bad_argument` when `id` or `n_group_classes` is passed
-#'   or an argument has a value that is not accepted; `latents_bad_data` when
-#'   a column is missing from `data` or an indicator has missing values under
-#'   `missing = "error"`; `latents_unidentified` when there are more profiles
-#'   than distinct rows. Warnings: `latents_unconverged` when the reported
-#'   start did not converge, `latents_boundary` when a variance is at its
-#'   lower bound, and `latents_small_classes` when a profile is nearly empty.
-#'   [multilpa()] raises the others, and [latents-conditions] lists them all.
-#' @section Clustered observations:
-#'   `lpa()` treats the rows as independent. For rows nested in clusters,
-#'   such as students in schools (Mplus `TYPE = COMPLEX`), fit the same model
-#'   with [multilpa()], `id` the cluster and `n_group_classes = 1`: its
-#'   estimates and likelihood are those of `lpa()`, while
-#'   `parameter_inference(fit, vcov_type = "robust")` gives standard errors
-#'   clustered on `id` and `compare_models(test = "scaled_lrt")` scales the
-#'   likelihood-ratio test for the clustering.
-#' @section Known classes:
-#'   With `known_class` the model has two class variables, the observed one
-#'   and the profiles: a multiple-group mixture. Its likelihood is
-#'   `prod_i P(g_i) sum_k P(k | g_i) f(y_i | k, g_i)`, with `P(g)` the
-#'   observed proportions; as in Mplus, the log likelihood includes their
-#'   multinomial term and the parameter count their `G - 1` proportions, so
-#'   both equal Mplus's. The levels are nested (`"full"` within
-#'   `"measurement"` within `"means"` within `"none"`), and
-#'   `compare_models(..., test = "lrt")` tests one against the next, the
-#'   likelihood-ratio test of measurement invariance. Every table has a
-#'   `known_class` column; under `"none"` the profiles are numbered separately
-#'   in each known class. `"known_classes"` lists the known classes and their
-#'   sizes, and [parameter_inference()] gives Wald standard errors
-#'   (`known_class` is `NA` for a parameter shared by every known class).
-#'
-#'   `known_class` takes the structure arguments, `missing`, `categorical`,
-#'   the start and convergence controls; `ordinal` and `count` only under
-#'   `"none"`. Covariates, weights, `prior`, `noise`, `start`, `fixed`,
-#'   `local_dependence`, `direct_effects`, centring and scaling are refused
-#'   (`latents_bad_argument`), as are a column with missing values or a single
-#'   value (`latents_bad_data`). `coef()`, `vcov()` and `confint()`
-#'   ([known-class-coefficients]) agree with [parameter_inference()];
-#'   [diagnostics()] reports classification and local independence in every
-#'   known class and over all units; [label_profiles()] names the profiles
-#'   except under `"none"`; [three_step()] and [r3step()] take it except under
-#'   `"none"`, with the classification errors pooled over the known classes.
-#'   [enumerate_lpa()], [bootstrap_lrt()], [sensitivity()] and the bootstrap
-#'   of [parameter_inference()] refuse the fit, saying why; `plot()` draws the
-#'   profile means in every known class.
-#' @section Program defaults:
-#'   `defaults` sets other arguments to the values another program uses when
-#'   its user leaves them out, so that the fit is the model that program fits
-#'   by default (the model, not every digit it prints). It is the same as
-#'   writing those arguments in the call, and an argument the call gives wins
-#'   (for `variance_model`, also `model`, `volume`, `shape` or `orientation`).
-#'   `print()` names the preset, and `get_results(fit, "defaults")` has one
-#'   row per argument it sets: `preset`, `program`, `argument`, `value` and
-#'   `applied` (`FALSE` where the call's own argument won). [update()] keeps
-#'   the preset, the bootstrap, [bootstrap_lrt()] and [sensitivity()] refit
-#'   the same model, and [enumerate_lpa()] and [enumerate_lca()] take
-#'   `defaults` for every candidate.
-#'   * `"mplus"` (Mplus 9.1, `TYPE = MIXTURE`): `variance_model = "equal"`,
-#'     variances equal across the profiles and covariances zero, and
-#'     `missing = "fiml"`, every row with an observed indicator. In [lca()]
-#'     `missing = "fiml"` only, as Mplus's latent class model is latents'
-#'     own; growth mixtures are in [mixture_regression()].
-#'   * Latent GOLD 6.1 has no preset: its Cluster model (profile-specific
-#'     variances, local independence) is latents' own, and its Bayes
-#'     constants of 1, which make its estimates posterior modes, are
-#'     `prior = bayes_constants()` ([bayes_constants()]).
-#'   * The preset does not cover the standard errors (Mplus's MLR errors are
-#'     `vcov_type = "robust"` without the factor n/(n - 1)), the entropy
-#'     (latents' is Mplus's; Latent GOLD's entropy R-squared divides by the
-#'     entropy of the class sizes), the reference class of covariate tables
-#'     (the last class in latents and Mplus, effect coding in Latent GOLD),
-#'     the random starts and convergence criteria (they decide whether the
-#'     maximum is found, not which model has it), or ordinal and count
-#'     indicators, which are fitted as latents fits them.
-#'
-#'   Compared in `equivalence/presets` with default runs of the Mplus Demo
-#'   9.1.1 and Latent GOLD 6.1 on the User's Guide examples 7.9, 7.3 and 8.1,
-#'   with and without missing values: the log likelihood, parameter count,
-#'   estimates and standard errors agree. Latent GOLD's default
-#'   (posterior-mode) run of example 7.9 has a log likelihood 0.002 lower.
-#' @section Fixed and equal means, variances and class proportions:
-#'   `constraints` (see [lca()] for response probabilities) also fixes and
-#'   equates means, variances and class proportions, as Mplus does with `@`
-#'   and equality labels in a class-specific `MODEL` and Latent GOLD with
-#'   `=` restrictions. Its rows carry `parameter`: `"mean"` and
-#'   `"variance"` with `class` (or `profile`) and `indicator`;
-#'   `"proportion"` with `class` alone; and either `value`, the number the
-#'   parameter is fixed at (on the data's own scale), or `equal`, a label
-#'   shared by parameters held equal, across classes or indicators. A row
-#'   without `parameter` (or with `"probability"`) is a response
-#'   probability, so the tables [lca()] takes are unchanged.
-#'   * Under a structure with equal variances (`"EEI"`) a class has no
-#'     variance of its own: a variance row restricts the shared variance of
-#'     its indicator, whichever class it names.
-#'   * Estimation: a constrained M-step, exact for the proportions (one
-#'     simplex, as for response probabilities) and conditional for the
-#'     Gaussian part, an expectation/conditional-maximisation step (Meng and
-#'     Rubin, 1993): the means given the previous variances (an equality
-#'     set is the precision-weighted pooled mean), then the variances given
-#'     the means (an equality set pools the sums of squares). Each step
-#'     raises the likelihood, missing values are integrated out under
-#'     `missing = "fiml"`, and every start begins on the constraints. The
-#'     parameter count is the dimension of the constrained set; a fixed
-#'     parameter has no standard error (`NA` in `"profiles"`, named in
-#'     `fixed_by_constraints`), equal parameters share one, and
-#'     `compare_models(constrained, free, test = "lrt")` tests the
-#'     constraints. Class numbers are kept as described in [lca()].
-#'   * Means and variances are constrained under a diagonal structure,
-#'     `"VVI"` or `"EEI"` (`variance_model` and `covariance_model` at their
-#'     defaults, or `"equal"`), and not with centring or scaling, known
-#'     classes, `prior`, `noise`, `fixed` or `direct_effects`
-#'     (`latents_bad_argument`). They take `profile_covariates`; the
-#'     proportions do not, as membership covariates make them functions of
-#'     the covariates.
-#'     A row that names an unknown class or indicator, fixes a variance
-#'     below `min_variance` or a proportion outside (0, 1), sets
-#'     proportions that cannot sum to one, names a parameter twice or puts
-#'     two kinds in one set is refused with `latents_bad_constraints`.
-#'
-#'   Compared in `equivalence/constraints-parameters` with the Mplus Demo
-#'   9.1.1 (ML and MLR) and Latent GOLD 6.1 on three data sets, with missing
-#'   values and a binary indicator: log likelihood, parameter count,
-#'   estimates and standard errors agree. Mplus's errors of a fixed class
-#'   proportion with the others free, which it can write only through
-#'   `MODEL CONSTRAINT`, are up to 3% from the inverse Hessian, which
-#'   latents gives. Equal proportions also agree with mclust's `equalPro`,
-#'   MoEClust and Rmixmod. With a membership covariate, compared in
-#'   `equivalence/constraints-covariates` with both programs.
-#' @section Direct effects by class and on ordinal and count indicators:
-#'   An effect on an ordinal indicator adds `b' z` to its class location: in
-#'   the adjacent-category model `log P(c + 1) / P(c) = a_c + eta_k + b' z`, in
-#'   the cumulative one `P(u <= c) = F(tau_c - eta_k - b' z)` (Mplus `u ON z`
-#'   for a `CATEGORICAL` item, with the class thresholds held parallel;
-#'   `MASS::polr()` with one class). An effect on a count indicator multiplies
-#'   its class mean by `exp(b' z)` (Mplus `COUNT` `u ON z`; `glm()`,
-#'   `MASS::glm.nb()` and `pscl::zeroinfl(u ~ z | 1)` with one class). The
-#'   class locations and means are reported at covariate zero.
-#'
-#'   `list("u ~ z" = "varying")` estimates one effect per class (Mplus
-#'   `%c#k% u ON z`, Latent GOLD `u <- 1 + Cluster + z | Cluster`), on any
-#'   kind of indicator; `"direct_effects"` then has a first column `profile`,
-#'   `NA` for an effect the classes share. With every continuous indicator
-#'   given the same class-varying covariates the model is the expert network
-#'   of a Gaussian mixture of experts (`MoEClust::MoE_clust(expert = ~ z)`;
-#'   Murphy and Murphy 2020), fitted under any of the 14 covariance structures
-#'   by a weighted least squares per class (Zellner 1962). Otherwise effects on
-#'   continuous indicators need a diagonal structure (EEI or VVI).
-#'   Class-varying effects on continuous indicators are not combined with
-#'   factor structures; effects on ordinal and count indicators, like those on
-#'   categorical ones, combine with membership covariates and not with `time`,
-#'   `prior`, `noise`, `fixed` or `start`; censored indicators take none.
-#'   `equivalence/direct-effects-varying` and
-#'   `equivalence/direct-effects-ordinal-count` compare the models with Mplus
-#'   9.1.1 (ML and MLR), Latent GOLD 6.1 and MoEClust.
-#'
+#' * `"profiles"` (also `as.data.frame(fit)`): One row per profile and
+#'   indicator with mean, variance, and standard errors.
+#' * `"profile_probabilities"`: Proportion of each profile.
+#' * `"assignments"`: Input data with each row's most likely profile and
+#'   posterior probabilities.
+#' * `"classification"` and `"entropy"`: Classification clarity summaries.
+#' * `"information_criteria"`: Log likelihood, AIC, BIC, and related criteria.
+#' * `"starts"`: Log likelihood and convergence for every start.
 #' @references
-#'   Meng, X.-L., & Rubin, D. B. (1993). Maximum likelihood estimation via
-#'   the ECM algorithm: A general framework. *Biometrika*, 80(2), 267-278.
-#'   \doi{10.1093/biomet/80.2.267}
+#' Azzalini, A., & Capitanio, A. (2003). Distributions generated by
+#' perturbation of symmetry with emphasis on a multivariate skew
+#' t-distribution. _Journal of the Royal Statistical Society: Series B_, 65(2),
+#' 367-389. \doi{10.1111/1467-9868.00391}
 #'
-#'   Murphy, K., & Murphy, T. B. (2020). Gaussian parsimonious clustering
-#'   models with covariates and a noise component. *Advances in Data
-#'   Analysis and Classification*, 14(2), 293-325.
-#'   \doi{10.1007/s11634-019-00373-8}
+#' Azzalini, A., & Dalla Valle, A. (1996). The multivariate skew-normal
+#' distribution. _Biometrika_, 83(4), 715-726. \doi{10.1093/biomet/83.4.715}
 #'
-#'   Zellner, A. (1962). An efficient method of estimating seemingly
-#'   unrelated regressions and tests for aggregation bias. *Journal of the
-#'   American Statistical Association*, 57(298), 348-368.
-#'   \doi{10.1080/01621459.1962.10480664}
-#' @seealso [lca()] for categorical indicators; [multilpa()] for the two-level
-#'   model; [enumerate_lpa()] to compare numbers of profiles.
+#' Cabral, C. R. B., Lachos, V. H., & Prates, M. O. (2012). Multivariate
+#' mixture modeling using skew-normal independent distributions. _Computational
+#' Statistics & Data Analysis_, 56(1), 126-142.
+#' \doi{10.1016/j.csda.2011.06.026}
+#'
+#' Meng, X.-L., & Rubin, D. B. (1993). Maximum likelihood estimation via the
+#' ECM algorithm: A general framework. _Biometrika_, 80(2), 267-278.
+#' \doi{10.1093/biomet/80.2.267}
+#'
+#' Murphy, K., & Murphy, T. B. (2020). Gaussian parsimonious clustering models
+#' with covariates and a noise component. _Advances in Data Analysis and
+#' Classification_, 14(2), 293-325. \doi{10.1007/s11634-019-00373-8}
+#'
+#' Zellner, A. (1962). An efficient method of estimating seemingly unrelated
+#' regressions and tests for aggregation bias. _Journal of the American
+#' Statistical Association_, 57(298), 348-368.
+#' \doi{10.1080/01621459.1962.10480664}
+#'
+#' Peel, D., & McLachlan, G. J. (2000). Robust mixture modelling using the t
+#' distribution. _Statistics and Computing_, 10(4), 339-348.
+#' \doi{10.1023/a:1008981510081}
+#' @seealso
+#' [lca()] for categorical indicators; [multilpa()] for the two-level model;
+#' [enumerate_lpa()] to compare numbers of profiles.
 #' @examples
 #' fit <- lpa(srl, c("cognitive_strategies", "intrinsic_value",
 #'                   "self_efficacy", "self_regulation", "test_anxiety"),
@@ -423,319 +550,439 @@ lpa <- function(data, vars, n_profiles, ..., known_class = NULL,
   fit
 }
 
-#' Fit a latent class model that groups observations by their pattern of
-#' categorical responses
+#' Fit a latent class model that groups observations by their pattern of categorical responses
 #'
 #' @description
-#' `lca()` fits a latent class model, which describes heterogeneity in
-#' categorical response patterns through a specified number of latent classes.
-#' Each class is characterized by the probabilities of the response categories
-#' for each indicator, which describe how response patterns differ between
-#' classes.
+#' `lca()` fits a latent class model that groups observations by their response
+#' patterns on categorical indicators. Each latent class has its own
+#' probabilities for each response category. The model estimates class
+#' proportions, class-specific response probabilities, and posterior membership
+#' probabilities for each observation. For example, a researcher might ask
+#' students several times a day what they are doing, and group these moments by
+#' which of four activities they report.
 #'
-#' `lca()` estimates the class-specific response probabilities and class
-#' proportions, together with posterior membership probabilities for each
-#' observation. Indicators are assumed independent conditional on class
-#' membership unless associations between selected indicators are explicitly
-#' specified. The posterior probabilities describe uncertainty in
-#' classification; an observation's assigned class is a summary of these
-#' probabilities.
+#' Indicators are treated as independent within a class unless you specify
+#' associations between selected items. Posterior probabilities show
+#' classification uncertainty, and an assigned class summarizes them.
 #'
-#' The model treats observations as independent. For observations nested within
-#' groups, use [multilca()]. Ordinal and count indicators can also be fitted
-#' using the structured measurement models described in [multilpa()].
+#' @section When to use it:
+#' Use `lca()` for independent observations when you want to discover
+#' unobserved subgroups from discrete response patterns. A regression model
+#' predicts one outcome from predictors, whereas `lca()` groups respondents
+#' across several indicators at once.
+#'
+#' For observations nested within groups, use [multilca()]. You can also model
+#' ordinal and count indicators using the structured measurement options
+#' documented in [multilpa()].
+#'
+#' @section How to ask for it:
+#' ```
+#' fit <- lca(student_esm, c("time_with_friends", "on_social_media",
+#'                            "tv_video_games", "sports"),
+#'            n_classes = 2, n_starts = 3, seed = 1)
+#' ```
+#'
+#' The options are described under Arguments, and those of `...` in full under
+#' [multilpa()].
+#'
+#' @section Reading the result:
+#' [get_results()] extracts the tables by name. Start with these:
+#'
+#' * `"responses"`: One row is one class, indicator, and category, with its
+#'   response probability and standard error. The probabilities show what each
+#'   class looks like.
+#' * `"profile_probabilities"`: The proportion of each class.
+#' * `"entropy"` and `"classification"`: How clearly the classes are separated.
+#' * `"residuals"`: Pairs of indicators the classes do not explain.
+#'
+#' The classes are numbered 1, 2, and so on in the `profile` column of the
+#' tables.
+#'
+#' @section Requirements:
+#' `data` must be a data frame with one row per observation, and `vars` must
+#' name columns in `data`. `n_classes` must be a positive integer unless
+#' `factor_levels` replaces it. The combinations that are not accepted are
+#' named with each argument.
+#'
+#' @section Technical details:
+#' ## Clustered observations
+#'
+#' `lca()` treats rows as independent. For clustered data such as students in
+#' schools (Mplus `TYPE = COMPLEX`), fit the model with [multilca()], setting
+#' `id` to the cluster and `n_group_classes = 1`. Its estimates and likelihood
+#' are those of `lca()`.
+#'
+#' `parameter_inference(fit, vcov_type = "robust")` then gives standard errors
+#' clustered on `id`, and `compare_models(test = "scaled_lrt")` scales the
+#' likelihood-ratio test for the clustering.
+#'
+#' ## Fixed and equal response probabilities
+#'
+#' `constraints` holds one row per restricted probability. Mplus does the same
+#' with `@` and equality labels on thresholds (User's Guide example 7.13), and
+#' Latent GOLD with `=` restrictions. Its columns are:
+#'
+#' * `class` (or `profile`): The number of the class.
+#' * `indicator`: The indicator.
+#' * `category`: The category, labelled as in the `"responses"` table.
+#' * `value`: The number the probability is fixed at, between `min_probability`
+#'   and one minus it. A practical zero is `plogis(-15)`, the threshold of 15
+#'   in Mplus.
+#' * `equal`: A label shared by probabilities held equal, across items,
+#'   classes, or categories. `P(u = 0 | 2) = P(u = 1 | 1)` is `p2 = -p1` in
+#'   example 7.13.
+#' * `parameter`: An optional column (default `"probability"`) that also fixes
+#'   and equates means, variances, and class proportions, as described in
+#'   [lpa()].
+#'
+#' Each row has either a `value` or an `equal` label. The probabilities of each
+#' class still sum to one, so the other category of a binary item follows a
+#' fixed one. Each probability may be named once, an equality set needs at
+#' least two members, and the restrictions must be possible together. Functions
+#' of parameters (the general `MODEL CONSTRAINT` of Mplus, ratios,
+#' inequalities) are not offered.
+#'
+#' The class a row names is the class of that number in every table. Every
+#' start begins on the constraints, and fitting never renumbers classes.
+#' [align_labels()], the bootstrap, and seed sensitivity swap only classes the
+#' constraints treat alike.
+#'
+#' The restrictions are linear in the probabilities, so the M-step, the update
+#' of the parameters in each iteration, is an exact maximum. It has a closed
+#' form for a fixed probability. It also has one for a probability equal across
+#' items or classes, which is the pooled proportion. Otherwise it uses Newton's
+#' method on the convex dual.
+#'
+#' The parameter count is the dimension of the restricted set. Standard errors
+#' use the observed or robust information in that set. A fixed or determined
+#' probability has none: it is `NA` in `"responses"` and named in the
+#' `fixed_by_constraints` attribute of [parameter_inference()]. Equal
+#' probabilities share one.
+#'
+#' `compare_models(constrained, free, test = "lrt")` tests the constraints; the
+#' constraints of the second fit must hold in the first.
+#'
+#' Constraints can be combined with:
+#'
+#' * `missing`, weights, and the start controls.
+#' * continuous indicators beside the categorical ones.
+#' * `profile_covariates` (`c ON x` in Mplus).
+#'
+#' They cannot be combined with:
+#'
+#' * `group_covariates`, `direct_effects`, or `local_dependence`.
+#' * `fixed`, `prior`, or `noise`.
+#' * ordinal, count, or censored indicators.
+#'
+#' The results were compared with Mplus example 7.13 (log likelihood -2208.165,
+#' 5 parameters), and with Latent GOLD 6.1 and the Mplus Demo on a nominal
+#' item.
+#'
+#' ## Direct effects on categorical indicators
+#'
+#' A direct effect `"u ~ z"` lets a covariate shift an indicator within classes
+#' by the same amount in every class. What the covariate explains is then not
+#' read as a difference between the classes. This is called differential item
+#' functioning (Bandeen-Roche et al. 1997).
+#'
+#' For an item with categories 1 to C,
+#' `log P(u = c | k, z) / P(u = 1 | k, z) = a_kc + b_c' z`. The first category
+#' is the reference, with one effect per covariate and non-reference category.
+#' Covariates are numeric and observed in every row.
+#'
+#' The effect on a binary item is the slope of `glm(u ~ z, family = binomial)`
+#' and of `u ON z` in Mplus for a `CATEGORICAL` item. The Mplus threshold is
+#' `tau_k = -a_k2`, the `threshold` column of `"responses"`. For a `NOMINAL`
+#' item, which Mplus measures against its last category, `u#c ON z` is
+#' `b_c - b_C`.
+#'
+#' `"responses"` reports the probabilities at `z = 0`, while posteriors,
+#' assignments, residuals, and `predict()` use each row's own covariate values.
+#' `"direct_effects"` has one row per effect. Its `category` column names the
+#' category whose log odds against the first the effect moves.
+#'
+#' The effects combine with:
+#'
+#' * `profile_covariates` (Mplus example 7.12) and two-level fits.
+#' * `missing = "fiml"`, where an unobserved item contributes nothing.
+#' * sampling weights, `local_dependence` between other items, and continuous
+#'   indicators.
+#'
+#' They do not combine with `time`, `prior`, `noise`, `fixed`, or `start`.
+#'
+#' The M-step of each item is a weighted multinomial logistic regression with
+#' class intercepts and common slopes. It is solved by Newton steps that never
+#' lower the expected log likelihood.
+#'
+#' An effect beyond 20 logits per standard deviation of its covariate, or a
+#' class logit beyond 15 at the covariates' means, is at the edge of the
+#' parameter space. The fit then warns, and Wald inference is not available.
+#'
+#' Centre a covariate whose zero lies so far from its values that the
+#' probabilities at zero underflow (a logit beyond 700), because every start
+#' then fails.
+#'
+#' ## Local dependence in chosen classes
+#'
+#' A named list in `local_dependence` gives a pair of items a free joint
+#' distribution in the classes it names and keeps them independent in the
+#' others. `list("u2:u3" = 1)` is `u2 WITH u3` under `%c#1%` in Mplus. That is
+#' User's Guide example 7.16, whose `PARAMETERIZATION = RESCOVARIANCES` is the
+#' same model. In Latent GOLD it is the association restricted to chosen
+#' clusters.
+#'
+#' Each value lists the classes in which the pair is dependent. Every class
+#' (`1:2` of two) is `"u2:u3"` exactly, and an empty `integer()` is the model
+#' without the dependence. One list can name several pairs.
+#'
+#' The restriction is part of the model, so the class in which the pair is free
+#' is class 1 of every start and of the reported fit (`profile_1` in the
+#' tables). Which respondents it describes is whatever the maximum finds. A
+#' different choice of class is a different model, compared on its log
+#' likelihood. [align_labels()] renumbers the restriction with the classes.
+#'
+#' In the other classes, the pair's probabilities in `"responses"` are the
+#' products of the two items' probabilities, and the `ratio` column of
+#' `get_results(fit, "local_dependence")` is 1. Each such class has
+#' `(C1 - 1)(C2 - 1)` parameters fewer, where `C1` and `C2` are the numbers of
+#' categories.
+#'
+#' Wald inference uses the items' logits against their last categories
+#' (`response_logit`) and the log odds ratios (`response_association`). The log
+#' odds ratios are held at zero where the items are independent. The `WITH`
+#' estimate of Mplus is that log odds ratio.
+#'
+#' The bootstrap of [parameter_inference()], [bootstrap_lrt()], and seed
+#' sensitivity do not accept such a fit. Only categorical pairs can be named,
+#' and the list cannot be combined with membership covariates or `fixed`.
+#'
+#' ## Lasso screen for item bias
+#'
+#' With `penalty = "lasso"`, every covariate by indicator direct effect is free
+#' under an L1 penalty `lambda`, which shrinks small effects to zero. The
+#' penalty is on the effects of the standardised covariates, per observation.
+#' `NULL`, the default of `lambda`, takes a grid of 20 values, and the BIC,
+#' counting the non-zero effects, chooses one.
+#'
+#' The result is not a fit but a screen. `as.data.frame()` has one row per
+#' `lambda`, `indicator`, and `covariate`, with these columns:
+#'
+#' * `estimate`: The effect.
+#' * `selected`: Whether it is not zero at the chosen `lambda`.
+#' * `chosen`: Whether the row's `lambda` is the chosen one.
+#'
+#' `as.data.frame(x, what = "path")` has the log likelihood and BIC per
+#' `lambda`.
+#'
+#' ## Two class variables
+#'
+#' `class_variables` estimates two latent class variables, each measured by its
+#' own indicators. Besides the model arguments, such a fit takes `n_starts`
+#' (default `10`), `seed`, `max_iter`, and `tol`. Standard errors are not
+#' computed yet. `as.data.frame(fit, what = )` returns its tables:
+#'
+#' * `"items"`: Item probabilities per class variable.
+#' * `"joint"` and `"marginal"`: The joint and the marginal class
+#'   probabilities.
+#' * `"conditional"`: The probabilities of the second class variable given the
+#'   first.
+#' * `"regression"`: The same table as logits of the second class variable on
+#'   the first, with the last classes as reference.
+#' * `"posterior"`, `"classification"`, and `"fit"`: Posterior probabilities,
+#'   assigned classes, and the fit.
+#'
+#' ## Discrete factors
+#'
+#' `factor_levels` fits a latent class factor model (Magidson and Vermunt 2001;
+#' DFactor in Latent GOLD). The levels of a factor have the equally spaced
+#' scores 0 to 1, and the classes are the combinations of the levels. The logit
+#' of each response category against the first is an intercept plus one loading
+#' per factor times its score. The response probabilities are therefore
+#' restricted instead of free in every class.
+#'
+#' The controls are `n_starts`, `max_iter`, `tol`, `seed`, and `missing`.
+#' `as.data.frame(fit, what = )` returns these tables:
+#'
+#' * `"parameters"`: Intercepts and loadings with standard errors.
+#' * `"levels"`: Level probabilities.
+#' * `"classes"`.
+#' * `"probabilities"`: The implied response probabilities of every class.
+#' * `"posteriors"`.
+#'
+#' ## Response styles
+#'
+#' `response_style` adds two style classes to the `n_classes` content classes,
+#' which move every item up or down its categories as with `ordinal`. The style
+#' classes differ in how much they use certain categories of every item, by one
+#' logit shared by all items (Moors 2003; Morren, Gelissen and Vermunt 2011):
+#'
+#' * `"extreme"`: The two end categories.
+#' * `"midpoint"`: The middle category.
+#'
+#' Content and style classes are independent. Only `ordinal` and `n_starts` are
+#' taken from the other arguments. Standard errors are not computed. The tables
+#' are:
+#'
+#' * `as.data.frame(fit)`: One row per parameter, with `parameter`,
+#'   `indicator`, `class`, `style`, `category`, and `estimate`.
+#' * `what = "posteriors"`: One row per unit, content class, and style class.
+#' * `what = "fit"`: The log likelihood and criteria.
+#'
+#' ## Estimation and convergence
+#'
+#' Maximum likelihood (`estimator = "ml"`) uses multiple starts (`n_starts`)
+#' and enforces `min_probability` as a lower bound.
+#'
+#' Bayesian estimation (`estimator = "bayes"`) uses Gibbs sampling with data
+#' augmentation of class membership: it draws the classes and the parameters in
+#' turn, each given the other. The Dirichlet priors are `class_prior` on the
+#' class sizes and `item_prior` on each class's response probabilities of an
+#' indicator. Both default to `1`, uniform. Besides the priors, the sampler
+#' accepts only these arguments:
+#'
+#' * `n_chains`: The number of chains (default `4`).
+#' * `n_iter`: Sweeps per chain (default `2000`).
+#' * `burn_in`: The sweeps dropped at the start (default half of `n_iter`).
+#' * `thin`: Which sweeps are kept (default `1`, every one).
+#' * `seed`.
+#' * `pivot`: The solution every draw is relabelled to, with the matching of
+#'   [align_labels()]. `"ml"` (default) is the maximum likelihood solution, and
+#'   `"map"` the draw of highest posterior density.
+#'
+#' Missing indicator values are omitted from the likelihood. A largest R-hat
+#' above 1.1 means that the chains have not converged, and the fit warns.
+#'
+#' The result of the sampler has these tables, from `as.data.frame()` or
+#' [get_results()]:
+#'
+#' * The default table has one row per parameter, with `parameter`, `class`,
+#'   `indicator`, and `category`. It gives the posterior `mean`, `median`, and
+#'   `sd`, and the 95% credible interval `lower` and `upper`. It also gives the
+#'   split `rhat` (Gelman and Rubin 1992) and the effective sample size `ess`.
+#' * `what = "posteriors"` has one row per unit with its posterior class
+#'   probabilities.
+#' * `what = "chains"` has one row per chain with the share of draws
+#'   relabelled.
+#' * `what = "draws"` has one row per kept draw.
 #'
 #' @param data A data frame with one row per observation.
-#' @param vars Names of the discrete indicator columns. Numeric, integer,
-#'   logical, character and factor columns are accepted, and every distinct
-#'   value of a column is one category. Columns named in `ordinal` or `count`
-#'   (through `...`) are modelled as such; the rest are categorical.
-#' @param n_classes Number of classes; a positive integer.
-#' @param ... Further arguments, passed through [multilca()] to [multilpa()],
-#'   which documents all of them. The ones used most often:
-#'   * `missing`: `"error"` (default) stops when an indicator has a missing
-#'     value; `"fiml"` keeps every row and uses the responses it has.
-#'   * `ordinal`, `count`, `censored`: indicators in `vars` modelled as
-#'     ordered categories, as counts or as censored-normal values instead of
-#'     as unordered categories, with `ordinal_model`, `link`, `count_model`
-#'     and `censoring` as under [multilpa()].
-#'   * `local_dependence`: pairs of indicators, written `"item1:item2"`,
-#'     that stay associated within a class; a named list,
-#'     `list("item1:item2" = 1)`, keeps a pair associated in the classes it
-#'     names only. See *Local dependence in chosen classes*.
-#'   * `n_starts` (default 10) and `seed`: the number of starts and the seed
-#'     that makes them reproducible.
-#'   * `min_probability`: the lower bound on a response probability (default
+#' @param vars Names of the discrete indicator columns in `data`. Numeric,
+#'   integer, logical, character, and factor columns are accepted, and every
+#'   distinct value becomes one category. Columns named in `ordinal` or `count`
+#'   through `...` follow those indicator models, while remaining columns are
+#'   categorical.
+#' @param n_classes The number of latent classes as a positive integer. Leave
+#'   it out when fitting a discrete factor model with `factor_levels`. With
+#'   `class_variables` it gives a number of classes for each variable, such as
+#'   `c(a = 2, b = 3)`.
+#' @param ... Additional arguments passed through [multilca()] to [multilpa()],
+#'   which documents all of them. Common options include:
+#'   * `missing`: Controls missing indicator values. `"error"` (the default)
+#'     stops on missing values, and `"fiml"` keeps every row and uses available
+#'     responses.
+#'   * `ordinal`, `count`, `censored`: Model named columns in `vars` as ordered
+#'     categories, counts, or censored-normal outcomes instead of unordered
+#'     categories. Use `ordinal_model`, `link`, `count_model`, and `censoring` as
+#'     in [multilpa()].
+#'   * `local_dependence`: Specifies pairs of indicators kept associated within
+#'     classes, such as `"item1:item2"`, or a named list such as
+#'     `list("item1:item2" = 1)` for selected classes. See Local dependence in
+#'     chosen classes.
+#'   * `n_starts` and `seed`: Set the number of random starts (default `10`) and
+#'     the seed for reproducibility.
+#'   * `min_probability`: Sets the lower bound on response probabilities (default
 #'     `1e-10`).
-#'   * `profile_covariates`: covariates that predict class membership.
-#'   * `direct_effects`: covariates that act on an indicator within the
-#'     classes, written `"indicator ~ covariate"`: the covariate moves the
-#'     log odds of each category against the first by the same amount in
-#'     every class (item bias), and `"responses"` reports the probabilities
-#'     at covariate zero; `get_results(fit, "direct_effects")` has the
-#'     effects. See *Direct effects on categorical indicators*. On an
-#'     `ordinal` or `count` indicator the covariate moves its location or
-#'     log mean, and `list("u ~ z" = "varying")` gives one effect per class;
-#'     [lpa()] describes both under *Direct effects by class and on
-#'     ordinal and count indicators*.
-#'   * `penalty = "lasso"`, with `profile_covariates` and binary indicators:
-#'     a regularised screen for item bias. Every covariate x indicator
-#'     direct effect is free under an L1 penalty `lambda` (on the effects
-#'     of the standardised covariates, per observation; `NULL`, the
-#'     default, takes a grid of 20), and the BIC, counting the non-zero
-#'     effects, chooses one. The result is not a fit but a screen:
-#'     `as.data.frame()` has one row per `lambda`, `indicator` and
-#'     `covariate` with the `estimate`, `selected` (not zero at the chosen
-#'     lambda) and `chosen` (the row's lambda is the chosen one);
-#'     `as.data.frame(x, what = "path")` has the log likelihood and BIC per
-#'     lambda.
+#'   * `profile_covariates`: Covariates that predict class membership.
+#'   * `direct_effects`: Covariates acting on an indicator within classes,
+#'     written as `"indicator ~ covariate"`. See Direct effects on categorical
+#'     indicators. On an `ordinal` or `count` indicator the covariate moves its
+#'     location or log mean. `list("u ~ z" = "varying")` requests one effect per
+#'     class. [lpa()] describes both.
+#'   * `penalty = "lasso"`: With `profile_covariates` and binary indicators, runs
+#'     a regularized screen for item bias. See Lasso screen for item bias.
+#'   * Excluded arguments: `id`, `n_group_classes`, and `n_profiles` are not
+#'     accepted in `lca()`. The first two belong to the two-level model, and the
+#'     number of classes is `n_classes`.
+#' @param known_class Optional column name in `data` giving observed group
+#'   membership without missing values (Mplus's `KNOWNCLASS`). See Known classes
+#'   in [lpa()], which applies here with response probabilities in place of means
+#'   and variances. It cannot be combined with `constraints` or `factor_levels`.
+#' @param invariance With `known_class`, what is equal across the known groups.
+#'   * `"measurement"` (default): The response probabilities.
+#'   * `"full"`: The response probabilities and the class sizes.
+#'   * `"none"`: Nothing; a separate model is fitted per group.
+#' @param constraints Optional data frame fixing response probabilities or
+#'   equating them across classes, indicators, or categories. A `parameter`
+#'   column also fixes and equates means, variances, and class proportions. See
+#'   Fixed and equal response probabilities. It cannot be combined with
+#'   `known_class`, `class_variables`, or `factor_levels`.
+#' @param defaults The preset for omitted arguments, `"latents"` (default) or
+#'   `"mplus"`. The second sets `missing = "fiml"`, as Mplus 9.1 does. Explicit
+#'   arguments in the call override the preset. See Program defaults in [lpa()];
+#'   `get_results(fit, "defaults")` lists what the preset set.
+#' @param class_variables Optional named list assigning indicators to two
+#'   latent class variables, such as
+#'   `list(a = c("u1", "u2", "u3"), b = c("u4", "u5", "u6"))`. `vars` can then be
+#'   left out. It cannot be combined with `known_class` or `constraints`. See Two
+#'   class variables.
+#' @param association The joint distribution of the two class variables. It is
+#'   accepted only with `class_variables`.
+#'   * `"saturated"` (default): A full table of joint class probabilities, which
+#'     is also the regression of the second class variable on the first.
+#'   * `"independent"`: The product of the two marginal distributions.
+#' @param factor_levels Optional vector giving the number of ordered levels per
+#'   discrete factor for a latent class factor model. `3` is one factor with
+#'   three levels, and `c(2, 2)` is two independent dichotomous factors. It
+#'   cannot be combined with `constraints` or `known_class`. See Discrete
+#'   factors.
+#' @param response_style Optional `"extreme"` or `"midpoint"` to add a
+#'   response-style class to a model whose indicators are all ordinal. See
+#'   Response styles.
+#' @param estimator `"ml"` (default) for maximum likelihood or `"bayes"` for
+#'   Gibbs sampling with data augmentation. See Estimation and convergence.
+#' @return
+#' Returns a fitted model object whose `call` records the original `lca()`
+#' call. The results of `class_variables`, `factor_levels`, `response_style`,
+#' the lasso screen, and `estimator = "bayes"` have tables of their own,
+#' described above.
 #'
-#'   `id` and `n_group_classes` are not accepted (they belong to the
-#'   two-level model), and neither is `n_profiles`: the number of classes is
-#'   `n_classes`.
-#' @param known_class `NULL` (default), or the name of a column of `data`
-#'   holding an observed grouping without missing values: a class variable
-#'   whose membership is known, Mplus's `KNOWNCLASS`. See *Known classes* in
-#'   [lpa()], which applies here with response probabilities in place of
-#'   means and variances.
-#' @param invariance With `known_class`, what is equal across the known
-#'   classes: `"measurement"` (default), the response probabilities;
-#'   `"full"`, the class sizes too; `"none"`, nothing (a separate latent
-#'   class model in every known class).
-#' @param constraints `NULL` (default), or a data frame of fixed and equal
-#'   response probabilities, one row per probability: `class` (or
-#'   `profile`), `indicator`, `category` (a label as in the `"responses"`
-#'   table), and either `value`, the number the probability is fixed at, or
-#'   `equal`, a label shared by probabilities held equal. See *Fixed and
-#'   equal response probabilities*. A `parameter` column (default
-#'   `"probability"`) also fixes and equates means, variances and class
-#'   proportions; see *Fixed and equal means, variances and class
-#'   proportions* in [lpa()].
-#' @param defaults Whose defaults fill in the arguments the call leaves out:
-#'   `"latents"` (default) or `"mplus"` (Mplus 9.1: `missing = "fiml"`). An
-#'   argument given in the call
-#'   wins. See *Program defaults* in [lpa()]; `get_results(fit, "defaults")`
-#'   lists what the preset set.
-#' @param class_variables `NULL` (default), or a named list that assigns the
-#'   indicators to two class variables, such as
-#'   `list(a = c("u1", "u2", "u3"), b = c("u4", "u5", "u6"))`. The model then
-#'   has two latent class variables, each measured by its own indicators;
-#'   `n_classes` gives a number of classes for each, such as
-#'   `c(a = 2, b = 3)`, and `vars` can be left out. The fit has class
-#'   `latents_class_variables`; `as.data.frame(fit, what = )` returns its
-#'   tables: `"items"` (item probabilities per class variable), `"joint"`,
-#'   `"marginal"` and `"conditional"` (the class tables; the conditional
-#'   table is that of the second class variable given the first),
-#'   `"regression"` (the same table as logits of the second class variable on
-#'   the first, last classes as reference), `"posterior"`, `"classification"`
-#'   and `"fit"`. Besides the model arguments such a fit takes `n_starts`
-#'   (default 10), `seed`, `max_iter` and `tol`. Standard errors are not
-#'   computed yet.
-#' @param association With `class_variables`, the joint distribution of the
-#'   two class variables: `"saturated"` (default), a full table of joint class
-#'   probabilities, which is also the regression of the second class variable
-#'   on the first; or `"independent"`, the product of the two marginal
-#'   distributions.
-#' @param factor_levels `NULL` (default), or the number of ordered levels of each
-#'   discrete factor, for a latent class factor model (Magidson and Vermunt
-#'   2001; Latent GOLD's DFactor): `3` is one factor with three levels, `c(2, 2)`
-#'   two independent dichotomous factors. The levels of a factor have the equally
-#'   spaced scores 0 to 1, the classes are the combinations of the levels, and
-#'   the logit of each response category against the first is an intercept plus
-#'   one loading per factor times its score, so the response probabilities are
-#'   restricted instead of free in every class. Leave `n_classes` out. The
-#'   controls are `n_starts`, `max_iter`, `tol`, `seed` and `missing`; the fit
-#'   has class `latents_discrete_factors`, and `as.data.frame(fit, what = )`
-#'   returns `"parameters"` (intercepts and loadings with standard errors),
-#'   `"levels"` (level probabilities), `"classes"`, `"probabilities"` (the
-#'   implied response probabilities of every class) or `"posteriors"`.
-#' @param response_style `NULL` (default), or `"extreme"` or `"midpoint"` to
-#'   add a response-style class to a model whose indicators are all ordinal.
-#'   Beside the `n_classes` content classes, which move every item up or down
-#'   its categories as with `ordinal`, two style classes differ in how much
-#'   they use the two end categories (`"extreme"`) or the middle category
-#'   (`"midpoint"`) of every item, by one logit shared by all items (Moors
-#'   2003; Morren, Gelissen and Vermunt 2011). Content and style classes are
-#'   independent. The fit has class `latents_response_style`;
-#'   `as.data.frame(fit)` gives its parameters, one row per parameter
-#'   (`parameter`, `indicator`, `class`, `style`, `category`, `estimate`),
-#'   `as.data.frame(fit, what = "posteriors")` one row per unit, content class
-#'   and style class, and `as.data.frame(fit, what = "fit")` the log
-#'   likelihood and criteria. Only `ordinal` and `n_starts` are taken from the
-#'   other arguments; standard errors are not computed.
-#' @param estimator `"ml"` (default): maximum likelihood, as described above.
-#'   `"bayes"`: the posterior distribution by Gibbs sampling with data
-#'   augmentation of class membership, under a Dirichlet(`class_prior`) prior
-#'   on the class sizes and a Dirichlet(`item_prior`) prior on each class's
-#'   response probabilities of an indicator (both default 1, uniform). The
-#'   sampler takes, in `...`, only `n_chains` (default 4), `n_iter` (sweeps
-#'   per chain, default 2000), `burn_in` (default half of `n_iter`), `thin`
-#'   (default 1), `seed`, `class_prior`, `item_prior` and `pivot`. Every draw
-#'   is relabelled to the pivot, `"ml"` (default, the maximum likelihood
-#'   solution) or `"map"` (the draw of highest posterior density), with the
-#'   matching of [align_labels()]. The result has class `latents_bayes`:
-#'   `as.data.frame()` (also [get_results()]) gives one row per parameter
-#'   with `parameter`, `class`, `indicator`, `category`, the posterior
-#'   `mean`, `median` and `sd`, the 95% credible interval `lower` and
-#'   `upper`, the split `rhat` (Gelman and Rubin 1992) and the effective
-#'   sample size `ess`; `what = "posteriors"` one row per unit with its
-#'   posterior class probabilities; `what = "chains"` one row per chain with
-#'   the share of draws relabelled; `what = "draws"` one row per kept draw.
-#'   A missing response is left out of the unit's likelihood. A largest
-#'   R-hat above 1.1 raises a `latents_no_converge` warning.
-#' @return A fitted model of class `multilpa`, or `multilpa_covariates` when
-#'   `profile_covariates` is given, or `multilpa_known_class` with
-#'   `known_class`. The classes are numbered 1, 2, and so on
-#'   in the `profile` column of its tables. [get_results()] returns the
-#'   tables by name, among them:
-#'   * `"responses"` (also `as.data.frame(fit)`): one row per class,
-#'     indicator and category, with the response probability and its
-#'     standard error;
-#'   * `"constraints"` (with `constraints` only): one row per constrained
-#'     parameter, `profile`, `parameter`, `indicator`, `category`,
-#'     `constraint` (`"fixed"` or `"equal"`), `set`, `value` and
-#'     `estimate`;
-#'   * `"profile_probabilities"`: the proportion of each class;
-#'   * `"assignments"`: the data with each row's most likely class and its
-#'     posterior probabilities;
-#'   * `"classification"` and `"entropy"`: how clearly the rows are
-#'     classified;
-#'   * `"residuals"`: bivariate residuals, which show pairs of indicators
-#'     the classes do not explain;
-#'   * `"information_criteria"` and `"starts"`.
+#' For the other fits, use [get_results()] to extract tables such as:
 #'
-#'   The fit's `call` records the original `lca()` call.
-#' @section Conditions:
-#'   Errors: `latents_bad_argument` when `id`, `n_group_classes` or
-#'   `n_profiles` is passed; `latents_bad_data` when a column is missing from
-#'   `data` or an indicator has missing values under `missing = "error"`;
-#'   `latents_bad_categorical` when `categorical` names a column not in
-#'   `vars`. Warnings: `latents_unidentified` when the model has more free
-#'   parameters than the table of response patterns has free cells,
-#'   `latents_unconverged` when the reported start did not converge, and
-#'   `latents_small_classes` when a class is nearly empty. [multilpa()]
-#'   raises the others, and [latents-conditions] lists them all.
-#' @section Clustered observations:
-#'   `lca()` treats the rows as independent. For rows nested in clusters,
-#'   such as students in schools (Mplus `TYPE = COMPLEX`), fit the same model
-#'   with [multilca()], `id` the cluster and `n_group_classes = 1`: its
-#'   estimates and likelihood are those of `lca()`, while
-#'   `parameter_inference(fit, vcov_type = "robust")` gives standard errors
-#'   clustered on `id` and `compare_models(test = "scaled_lrt")` scales the
-#'   likelihood-ratio test for the clustering.
-#' @section Fixed and equal response probabilities:
-#'   `constraints` restricts chosen response probabilities, as Mplus does
-#'   with `@` and equality labels on thresholds (User's Guide example 7.13)
-#'   and Latent GOLD with `=` restrictions. A row with `value` fixes one
-#'   probability (between `min_probability` and one minus it: a practical
-#'   zero is `plogis(-15)`, Mplus's threshold of 15); rows sharing an
-#'   `equal` label are equal, across items, classes or categories
-#'   (`P(u = 0 | 2) = P(u = 1 | 1)` is example 7.13's `p2 = -p1`). Each
-#'   class's probabilities still sum to one, so a binary item's other
-#'   category follows a fixed one. Functions of parameters (Mplus's general
-#'   `MODEL CONSTRAINT`, ratios, inequalities) are not offered.
-#'   * Class numbers: the class a row names is the class of that number in
-#'     every table. Every start begins on the constraints and fitting never
-#'     renumbers classes; [align_labels()], the bootstrap and seed
-#'     sensitivity swap only classes the constraints treat alike.
-#'   * Estimation: the restrictions are linear in the probabilities, so the
-#'     M-step is the exact maximum over an affine set: closed form for a
-#'     fixed probability and for one probability equal across items or
-#'     classes (the pooled proportion), Newton's method on the convex dual
-#'     otherwise. The parameter count is the dimension of that set. Standard
-#'     errors use the observed (or robust) information in it; a fixed or
-#'     determined probability has none (`NA` in `"responses"`, named in the
-#'     `fixed_by_constraints` attribute of [parameter_inference()]), equal
-#'     probabilities share one.
-#'   * `compare_models(constrained, free, test = "lrt")` tests the
-#'     constraints; the second fit's constraints must hold in the first.
-#'   * Constraints take `missing`, weights, the start controls, continuous
-#'     indicators beside the categorical ones and `profile_covariates`
-#'     (the membership model is fitted with the constrained measurement;
-#'     Mplus's `c ON x` with `@` and labels); not `known_class`,
-#'     `group_covariates`, `direct_effects`, `local_dependence`,
-#'     `fixed`, `prior`, `noise`, ordinal or count indicators
-#'     (`latents_bad_argument`). A table that is malformed, names an unknown
-#'     class, indicator or category, fixes a value out of range, names a
-#'     probability twice, has a set of one, or cannot be met by any
-#'     probabilities is refused with `latents_bad_constraints`.
+#' * `"responses"` (also `as.data.frame(fit)`): Response probabilities and
+#'   standard errors by class, indicator, and category.
+#' * `"constraints"`: With `constraints` only, one row per constrained
+#'   parameter. Columns: `profile`, `parameter`, `indicator`, `category`,
+#'   `constraint` (`"fixed"` or `"equal"`), `set`, `value`, and `estimate`.
+#' * `"profile_probabilities"`: Class proportions.
+#' * `"assignments"`: Data with most likely class and posterior probabilities.
+#' * `"classification"` and `"entropy"`: Classification separation summaries.
+#' * `"residuals"`: Bivariate residuals, which show pairs of indicators the
+#'   classes do not explain.
+#' * `"information_criteria"` and `"starts"`: Fit criteria and start summaries.
+#' @references
+#' Bandeen-Roche, K., Miglioretti, D. L., Zeger, S. L., & Rathouz, P. J.
+#' (1997). Latent variable regression for multiple discrete outcomes. *Journal
+#' of the American Statistical Association*, 92, 1375-1386.
 #'
-#'   Compared with Mplus example 7.13 (log likelihood -2208.165, 5
-#'   parameters), Latent GOLD 6.1 and the Mplus Demo on a nominal item
-#'   (`equivalence/mplus-ug-constraints`).
-#' @section Direct effects on categorical indicators:
-#'   `direct_effects = "u ~ z"` makes a covariate act on an item within the
-#'   classes, by the same amount in every class, so that what the covariate
-#'   explains is not read as a difference between the classes (differential
-#'   item functioning; Bandeen-Roche et al. 1997). For an item with
-#'   categories `1..C` (binary or nominal),
-#'   `log P(u = c | k, z) / P(u = 1 | k, z) = a_kc + b_c' z`: the first
-#'   category is the reference, with one effect per covariate and
-#'   non-reference category. Covariates are numeric and observed in every row.
+#' Gelman, A., & Rubin, D. B. (1992). Inference from iterative simulation using
+#' multiple sequences. *Statistical Science*, 7(4), 457-472.
+#' \doi{10.1214/ss/1177011136}
 #'
-#'   * A binary item's effect is the slope of `glm(u ~ z, family = binomial)`
-#'     and of Mplus's `u ON z` for a `CATEGORICAL` item; Mplus's threshold is
-#'     `tau_k = -a_k2`, the `threshold` column of `"responses"`. For an Mplus
-#'     `NOMINAL` item, measured against its last category, `u#c ON z` is
-#'     `b_c - b_C`.
-#'   * `"responses"` reports the probabilities at `z = 0`, as the profile
-#'     means of a continuous indicator with a direct effect are at `z = 0`;
-#'     posteriors, assignments, residuals and [predict()] use each row's own
-#'     covariate values. `"direct_effects"` has one row per effect with a
-#'     `category` column, the category whose log odds against the first the
-#'     effect moves.
-#'   * The effects combine with `profile_covariates` (Mplus User's Guide
-#'     example 7.12), two-level fits, `missing = "fiml"` (an unobserved item
-#'     contributes nothing), sampling weights, `local_dependence` between
-#'     other items and continuous indicators; not with `time`, `prior`,
-#'     `noise`, `fixed` or `start` (`latents_bad_argument`), and ordinal and
-#'     count items take none.
-#'   * Each item's M-step is a weighted multinomial logistic regression with
-#'     class intercepts and common slopes, solved by Newton steps that never
-#'     lower the expected log likelihood. An effect beyond 20 logits per
-#'     standard deviation of its covariate, or a class logit at the
-#'     covariates' means beyond 15, is at the edge of the parameter space: the
-#'     fit warns (`latents_extreme_coefficients`) and Wald inference is
-#'     refused (`latents_boundary_fit`). A covariate whose zero lies so far
-#'     from its values that the probabilities at zero underflow (a logit
-#'     beyond 700) fails every start (`latents_all_starts_failed`); centre it.
+#' Magidson, J., & Vermunt, J. K. (2001). Latent class factor and cluster
+#' models, bi-plots, and related graphical displays. *Sociological
+#' Methodology*, 31(1), 223-264. \doi{10.1111/0081-1750.00096}
 #'
-#'   Bandeen-Roche, K., Miglioretti, D. L., Zeger, S. L., & Rathouz, P. J.
-#'   (1997). Latent variable regression for multiple discrete outcomes.
-#'   *Journal of the American Statistical Association*, 92, 1375-1386.
-#' @section Local dependence in chosen classes:
-#'   `local_dependence = list("u2:u3" = 1)` gives the two items a free joint
-#'   distribution in class 1 and keeps them independent in the other
-#'   classes: Mplus's `u2 WITH u3` under `%c#1%` (User's Guide example 7.16,
-#'   `PARAMETERIZATION = RESCOVARIANCES`, the same model) and Latent GOLD's
-#'   association restricted to chosen clusters. Each value lists the classes
-#'   in which its pair is dependent (`1:2`, every class of two, is
-#'   `"u2:u3"` exactly; an empty `integer()`, no class, is the model without
-#'   the dependence). Several pairs are named in one list.
+#' Moors, G. (2003). Diagnosing response style behavior by means of a
+#' latent-class factor approach. *Quality and Quantity*, 37(3), 277-302.
+#' \doi{10.1023/a:1024472110002}
 #'
-#'   * The class numbers are the fit's own: the restriction is part of the
-#'     model, so the class in which the pair is free is class 1 of every
-#'     start and of the reported fit (`profile_1` in the tables). Which
-#'     group of respondents it describes is whatever the maximum finds; a
-#'     different choice of class is a different model, compared on its log
-#'     likelihood. [align_labels()] renumbers the restriction with the classes.
-#'   * In the other classes the pair's probabilities in `"responses"` are the
-#'     products of its two items' probabilities, and the `ratio` column of
-#'     `get_results(fit, "local_dependence")` is 1 there. Each such class
-#'     has `(C1 - 1)(C2 - 1)` parameters fewer, `C1` and `C2` the items'
-#'     categories.
-#'   * Wald inference charts the pair log-linearly: its coordinates on the
-#'     unconstrained scale are the items' logits against their last
-#'     categories (`response_logit`) and the log odds ratios
-#'     (`response_association`), held at zero where the items are
-#'     independent; Mplus's WITH estimate is that log odds ratio.
-#'     The bootstrap of [parameter_inference()], [bootstrap_lrt()] and seed
-#'     sensitivity refuse such a fit (`latents_unsupported_inference`).
-#'   * Only categorical pairs; not combined with membership covariates or
-#'     `fixed`. A class beyond `n_classes`, a value that is not distinct
-#'     whole numbers, or a continuous pair raises `latents_bad_argument`.
-#' @seealso [lpa()] for continuous indicators; [multilca()] for the
-#'   two-level model; [enumerate_lca()] to compare numbers of classes.
+#' Morren, M., Gelissen, J. P. T. M., & Vermunt, J. K. (2011). Dealing with
+#' extreme response style in cross-cultural research: A restricted latent class
+#' factor analysis approach. *Sociological Methodology*, 41(1), 13-47.
+#' \doi{10.1111/j.1467-9531.2011.01238.x}
+#' @seealso
+#' [lpa()] for continuous indicators, [multilca()] for the two-level model, and
+#' [enumerate_lca()] to compare numbers of classes.
 #' @examples
 #' fit <- lca(student_esm, c("time_with_friends", "on_social_media",
 #'                           "tv_video_games", "sports"),
@@ -863,113 +1110,119 @@ lca <- function(data, vars, n_classes, ..., known_class = NULL,
   fit
 }
 
-#' Fit latent profile models with different numbers of profiles and covariance
-#' structures, and compare them
+#' Fit latent profile models with different numbers of profiles and covariance structures, and compare them
 #'
 #' @description
-#' `enumerate_lpa()` fits latent profile models with different numbers of
-#' profiles and specified covariance structures. It brings together evidence
-#' about fit, classification, and estimation stability to support selection
-#' of the number of profiles and their covariance specification. Each fitted
-#' candidate remains available for detailed examination.
+#' `enumerate_lpa()` fits latent profile models across several numbers of
+#' profiles and covariance structures, then compares the candidates. It helps
+#' researchers select a profile count and covariance specification by gathering
+#' fit, classification, and stability evidence in one place. Each fitted
+#' candidate remains available for later inspection.
 #'
 #' @details
-#' This is the single-level interface to [enumerate_classes()].
-#' For observations nested in groups, use [enumerate_classes()] with the
-#' grouping column as `id`, which also varies the number of group classes.
+#' Use `enumerate_lpa()` for single-level data when you want to compare
+#' candidate profile counts and covariance structures before choosing one
+#' model. For observations nested within groups, use [enumerate_classes()] with
+#' the grouping column supplied as `id`, which also varies the number of group
+#' classes.
 #'
-#' @param data A data frame with one row per observation.
-#' @param vars Names of the indicator columns.
-#' @param n_profiles Numbers of profiles to compare, specified as positive
-#'   integers. Default `1:4`.
-#' @param model The covariance structures to fit at every number of
-#'   profiles; each structure with each number of profiles is one candidate.
-#'   * `"basic"` (default): four structures. `"EEI"`: the profiles share
-#'     their variances and the indicators are uncorrelated within a profile.
-#'     `"VVI"`: each profile has its own variances, still uncorrelated.
-#'     `"EEE"`: the profiles share one covariance matrix. `"VVV"`: each
-#'     profile has its own covariance matrix.
-#'   * `"all"`: all fourteen structures of mclust.
-#'   * One or more of the codes `"EII"`, `"VII"`, `"EEI"`, `"VEI"`, `"EVI"`,
-#'     `"VVI"`, `"EEE"`, `"VEE"`, `"EVE"`, `"VVE"`, `"EEV"`, `"VEV"`,
-#'     `"EVV"`, `"VVV"`: those structures only. [multilpa()] explains the
-#'     three letters.
-#'   * `NULL`: no structures are crossed, and every candidate has the
-#'     structure [multilpa()] fits by default (`"VVI"`).
+#' When `distribution` includes any value other than `"normal"`, the function
+#' fits a grid over distributions. Skewed or heavy-tailed indicators can appear
+#' as multiple normal profiles (Bauer and Curran, 2003), so comparing
+#' distributions checks whether the preferred profile count holds.
 #'
-#'   Giving `variance_model`, `covariance_model`, `volume`, `shape` or
-#'   `orientation` in `...` sets one structure for every candidate; `model`
-#'   must then be left out.
-#' @param ... Further arguments for [multilpa()], used for every candidate,
-#'   such as `missing` (`"error"` or `"fiml"`), `n_starts`, `seed`,
-#'   `boundary` (`"allow"` or `"exclude"`) and `categorical`. `id` and
-#'   `n_group_classes` are not accepted. `cv`, a number of folds, adds the
-#'   cross-validated log likelihood of every candidate, as in
+#' * Candidate structures in a distributional grid: `"EEI"`, `"VVI"`, `"EEE"`,
+#'   and `"VVV"` (`"basic"` covers all four, and `NULL` uses `"VVI"`).
+#' * Data and arguments in a distributional grid: Requires complete data and
+#'   accepts `n_starts`, `max_iter`, `tol`, `seed`, `df`, `min_variance`,
+#'   `boundary`, `variance_model`, and `covariance_model` in `...`.
+#'   `min_variance` reaches only the candidates with a non-normal distribution,
+#'   and `df` only the t and skew-t candidates.
+#' * Boundary indicator: A candidate ending on a parameter bound records `TRUE`
+#'   in the `boundary` column of the candidate table.
+#'
+#' @param data A data frame containing one row per observation. There is no
+#'   default. Changing it switches the dataset analysed by every candidate model.
+#' @param vars Names of the indicator columns in `data`. There is no default.
+#'   Changing it selects which observed variables define the profiles.
+#' @param n_profiles Numbers of profiles to compare, given as positive
+#'   integers. The default is `1:4`. Changing it expands or narrows the grid of
+#'   candidate profile counts.
+#' @param model Covariance structures to cross with every value in
+#'   `n_profiles`, forming one candidate per pair. The default is `"basic"`,
+#'   which fits `"EEI"` (shared variances, uncorrelated indicators), `"VVI"`
+#'   (profile-specific variances, uncorrelated indicators), `"EEE"` (shared
+#'   covariance matrix), and `"VVV"` (profile-specific covariance matrices).
+#'   Other options are:
+#'   * `"all"`: Fits all fourteen covariance structures of mclust.
+#'   * One or more structure codes from `"EII"`, `"VII"`, `"EEI"`, `"VEI"`,
+#'     `"EVI"`, `"VVI"`, `"EEE"`, `"VEE"`, `"EVE"`, `"VVE"`, `"EEV"`, `"VEV"`,
+#'     `"EVV"`, and `"VVV"`: Fits only those specified structures.
+#'   * `NULL`: Does not cross structures and uses the default `"VVI"` structure
+#'     for every candidate. You can also pass `variance_model`,
+#'     `covariance_model`, `volume`, `shape`, or `orientation` in `...` to set
+#'     one structure for all candidates, in which case `model` must be omitted.
+#' @param ... Additional arguments forwarded to every candidate fit, such as
+#'   `missing` (`"error"` or `"fiml"`), `n_starts`, `seed`, `boundary` (`"allow"`
+#'   or `"exclude"`), and `categorical`. The arguments `id`, `n_group_classes`,
+#'   and `known_class` are not accepted. `cv`, a number of folds, adds
+#'   cross-validated log likelihoods for each candidate, as in
 #'   [enumerate_classes()].
-#' @param defaults As in [lpa()], for every candidate: `"latents"` (default),
-#'   or `"mplus"`. Under `"mplus"` every candidate has equal
-#'   variances unless `model` (or a structure in `...`) is given; each
-#'   candidate records the preset.
-#' @param distribution The distributions of the indicators within a profile
-#'   to cross with the numbers of profiles and the structures: one or more of
-#'   `"normal"` (default), `"t"`, `"skew_normal"` and `"skew_t"`, as in
-#'   [lpa()]. With `"normal"` alone the grid is the one described above. Any
-#'   other value gives a grid over distributions: a skewed or heavy-tailed
-#'   scale is fitted by normal profiles as several profiles (Bauer and Curran
-#'   2003), and the grid shows whether the number of profiles the criteria
-#'   prefer is still preferred when a profile may be skewed or heavy-tailed.
-#'   Such a grid fits the structures `"EEI"`, `"VVI"`, `"EEE"` and `"VVV"`
-#'   (`model = "basic"` is all four, `NULL` is `"VVI"`), needs complete data,
-#'   and takes `n_starts`, `max_iter`, `tol`, `seed`, `df`, `min_variance`
-#'   and `boundary` in `...`, as [lpa()] does for those distributions; a
-#'   candidate that ended on a bound has `boundary` `TRUE` in the table of
-#'   candidates.
-#' @return An object of class `multilpa_enumeration`, as [enumerate_classes()]
-#'   returns. [get_candidates()] (also [as.data.frame()]) gives one row per
-#'   candidate with its log likelihood, information criteria, entropy,
-#'   convergence and replication; [get_best()] and [summary()] the candidate
-#'   with the lowest value of each criterion; [plot()] the criteria against
-#'   the number of profiles; and [get_candidate()] one fitted candidate, a
-#'   `multilpa` fit. A candidate that could not be fitted keeps its row,
-#'   with `NA` values.
+#' @param defaults Preset rule for normal-distribution runs, choosing
+#'   `"latents"` (default) or `"mplus"`. Under `"mplus"`, candidates use equal
+#'   variances unless `model` or a structure argument in `...` is supplied, and
+#'   each candidate records the preset. It cannot be supplied when `distribution`
+#'   is not `"normal"`.
+#' @param distribution Within-profile indicator distributions to cross with
+#'   `n_profiles` and `model`, chosen from `"normal"` (default), `"t"`,
+#'   `"skew_normal"`, and `"skew_t"`. Using `"normal"` alone keeps the standard
+#'   grid above, whereas including any other distribution builds a distributional
+#'   comparison grid.
+#' @return
+#' For `"normal"` runs, returns an enumeration object whose candidate table is
+#' available through [get_candidates()] or `as.data.frame()`. Each row lists
+#' log likelihood, information criteria, entropy, convergence, and replication,
+#' with `NA` values for candidates that could not be fitted. [get_best()] and
+#' `summary()` return the lowest-scoring candidate per criterion, `plot()`
+#' plots criteria against `n_profiles`, and [get_candidate()] extracts one
+#' fitted candidate.
 #'
-#'   A grid over distributions has the class
-#'   `latents_distribution_enumeration`. Every candidate is the fit [lpa()]
-#'   returns for its number of profiles, structure and distribution.
-#'   [get_candidates()] (also [as.data.frame()]) has one row per candidate:
-#'   `candidate` (its name, such as `"profiles2_VVI_skew_t"`), `n_profiles`,
-#'   `distribution`, `model`, `log_likelihood`, `n_parameters`, `aic`, `bic`
-#'   and `sabic` (computed from the number of rows in one way for every
-#'   distribution), `entropy`, `smallest_profile` (the smallest profile
-#'   share), `min_df` (the smallest degrees of freedom of a t or skew-t
-#'   candidate), `converged`, `n_best_replicated` and `error`. [get_best()]
-#'   (also [summary()]) has one row per criterion and scope: `criterion`,
-#'   `among` (`"all"`, or a distribution: the candidate that criterion
-#'   prefers among the candidates of that distribution), `candidate`,
-#'   `n_profiles`, `distribution`, `model`, `value` and `unfinished_below`. The
-#'   choice is among the converged candidates; a candidate that ran out of
-#'   iterations has criteria above their final values, and `unfinished_below`
-#'   names the lowest one that is below the chosen value all the same (the
-#'   chosen candidate is then not the best of its scope; raise `max_iter`),
-#'   `NA` when there is none. [plot()] draws BIC
-#'   against the number of profiles, a line per distribution, and
-#'   [get_candidate()] returns one fit by its name.
-#' @section Conditions:
-#'   `latents_bad_argument` when `id`, `n_group_classes` or `known_class`
-#'   is passed, when `model` names an unknown structure, and when `model` is given together
-#'   with `variance_model`, `covariance_model`, `volume`, `shape` or
-#'   `orientation`. A `latents_single_start` message names the candidates
-#'   whose best log likelihood was reached from one start only.
-#'   `latents_unsupported_distribution` (also `latents_bad_argument`) when a
-#'   grid over distributions is given a structure, an argument or `defaults`
-#'   that the non-normal fits do not take; `latents_bad_argument` for an
-#'   unknown `distribution`.
-#' @references Bauer, D. J., & Curran, P. J. (2003). Distributional
-#'   assumptions of growth mixture models: Implications for overextraction of
-#'   latent trajectory classes. *Psychological Methods, 8*(3), 338-363.
-#' @seealso [lpa()] to fit one model; [enumerate_lca()] for categorical
-#'   indicators; [bootstrap_lrt()] to test one number of profiles against
-#'   another.
+#' For grids over distributions, returns an enumeration object in which every
+#' candidate is the fit [lpa()] returns for its number of profiles, structure,
+#' and distribution. Candidate tables from [get_candidates()] or
+#' `as.data.frame()` include these columns:
+#'
+#' * `candidate`: Candidate label, such as `"profiles2_VVI_skew_t"`.
+#' * `n_profiles`: Number of profiles in the candidate.
+#' * `distribution`: Within-profile distribution name.
+#' * `model`: Covariance structure code.
+#' * `log_likelihood`: Fitted log likelihood.
+#' * `n_parameters`: Number of estimated parameters.
+#' * `aic`, `bic`, `sabic`: Information criteria computed from row count in one
+#'   way across distributions.
+#' * `entropy`: Classification entropy.
+#' * `smallest_profile`: Smallest profile mixing proportion.
+#' * `min_df`: Smallest degrees of freedom for a `t` or `skew_t` candidate.
+#' * `converged`: Convergence indicator.
+#' * `boundary`: Whether the candidate ended on a parameter bound.
+#' * `n_best_replicated`: Number of starts reaching the best log likelihood.
+#' * `error`: Error message if fitting failed.
+#'
+#' [get_best()] and `summary()` return one row per criterion and scope with
+#' columns `criterion`, `among` (`"all"` or a single distribution),
+#' `candidate`, `n_profiles`, `distribution`, `model`, `value`, and
+#' `unfinished_below`. Selection runs over converged candidates, while
+#' `unfinished_below` names the lowest unconverged candidate that is below the
+#' chosen value (or `NA` if none), signalling that `max_iter` should be raised.
+#' `plot()` draws `bic` against `n_profiles` with one line per distribution and
+#' one panel per structure, and [get_candidate()] returns one fit by name.
+#' @references
+#' Bauer, D. J., & Curran, P. J. (2003). Distributional assumptions of growth
+#' mixture models: Implications for overextraction of latent trajectory
+#' classes. _Psychological Methods, 8_(3), 338-363.
+#' @seealso
+#' [lpa()] to fit one model; [enumerate_lca()] for categorical indicators;
+#' [bootstrap_lrt()] to test one number of profiles against another.
 #' @examples
 #' models <- enumerate_lpa(srl, c("cognitive_strategies", "intrinsic_value",
 #'                                "self_efficacy", "self_regulation",

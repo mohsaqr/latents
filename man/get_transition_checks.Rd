@@ -10,67 +10,68 @@ get_transition_checks(
 )
 }
 \arguments{
-\item{x}{A latent transition fit from \code{\link[=lta]{lta()}} with one homogeneous
-transition matrix: one group class, first order, discrete time, no
-covariates, known classes or random effects.}
+\item{x}{A latent transition fit from \code{\link[=lta]{lta()}} that uses one homogeneous
+transition matrix. The model must have one group class, first-order
+transitions, discrete time, no covariates, and no known classes or random
+effects. A fit with weights, a stayer class, or ordinal or count indicators
+is refused too.}
 
-\item{what}{The check: \code{"transition_fit"} (default), \code{"fit_statistic"},
-\code{"stationary"} or \code{"pseudo_residuals"}.}
+\item{what}{The check to return as a data frame. The default is
+\code{"transition_fit"}, and the other choices are \code{"fit_statistic"},
+\code{"stationary"}, and \code{"pseudo_residuals"}.}
 }
 \value{
-A data frame.
+A data frame whose rows and columns depend on \code{what}:
 \itemize{
-\item \code{"transition_fit"}: one row per origin and destination profile, with
-\code{from}, \code{to}, \code{observed} (moves between modal profiles), \code{expected},
-\code{probability} (the fitted transition probability) and \code{residual} (the
-Pearson residual).
-\item \code{"fit_statistic"}: one row, with \code{n_transitions}, \code{chi_square},
-\code{g_square}, \code{df}, \code{p_chi_square} and \code{p_g_square} (\code{NA} without
-degrees of freedom; \code{df} is \code{NA} when \code{constraints} also restrict the
-initial distribution).
-\item \code{"stationary"}: one row per profile, with \code{profile}, \code{stationary} and
+\item \code{"transition_fit"}: One row per origin and destination profile, with
+columns \code{from}, \code{to}, \code{observed} (moves between modal profiles),
+\code{expected}, \code{probability} (the fitted transition probability), and
+\code{residual} (the Pearson residual).
+\item \code{"fit_statistic"}: One row with \code{n_transitions}, \code{chi_square}, \code{g_square},
+\code{df}, \code{p_chi_square}, and \code{p_g_square}. The two p-values are \code{NA} when
+there are no degrees of freedom, and \code{df} is \code{NA} when \code{constraints} also
+restrict the initial distribution.
+\item \code{"stationary"}: One row per profile, with \code{profile}, \code{stationary}, and
 \code{initial}.
-\item \code{"pseudo_residuals"}: one row per observation and continuous
-indicator, ordered by unit and occasion, with \code{group}, \code{time},
-\code{indicator}, \code{value}, \code{uniform} and \code{normal} (\code{NA} for a missing
-value).
+\item \code{"pseudo_residuals"}: One row per observation and continuous indicator,
+ordered by unit and occasion, with \code{group}, \code{time}, \code{indicator}, \code{value},
+\code{uniform}, and \code{normal} (\code{NA} for a missing value).
 }
-
-Errors: \code{latents_not_a_fit} when \code{x} is not a transition fit;
-\code{latents_bad_argument} for a transition fit of another kind, for
-pseudo-residuals of a fit without continuous indicators or with
-\code{covariance_model = "full"}, and for a matrix without a unique
-stationary distribution.
 }
 \description{
-\code{get_transition_checks()} returns one model check of a latent transition
-fit as a table: the observed and expected moves between modal profiles,
-their fit statistics, the stationary distribution of the fitted transition
-matrix, or the pseudo-residuals of the continuous indicators.
+\code{get_transition_checks()} returns one table checking how well a latent
+transition model fits the data. Depending on \code{what}, it compares observed
+and expected moves between modal profiles, summarizes those moves with fit
+statistics, reports the stationary distribution of the transition matrix, or
+computes pseudo-residuals for continuous indicators.
 }
 \details{
-\code{"transition_fit"} gives each observation its most likely profile, counts
-the moves between consecutive occasions and sets them beside the counts
-the fitted matrix expects from the same origins (the origin's count times
-the transition probability). \code{"fit_statistic"} sums the table into the
-Pearson and the likelihood-ratio statistic. Their degrees of freedom are
-the restrictions the fit places on the transition matrix
-(\code{transition_structure} or \code{constraints}), so a free matrix has no test
-and its statistics are descriptive. The reference distribution reads the
-modal profiles as observed states; it is approximate when profiles are
-classified with error.
-
-\code{"stationary"} is the distribution over profiles the fitted matrix leaves
-unchanged, the share of each profile the chain settles at, beside the
-fitted initial distribution.
-
-\code{"pseudo_residuals"} are the ordinary pseudo-residuals of Zucchini,
-MacDonald and Langrock (2016): for each continuous indicator of each
-observation, the probability under the fitted model of a value at or below
-the observed one, given every other observation of the unit. Under the
-model they are uniform on (0, 1) and their normal scores standard normal;
-a normal quantile plot or a test of the \code{normal} column checks the
-measurement model, and values beyond about 3 in size mark outliers.
+Each option in \code{what} answers a different question about the fitted model:
+\itemize{
+\item \code{"transition_fit"} assigns each observation to its most likely profile and
+counts moves between consecutive occasions. It places those counts beside
+expected counts computed as the origin count times the fitted transition
+probability.
+\item \code{"fit_statistic"} sums the transition table into Pearson and
+likelihood-ratio statistics. Degrees of freedom reflect restrictions on
+the transition matrix from \code{transition_structure} or \code{constraints}, so a
+free matrix has no test and its statistics are descriptive. Because the
+reference distribution treats modal profiles as observed states, the test
+is approximate when profiles are classified with error.
+\item \code{"stationary"} returns the distribution over profiles that the fitted
+transition matrix leaves unchanged, showing the long-run share beside the
+fitted initial distribution. A matrix without a unique stationary
+distribution is refused.
+\item \code{"pseudo_residuals"} computes the ordinary pseudo-residuals of Zucchini,
+MacDonald, and Langrock (2016) for each continuous indicator. Each value
+is the fitted probability of observing a score at or below the actual
+value, given all other values of that unit. Under the model, these
+probabilities are uniform on \verb{(0, 1)}, and their normal scores are
+standard normal. A normal quantile plot or a test on the \code{normal} column
+checks the measurement model, and magnitudes beyond about \code{3} point to
+outliers. Pseudo-residuals need continuous indicators and are refused for
+a fit with \code{covariance_model = "full"}.
+}
 }
 \examples{
 fit <- lta(course_engagement, vars = c("browse", "lectures", "forum_read"),
@@ -81,9 +82,8 @@ get_transition_checks(fit, what = "stationary")
 head(get_transition_checks(fit, what = "pseudo_residuals"))
 }
 \references{
-Zucchini, W., MacDonald, I. L., & Langrock, R. (2016). \emph{Hidden
-Markov models for time series: An introduction using R} (2nd ed.).
-Chapman and Hall/CRC.
+Zucchini, W., MacDonald, I. L., & Langrock, R. (2016). \emph{Hidden Markov models
+for time series: An introduction using R} (2nd ed.). Chapman and Hall/CRC.
 }
 \seealso{
 \code{\link[=lta]{lta()}}; \code{\link[=get_viterbi]{get_viterbi()}} and \code{\link[=get_filtered]{get_filtered()}} for decoding.

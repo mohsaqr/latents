@@ -386,83 +386,103 @@
 
 #' Simulate data from a fitted profile, class or transition model
 #'
-#' `simulate()` draws new data sets from a fitted model: the classes from
-#' the fitted class probabilities, then every indicator from its class's
-#' fitted distribution. The design the model conditions on is kept as it was
-#' fitted: the units and their group sizes, the occasions of a transition
-#' model, the covariates of class membership, of transitions and of direct
-#' effects, and the known classes of a model with known classes. The classes
-#' each row was drawn from are returned beside the data, so a data set can be
-#' refitted and its estimated classes compared with the true ones.
+#' @description
+#' The `simulate()` method draws new data sets from a fitted model. It first
+#' draws the classes from the fitted class probabilities, and then it draws
+#' every indicator from that class's fitted distribution.
 #'
-#' Every indicator type is drawn from its own distribution: normal (with the
-#' fit's covariance structure, chosen covariances and direct effects),
-#' nominal and binary, ordinal (adjacent-category or cumulative), count
-#' (Poisson, negative binomial and their zero-inflated forms) and censored
-#' normal; two items with a local dependence are drawn jointly. A fit with
-#' constraints draws from its constrained estimates. A factor mixture from
-#' [fmm()] draws from each profile's implied covariance. A random-intercept
-#' transition model draws each person's intercept from the standard normal.
-#' A continuous-time transition model draws each state from the transition
-#' probabilities of the fitted intensities over the gap to the next
-#' observation, at the observation times and covariates of the data. A factor
-#' mixture of categorical indicators draws each row's factor and then its
-#' responses; one with membership covariates, factor regressions or direct
-#' effects draws the profile from its covariates' multinomial logit and the
-#' indicators from the profile's structural equations.
+#' The simulation keeps the conditioning design of the original fit. That
+#' design includes the units and group sizes, the occasions of a transition
+#' model, the covariates for membership, transitions, and direct effects, and
+#' any known classes. The returned table includes the class each row came from,
+#' so you can refit the data and compare estimated and true classes.
 #'
-#' Three models with effects of clusters take `nsim` and `seed` (not `n`)
-#' and draw the clusters first: a class or profile model with a random class
-#' logit (`random_membership`) and a transition model with random logits
-#' (`random_logits`) draw each cluster's standard normal effects, then the
-#' classes given them; a two-level factor mixture ([fmm()] with `cluster`)
-#' draws each cluster's factor and logit effect, or its class of clusters,
-#' and returns the cluster column with the drawn indicators (a binary one as
-#' 0 and 1, 1 the higher of its two fitted values).
+#' @details
+#' ## Indicator and model distributions
 #'
-#' The draws are on the scale of the data the model was fitted to: a fit with
-#' `centering = "grand"` or `scaling = "grand"` is drawn on its transformed
-#' scale and put back with the fitted offsets and scales, so that fitting the
-#' same model to a draw centres and scales it as the fit did. A fit of
-#' person-centred or person-scaled indicators is refused: it models each
-#' unit's deviations from its own mean, which independent draws are not.
+#' Each indicator type is drawn from its fitted distribution. Continuous
+#' indicators follow normal or censored normal distributions with the fit's
+#' covariance structure, chosen covariances, and direct effects, and two items
+#' with a local dependence are drawn jointly. Categorical and count indicators
+#' use nominal, binary, ordinal (adjacent-category or cumulative), Poisson,
+#' negative binomial, or zero-inflated distributions.
 #'
-#' @param object A fitted model from [lpa()], [lca()], [multilpa()],
-#'   [multilca()], [fmm()] or [lta()].
-#' @param nsim Number of data sets to draw.
-#' @param seed `NULL` (the current random stream) or a whole number for
-#'   [set.seed()]. With a seed, the caller's random stream is restored
-#'   afterwards.
-#' @param n `NULL` (the fitted sample) or the number of units of each data
-#'   set: rows of a single-level model, groups of a multilevel one, persons of
-#'   a transition model (its clusters, each with all its persons, when the
-#'   group classes are classes of clusters: [lta()] with `cluster`). Units of
-#'   the fitted design are drawn at random, each at most `ceiling(n / N)`
-#'   times and each time with its own draw, and are renumbered `1..n`.
-#' @param ... Not used.
-#' @return A data frame with one row per row of each data set, the data sets
-#'   stacked:
-#'   * `sim`: the data set, `1..nsim`;
-#'   * the columns of the fitted data, with every indicator drawn (missing
-#'     values of the fitted data are drawn too) and the other columns as
-#'     fitted; a person a continuous-time transition model left out, having
-#'     no observed indicator, keeps missing indicators and has no class;
-#'   * `true_class`: the class (profile, or state of a transition model) the
-#'     row was drawn from; absent for a model with group classes only
-#'     (`family = "additive"`);
-#'   * `true_group_class`: the group class, for a model with more than one.
+#' Constraints from the fitted model carry through to the draws. A factor
+#' mixture from [fmm()] draws from each profile's implied covariance.
+#' Transition models with a random intercept draw each person's intercept from
+#' the standard normal. Continuous-time models draw each state from the
+#' transition probabilities of the fitted intensities over the gap to the next
+#' observation, at the observation times and covariates of the data. Factor
+#' mixtures of categorical indicators draw each row's factor before its
+#' responses. Factor mixtures with membership covariates, factor regressions,
+#' or direct effects draw the profile from its covariates' multinomial logit
+#' and the indicators from the profile's structural equations.
 #'
-#'   The attribute `"seed"` records the random state, as [stats::simulate()]
-#'   does. A drawn column has the type of the data's column; a count beyond
-#'   the integer range is returned as a double. Errors:
-#'   `latents_bad_argument` for `nsim`, `n` or `seed`;
-#'   `latents_unsupported_simulation` for a cross-level family, a fit with a
-#'   noise component and a fit of person-centred or person-scaled
-#'   indicators; `latents_bad_data` when the fitted data already have a
-#'   column named `sim`, `true_class` or `true_group_class`;
-#'   `latents_incomplete_fit` for a fit that stores no data.
-#' @seealso [monte_carlo()] simulates and refits many data sets;
-#'   [bootstrap_lrt()] simulates from a fitted null model.
+#' A cross-level family, a fit with a noise component, and a fit whose data are
+#' not stored and cannot be rebuilt are not simulated.
+#'
+#' ## Cluster-level effects
+#'
+#' Three cluster-effect specifications accept `nsim` and `seed` without `n`,
+#' and they draw clusters first. Class and profile models with a random class
+#' logit (`random_membership`) and transition models with random logits
+#' (`random_logits`) draw standard normal cluster effects before classes. A
+#' two-level factor mixture ([fmm()] with `cluster`) draws cluster factors and
+#' logit effects, or cluster classes, and returns the cluster column with the
+#' drawn indicators, binary ones coded as `0` and `1` (`1` for the higher
+#' fitted value).
+#'
+#' ## Scaling and centering
+#'
+#' Simulated values stay on the scale of the fitted data. Models fitted with
+#' `centering = "grand"` or `scaling = "grand"` draw on the transformed scale
+#' and map back with the fitted offsets and scales, so that fitting the same
+#' model to a draw centres and scales it as the fit did. Models with
+#' person-centred or person-scaled indicators are not simulated because such a
+#' model describes each unit's deviations from its own mean, which independent
+#' draws are not.
+#'
+#' @param object A fitted model returned by [lpa()], [lca()], [multilpa()],
+#'   [multilca()], [fmm()], or [lta()]. It supplies the fitted parameters,
+#'   conditioning variables, and data structure for drawing new samples.
+#' @param nsim The number of simulated data sets to draw and stack in the
+#'   output. The default is `1`, and increasing it returns more replicates in one
+#'   table.
+#' @param seed A random seed for reproducible draws. By default it is `NULL`,
+#'   which continues the current random stream, whereas a whole number sets the
+#'   seed and restores the caller's stream afterward.
+#' @param n The number of units in each simulated data set. By default it is
+#'   `NULL`, which keeps the fitted sample size; a supplied value sets the count
+#'   of rows of a single-level model, groups of a multilevel one, persons of a
+#'   transition model, or its clusters (each with all its persons when the group
+#'   classes of [lta()] are classes of clusters). The `N` units of the fitted
+#'   design are sampled at random, each at most `ceiling(n / N)` times with a
+#'   separate draw each time, and renumbered `1..n`.
+#' @param ... Not used. An argument given here raises a warning.
+#' @return
+#' The function returns a data frame that stacks all simulated data sets row by
+#' row.
+#'
+#' * `sim`: Identifies the simulated data set from `1` to `nsim`.
+#' * Fitted data columns: Contain every indicator drawn from the model, also
+#'   where the fitted data are missing, alongside the other columns as fitted.
+#'   A person excluded by a continuous-time transition model, having no
+#'   observed indicator, keeps missing indicators and has no class.
+#' * `true_class`: Records the class, profile, or transition state from which
+#'   the row was drawn. It is omitted when a model has only group classes
+#'   (`family = "additive"`).
+#' * `true_group_class`: Records the group class when the model has more than
+#'   one group class.
+#'
+#' The fitted data may not already have a column named `sim`, `true_class`, or
+#' `true_group_class`.
+#'
+#' A `seed` attribute records the random state, matching standard `simulate()`
+#' behaviour. Column types match the fitted data, except counts outside the
+#' integer range, which are returned as doubles.
+#' @seealso
+#' [monte_carlo()] simulates and refits many data sets; [bootstrap_lrt()]
+#' simulates from a fitted null model.
 #' @examples
 #' fit <- lpa(faithful, c("eruptions", "waiting"), n_profiles = 2,
 #'            n_starts = 2, seed = 1)

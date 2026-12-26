@@ -7,83 +7,94 @@
 get_checks(x, guideline = NULL)
 }
 \arguments{
-\item{x}{One of:
+\item{x}{Supply the fitted model or diagnostic object whose checks you want
+to inspect. For a fitted model, the table is the one \code{\link[=diagnostics]{diagnostics()}}
+computes with its defaults. Passing an enumeration grid stacks the check
+tables of its fitted candidates, whereas passing a \code{\link[=diagnostics]{diagnostics()}} result
+reuses its stored table.
 \itemize{
-\item a fitted model of any family: from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}},
-\code{\link[=multilca]{multilca()}}, \code{\link[=lta]{lta()}} or \code{\link[=mixture_regression]{mixture_regression()}}. The table is the one
-\code{\link[=diagnostics]{diagnostics()}} computes with its defaults;
-\item an enumeration grid of any kind, from \code{\link[=enumerate_lpa]{enumerate_lpa()}},
-\code{\link[=enumerate_lca]{enumerate_lca()}}, \code{\link[=enumerate_classes]{enumerate_classes()}} or \code{\link[=enumerate_regressions]{enumerate_regressions()}}.
-The tables of the fitted candidates are stacked, with a first column
-\code{candidate} that names the candidate of each row. A candidate whose
-estimation failed has no rows;
-\item the result of \code{\link[=diagnostics]{diagnostics()}}. The table is the one the result holds.
+\item A fitted model from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}}, \code{\link[=multilca]{multilca()}}, \code{\link[=lta]{lta()}},
+or \code{\link[=mixture_regression]{mixture_regression()}}.
+\item An enumeration grid from \code{\link[=enumerate_lpa]{enumerate_lpa()}}, \code{\link[=enumerate_lca]{enumerate_lca()}},
+\code{\link[=enumerate_classes]{enumerate_classes()}}, or \code{\link[=enumerate_regressions]{enumerate_regressions()}}.
+\item The result returned by \code{\link[=diagnostics]{diagnostics()}}.
 }}
 
-\item{guideline}{\code{NULL} (the default) for the table of checks, or
-\code{"grolts"} for a table with one row per item of the Guidelines for
+\item{guideline}{Choose whether to return the diagnostic checks table or a
+reporting-guideline checklist. The default is \code{NULL}, which returns the
+diagnostic checks table. Changing it to a supported guideline name switches
+the output to a checklist table for that standard.
+\itemize{
+\item \code{NULL}: Returns the diagnostic checks table.
+\item \code{"grolts"}: Returns a table with one row per item of the Guidelines for
 Reporting on Latent Trajectory Studies (van de Schoot et al., 2017; 16
-items in 21 rows). \code{x} is then one trajectory model: a
+items in 21 rows). \code{x} must be one trajectory model, a
 \code{\link[=mixture_regression]{mixture_regression()}} fit with \code{id}, with or without random effects.
-\code{"weller"} gives the nine entries of the table "Information to Include
-in an LCA Report" of Weller et al. (2020, Table 1), numbered in the
-table's order. \code{x} is then one latent class or profile model: a fit of
-\code{\link[=lca]{lca()}}, \code{\link[=lpa]{lpa()}}, \code{\link[=multilca]{multilca()}} or \code{\link[=multilpa]{multilpa()}} by maximum likelihood.}
+\item \code{"weller"}: Returns the nine entries from Table 1 of Weller et al. (2020),
+numbered in table order. \code{x} must be one latent class or profile model, a
+maximum-likelihood fit of \code{\link[=lca]{lca()}}, \code{\link[=lpa]{lpa()}}, \code{\link[=multilca]{multilca()}}, or \code{\link[=multilpa]{multilpa()}}
+without membership covariates.
+}}
 }
 \value{
-A data frame with one row per check (per candidate and check for
-a grid) and the columns:
+When \code{guideline} is \code{NULL}, a data frame with one row per check, or per
+candidate and check for a grid, containing these columns:
 \itemize{
-\item \code{domain}: the group of the check, one of \code{"Estimation"},
-\code{"Class size"}, \code{"Classification"}, \code{"Local independence"} and
-\code{"Information"};
-\item \code{check}: what is checked;
-\item \code{level}: \code{"model"} for a check of the whole fit, \code{"individuals"} or
-\code{"groups"} for a check of one classification level;
-\item \code{value}: the result as a number;
-\item \code{display}: the result as formatted text;
-\item \code{criterion}: the rule the status follows; empty when there is none;
-\item \code{status}: \code{"ok"} (passed), \code{"info"} (reported, not judged),
-\code{"check"} (look at it), \code{"fail"} (failed) or \code{"n/a"} (not available
-for this fit);
-\item \code{detail}: a note, for example the pair of indicators with the
-smallest adjusted p-value;
-\item \code{reference}: the source of the check.
+\item \code{domain}: Group of the check, one of \code{"Estimation"}, \code{"Class size"},
+\code{"Classification"}, \code{"Local independence"}, or \code{"Information"}.
+\item \code{check}: Name of what is checked.
+\item \code{level}: Scope of the check, \code{"model"} for the whole fit or
+\code{"individuals"} or \code{"groups"} for one classification level.
+\item \code{value}: Numeric result of the check.
+\item \code{display}: Result formatted as text.
+\item \code{criterion}: Rule used to judge the status, or empty when none applies.
+\item \code{status}: Outcome of the check, one of \code{"ok"} (passed), \code{"info"}
+(reported, not judged), \code{"check"} (look at it), \code{"fail"} (failed), or
+\code{"n/a"} (not available for this fit).
+\item \code{detail}: Supporting note, such as the indicator pair with the smallest
+adjusted p-value.
+\item \code{reference}: Source citation for the check.
 }
 
-Errors: \code{latents_not_a_fit} when \code{x} is none of these, for example a
-comparison, pooled imputations or a data frame.
-
-With \code{guideline}, a data frame with one row per item of the guideline
-and the columns:
+When \code{guideline} is supplied, a data frame with one row per guideline item
+containing these columns:
 \itemize{
-\item \code{item}: the number of the item in the guideline;
-\item \code{guideline}: what the guideline asks to report;
-\item \code{answered}: \code{"yes"} when the fit holds the answer, \code{"no"} when a fit
-could hold it and this one does not (for example no covariates, or no
-entropy with one class), \code{"not determinable"} when the answer lies
-outside one fitted model: with the author, in the data, or in the set
-of models that were compared;
-\item \code{value}: the answer as text, read from the tables of the fit; for an
-item that is not determinable, who supplies it and the part of the
-answer the fit holds;
-\item \code{source}: the call that returns the table or plot behind \code{value}.
+\item \code{item}: Item number in the guideline.
+\item \code{guideline}: Description of what the guideline asks to report.
+\item \code{answered}: Whether the fit provides the answer (\code{"yes"}, \code{"no"}, or
+\code{"not determinable"}).
+\item \code{value}: Text answer read from the fit tables, or for non-determinable
+items who supplies it and what the fit holds.
+\item \code{source}: Function call that returns the table or plot behind \code{value}.
 }
-
-Errors with \code{guideline}: \code{latents_bad_argument} for an unknown
-guideline; \code{latents_not_a_fit} when \code{x} is not one fitted model;
-\code{latents_unsupported_guideline} when the guideline does not cover the
-fit: \code{"grolts"} for a model that is no trajectory model, \code{"weller"} for
-a model that is no latent class or profile model.
 }
 \description{
-\code{get_checks()} returns the checks that \code{\link[=diagnostics]{diagnostics()}} runs on a fitted
-model, as one table: each check with its value, the rule it is judged by and
-its status. The checks cover the estimation (convergence, replication of the
-best log likelihood, failed starts, estimates at a bound), the class sizes,
-the quality of the classification (relative entropy, average posterior
-probability, odds of correct classification), local independence (the
-bivariate residuals) and the information criteria.
+\code{get_checks()} collects the diagnostic checks from \code{\link[=diagnostics]{diagnostics()}} into one
+table so a researcher can review model quality in a single place. Each row
+reports a check, its numeric and formatted values, the rule used to judge
+it, and its status. The checks cover estimation stability, class sizes,
+classification quality, local independence, and information criteria.
+}
+\details{
+Use \code{get_checks()} with \code{guideline = NULL} after fitting a model when you
+want a compact audit of estimation health and fit quality. The estimation
+checks cover convergence, replication of the best log likelihood, failed
+starts, and estimates at a bound. Classification checks cover relative
+entropy, average posterior probability, and odds of correct classification,
+while local independence checks inspect bivariate residuals.
+
+When \code{x} is an enumeration grid, \code{get_checks()} stacks the candidate tables
+and adds a leading \code{candidate} column naming each candidate. Any candidate
+whose estimation failed contributes no rows to that stacked table.
+
+When reporting results for publication, set \code{guideline} to \code{"grolts"} for
+trajectory models or \code{"weller"} for latent class and profile models. In the
+guideline table, \code{answered} is \code{"yes"} when the fit supplies the item,
+\code{"no"} when a fit of that kind could supply it but this one does not, and
+\code{"not determinable"} when the information lives outside one fitted model:
+with the author, in the data, or in the set of models that were compared. An
+item is answered \code{"no"}, for example, when the fit has no covariates, or no
+entropy because it has one class.
 }
 \examples{
 fit <- lpa(faithful, c("eruptions", "waiting"), n_profiles = 2,
@@ -91,17 +102,17 @@ fit <- lpa(faithful, c("eruptions", "waiting"), n_profiles = 2,
 get_checks(fit)
 }
 \references{
-van de Schoot, R., Sijbrandij, M., Winter, S. D., Depaoli, S., & Vermunt,
-J. K. (2017). The GRoLTS-Checklist: Guidelines for Reporting on Latent
+van de Schoot, R., Sijbrandij, M., Winter, S. D., Depaoli, S., & Vermunt, J.
+K. (2017). The GRoLTS-Checklist: Guidelines for Reporting on Latent
 Trajectory Studies. \emph{Structural Equation Modeling}, 24(3), 451-467.
 \doi{10.1080/10705511.2016.1247646}
 
-Weller, B. E., Bowen, N. K., & Faubert, S. J. (2020). Latent class
-analysis: A guide to best practice. \emph{Journal of Black Psychology}, 46(4),
-287-311. \doi{10.1177/0095798420930932}
+Weller, B. E., Bowen, N. K., & Faubert, S. J. (2020). Latent class analysis:
+A guide to best practice. \emph{Journal of Black Psychology}, 46(4), 287-311.
+\doi{10.1177/0095798420930932}
 }
 \seealso{
 \code{\link[=diagnostics]{diagnostics()}} for the checks and their rules; \code{\link[=get_entropy]{get_entropy()}},
-\code{\link[=get_classification]{get_classification()}}, \code{\link[=get_avepp]{get_avepp()}}, \code{\link[=get_replication]{get_replication()}} and
-\code{\link[=get_residuals]{get_residuals()}} for the tables behind them; \code{\link[=overview]{overview()}}.
+\code{\link[=get_classification]{get_classification()}}, \code{\link[=get_avepp]{get_avepp()}}, \code{\link[=get_replication]{get_replication()}}, and
+\code{\link[=get_residuals]{get_residuals()}} for the underlying tables; and \code{\link[=overview]{overview()}}.
 }

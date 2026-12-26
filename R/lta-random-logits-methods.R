@@ -3,182 +3,261 @@
 
 #' Latent transition models with random effects of clusters
 #'
-#' A two-level latent transition model in which the clusters of the units
-#' differ by normally distributed random effects on the logits of the
-#' initial profile and of the transitions (Asparouhov & Muthen, 2008; Mplus
-#' User's Guide example 10.12; a mixed hidden Markov model, Altman, 2007):
-#' [lta()] with `cluster` and `random_logits`. The alternative with classes
-#' of clusters in place of a normal effect is `n_group_classes` with
-#' `cluster` (see [lta-options]).
+#' @description
+#' The [lta()] function fits a two-level latent transition model when you
+#' supply both `cluster` and `random_logits`. In this model, clusters differ by
+#' normally distributed random effects on the logits of initial profiles,
+#' transitions, or destinations (Asparouhov & Muthen, 2008; Mplus User's Guide
+#' example 10.12). It is a mixed hidden Markov model (Altman, 2007).
+#' Researchers use it to model between-cluster variation in longitudinal state
+#' dynamics without assuming discrete cluster classes. For example, a study
+#' might track students across waves inside schools where schools differ in how
+#' often students start in a given reading profile.
 #'
-#' @details
-#' Unit \eqn{i} of cluster \eqn{j} starts in profile \eqn{s} and moves from
-#' \eqn{k} to \eqn{l} with the multinomial logits of [lta()], the last
-#' profile and staying the references, each with a deviation of the cluster:
-#' \deqn{\eta^{0}_{ijs} = x_{ij}'b^{0}_{s} + d^{0}_{js}, \qquad
-#'   \eta_{ijtkl} = x_{ijt}'b_{kl} + d_{jkl}, \qquad d_j = G \Lambda z_j, \quad
-#'   z_j \sim N(0, I).}{eta0_ijs = x_ij' b0_s + d0_js, eta_ijtkl = x_ijt' b_kl +
-#'   d_jkl, d_j = G Lambda z_j, z_j ~ N(0, I).}
-#' `random_logits` names the random coefficients, the rows of \eqn{\Lambda}:
-#' * `"initial"`: one per initial logit;
-#' * `"transition"`: one per move \eqn{k \to l};
-#' * `"destination"`: one per profile but the last, \eqn{g_{jl}}, which moves
-#'   the log odds of destination \eqn{l} against the last profile from every
-#'   origin, so the move \eqn{k \to l} by \eqn{g_{jl} - g_{jk}} (Mplus's
-#'   random intercept of `c2#l`; it goes with `"destination"` rows of
-#'   `constraints` for the covariates, see [lta-options]).
+#' @section When to use it:
+#' Use this model with longitudinal data where units belong to higher-level
+#' clusters, such as students within schools. You want to ask whether clusters
+#' vary continuously in their starting profiles, their transition rates, or
+#' their destination preferences.
 #'
-#' One kind has one standard normal effect \eqn{z_j} with a loading per
-#' coefficient: a coefficient's variance is its squared loading, and two
-#' coefficients correlate perfectly (Mplus's `f BY`, Latent GOLD's group-level
-#' continuous factor). With two profiles `"initial"` or `"destination"` is a
-#' random intercept with a variance. `"initial"` with one of the other two
-#' has two effects: the initial coefficients load on the first, the
-#' transition coefficients on both, so the two kinds have their variances
-#' and a covariance (with two profiles and `"destination"`: the variances of
-#' the two random intercepts and their covariance, Mplus's `c1#1; c2#1;
-#' c2#1 ON c1#1` on the between level). Covariates of the clusters enter as
-#' `initial_covariates` and `transition_covariates`, constant within a
-#' cluster. The transitions are homogeneous and of first order, the
-#' measurement invariant, the indicators categorical or continuous with
-#' diagonal covariances; `missing = "fiml"` applies.
+#' It differs from a standard latent transition model because units inside the
+#' same cluster share random shifts and become dependent. It uses continuous
+#' random effects rather than latent classes of clusters. When you want latent
+#' classes of clusters, use `n_group_classes` with `cluster` as described in
+#' [lta-options].
 #'
-#' A cluster's likelihood is the integral over \eqn{z} of the product of its
-#' units' transition likelihoods, so the units of a cluster are dependent
-#' and the clusters are the independent units.
+#' @section How to ask for it:
+#' ```
+#' fit <- lta(growth_schools, "score", id = "student", n_profiles = 2, time = "wave",
+#'            variance_model = "equal", cluster = "school",
+#'            random_logits = "initial", n_starts = 1, seed = 1)
+#' ```
 #'
-#' @section Estimation:
-#' The integral is taken by adaptive Gauss-Hermite quadrature (Liu & Pierce,
-#' 1994): each cluster's product rule is placed at the mean of the cluster's
-#' integrand and spread by its covariance (Naylor & Smith, 1982), which a
-#' first rule at the integrand's mode gives; it is placed afresh at every
-#' evaluation and every node is kept. A cluster whose units are about as
-#' likely in either profile has an integrand with a flat top, so the number
-#' of nodes follows the data: a fit starts with 15 per effect, and while the
-#' next rule of 15, 25, 41, 61 (two effects: 15, 21, 29) changes the
-#' clusters' log likelihoods at the estimates by more than 1e-5 (summed in
-#' absolute value, so that errors of opposite sign do not cancel), the model
-#' is maximized again under it (`integration_points` in `"fit"`). After the
-#' last rule one as far above it as the last step is compared; if that still
-#' moves the clusters by more than 1e-5 the fit warns and reports
-#' `rule_settled = FALSE` (`rule_change` is the last comparison).
-#' `quadrature_change` is the change under four more nodes than the rule
-#' kept, summed over clusters in absolute value, warned of above 0.01. At the
-#' start and the end of every search the rule is also compared with one over
-#' every mode found by a scan of the integrand on a fixed grid, in the
-#' clusters where the scan finds more than one mode; when they differ by more
-#' than 1e-6 those clusters are integrated over every mode, the others
-#' keeping their rule (`multimodal_clusters` in `"fit"`), and when by more
-#' than 0.01 the fit warns.
+#' See [lta()] and [lta-options] for the base model arguments.
 #'
-#' The model without random effects is fitted first by [lta()]'s own search
-#' (`n_starts`, `search`, `seed`); it is the model at variances of zero. The
-#' adaptive log likelihood is then maximized by quasi-Newton steps with
-#' analytic scores from that maximum with loadings of 0.5 (`"baseline"` in
-#' `"starts"`), `n_starts` perturbations of it with loadings of either sign
-#' (`"perturbed"`) and half as many with larger noise and loadings
-#' (`"wide"`); the perturbed and wide starts are screened for 20 iterations
-#' and the best of each finished. A start has converged when a Newton step
-#' with the differenced gradient and curvature of the adaptive log
-#' likelihood would gain no more than `tol` per unit (at least 1e-4).
+#' * `cluster`: Names the grouping variable for higher-level clusters, such as
+#'   schools.
+#' * `random_logits`: Chooses which logits get cluster-level random effects:
+#'   `"initial"`, `"transition"`, `"destination"`, or `"initial"` with one of
+#'   the other two.
+#' * `n_starts`: Sets how many perturbed starting sets surround the baseline
+#'   fit, and creates wide starts at half that count. It also sets the starts
+#'   of the model without random effects. The default comes from [lta()], and
+#'   larger values explore more starting regions at higher computing cost.
+#' * `search`: Controls how [lta()] searches when it fits the model without
+#'   random effects. The default comes from [lta()], and changing it alters how
+#'   the zero-variance baseline is found.
+#' * `seed`: Sets the random seed for the baseline search and random-effect
+#'   starts. The default comes from [lta()], and changing it reproduces a
+#'   different set of starting values.
+#' * `cores`: Has no effect with `random_logits`; the whole fit runs on one
+#'   core. Warnings of the first model, the one without random effects, begin
+#'   with `"In the model without random effects:"`.
 #'
-#' Standard errors are from the observed information (central differences
-#' of the score, the nodes following the point); `vcov_type = "robust"`
-#' gives the sandwich with the clusters' scores and the factor
-#' \eqn{G / (G - 1)}, `"opg"` the outer product. The sign of an effect is not
-#' identified: its largest loading on its own kind of coefficient is
-#' reported positive. A loading has no Wald statistic or p-value, since zero
-#' is the boundary of a variance. An effect is on that boundary when the log
-#' likelihood with its loadings at zero, the other estimates as they are, is
-#' within the convergence gain of the maximum: the fit warns
-#' (`latents_random_boundary`), the loadings are reported as zero without
-#' standard errors, and the parameters, AIC and BIC still count them. With
-#' two effects the first kind of coefficient has no variance when its own
-#' loadings can be set to zero in the same sense; the second kind's loadings
-#' are then rotated so that its first cross-loading is zero, and that
-#' cross-loading is held with them (it only fixed the rotation), the other
-#' parameters keeping their standard errors.
-#' `"fit"` gives the likelihood-ratio statistic against the model without
-#' random effects; its p-value is the 50:50 mixture of zero and a chi-square
-#' with one degree of freedom (Self & Liang, 1987) when one loading is
-#' added, and is not given otherwise.
+#' @section Reading the result:
+#' Call [get_results()] to extract tables, or call `as.data.frame()` to return
+#' `"coefficients"`. Start with `"coefficients"`, `"random_effects"`,
+#' `"random_variances"`, `"initial"`, `"transitions"`, and `"clusters"`.
 #'
-#' @section Tables:
-#' [get_results()] (`as.data.frame()` gives `"coefficients"`):
-#' * `"coefficients"`: one row per parameter (`parameter`, `block`) with
-#'   `estimate`, `standard_error`, `statistic`, `p_value`, `conf_low`,
-#'   `conf_high`: the logits of the response categories against the first,
-#'   the means and log standard deviations, the logit coefficients and the
-#'   loadings.
-#' * `"random_effects"`: one row per loading: the random coefficient
-#'   (`effect`, `from`, `to`), the standard normal effect it loads on and
-#'   the loading with its standard error and interval.
-#' * `"random_variances"`: one row per random coefficient and per pair of
-#'   them: the variance or covariance of the clusters' deviations, the
-#'   pair's `correlation`, delta-method standard errors, a variance's
-#'   interval on the log scale.
-#' * `"initial"` and `"transitions"`: the initial and transition
-#'   probabilities averaged over the units (and their moves), in two rows per
-#'   probability: `random_effect = "mean"` at a deviation of zero, and
-#'   `"marginal"` averaged over the clusters' normal distribution; with
-#'   delta-method standard errors.
-#' * `"clusters"`: one row per cluster: its units, the posterior mean and
-#'   standard deviation of each standard normal effect and of each random
-#'   coefficient's deviation, and the cluster's log likelihood.
-#' * `"profiles"` (continuous indicators), `"responses"` (categorical ones),
-#'   `"assignments"` and `"posteriors"` (one row per row of the data),
-#'   `"information_criteria"`, `"fit"`, `"starts"` and `"data"`.
+#' One row in `"coefficients"` is one parameter with `parameter`, `block`,
+#' `estimate`, `standard_error`, `statistic`, `p_value`, `conf_low`, and
+#' `conf_high`. Those rows cover category logits against the first category,
+#' means and log standard deviations, logit coefficients, and loadings.
 #'
-#' `print()`, `summary()`, `plot()` (each cluster's deviations with their
-#' posterior intervals), `coef()`, `vcov()`, `confint()`, `logLik()` and
-#' `nobs()` apply. `bic` counts the units, as Mplus does; `bic_clusters` the
-#' clusters. `simulate()` draws each cluster's effects from the standard
-#' normal distribution, each person's profiles from the logits they move,
-#' and the indicators of every row; it returns the fitted data with the
-#' indicators drawn and `true_class`, the data sets stacked under `sim`.
-#' `predict()` is not implemented (`latents_unsupported_prediction`), and
-#' the verbs written for the other transition fits ([get_viterbi()],
-#' [bootstrap_lrt()], [compare_models()], [parameter_inference()],
-#' [get_tna()], [monte_carlo()]) refuse this one (`latents_not_a_fit`,
-#' `latents_bad_argument`), as does [enumerate_classes()].
+#' One row in `"random_effects"` is one loading with `effect`, `from`, `to`,
+#' its factor, and its estimate, standard error, and interval. One row in
+#' `"random_variances"` is one random coefficient or pair with variance or
+#' covariance, `correlation`, delta-method standard errors, and log-scale
+#' intervals for variances.
 #'
-#' @section Conditions:
-#' Errors: `latents_bad_argument` for a `random_logits` other than the kinds
-#' above, a missing `cluster`, or an option the model does not take (group
-#' classes, `known_class`, `random_intercept`, continuous time, transitions
-#' by occasion, second order, stayers, weights, ordinal, count or censored
-#' indicators, full covariances, `group_covariates`, `direct_effects`, a
-#' `constraints` table of probabilities); `latents_bad_data` for a cluster
-#' that changes within a unit; `latents_not_identified` when every cluster
-#' is one unit; `latents_too_few_groups` for no more clusters than loadings
-#' and the logits they move, or a robust covariance with no more clusters
-#' than parameters; `latents_no_converge` from `vcov()` of a fit that did not
-#' converge, and `latents_singular_information` from `vcov()` of one whose
-#' information is singular. Warnings: `latents_no_converge`, `latents_random_boundary`,
-#' `latents_boundary` (response probabilities at 0 or 1),
-#' `latents_quadrature_inaccurate` (four more nodes change the clusters' log
-#' likelihoods by more than 0.01 in all, or the ladder of rules ended
-#' unsettled), `latents_quadrature_multimodal` and
-#' `latents_singular_information`. The model without random effects is
-#' fitted first with one core whatever `cores` is; its own warnings come
-#' with "In the model without random effects:" before them.
+#' The tables `"initial"` and `"transitions"` report probabilities averaged
+#' over units and moves in two rows per probability. Each uses
+#' `random_effect = "mean"` at zero deviation and `"marginal"` averaged over
+#' the normal distribution, plus delta-method standard errors. The table
+#' `"clusters"` gives one row per cluster with unit count, posterior means and
+#' standard deviations of each factor and deviation, and cluster log
+#' likelihood.
 #'
-#' @return [lta()] returns an object of class `multilpa_random_lta`: a list
-#'   with the estimates (`theta`), the log likelihood, the rows' profile
-#'   posteriors, the clusters' random-effect posteriors and scores, and the
-#'   tables above through [get_results()].
+#' In `"information_criteria"`, `bic` counts units as in Mplus, and
+#' `bic_clusters` counts clusters. The `plot()` method shows each cluster's
+#' deviations with posterior intervals.
 #'
-#' @references Naylor, J. C., & Smith, A. F. M. (1982). Applications of a
-#'   method for the efficient computation of posterior distributions.
-#'   Applied Statistics, 31, 214-225.
+#' @section Requirements:
+#' Each unit must stay in one cluster across all rows, and at least one cluster
+#' must contain more than one unit. The number of clusters must exceed the
+#' number of loadings plus the number of random coefficients.
 #'
-#' Altman, R. M. (2007). Mixed hidden Markov models: an extension of the
-#' hidden Markov model to the longitudinal data setting. Journal of the
-#' American Statistical Association, 102(477), 201-210.
+#' Cluster-level covariates enter through `initial_covariates` and
+#' `transition_covariates` and must be constant within a cluster. Transitions
+#' must be homogeneous and first-order, measurement must be invariant across
+#' time, and indicators must be categorical or continuous with diagonal
+#' covariances.
+#'
+#' `missing = "fiml"` applies. Several [lta()] options are not supported with
+#' `random_logits`: group classes, `known_class`, `random_intercept`,
+#' continuous time, transitions by occasion, second-order transitions, stayers,
+#' weights, ordinal, count, or censored indicators, full covariances,
+#' `group_covariates`, `direct_effects`, and a `constraints` table of
+#' probabilities.
+#'
+#' @section Technical details:
+#' ## The model
+#'
+#' Consider a cluster `j` containing units `i` observed across occasions `t`.
+#' Each unit starts in profile `s` and moves from profile `k` to profile `l`
+#' using the multinomial logits of [lta()]. The last profile and staying in the
+#' same profile serve as references.
+#'
+#' Cluster deviations shift the linear predictors as
+#' `eta0_ijs = x_ij' b0_s + d0_js` and `eta_ijtkl = x_ijt' b_kl + d_jkl`. Here
+#' `d_j = G Lambda z_j` and `z_j ~ N(0, I)`, where `Lambda` holds the loadings
+#' and `G` carries each random coefficient to the logits it moves.
+#'
+#' Each cluster's likelihood integrates over `z` for the product of its units'
+#' transition likelihoods. Units within a cluster are therefore dependent,
+#' while distinct clusters are independent.
+#'
+#' ## Options for `random_logits`
+#'
+#' The values of `random_logits` set the rows of the loading matrix `Lambda`.
+#' `"initial"` adds one random coefficient per initial logit. The option
+#' `"transition"` adds one random coefficient per transition from `k` to `l`.
+#'
+#' The option `"destination"` adds one random coefficient `g_jl` per profile
+#' except the last. It shifts the log odds of destination `l` relative to the
+#' last profile from every origin, so a move from `k` to `l` shifts by
+#' `g_jl - g_jk` (matching the random intercept of `c2#l` in Mplus). This
+#' option pairs with `"destination"` rows in `constraints` for covariates,
+#' described in [lta-options].
+#'
+#' ## Factor structure
+#'
+#' One requested kind of random effect uses one standard normal factor `z_j`
+#' with a loading for each coefficient. A coefficient's variance equals its
+#' squared loading, and two coefficients correlate perfectly (`f BY` in Mplus,
+#' matching the group-level continuous factor of Latent GOLD).
+#'
+#' With two profiles, `"initial"` or `"destination"` acts as a random intercept
+#' with a variance. When `"initial"` combines with one of the other two kinds,
+#' two factors are used: initial coefficients load on the first factor, and
+#' transition coefficients load on both, producing variances for both kinds and
+#' their covariance. With two profiles and `"destination"`, these are the
+#' variances of the two random intercepts and their covariance
+#' (`c1#1; c2#1; c2#1 ON c1#1` on the between level in Mplus).
+#'
+#' ## Tables and methods
+#'
+#' The remaining tables from [get_results()] are `"profiles"`, `"responses"`,
+#' `"assignments"`, `"posteriors"`, `"information_criteria"`, `"fit"`,
+#' `"starts"`, and `"data"`. Those provide continuous profile tables,
+#' categorical response tables, assignments, posteriors, information criteria,
+#' fit summaries, start records, and data. The assignments have one row per row
+#' of the data, and the posteriors one row per row of the data and profile.
+#'
+#' The `simulate()` method draws cluster effects from the standard normal
+#' distribution, profiles from transition logits, and indicators of every row.
+#' It returns the fitted data with drawn indicators and `true_class`, with the
+#' data sets stacked under `sim`. The `predict()` method is not implemented,
+#' and [get_viterbi()], [bootstrap_lrt()], [compare_models()],
+#' [parameter_inference()], [get_tna()], and [enumerate_classes()] do not
+#' accept this fit.
+#'
+#' ## Integration
+#'
+#' Integrals use adaptive Gauss-Hermite quadrature, a rule that approximates an
+#' integral as a weighted sum over nodes (Liu & Pierce, 1994). The nodes sit at
+#' each cluster's integrand mean and scale by its covariance from an initial
+#' mode rule (Naylor & Smith, 1982).
+#'
+#' The software re-places the nodes at every evaluation and keeps all nodes. A
+#' cluster whose units are about as likely in either profile has a flat-topped
+#' integrand, so the node count follows the data.
+#'
+#' Fitting starts at `15` nodes per effect and steps through `15, 25, 41, 61`,
+#' or `15, 21, 29` for two effects, while the sum of absolute cluster
+#' log-likelihood changes exceeds `1e-5`. The software maximizes the model
+#' again under each new rule, and `integration_points` in `"fit"` records the
+#' kept count.
+#'
+#' After the last rule, the software compares a rule one step further. If it
+#' still changes clusters by more than `1e-5`, the fit warns and `rule_settled`
+#' is `FALSE`, while `rule_change` records the last comparison.
+#'
+#' The quantity `quadrature_change` sums absolute cluster log-likelihood shifts
+#' under four extra nodes, with a warning above `0.01`. At the start and end of
+#' each search, a grid scan checks for multiple modes.
+#'
+#' In clusters with more than one mode, the software compares the rule against
+#' one over every mode. When the two differ by more than `1e-6`, those clusters
+#' use integration over every mode (`multimodal_clusters`) and others keep
+#' their rule; a difference above `0.01` warns.
+#'
+#' ## Starting values
+#'
+#' The software fits the model without random effects first using [lta()]'s
+#' search as the zero-variance baseline. Optimization then maximizes the
+#' adaptive log likelihood with quasi-Newton steps and analytic scores from
+#' that maximum with loadings of `0.5` (`"baseline"` in `"starts"`).
+#'
+#' It also optimizes from `n_starts` perturbations of that maximum with
+#' loadings of either sign (`"perturbed"`). Finally, it optimizes from half as
+#' many starts with larger noise and loadings (`"wide"`).
+#'
+#' Perturbed and wide starts are screened for `20` iterations before finishing
+#' the best of each.
+#'
+#' ## Convergence
+#'
+#' A start converges when a Newton step using differenced gradients and
+#' curvature of the adaptive log likelihood gains no more than `tol` per unit.
+#' That criterion has a floor of `1e-4` for the whole sample.
+#'
+#' ## Standard errors
+#'
+#' Standard errors come from observed information via central differences of
+#' the score with moving nodes. The option `vcov_type = "robust"` gives a
+#' sandwich with cluster scores and the factor `G / (G - 1)` for `G` clusters,
+#' while `"opg"` gives the outer product.
+#'
+#' Both `vcov_type` options need more clusters than parameters. Signs are
+#' unidentified, so the software reports the largest loading on a factor's own
+#' coefficients as positive.
+#'
+#' Loadings have no Wald test or p-value because zero is a variance boundary.
+#' An effect sits on that boundary when setting its loadings to zero, holding
+#' other estimates fixed, stays within the convergence gain of the maximum.
+#'
+#' On that boundary, the fit warns and reports loadings as zero without
+#' standard errors, while parameters, AIC, and BIC still count them. Response
+#' probabilities estimated at `0` or `1` also warn and have no standard errors.
+#'
+#' With two effects and zero variance on the first kind, the second kind's
+#' loadings rotate so its first cross-loading is zero and stays fixed, keeping
+#' other standard errors. The `"fit"` table gives the likelihood-ratio
+#' statistic against the model without random effects.
+#'
+#' Its p-value uses a `50:50` mixture of `0` and chi-square with `1` degree of
+#' freedom (Self & Liang, 1987) for one added loading, and is omitted
+#' otherwise.
+#'
+#' @return
+#' [lta()] returns a list containing the parameter estimates (`theta`), log
+#' likelihood, row-level profile posteriors, cluster random-effect posteriors
+#' and scores, and the tables described above via [get_results()]. Standard
+#' methods (`print()`, `summary()`, `plot()`, `coef()`, `vcov()`, `confint()`,
+#' `logLik()`, and `nobs()`) apply to the returned object.
+#' @references
+#' Naylor, J. C., & Smith, A. F. M. (1982). Applications of a method for the
+#' efficient computation of posterior distributions. Applied Statistics, 31,
+#' 214-225.
+#'
+#' Altman, R. M. (2007). Mixed hidden Markov models: an extension of the hidden
+#' Markov model to the longitudinal data setting. Journal of the American
+#' Statistical Association, 102(477), 201-210.
 #'
 #' Asparouhov, T., & Muthen, B. (2008). Multilevel mixture models. In G. R.
-#' Hancock & K. M. Samuelsen (Eds.), Advances in latent variable mixture
-#' models (pp. 27-51). Information Age.
+#' Hancock & K. M. Samuelsen (Eds.), Advances in latent variable mixture models
+#' (pp. 27-51). Information Age.
 #'
 #' Liu, Q., & Pierce, D. A. (1994). A note on Gauss-Hermite quadrature.
 #' Biometrika, 81(3), 624-629.
@@ -187,9 +266,9 @@
 #' likelihood estimators and likelihood ratio tests under nonstandard
 #' conditions. Journal of the American Statistical Association, 82(398),
 #' 605-610.
-#'
-#' @seealso [lta()], [lta-options] for classes of clusters,
-#'   [multilevel-random] for the cross-sectional models.
+#' @seealso
+#' [lta()], [lta-options] for classes of clusters, [multilevel-random] for the
+#' cross-sectional models.
 #' @examples
 #' \donttest{
 #' # Students tested on five occasions, nested in schools: two profiles of the

@@ -8,84 +8,78 @@
 # summaries, and the legends, axes and colours of the plots. Nothing inside
 # the package reads a name back.
 
-#' Name the profiles or the group classes of a fitted model, and give them
-#' colours
+#' Name the profiles or the group classes of a fitted model, and give them colours
 #'
 #' @description
-#' A fitted model numbers its latent categories: `profile` 1, 2, ... (called
-#' classes in a latent class, regression or growth model) and, in a two-level
-#' model, `group_class` 1, 2, .... `label_profiles()` gives the profiles
-#' names and `label_groups()` gives the group classes names. Every table,
-#' printed summary and plot of the returned fit then shows the names in place
-#' of the numbers, and each plot draws a profile in the colour given to it.
-#'
-#' The names are for display. The fit itself is unchanged: the same
-#' estimates, the same order of the profiles, the same numbers behind the
-#' names.
+#' `label_profiles()` gives names to the profiles of a fitted model (called
+#' classes in a latent class, regression, or growth model), and
+#' [label_groups()] gives names to the group classes of a two-level model. Both
+#' functions also attach display colours so that tables, printed summaries, and
+#' plots show names and colours instead of raw numbers. The underlying fit, its
+#' estimates, and the order of its latent categories do not change.
 #'
 #' @details
-#' Which number is which profile is read from the unlabelled fit, for example
-#' from `get_results(x)` or `plot_profiles(x)`. `labels` is then given in
-#' that order, or as a named vector whose names are the numbers, which does
-#' not depend on the order it is written in:
-#' `c("2" = "Engaged", "1" = "Disengaged")`. The names `profile_2`, `class_2`
-#' and `group_class_2` are read as the number 2.
+#' Check the unlabelled fit first, for example with `get_results(x)` or
+#' `plot_profiles(x)`, to see which number matches each profile. You can supply
+#' `labels` in numeric order or as a named vector such as
+#' `c("2" = "Engaged", "1" = "Disengaged")`. The names `profile_2`, `class_2`,
+#' and `group_class_2` are also read as `2`.
 #'
-#' On a labelled fit:
-#' * a column that identifies a profile or a group class (`profile`,
-#'   `group_class`, `class`, `assigned_class`, `true_class`, `from`, `to`,
-#'   ...) holds the names, as character. Where such a column held integers
-#'   it is character on a labelled fit, so a comparison such as
-#'   `profile == 1` is written `profile == "Engaged"`;
-#' * a name such as `profile_2` or `group_class_1` inside the `outcome`,
-#'   `term` or `reference` of a coefficient table is replaced by the name;
-#' * a column of one profile is headed by its name: `posterior_profile_1`
-#'   becomes `posterior_Engaged`;
-#' * `coef()`, `vcov()` and `confint()` keep the numbered parameter names
-#'   (`profile_1`), which are identifiers; printing the fit lists which
-#'   number has which name;
-#' * a noise component, which the tables number 0, reads `"noise"`;
-#' * a level that was not labelled keeps its numbers.
+#' ## Output changes
 #'
-#' Without `colours`, plots choose colours as they do for an unlabelled fit,
-#' from the Okabe-Ito palette by size of the profile. With `colours`, a
-#' profile has its colour in every plot whatever its size.
+#' * Columns that identify a profile or group class (such as `profile`,
+#'   `group_class`, `class`, `assigned_class`, `true_class`, `from`, `to`)
+#'   store the assigned names as character strings.
+#' * Comparisons that used integers on an unlabelled fit become character
+#'   comparisons, such as `profile == "Engaged"`.
+#' * Coefficient tables replace `profile_2` or `group_class_1` inside
+#'   `outcome`, `term`, or `reference` with the assigned name.
+#' * Profile-specific columns change their headers, so `posterior_profile_1`
+#'   becomes `posterior_Engaged`.
+#' * Parameter identifiers returned by `coef()`, `vcov()`, and `confint()` stay
+#'   numbered, such as `profile_1`, while printing the fit lists the mapping.
+#' * A noise component numbered `0` reads `"noise"`.
+#' * Any unlabelled level keeps its numeric label.
 #'
-#' [align_labels()] reorders the names with the profiles. `summary()` and
-#' [diagnostics()] of a labelled fit are labelled. A new fit (from
-#' `update()`, an enumeration or a bootstrap) is not: the numbering of a new
-#' fit is its own.
+#' ## Colours and updates
 #'
-#' A fit with known classes (`lpa()` or `lca()` with `known_class`) names its
-#' profiles in every known class at once, since they are the same profiles
-#' there; its known classes keep the values of their column as names. Under
-#' `invariance = "none"` each known class is a mixture of its own, numbered on
-#' its own, so its profiles are not named.
+#' Without `colours`, plots select colours from the Okabe-Ito palette according
+#' to profile size. With `colours`, each profile keeps its chosen colour in
+#' every plot regardless of size.
 #'
-#' @param x A fitted model of this package: from [lpa()], [lca()],
-#'   [multilpa()], [multilca()], [lta()], [mixture_regression()] or a growth
-#'   mixture.
-#' @param labels A character vector with one name per profile (per group
-#'   class for `label_groups()`), in the order of their numbers, or named by
-#'   the numbers. The names must differ from each other. `NULL` (default)
-#'   keeps the current names, to set `colours` alone.
-#' @param colours A character vector with one colour per profile (per group
-#'   class), in the same order or named in the same way: any colour
-#'   [grDevices::col2rgb()] reads. `NULL` (default) keeps the current
-#'   colours.
+#' [align_labels()] reorders the stored names to match reordered profiles.
+#' `summary()` and [diagnostics()] reflect stored labels on a labelled fit. New
+#' fits from `update()`, enumeration, or bootstrap do not inherit labels
+#' because their numbering is independent.
 #'
-#' @return `x`, with the names and colours stored in it. Its class and its
-#'   estimates are unchanged.
+#' For a model with `known_class` in [lpa()] or [lca()], naming profiles
+#' applies to every known class at once, and known classes keep their column
+#' values as names. Under `invariance = "none"`, each known class is a separate
+#' mixture with its own numbering, so its profiles are not named.
 #'
-#'   Conditions raised, all of class `latents_bad_argument`: `x` is not a
-#'   fitted model; the model has no profiles (an additive model) or no group
-#'   classes (a single-level model); `labels` or `colours` has the wrong
-#'   length, a missing, empty or repeated value, names that are not the
-#'   numbers 1 to the number of profiles, a name that reads as a number or
-#'   as `profile_1`, or a colour that R does not know; both are `NULL`; a fit
-#'   with known classes given to `label_groups()`, or fitted with
-#'   `invariance = "none"`.
-#'
+#' @param x A fitted model from this package, such as [lpa()], [lca()],
+#'   [multilpa()], [multilca()], [lta()], [mixture_regression()], or a growth
+#'   mixture. An additive model has no profiles to name, and a single-level model
+#'   has no group classes to name. [label_groups()] does not accept a model with
+#'   known classes.
+#' @param labels A character vector with one name per profile or group class,
+#'   ordered by their numbers or named by those numbers. The default is `NULL`,
+#'   which keeps the existing names so you can update `colours` on its own.
+#'   Supplying names changes how labels appear in outputs, and names must be
+#'   distinct, not empty, and not formatted as numbers or `profile_1`. The words
+#'   `"noise"`, `"stayers"`, `"common"`, `"all"`, `"shared"`, and `"overall"` are
+#'   reserved.
+#' @param colours A character vector with one colour per profile or group
+#'   class, accepted by `grDevices::col2rgb()` and ordered or named in the same
+#'   way as `labels`. The default is `NULL`, which keeps the current colours.
+#'   Setting `colours` assigns a fixed colour to each profile or group class
+#'   across plots. At least one of `labels` and `colours` must be given.
+#' @return
+#' The function returns `x` with the requested names and colours stored inside
+#' it. The object class and the fitted estimates stay unchanged.
+#' @seealso
+#' [get_results()], [plot_profiles()], [align_labels()], `summary()`,
+#' [diagnostics()]
 #' @examples
 #' set.seed(1)
 #' scores <- data.frame(effort = c(rnorm(60, 0), rnorm(60, 3)),

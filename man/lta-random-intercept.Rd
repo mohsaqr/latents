@@ -7,126 +7,234 @@
 Nothing; this page documents \code{\link[=lta]{lta()}}.
 }
 \description{
-The random-intercept latent transition model that \code{lta()} fits with
-\code{random_intercept = TRUE}.
+This page describes the random-intercept latent transition model that
+\code{\link[=lta]{lta()}} fits when \code{random_intercept = TRUE}. It adds to the measurement
+model an intercept that is the same at every occasion of a person. For
+example, a researcher can use it to study how students move across reading
+profiles over time while separating lasting personal response tendencies
+from true profile shifts.
 }
-\section{Random intercept}{
+\section{When to use it}{
 
-With \code{random_intercept = TRUE} indicator \code{d} of a unit in profile \code{s} has,
-at every occasion, the linear predictor
-\deqn{\nu_{sd} + \lambda_d \eta,}
-where the intercept \eqn{\eta} is standard normal and is the same at
-every occasion of the unit. The predictor is the logit of the second
-category of a binary indicator (one named in \code{categorical}), the slope of
-the adjacent-category logits of an indicator in \code{ordinal}, whose category
-intercepts the profiles share, the log of the mean of an indicator in
-\code{count}, and the mean of a continuous indicator, whose residual variance
-follows \code{variance_model}. The loadings \eqn{\lambda_d} are free, one
-per indicator, and are reported with a positive sum (the likelihood is the
-same with all their signs reversed). With every loading at zero the model
-is the one fitted without the intercept, whose log likelihood and number
-of parameters the print method and the \code{"fit"} table show beside the
-fit's own.
+Use this model with longitudinal data where people have repeated indicators
+across occasions and you want to separate stable person-level tendencies
+from profile transitions. It fits questions about whether apparent movement
+between profiles reflects genuine change or a constant person-specific
+offset. Compared with the simpler model without the intercept, it adds one
+person-level random intercept \code{eta} and free indicator loadings \code{lambda_d}.
+}
 
-\code{weights} are taken, and \code{drop_empty} and \code{min_probability} are at their
-defaults. With
-\code{measurement = "occasion"} the intercepts \eqn{\nu_{sd}}, an ordinal
-indicator's category intercepts and a continuous one's residual variances
-are estimated at each occasion, and with
-\code{measurement = list(occasion = c("y1", "y2"))} those of the named
-indicators only; the loadings stay one per indicator, the intercept being
-the unit's. The measurement tables then have a block per occasion
-(\code{occasion}, \code{NA} for an invariant indicator). When every indicator is
-measured per occasion nothing in the model ties profile 1 of one occasion
-to profile 1 of another: the profiles of each occasion are numbered on
-their own, as in the model without the intercept, and are to be read from
-that occasion's measurement. \code{measurement = "perfect"} is refused, and
-\code{direct_effects} with a list for \code{measurement}, as without the intercept.
-With \code{direct_effects} a term \code{"y ~ z"} adds
-\eqn{\gamma_d z} to the linear predictor of indicator \code{y} at each row's
-value of \code{z}, the same in every profile or, given as
-\code{list("y ~ z" = "varying")}, one per profile, and per occasion for an
-indicator measured per occasion; the \code{"direct_effects"} table holds them
-(\verb{direct.<indicator>.<covariate>} in \code{"coefficients"}) and the
-measurement tables are then at covariate values of zero. With
-\code{n_group_classes} above 1 each unit belongs to one group class with its own
-initial and transition logits
-(\verb{transition.group_class_<g>.<origin>-><destination>}), the measurement
-and the intercept shared; the class is a multinomial logit, against
-the first class, of the \code{group_covariates}
-(\verb{group.<covariate>.group_class_<g>}). The \code{"transitions"} and
-\code{"initial"} tables are then by \code{group_class}, \code{"group_classes"} holds the
-classes' shares and \code{"group_coefficients"} their logits, \code{\link[=get_tna]{get_tna()}}
-pools the classes by their expected moves and \code{\link[=get_group_tna]{get_group_tna()}} gives one
-network per class. With \code{transitions = "occasion"} each move
-has its own transition matrix, and the \code{"transitions"} table a block per
-occasion moved into (\code{occasion}); \code{\link[=get_tna]{get_tna()}} pools the moves by their
-expected counts. With \code{initial_covariates} the initial logits (against
-the last profile) are linear in the covariates: the \code{"coefficients"}
-table holds them, named \verb{initial.<covariate>.<profile>}, and the
-\code{"initial"} table the probabilities averaged over the units. With
-\code{transition_covariates} the logits of moving to another profile, against
-staying, are linear in the covariates read at the destination occasion,
-with a slope per origin and destination
-(\verb{transition.<covariate>.<origin>-><destination>} in \code{"coefficients"});
-the \code{"transitions"} table then holds, per occasion moved into, the
-probabilities averaged over the units that make the move. With
-\code{mover_stayer = TRUE} a class of units that never change profile is
-added, with its own initial distribution: \code{stayer.class} in
-\code{"coefficients"} is the logit of its share against the movers', the
-\code{"group_classes"} table gives the two shares, the \code{"initial"} table the
-initial distribution of each class (\code{group_class}), and the
-\code{"transitions"} table the movers' transitions. With \code{initial_covariates}
-the stayers' initial logits have slopes of their own
-(\verb{stayer.initial.<covariate>.<profile>}); with \code{group_covariates} the
-logit of the stayers' share is linear in them (\verb{stayer.<covariate>.class}),
-and with \code{n_group_classes} above 1 the stayers are one more class of
-units, last in the \code{"group_classes"} table, their logit against the first
-class. With \code{order = 2} the moves after the
-first have a logit, against staying, per pair of the profile before and
-the current one (\verb{transition2.<before>.<origin>-><destination>} in
-\code{"coefficients"}); the \code{"transitions"} table then holds the first move
-and \code{"second_order_transitions"} the later ones, with the expected moves.
-With \code{transitions = "occasion"} each later move has its own set of these
-logits (\verb{transition2.occasion_<t>.<before>.<origin>-><destination>}), and
-with \code{transition_covariates} each of them a slope
-(\verb{transition2.<covariate>.<before>.<origin>-><destination>}); the
-\code{"second_order_transitions"} table is then by occasion moved into, and
-with \code{measurement = "occasion"}, or a list naming a part of the
-indicators, the measurement is estimated at each occasion as without the
-second order. \code{direct_effects} are taken beside a
-stayer class and beside a second-order chain, and \code{measurement = "occasion"}, or a list naming a part of the indicators, beside a stayer
-class. With \code{order = 2} and \code{mover_stayer = TRUE} the movers' chain is of second order. A second-order chain is not
-offered with \code{n_group_classes} above 1 or \code{group_covariates}: this pair
-is refused (\code{latents_bad_argument}). A
-fit with a stayer class or a second-order chain has no
-\code{\link[=get_tna]{get_tna()}} or \code{\link[=get_group_tna]{get_group_tna()}} network (\code{latents_unsupported_tna}). An
-indicator in \code{categorical} has two categories, counts are Poisson, and
-continuous indicators are uncorrelated within a profile, without \code{model},
-their variances bounded below by \code{min_variance} as without the intercept.
-Missing responses are handled under \code{missing = "fiml"}, sequences may
-differ in length, and a person of weight zero is not part of the sample.
+\section{How to ask for it}{
 
-The intercept is integrated out numerically, on equally spaced nodes
+Turn the model on in \code{\link[=lta]{lta()}} with \code{random_intercept = TRUE}.
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{lta(..., random_intercept = TRUE)
+}\if{html}{\out{</div>}}
+\itemize{
+\item \code{random_intercept = TRUE}: Adds the person-level random intercept to the
+measurement model.
+\item \code{measurement}: Controls whether parameters are shared across occasions or
+estimated per occasion, including a list form such as
+\code{list(occasion = c("y1", "y2"))}.
+\item \code{direct_effects}: Adds covariate terms \code{"y ~ z"} to indicator linear
+predictors, optionally with \code{list("y ~ z" = "varying")}.
+\item \code{n_group_classes} and \code{group_covariates}: Add latent group classes when
+\code{n_group_classes} is greater than \code{1}, and covariates of the class of a
+unit.
+\item \code{transitions}: Sets transition structure, including \code{"occasion"} for a
+separate transition matrix per move.
+\item \code{initial_covariates} and \code{transition_covariates}: Model initial profile
+logits and transition logits using covariates.
+\item \code{mover_stayer = TRUE}: Adds a class of people who never change profile.
+\item \code{order = 2}: Fits a second-order transition chain for later moves.
+\item \code{variance_model} and \code{min_variance}: Control residual variances and their
+lower bound for continuous indicators.
+\item \code{weights}, \code{missing = "fiml"}, \code{n_starts}, \code{max_iter}, and \code{tol}: Control
+weighting, missing data, starting values, and search stopping.
+}
+}
+
+\section{Reading the result}{
+
+The \code{"fit"} table matters first because it reports the baseline no-intercept
+log likelihood and parameter count next to the current fit, plus \code{n_nodes}
+and \code{quadrature_error}. The \code{"starts"} output reports how many starts
+reached the reported optimum. Measurement tables hold profile-level
+parameters, with a block per occasion when \code{measurement = "occasion"} or a
+partial list is used, and \code{occasion} as \code{NA} for an invariant indicator.
+
+One row in a parameter or transition table represents a specific estimate,
+profile, group class, move, or covariate term. Read \code{"initial"} as initial
+profile probabilities or class-specific initial distributions, and
+\code{"transitions"} as transition probabilities or averaged move probabilities
+across units. Read \code{"group_classes"} and \code{"group_coefficients"} for class
+shares and logits, \code{"direct_effects"} and \verb{direct.<indicator>.<covariate>}
+in \code{"coefficients"} for direct effects, and \code{"second_order_transitions"} for
+later moves under \code{order = 2}.
+}
+
+\section{Requirements}{
+
+Rows with no observed indicator are not classified. Sequences may differ in
+length, and missing responses follow \code{missing = "fiml"}. People with a
+weight of zero are excluded from the sample. A random intercept cannot be
+combined with \code{cluster}, \code{known_class}, \code{constraints}, \code{censored}, a
+cumulative ordinal model, or a \code{count_model} other than \code{"poisson"}. The
+arguments \code{drop_empty} and \code{min_probability} stay at their defaults, and
+\code{model} cannot be given. The option \code{measurement = "perfect"} is not
+allowed. Direct effects cannot be combined with a list for \code{measurement}.
+Second-order chains cannot be combined with \code{n_group_classes} above \code{1} or
+\code{group_covariates}. Neither stayer nor second-order fits support \code{\link[=get_tna]{get_tna()}}
+or \code{\link[=get_group_tna]{get_group_tna()}}.
+}
+
+\section{Technical details}{
+
+\subsection{The model}{
+
+A loading \code{lambda_d} links the person's intercept \code{eta} to indicator \code{d}.
+The loadings are free, one per indicator, and are reported with a positive
+sum. The software reports them this way because the likelihood is the same
+with all their signs reversed.
+
+Setting every loading to zero recovers the model without the intercept. The
+print method and the \code{"fit"} table show that baseline model's log likelihood
+and parameter count next to the current fit.
+
+At each occasion, indicator \code{d} for a person in profile \code{s} has the linear
+predictor \code{nu_sd + lambda_d * eta}. Here \code{eta} is standard normal and
+constant across occasions for that person.
+
+For binary indicators in \code{categorical} with two categories, the predictor is
+the logit of the second category. For \code{ordinal} indicators, it is the slope
+of the adjacent-category logits, whose category intercepts the profiles
+share.
+
+For \code{count} indicators (Poisson), the predictor is the log of the mean. For
+continuous indicators, it is the mean, and their residual variances follow
+\code{variance_model} and are bounded below by \code{min_variance}. Continuous
+indicators are uncorrelated within a profile.
+
+\code{weights} are applied, while \code{drop_empty} and \code{min_probability} stay at
+their defaults. With \code{measurement = "occasion"}, \code{nu_sd}, ordinal category
+intercepts, and continuous residual variances are estimated per occasion.
+
+Using \code{measurement = list(occasion = c("y1", "y2"))} restricts per-occasion
+estimation to the named indicators, while \code{lambda_d} stays one value per
+indicator. The measurement tables then have a block per occasion, with
+\code{occasion} as \code{NA} for an invariant indicator.
+
+When every indicator is measured per occasion, profile labels are not linked
+across occasions. You must read them from each occasion's measurement table.
+
+With \code{direct_effects}, a term \code{"y ~ z"} adds \code{gamma_d * z} to the linear
+predictor of \code{y} at each row's value of \code{z}. The effect is the same in every
+profile by default.
+
+Given as \code{list("y ~ z" = "varying")}, the effect is one per profile. It is
+also one per occasion for an indicator measured per occasion.
+
+Those terms appear in \code{"direct_effects"} and as
+\verb{direct.<indicator>.<covariate>} in \code{"coefficients"}. The measurement tables
+are then at covariate values of zero.
+
+With \code{n_group_classes} greater than \code{1}, units belong to latent group
+classes with shared measurement and intercept. They have class-specific
+initial and transition logits, written
+\verb{transition.group_class_<g>.<origin>-><destination>}.
+
+They also have multinomial class logits against the first class on
+\code{group_covariates}, written \verb{group.<covariate>.group_class_<g>}. The
+\code{"transitions"} and \code{"initial"} tables are then by \code{group_class},
+\code{"group_classes"} holds class shares, and \code{"group_coefficients"} holds
+logits.
+
+\code{\link[=get_tna]{get_tna()}} pools classes by expected moves, and \code{\link[=get_group_tna]{get_group_tna()}} returns
+one network per class unless the transitions vary by occasion or covariate.
+
+\code{transitions = "occasion"} estimates a separate transition matrix per move,
+with a block per occasion moved into in \code{"transitions"}. \code{\link[=get_tna]{get_tna()}} pools
+moves by expected counts.
+
+\code{initial_covariates} models initial logits against the last profile as
+\verb{initial.<covariate>.<profile>} in \code{"coefficients"}. The \code{"initial"} table
+then averages probabilities across units.
+
+\code{transition_covariates} models the logits of moving to another profile
+against staying on covariates read at the destination occasion. It uses a
+slope per origin and destination, written
+\verb{transition.<covariate>.<origin>-><destination>}.
+
+The \code{"transitions"} table then holds probabilities averaged over the units
+that make the move, per occasion moved into.
+
+\code{mover_stayer = TRUE} adds a class that never changes profile. The logit of
+its share against the movers appears as \code{stayer.class} in \code{"coefficients"}.
+
+With \code{mover_stayer = TRUE}, the two shares appear in \code{"group_classes"}.
+Initial distributions per \code{group_class} appear in \code{"initial"}, and mover
+transitions appear in \code{"transitions"}.
+
+Stayers have their own \code{initial_covariates} slopes, written
+\verb{stayer.initial.<covariate>.<profile>}. They also have their own
+\code{group_covariates} slopes, written \verb{stayer.<covariate>.class}.
+
+When \code{n_group_classes} exceeds \code{1}, stayers are the last class in
+\code{"group_classes"} with their logit against the first class.
+
+With \code{order = 2}, later moves use logits against staying per prior-current
+pair, written \verb{transition2.<before>.<origin>-><destination>}. First moves
+sit in \code{"transitions"}, and later moves with expected moves sit in
+\code{"second_order_transitions"}.
+
+With \code{transitions = "occasion"}, each later move has its own logits, written
+\verb{transition2.occasion_<t>.<before>.<origin>-><destination>}. With
+\code{transition_covariates}, each logit has a slope, written
+\verb{transition2.<covariate>.<before>.<origin>-><destination>}. In both cases
+the table is by occasion moved into.
+
+With \code{mover_stayer = TRUE}, the movers' chain is of second order.
+\code{measurement = "occasion"} or a partial list still estimates measurement per
+occasion.
+
+\code{direct_effects} works with stayer and second-order models. Partial or full
+occasion-specific measurement works with stayers.
+}
+
+\subsection{Integration}{
+
+Numerical integration, a method that approximates an integral using weighted
+points, evaluates the integral over \code{eta}. It uses equally spaced nodes
 placed at each response pattern's posterior mean and standard deviation.
-The number of nodes is doubled, from 31 up to 481, until doubling it
-again moves the patterns' log likelihoods, added in absolute value, by no
-more than \code{1e-9} per observed value;
-the \code{"fit"} table reports the number used (\code{n_nodes}) and the remaining
-change (\code{quadrature_error}). The likelihood is maximised by a
-quasi-Newton method from \code{n_starts} starting values, the first taken from
-the model without the intercept, and finished with Newton steps on the
-observed information. \code{max_iter} bounds the quasi-Newton iterations of a
-start, and a start stops at the larger of \code{tol} and \code{1e-7} per observed
-value, the error allowed in the integral while starts are compared. The
-fit takes longer than the model without the intercept: seconds to
-minutes, growing with the number of distinct response patterns, which
-with a count or a continuous indicator is the number of units.
 
-The model has local maxima, some of them close in log likelihood; the
-\code{"starts"} table shows how many starts reached the reported one. Rows
-with no observed indicator are not classified.
+Doubling from \code{31} up to \code{481} nodes stops when the sum of absolute
+log-likelihood changes per observed value is at most \code{1e-9}. The \code{"fit"}
+table records \code{n_nodes} and \code{quadrature_error}.
 }
+
+\subsection{Starting values}{
+
+Estimation uses a quasi-Newton search, an iterative optimizer that builds an
+approximate curvature matrix, from \code{n_starts} starts. The first start comes
+from the no-intercept fit.
+
+Because local maxima can lie close together, \code{"starts"} reports how many
+starts reached the reported optimum.
+}
+
+\subsection{Convergence}{
+
+Each start is bounded by \code{max_iter} iterations. It stops at the larger of
+\code{tol} and \code{1e-7} per observed value. The search is finished with Newton
+steps on the observed information, the curvature of the log likelihood at
+the solution.
+
+The fit takes longer than the model without the intercept. Runtimes range
+from seconds to minutes and grow with the number of distinct response
+patterns, which is the number of units with a count or continuous indicator.
+}
+}
+
 \seealso{
 \code{\link[=lta]{lta()}}
 }

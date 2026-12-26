@@ -2,8 +2,7 @@
 % Please edit documentation in R/compare-models.R
 \name{compare_models}
 \alias{compare_models}
-\title{Compare the fit, classification and convergence of several fitted models in
-one table}
+\title{Compare fitted models in one table}
 \usage{
 compare_models(
   ...,
@@ -14,238 +13,233 @@ compare_models(
 )
 }
 \arguments{
-\item{...}{The models to compare, in one of three forms:
-\itemize{
-\item an enumeration grid from \code{\link[=enumerate_classes]{enumerate_classes()}}, \code{\link[=enumerate_lpa]{enumerate_lpa()}} or
-\code{\link[=enumerate_lca]{enumerate_lca()}}, followed by the candidates to compare (none for
-all); see \emph{Choosing candidates};
-\item two or more fits from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}}, \code{\link[=multilca]{multilca()}}
-(with or without membership covariates), \code{\link[=lta]{lta()}} or
-\code{\link[=get_candidate]{get_candidate()}};
-\item two or more fits from \code{\link[=mixture_regression]{mixture_regression()}}, with or without
-\code{random}.
-}
+\item{...}{The models to compare, supplied in one of three ways: an
+enumeration grid from \code{\link[=enumerate_classes]{enumerate_classes()}}, \code{\link[=enumerate_lpa]{enumerate_lpa()}}, or
+\code{\link[=enumerate_lca]{enumerate_lca()}} followed by optional candidates (see Choosing candidates);
+two or more fits from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}}, \code{\link[=multilca]{multilca()}} (with or
+without membership covariates), \code{\link[=lta]{lta()}}, or \code{\link[=get_candidate]{get_candidate()}}; or two or
+more fits from \code{\link[=mixture_regression]{mixture_regression()}} with or without \code{random}. You cannot
+mix these kinds in one call, and named fits use their names while unnamed
+fits use their expressions and grid candidates use their candidate names.
+Labels must be distinct. Additive, dispersion and cross-level fits of
+\code{\link[=multilpa]{multilpa()}}, \code{\link[=lpa]{lpa()}} fits with a \code{distribution} other than the normal,
+grids of group-class families or mixture regressions, and joint survival
+fits are not accepted.}
 
-The two kinds of fit cannot be mixed in one call. Named fits are
-labelled by their names, unnamed ones by their expression, candidates
-by their candidate name; labels must be distinct. Additive, dispersion
-and cross-level fits of \code{\link[=multilpa]{multilpa()}} are refused
-(\code{latents_bad_argument}).}
+\item{n_profiles, n_group_classes}{Select candidates by class count when
+comparing an enumeration grid; the default \code{NULL} includes every count.
+Candidates whose fit failed are omitted with a message, and supplying either
+argument without a grid is not accepted.}
 
-\item{n_profiles, n_group_classes}{With a grid, the class counts of the
-candidates to compare; \code{NULL} (default) takes every count. Candidates
-whose fit failed are left out, with a message. Without a grid they
-raise \code{latents_bad_argument}.}
+\item{cutoff}{Sets the average posterior probability threshold below which a
+class is counted in \code{avepp_below} and \code{group_avepp_below} for profile and
+class models. The default is \code{0.8}, and any number greater than \code{0} and at
+most \code{1} is accepted. It has no effect on mixture regressions.}
 
-\item{cutoff}{For profile and class models, the average posterior
-probability below which a class is counted in \code{avepp_below} and
-\code{group_avepp_below} (default 0.8; a number above 0 and at most 1). Not
-used for mixture regressions.}
-
-\item{test}{Whether the models are also tested against each other:
-\itemize{
-\item \code{"none"} (default): the comparison table alone;
-\item \code{"lrt"}: adds a likelihood-ratio test of each model against the one
-in the row before it (\code{lr_statistic}, \code{lr_df}, \code{lr_p_value}), for
-nested profile, class and transition models. See \emph{Likelihood-ratio
-tests};
-\item \code{"scaled_lrt"}: the same test scaled for clustered groups, sampling
-weights and misspecification, as Mplus's MLR difference test, for
-profile and class models without covariates. See \emph{Scaled tests}.
-\item \code{"vuong"}: Vuong's tests of each model against the one in the row
-before it, nested or not, for profile and class models without
-membership covariates. See \emph{Vuong tests}.
-}}
+\item{test}{Chooses whether pairwise tests against the preceding row are
+added: \code{"none"} (default) returns only the comparison table; \code{"lrt"} adds a
+likelihood-ratio test (\code{lr_statistic}, \code{lr_df}, \code{lr_p_value}) for nested
+profile, class, and transition models; \code{"scaled_lrt"} adds the scaled
+difference test for profile and class models without covariates; and
+\code{"vuong"} adds Vuong's tests for profile and class models without membership
+covariates.}
 }
 \value{
-A data frame of class \code{latents_comparison} (also a
-\code{latents_table}, which prints as a formatted table), one row per model,
-in the order given. \code{plot()} draws its information criteria, and
-\code{get_candidate(comparison, "<model>")} returns the fitted model of a
-row.
+A data frame (also formatted as a table on display) with one row per model
+in the order supplied. \code{plot()} draws its information criteria, and
+\code{get_candidate(comparison, "<model>")} returns the fitted model for a row.
+\subsection{Profile, class, and transition models}{
+\itemize{
+\item \code{model}: The model label.
+\item \code{n_profiles}: Number of profiles, or classes for a class model.
+\item \code{n_group_classes}: Number of group-level classes.
+\item \code{structure}: Covariance structure, or \code{NA} without continuous indicators.
+\item \code{n_parameters}: Parameter count (see Held measurement).
+\item \code{log_likelihood}: Fitted log likelihood.
+\item \code{aic}, \code{kic}, \code{aic3}: Information criteria.
+\item \code{bic_groups}, \code{sabic_groups}, \code{caic_groups}, \code{awe_groups}, \code{icl_groups},
+\code{clc_groups}: Criteria using the number of groups as the sample size.
+\item \code{bic_individual}, \code{sabic_individual}, \code{caic_individual}, \code{awe_individual},
+\code{icl_individual}, \code{clc_individual}: Criteria using the number of rows as
+the sample size.
+\item \code{profile_entropy}, \code{group_entropy}: Classification entropy for profiles
+and group classes.
+\item \code{avepp_min}, \code{avepp_max}, \code{avepp_mean}, \code{avepp_below}: Smallest, largest,
+mean, and count below \code{cutoff} for average posterior profile
+probabilities.
+\item \code{group_avepp_min}, \code{group_avepp_max}, \code{group_avepp_mean},
+\code{group_avepp_below}: The same four summaries for group classes.
+\item \code{smallest_share}: Smallest estimated profile share.
+\item \code{converged}: Whether the fit converged.
+\item \code{n_best_replicated}: Number of starts that reached the best log
+likelihood.
+\item \code{delta_bic}: Distance from the smallest \code{bic_groups} (or ordinary BIC for
+single-level models).
+\item \code{bic_weight}: Normalised Schwarz weight computed from \code{delta_bic}.
+\item \code{boundary}: Included at the end when a factor mixture (\code{\link[=fmm]{fmm()}}) is
+compared, indicating whether a parameter is at the edge of its range, such
+as a unique variance of zero.
+}
+}
 
-For profile, class and transition models the columns are \code{model} (the
-label), \code{n_profiles} (classes, for a class model), \code{n_group_classes},
-\code{structure} (the covariance structure, \code{NA} without continuous
-indicators), \code{n_parameters} (see \emph{Held measurement}),
-\code{log_likelihood}; the information criteria \code{aic}, \code{kic}, \code{aic3}, and \code{bic},
-\code{sabic}, \code{caic}, \code{awe}, \code{icl} and \code{clc}, each of these six in two
-columns, \verb{_groups} (the number of groups as the sample size) and
-\verb{_individual} (the number of rows); \code{profile_entropy},
-\code{group_entropy}; \code{avepp_min}, \code{avepp_max}, \code{avepp_mean} (the smallest,
-largest and mean average posterior probability of the profiles) and
-\code{avepp_below} (the number of profiles below \code{cutoff}), and the same
-four prefixed \code{group_} for the group classes; \code{smallest_share} (the
-smallest estimated profile share), \code{converged}, \code{n_best_replicated}
-(the starts that reached the best log likelihood), \code{delta_bic} and
-\code{bic_weight} (on \code{bic_groups}, the BIC that counts groups as the
-independent units; the ordinary BIC for single-level models). A
-comparison with a factor mixture (\code{\link[=fmm]{fmm()}}) ends with \code{boundary}: whether
-a parameter of the model is at the edge of its range, such as a unique
-variance of zero.
+\subsection{Mixture regressions}{
+\itemize{
+\item \code{model}, \code{n_classes}, \code{random} (the random-effects specification, \code{"none"}
+without one), \code{n_parameters}, \code{log_likelihood}, \code{aic}, \code{bic}, \code{sabic},
+\code{icl}, \code{entropy}, \code{smallest_share}, \code{delta_bic}, \code{bic_weight}, and
+\code{converged}.
+}
+}
 
-For mixture regressions: \code{model}, \code{n_classes}, \code{random} (the
-random-effects specification, \code{"none"} without one), \code{n_parameters},
-\code{log_likelihood}, \code{aic}, \code{bic}, \code{sabic}, \code{icl}, \code{entropy},
-\code{smallest_share}, \code{delta_bic}, \code{bic_weight} and \code{converged}.
-
-With \code{test = "lrt"}, also \code{lr_statistic}, \code{lr_df} and \code{lr_p_value},
-\code{NA} in the first row. With \code{test = "scaled_lrt"}, \code{lr_statistic} is
-the scaled statistic, and \code{scaling_correction} (each model's MLR scaling
-correction) and \code{lr_scaling} (the difference scaling) are added. With
-\code{test = "vuong"}, also \code{vuong_regime} (which of Vuong's references
-applies: \code{"nested"}, \code{"class_count"}, \code{"overlapping"} or
-\code{"non_nested"}; see \emph{Vuong tests}), \code{vuong_lr} (twice the
-log-likelihood difference of the model over the row before it),
-\code{vuong_lr_p}, \code{omega2} (the variance of the unit log-likelihood
-differences), \code{omega2_p}, \code{vuong_z} and \code{vuong_p}, \code{NA} in the first
-row; a p-value is \code{NA} where its reference does not apply.
-
-Errors: \code{latents_bad_argument} for fewer than two models, models of
-mixed or unsupported kinds, duplicated labels, a group-class family fit
-or grid, a mixture-regression grid, or \code{test = "lrt"} on mixture
-regressions (the family and regression grids have their own tables,
-\code{as.data.frame(grid)}); \code{latents_incomparable_models} for fits to
-different data; under \code{test = "lrt"}, \code{latents_bad_nesting} for
-models that are not nested, \code{latents_singular_restriction} for a
-singular restriction (also a null whose constraints make its profiles
-identical) and \code{latents_bad_argument} for a fit with \code{strata} or \code{fpc};
-and under \code{test = "scaled_lrt"} also
-\code{latents_unsupported_inference} for a model without a scaling
-correction (covariate, transition and known-class fits) and
-\code{latents_incomparable_models} for fits with different sampling
-designs; under
-\code{test = "vuong"}, \code{latents_unsupported_inference} for known-class,
-membership-covariate and transition fits,
-\code{latents_unsupported_weights}, \code{latents_unsupported_prior} and the
-noise refusal for fits Vuong's references do not cover,
-\code{latents_boundary_fit} for a fit with an estimate at the edge of its
-range,
-\code{latents_no_converge} for an unconverged fit and
-\code{latents_incomparable_models} for fits to different units.
-\link{latents-conditions} describes each class. The
-criteria compare the
-models with each other; a final choice also needs the estimation to be
-stable and the classes to mean something.
+\subsection{Test columns}{
+\itemize{
+\item \code{test = "lrt"}: Adds \code{lr_statistic}, \code{lr_df}, and \code{lr_p_value} (\code{NA} in
+the first row).
+\item \code{test = "scaled_lrt"}: Replaces \code{lr_statistic} with the scaled statistic
+and adds \code{scaling_correction} (each model's scaling correction) and
+\code{lr_scaling} (the scaling of the difference).
+\item \code{test = "vuong"}: Adds \code{vuong_regime}, \code{vuong_lr}, \code{vuong_lr_p}, \code{omega2},
+\code{omega2_p}, \code{vuong_z}, and \code{vuong_p}. They are \code{NA} in the first row, and
+a p-value is \code{NA} where its reference does not apply.
+}
+}
 }
 \description{
-\code{compare_models()} returns one table of the fit, complexity, classification
-and convergence of several models fitted to the same data: separately fitted
-models, or candidates of an enumeration grid. Each row holds one model's
-number of parameters, log likelihood, information criteria, entropy, average
-posterior probabilities and smallest class share. BIC differences give each
-model's distance from the smallest BIC among those compared, and the Schwarz
-weights \code{exp(-delta_bic / 2)}, normalised over them, give relative support.
-The function does not select a model: a lower criterion favours a model among
-those compared and says nothing about absolute fit.
+\code{compare_models()} gathers the fit, complexity, classification, and
+convergence of several models fitted to the same data into one table. Use it
+when you have separately fitted models or candidates from an enumeration
+grid and want to inspect them side by side. Each row reports parameter
+count, log likelihood, information criteria, entropy, average posterior
+probabilities, and the smallest class share. Differences in BIC show each
+model's distance from the lowest BIC in the set, and normalised Schwarz
+weights (\code{exp(-delta_bic / 2)}) express relative support. The function does
+not pick a model; a lower criterion favours a model within the comparison
+and says nothing about absolute fit. A final choice also needs stable
+estimation and classes that mean something.
 }
-\section{Held measurement}{
+\details{
+Start by checking which models can be compared together. Two models must be
+fitted to the same outcome and observations, and fits with known classes can
+only be compared against other fits with the same known classes. For joint
+models of a trajectory and time to an event, compare fits on
+\code{get_results(fit, "fit")} within the same survival family rather than
+calling \code{compare_models()}.
+\subsection{Held measurement}{
 
 Fits that hold the same measurement (\code{\link[=fit_staged]{fit_staged()}}, \code{fixed}) are compared
 on the parameters they estimate. In any other comparison, such as a staged
 fit against a jointly estimated one, every criterion and \code{n_parameters}
-count the measurement parameters too, and the table's title says so. Such
-a comparison is descriptive, since staged estimates do not maximise the
-joint likelihood.
+count the measurement parameters too, and the table's title says so. Such a
+comparison is descriptive, since staged estimates do not maximise the joint
+likelihood.
 }
 
-\section{Choosing candidates}{
+\subsection{Choosing candidates}{
 
-Candidates of a grid are named as its \code{candidate} column shows them
-(\code{compare_models(grid, "profiles3_groups4", "profiles3_groups5")}), by
-class counts (\code{compare_models(grid, c(3, 4), c(3, 5))}, a single number
-meaning one group class), or through \code{n_profiles} and \code{n_group_classes}
-(\code{compare_models(grid, n_profiles = 3)} compares every candidate with
-three profiles). Latent class grids work the same way with \code{classes} in
-the names.
+Candidates of a grid can be named through its \code{candidate} column
+(\code{compare_models(grid, "profiles3_groups4", "profiles3_groups5")}), by class
+counts (\code{compare_models(grid, c(3, 4), c(3, 5))}, where a single number
+means one group class), or with \code{n_profiles} and \code{n_group_classes}
+(\code{compare_models(grid, n_profiles = 3)} compares every candidate with three
+profiles). Latent class grids follow the same pattern with \code{classes} in the
+names.
 }
 
-\section{Likelihood-ratio tests}{
+\subsection{Likelihood-ratio tests}{
 
-With \code{test = "lrt"}, each model is tested against the model in the row
-before it, as \code{stats::anova()} does: \code{lr_statistic} is twice the
-difference in log likelihoods, \code{lr_df} the difference in free parameters
-and \code{lr_p_value} the upper chi-square tail. List the models
-from the most restricted to the most general. Two models are nested when
-they share indicators, coding, estimation settings and numbers of
-profiles and group classes, and the first only restricts the second: a
-covariance structure restricted letter by letter (EEI within VVI or EEE,
-both within VVV), \code{local_dependence} pairs within more pairs or a full
-covariance, a pair dependent in fewer classes, fewer direct effects or membership covariates, profile
-slopes shared across group classes, count dispersions shared across
-profiles, and for \code{\link[=lta]{lta()}} fits also invariant within occasion-specific
-measurement, homogeneous within occasion-specific transitions, first
-within second order, fewer transition or initial covariates. A covariate
-both models use must enter both with the same values (or an affine
-recoding).
-
-Nesting is not enough: the restriction must also be regular. A spherical
-structure (EII, VII) within EVE, VVE, EEV or VEV is singular, because the
-orientation those structures add has no value when every profile is
-spherical; such pairs are refused, so compare them on the
-criteria. A different number of profiles or group classes, or a stayer
-class, puts the null on the boundary of the parameter space, where the
-chi-square reference does not hold either: those comparisons are refused
-and belong to \code{\link[=bootstrap_lrt]{bootstrap_lrt()}} (or, for class counts,
-\code{get_results(grid, "lmr")}). Fits with sampling weights, a prior or a
-noise component, and mixture regressions, are refused under
-\code{test = "lrt"}.
+With \code{test = "lrt"}, each model is tested against the row before it as in
+\code{stats::anova()}: \code{lr_statistic} is twice the log-likelihood difference,
+\code{lr_df} is the difference in free parameters, and \code{lr_p_value} is the upper
+chi-square tail. List the models from most restricted to most general. Two
+models are nested when they share indicators, coding, estimation settings,
+and numbers of profiles and group classes, and the first only restricts the
+second:
+\itemize{
+\item Covariance structure restricted letter by letter (\code{EEI} within \code{VVI} or
+\code{EEE}, both within \code{VVV}).
+\item \code{local_dependence} pairs within more pairs or a full covariance, or a pair
+dependent in fewer classes.
+\item Fewer direct effects or membership covariates, profile slopes shared
+across group classes, or count dispersions shared across profiles.
+\item For \code{\link[=lta]{lta()}} fits, invariant within occasion-specific measurement,
+homogeneous within occasion-specific transitions, first within second
+order, or fewer transition or initial covariates.
+\item Covariates shared by both models must enter with the same values or an
+affine recoding.
 }
 
-\section{Scaled tests}{
+Nesting is not enough because the restriction must also be regular. A
+spherical structure (\code{EII}, \code{VII}) within \code{EVE}, \code{VVE}, \code{EEV}, or \code{VEV} is
+singular because the orientation those structures add has no value when
+every profile is spherical; such pairs are refused, so compare them on the
+criteria. A null whose constraints make its profiles identical is refused
+for the same reason. Different numbers of profiles or group classes, or a
+stayer class, place the null on the boundary of the parameter space, where
+the chi-square reference does not hold. Those comparisons are refused; use
+\code{\link[=bootstrap_lrt]{bootstrap_lrt()}} or, for class counts, \code{get_results(grid, "lmr")}. Weighted
+fits, unconverged fits, factor mixtures (\code{\link[=fmm]{fmm()}}), fits with a prior, a
+noise component or \code{fixed} blocks, fits with \code{strata} or \code{fpc}, and mixture
+regressions are not accepted under \code{test = "lrt"}.
+}
 
-The test above assumes independent groups and a correct model within
-them. \code{test = "scaled_lrt"} drops the second assumption, as Mplus's MLR
-does: the statistic is divided by \verb{cd = (p0 c0 - p1 c1) / (p0 - p1)}, where
-\code{p0}, \code{p1} are the free parameters and \code{c0}, \code{c1} the scaling corrections
-of the restricted and the larger model (Satorra and Bentler, 2001). Each
+\subsection{Scaled tests}{
+
+The test above assumes independent groups and a correct model within them.
+\code{test = "scaled_lrt"} drops the second assumption, as Mplus's MLR test does,
+by dividing the statistic by \verb{cd = (p0 c0 - p1 c1) / (p0 - p1)}, where \code{p0}
+and \code{p1} are free parameters and \code{c0} and \code{c1} are the scaling corrections
+of the restricted and larger models (Satorra and Bentler, 2001). Each
 correction compares the robust sandwich over the groups with the observed
-information, as Mplus prints it: with the small-sample factor \code{G / (G - 1)}
-for clustered rows (its \code{TYPE = COMPLEX}), without it otherwise. The
-groups are the clusters: every row for \code{\link[=lpa]{lpa()}} and \code{\link[=lca]{lca()}}, the \code{id} units
-for \code{\link[=multilpa]{multilpa()}} and \code{\link[=multilca]{multilca()}}, so rows nested in clusters are tested
-through \code{multilpa(id = cluster, n_group_classes = 1)}. Weighted fits are
-accepted. When the restricted model fits the data badly or the sample is
-small, \code{cd} can be zero or negative; that row is then \code{NA}
-(\code{latents_negative_scaling}). The fits must also pass
-\code{\link[=parameter_inference]{parameter_inference()}}: converged, no parameter at a bound, and more
-groups than parameters.
+information. As in Mplus, it includes the small-sample factor \code{G / (G - 1)}
+for clustered rows and omits it otherwise. Groups are the clusters: every
+row for \code{\link[=lpa]{lpa()}} and \code{\link[=lca]{lca()}}, and \code{id} units for \code{\link[=multilpa]{multilpa()}} and
+\code{\link[=multilca]{multilca()}}, so rows nested in clusters use
+\code{multilpa(id = cluster, n_group_classes = 1)}. Weighted fits are accepted,
+whereas known-class, covariate, and transition fits, and fits with different
+sampling designs, are not. When the restricted model fits badly or the
+sample is small, \code{cd} can be zero or negative, and that row is \code{NA}; fits
+must also pass \code{\link[=parameter_inference]{parameter_inference()}} with convergence, no boundary
+estimates, and more groups than parameters.
 }
 
-\section{Vuong tests}{
+\subsection{Vuong tests}{
 
-\code{test = "vuong"} compares each model with the one in the row before it
-through the unit contributions to their log likelihoods, \code{d_i}, as Latent
-GOLD's \code{Vuong} output does, in three ways (Vuong, 1989). \code{vuong_lr}
-(\verb{2 sum(d_i)}) is referred to a weighted sum of chi-squares whose weights
-are the eigenvalues of Vuong's \code{W} (the robust likelihood-ratio test, the
-VLMR test of Lo, Mendell and Rubin (2001) for nested class counts):
-\code{vuong_lr_p} is its upper tail. \code{omega2}, the variance of the \code{d_i},
-tests whether the models can be told apart at all: \code{n * omega2} is
-referred to the weighted sum with the squared eigenvalues (\code{omega2_p}). For
-models that are distinguishable and not nested, \verb{vuong_z = sqrt(n) mean(d_i) / sqrt(omega2)} is standard normal when both fit equally well;
-\code{vuong_p} is its upper tail, small when the model fits better than the
+\code{test = "vuong"} compares each model against the row before it through the
+differences \code{d_i} between their units' log-likelihood contributions, as
+Latent GOLD's \code{Vuong} output does (Vuong, 1989). \code{vuong_lr} (\verb{2 sum(d_i)})
+uses a weighted sum of chi-squares with weights from the eigenvalues of
+Vuong's \code{W} (matching the Lo, Mendell, and Rubin test for nested class
+counts), with upper tail \code{vuong_lr_p}. \code{omega2}, the variance of \code{d_i},
+tests distinguishability by referring \code{n * omega2} to the weighted sum of
+chi-squares with the squared eigenvalues as weights (\code{omega2_p}). For
+distinguishable, non-nested models,
+\verb{vuong_z = sqrt(n) mean(d_i) / sqrt(omega2)} is standard normal under equal
+fit, with upper tail \code{vuong_p}, small when the model fits better than the
 one before it.
 
-Which of these references holds depends on how the two models relate,
-named in \code{vuong_regime} (Vuong's sequential procedure), and only its
-p-values are given: \code{"nested"} (the same class counts, one model a
-restriction of the other, as for \code{test = "lrt"}): \code{vuong_lr_p} alone,
-with \code{LR} taken from the restricted model to the general one in either
-row order; \code{"class_count"} (different class counts, the smaller model's
-measurement a restriction of the larger's): \code{vuong_lr_p} alone, the VLMR
-approximation, not an exact reference, since the null lies on the
-boundary; otherwise (and always for a factor mixture model) the
-distinguishability test decides, at the 5\%
-level: \code{"overlapping"} when it does not reject (the data cannot tell the
-models apart; \code{vuong_lr_p} and \code{omega2_p}, the two tests of that
-hypothesis, and no z test), \code{"non_nested"} when it does (\code{vuong_p} as
-well). The tests need per-unit scores and the observed
-information of both fits (see \code{\link[=parameter_inference]{parameter_inference()}}), which profile and
-class models without membership covariates have; fits with
-sampling weights, a prior or a noise component are refused.
+Vuong's sequential procedure sets \code{vuong_regime} and reports only its
+matching p-values:
+\itemize{
+\item \code{"nested"} (same class counts, one restricting the other): \code{vuong_lr_p}
+alone, in either row order.
+\item \code{"class_count"} (different class counts, smaller measurement restricting
+larger): \code{vuong_lr_p} alone as a VLMR approximation, not an exact
+reference, because the null lies on the boundary.
+\item \code{"overlapping"} (neither of the above, and distinguishability not rejected
+at 5\%): \code{vuong_lr_p} and \code{omega2_p}, with no \code{z} test.
+\item \code{"non_nested"} (neither of the above, and distinguishability rejected at
+5\%): \code{vuong_lr_p}, \code{omega2_p}, and \code{vuong_p}.
 }
 
+For a factor mixture (\code{\link[=fmm]{fmm()}}) the distinguishability test always decides,
+so the regime is \code{"overlapping"} or \code{"non_nested"}.
+
+These tests require per-unit scores and observed information from profile or
+class models without membership covariates; fits with known classes,
+sampling weights, a prior, a noise component, boundary estimates, or
+non-convergence are not accepted.
+}
+}
 \examples{
 # Compare trajectory and random-intercept growth models for 60 students.
 few_students <- subset(growth_scores, student <= 60)
@@ -282,14 +276,13 @@ components in a normal mixture. \emph{Biometrika}, 88(3), 767-778.
 \doi{10.1093/biomet/88.3.767}
 
 Vuong, Q. H. (1989). Likelihood ratio tests for model selection and
-non-nested hypotheses. \emph{Econometrica}, 57(2), 307-333.
-\doi{10.2307/1912557}
+non-nested hypotheses. \emph{Econometrica}, 57(2), 307-333. \doi{10.2307/1912557}
 
 Satorra, A., & Bentler, P. M. (2001). A scaled difference chi-square test
 statistic for moment structure analysis. \emph{Psychometrika}, 66(4), 507-514.
 \doi{10.1007/BF02296192}
 }
 \seealso{
-\code{\link[=enumerate_classes]{enumerate_classes()}} and \code{\link[=bootstrap_lrt]{bootstrap_lrt()}}; \code{\link[=plot_criteria]{plot_criteria()}}
-draws the criteria of a comparison.
+\code{\link[=enumerate_classes]{enumerate_classes()}} and \code{\link[=bootstrap_lrt]{bootstrap_lrt()}}; \code{\link[=plot_criteria]{plot_criteria()}} draws the
+criteria of a comparison.
 }

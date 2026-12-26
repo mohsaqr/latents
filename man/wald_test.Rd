@@ -7,72 +7,95 @@
 wald_test(x, hypothesis, vcov_type = NULL, level = 0.95, adjust = "BH")
 }
 \arguments{
-\item{x}{A fitted model that \code{\link[=parameter_inference]{parameter_inference()}} accepts, including
-a fit with membership covariates or with known classes (\code{known_class}).}
+\item{x}{A profile, class or basic transition fit accepted by
+\code{\link[=parameter_inference]{parameter_inference()}}, including a fit with membership covariates or a fit
+with known classes.}
 
-\item{hypothesis}{A data frame, one row per parameter entering a
-restriction: one or more of \code{level}, \code{outcome}, \code{term} and \code{parameter}
-(and \code{known_class} for a fit with known classes) to name it, and optionally \code{weight}, \code{value}, \code{restriction} and \code{test}
-(see \emph{Details}).}
+\item{hypothesis}{A data frame with at least one row, where each row names
+one parameter entering a restriction. It must include one or more of the key
+columns \code{level}, \code{outcome}, \code{term}, and \code{parameter} (plus \code{known_class} for
+a fit with known classes), and may also include \code{weight}, \code{value},
+\code{restriction}, and \code{test}. Each row's key values must match exactly one
+parameter in \code{parameter_inference(x)} that has a finite, positive standard
+error.}
 
-\item{vcov_type}{The covariance of the estimates, as in
-\code{\link[=parameter_inference]{parameter_inference()}}: \code{"observed"} (default; \code{"robust"} for a
-weighted fit), \code{"robust"} or \code{"opg"}.}
+\item{vcov_type}{The covariance estimator passed to \code{\link[=parameter_inference]{parameter_inference()}}.
+The default \code{NULL} uses that function's default (\code{"observed"}, or \code{"robust"}
+for a weighted fit). For a known-class fit, \code{NULL} defaults to \code{"observed"}.
+Accepted values are \code{"observed"}, \code{"robust"}, or \code{"opg"}. Changing
+\code{vcov_type} changes the covariance matrix used in the Wald statistic,
+standard errors, and confidence intervals.}
 
-\item{level}{Confidence level of the contrasts' intervals (default 0.95).}
+\item{level}{A single number strictly between \code{0} and \code{1} giving the
+confidence level for the contrast intervals, defaulting to \code{0.95}. Higher
+values widen the confidence intervals reported for single-restriction tests.}
 
-\item{adjust}{Multiplicity correction across the tests, any
-\code{\link[stats:p.adjust]{stats::p.adjust()}} method (default \code{"BH"}).}
+\item{adjust}{The method for adjusting p-values across all tests in the
+call, matched to the methods supported by \code{stats::p.adjust()} and defaulting
+to \code{"BH"}. Changing \code{adjust} alters \code{p_adjusted} without changing \code{p_value}
+or the test statistics.}
 }
 \value{
-A data frame of class \code{latents_table}, one row per test: \code{test},
-\code{n_restrictions}, \code{statistic} (the Wald chi-square), \code{df}, \code{p_value},
-\code{p_adjusted} and, for a test of one restriction, \code{estimate},
-\code{standard_error}, \code{conf_low} and \code{conf_high} of its contrast (\code{NA} for
-joint tests).
-
-Errors: \code{latents_bad_argument} for a malformed \code{hypothesis} (a column
-not described above, a row naming no parameter or several, unequal
-values within a restriction, a parameter without a standard error);
-\code{latents_singular_restriction} when a test's restrictions are linearly
-dependent given the covariance (for example two restrictions that say
-the same, or probabilities of one indicator that sum to one), judged on
-their correlation scale so that rescaling a restriction's weights does
-not change the verdict; and the
-errors of \code{\link[=parameter_inference]{parameter_inference()}}.
+A data frame with one row per test, containing:
+\itemize{
+\item \code{test}: The test label.
+\item \code{n_restrictions}: The number of restrictions in the test.
+\item \code{statistic}: The Wald chi-square statistic.
+\item \code{df}: The degrees of freedom, equal to \code{n_restrictions}.
+\item \code{p_value}: The upper-tail chi-square p-value for \code{statistic}.
+\item \code{p_adjusted}: The p-value adjusted across tests using \code{adjust}.
+\item \code{estimate}: The contrast \verb{R theta - r} for a single-restriction test, or
+\code{NA} for a joint test.
+\item \code{standard_error}: The standard error of the contrast for a
+single-restriction test, or \code{NA} for a joint test.
+\item \code{conf_low}: The lower confidence bound for a single-restriction test, or
+\code{NA} for a joint test.
+\item \code{conf_high}: The upper confidence bound for a single-restriction test, or
+\code{NA} for a joint test.
+}
 }
 \description{
 \code{wald_test()} tests whether linear combinations of a fitted model's
-parameters equal given values, using the estimates and their covariance
-matrix from \code{\link[=parameter_inference]{parameter_inference()}}: for example, whether a class mean
-is the same in every class, without fitting the restricted model. Each
-test may hold several restrictions, tested jointly, and one call may
-carry several tests.
+parameters equal specified values. It uses the parameter estimates and their
+covariance matrix from \code{\link[=parameter_inference]{parameter_inference()}}, so you can test hypotheses
+such as equal class means without refitting a restricted model. A single
+call can run several tests, and each test can evaluate one or more
+restrictions jointly.
 }
 \details{
-\code{hypothesis} names the parameters by the columns of
-\code{parameter_inference(x)} (\code{level}, \code{outcome}, \code{term}, \code{parameter}): any
-of these columns it has must identify exactly one parameter per row. A
-restriction \verb{sum_j c_j theta_j = d} is the rows sharing a \code{restriction}
-label, with \code{c_j} in \code{weight} (default 1) and \code{d} in \code{value} (default 0,
-the same on every row of a restriction). Restrictions sharing a \code{test}
-label are tested together. Without a \code{restriction} column the rows of a
-test form one restriction, one linear combination (give each row its own
-\code{restriction} label to test several parameters jointly); without \code{test}
-every restriction is in one test. This is
-Latent GOLD's \verb{\{(c1) p1 + (c2) p2 = (d)\}} and Mplus's
+To specify a hypothesis, build a data frame in which each row identifies one
+parameter from \code{parameter_inference(x)} using its key columns (\code{known_class}
+for known-class fits, plus \code{level}, \code{outcome}, \code{term}, and \code{parameter}).
+Rows with the same \code{restriction} label (defaulting to \code{1} for all rows)
+within a \code{test} define one linear restriction \verb{sum_j c_j * theta_j = d}. The
+weights \code{c_j} come from \code{weight} (default \code{1}), and if the same parameter
+appears more than once in a restriction, its weights are summed. The target
+\code{d} comes from \code{value} (default \code{0}) and must be equal on every row of a
+given restriction. Restrictions sharing a \code{test} label (defaulting to
+\code{"test_1"}) are tested jointly; if \code{restriction} is omitted, the rows of a
+test form one restriction. To test several parameters jointly, give each row
+its own \code{restriction} label. This matches Latent GOLD's
+\verb{\{(c1) p1 + (c2) p2 = (d)\}} syntax and Mplus's
 \verb{MODEL TEST: d = c1 p1 + c2 p2}.
 
-With \code{R} the restrictions' weights, \code{r} their values, \code{theta} the
-estimates and \code{V} their covariance, the statistic
-\verb{W = (R theta - r)' (R V R')^-1 (R theta - r)} is referred to the
-chi-square distribution with as many degrees of freedom as restrictions.
-A test of one restriction also reports the contrast \verb{R theta - r}, its
-standard error and confidence interval, the effect size the test is
-about. The tests are on the scale \code{parameter_inference()} reports
-(probabilities, not logits, for categorical indicators); a Wald test is
-not invariant to a nonlinear change of scale. \code{p_adjusted} corrects the
-p-values across the tests of the call.
+Let \code{R} be the matrix of restriction weights for a test, \code{r} the vector of
+target values, \code{theta} the parameter estimates, and \code{V} the covariance
+matrix restricted to the parameters used by that test. The test computes the
+contrast \verb{R theta - r} and the Wald statistic
+\verb{W = (R theta - r)' (R V R')^-1 (R theta - r)}. Under the null hypothesis,
+\code{W} is referred to a chi-square distribution with degrees of freedom equal
+to the number of restrictions in the test. The restrictions of one test must
+be linearly independent given the covariance: two restrictions that say the
+same, or the probabilities of one indicator that sum to one, cannot be
+tested jointly. Rescaling the weights of a restriction does not change this.
+
+When a test has one restriction, the output also reports the contrast
+estimate, its standard error (\verb{sqrt(R V R')}), and a normal-based confidence
+interval at \code{level}. Tests are evaluated on the scale reported by
+\code{\link[=parameter_inference]{parameter_inference()}} (probabilities rather than logits for categorical
+indicators). Because a Wald test is not invariant to nonlinear
+reparameterizations, changing the scale can change the result. Across the
+tests in a call, \code{p_adjusted} applies \code{stats::p.adjust()} with \code{adjust}.
 }
 \examples{
 fit <- lpa(student_esm, c("happy", "relaxed", "exhausted"),

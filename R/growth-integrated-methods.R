@@ -4,230 +4,294 @@
 
 #' Growth mixtures of binary, ordinal, count, censored and proportion outcomes
 #'
-#' `mixture_regression()` with `random` and a `family` other than
-#' `"gaussian"` fits a growth mixture model whose random effects are
-#' integrated numerically: Mplus's `ALGORITHM = INTEGRATION` growth mixtures
-#' of a categorical, count or censored outcome (User's Guide examples 8.3 to
-#' 8.5).
+#' @description
+#' This mode fits a growth mixture model for non-Gaussian outcomes when random
+#' effects are integrated numerically. It matches the `ALGORITHM = INTEGRATION`
+#' growth mixtures in Mplus for categorical, count, or censored outcomes, as in
+#' User's Guide examples 8.3 to 8.5. For example, a researcher might test
+#' whether students follow two reading-growth classes on a binary pass
+#' indicator while allowing each student's starting level to vary. You request
+#' this mode by calling [mixture_regression()] with `random` and a `family`
+#' other than `"gaussian"`.
 #'
-#' Within class \eqn{k}, the outcomes of person \eqn{i} follow the class's
-#' regression of the chosen family, with linear predictor
-#' \deqn{\eta_{ijk} = x_{ij}'\beta_k + c_{ij}'\beta_c + z_{ij}'b_i, \quad
-#'   b_i \sim N(0, G_k),}{eta_ijk = x_ij' beta_k + c_ij' beta_c + z_ij' b_i,
-#'   b_i ~ N(0, G_k),}
-#' with `z` the design of `random` (usually one to three random effects, such as an
-#' intercept and a slope) and \eqn{c} the `common` terms. The class density
-#' of a person is the integral over \eqn{b_i} of the product of the row
-#' densities: the logit or probit (`"binomial"`), the cumulative logit or
-#' probit (`"ordinal"`), Poisson, negative binomial, zero-inflated Poisson
-#' or negative binomial, the censored normal (Tobit) or the beta density of
-#' the families of [mixture_regression()].
+#' @section When to use it:
+#' Use this model when you have repeated measures nested within individuals and
+#' expect both unobserved classes and individual differences in growth. It
+#' handles binary, ordinal, count, zero-inflated count, censored normal, and
+#' proportion outcomes.
 #'
-#' @section Estimation:
-#' The integral is taken by adaptive Gauss-Hermite quadrature (Pinheiro and
-#' Bates, 1995): each person's product rule of `integration_points` nodes per
-#' random effect is centred at the mode of its posterior in each class and
-#' spread by the inverse curvature there. The defaults (`integration_points
-#' = NULL`) are 15 points for one random effect (as Mplus), 11 for two and 7
-#' for three. The function
-#' maximized is this adaptive log likelihood itself: at every evaluation the
-#' nodes are placed afresh at the modes there (a damped Newton search with a
-#' line search; a zero-inflated person's posterior can have two modes, and is
-#' searched from both; a beta density is not log-concave in its linear
-#' predictor, so the search of a beta outcome starts from the mode of a normal
-#' stand-in for the logits of the outcomes and steps with the expected
-#' information where the curvature is not positive definite). The quasi-Newton search uses the analytic score at the
-#' nodes; a start has converged when the gradient of the adaptive log
-#' likelihood itself, by differences, promises a Newton step a gain of no more
-#' than `tol` per observation (at least 1e-4 of a log-likelihood unit, 0.014
-#' standard errors from the stationary point), and where it does not the
-#' search continues with that gradient. A person whose mode is not found leaves the fit
-#' unconverged. `integration_points` is from 3 to 50.
-#' `get_results(fit, "fit")` reports the
-#' change of the log likelihood under a rule of four more points per random
-#' effect (`quadrature_change`); a change well below the differences being
-#' compared means the integration is accurate enough, and one above 0.01 is
-#' warned about (`latents_quadrature_inaccurate`): a rule of three points
-#' has a maximum of its own, away from the model's. The starts are the
-#' maxima of the latent class growth model of the same family (the fit without
-#' `random`) over `n_starts` random and informed partitions, each given a
-#' small random-effect covariance. `ceiling(n_starts / 4)` starts are refined
-#' (`ceiling(n_starts / 2)` for a binary, censored or two-part outcome, whose
-#' likelihood has more local maxima):
-#' the best distinct maxima and, when there are fewer of them, random
-#' perturbations of them (class coefficients, class intercepts of the
-#' membership model and the random-effect scale), as Mplus perturbs its
-#' starting values; the highest log likelihood is reported
-#' (`get_results(fit, "starts")`, one row per start; `perturbed_from` names
-#' the start a perturbed one came from; `rounds` is 2 where the search was
-#' continued). For a censored outcome the maxima without random effects
-#' usually coincide, so its refined starts are the best of them, the end
-#' points of the Gaussian growth mixture of the same data (censoring ignored;
-#' `kind` is `"gaussian"`) and perturbations of the best refinement so far.
-#' With a single refinement the Gaussian mixture is not run; a Gaussian start
-#' that cannot be built or run is left out (`latents_failed_starts`); and
-#' where neither the best maximum nor a Gaussian end point gives a usable
-#' refinement, the rest are the next maxima without random effects and
-#' perturbations of those starts, the search of the other families.
-#' A refined start in which a class emptied or a residual
-#' variance reached its floor is set aside (`degenerate`). Standard errors
-#' come from the observed information (numerical derivatives of the score,
-#' the nodes re-placed at every point) or, with `vcov_type = "robust"`, the
-#' sandwich with the persons' scores.
+#' Compared with a latent class growth model without `random`, this model lets
+#' people vary around their class trajectory with random effects. Compared with
+#' a Gaussian growth mixture, it does not integrate random effects in closed
+#' form, so it uses numerical integration instead.
 #'
-#' A random effect's standard deviation is bounded below by 1e-4 on the link
-#' scale at a typical row (1e-4 over the root mean square of its design
-#' column), so the fit does not depend on the units of time. Random terms
-#' whose covariance entries the design cannot tell apart (a column and its
-#' double) are refused (`latents_not_identified`), and a covariance matrix
-#' estimated singular is reported as a boundary.
+#' @section How to ask for it:
+#' ```
+#' fit <- mixture_regression(passed ~ wave, data = passed, n_classes = 2,
+#'                           family = "binomial", id = "student",
+#'                           class_level = "group", random = "intercept",
+#'                           n_starts = 2, seed = 1)
+#' ```
 #'
-#' With one row per person a random intercept is refused
-#' (`latents_not_identified`) where it cannot be told from the rest of the
-#' model: with a censored normal outcome its variance adds to the residual
-#' variance, and with a binary or ordinal one it only rescales the link
-#' (exactly under the probit link, \eqn{\Phi(\eta / \sqrt{1 +
-#' \sigma^2})}{pnorm(eta / sqrt(1 + sigma^2))}; to within the difference
-#' between a logistic and a logistic-normal curve under the logit). A count
-#' is different: one Poisson or negative binomial count per person with a
-#' random intercept is the Poisson log-normal model, whose variance exceeds
-#' its mean by \eqn{\mu^2 (e^{\sigma^2} - 1)}{mu^2 (exp(sigma^2) - 1)}, so the
-#' variance is identified and the model is fitted, as is a binomial count of
-#' more than one trial.
+#' * `random`: Names the random effects, usually one to three, such as an
+#'   intercept and a slope.
+#' * `family`: Chooses a non-Gaussian outcome family, such as `"binomial"`,
+#'   `"ordinal"`, Poisson, negative binomial, zero-inflated Poisson or negative
+#'   binomial, censored normal, or beta.
+#' * `n_starts`: Sets how many random and informed partitions supply starting
+#'   values before refinement.
+#' * `seed`: Fixes the random draws for Monte Carlo integration and
+#'   reproducible starts.
+#' * `integration_points`: Sets the number of quadrature nodes per random
+#'   effect, or chooses `"montecarlo"` or `c(montecarlo = n)`.
+#' * `vcov_type`: Chooses observed information for standard errors, or
+#'   `"robust"` for the sandwich estimator using person scores.
+#' * `variance`: Sets `"occasion"` or `"occasion_by_class"` for per-occasion
+#'   residual variances or dispersions.
+#' * `thresholds`: Sets `"equal"` to share ordinal thresholds across classes
+#'   while letting classes differ in level.
+#' * `random_covariance`: Sets `"varying"` (the default) or `"equal"`, which is
+#'   Mplus's default, for random-effect covariance matrices.
+#' * `random_diagonal`: Controls whether random-effect covariance matrices omit
+#'   covariances.
 #'
-#' With `variance = "occasion"` (or `"occasion_by_class"`) a censored outcome
-#' has one residual variance per occasion and a negative-binomial one a
-#' dispersion per occasion, shared by the classes (or per class), as Mplus
-#' estimates them; they are in `get_results(fit, "residual_variances")`. With
-#' `thresholds = "equal"` an ordinal outcome's thresholds are shared and the
-#' classes differ in level, the first class's zero, Mplus's parameterization
-#' of a categorical growth mixture. The random-effect covariance is one per
-#' class (`random_covariance = "varying"`) or shared (`"equal"`, Mplus's
-#' default), with or without covariances (`random_diagonal`).
+#' @section Reading the result:
+#' Call [get_results()] (or `as.data.frame()` for `"coefficients"`) to inspect
+#' tidy tables. Each table summarizes a distinct part of the fit.
 #'
-#' @section Monte Carlo integration:
-#' A product Gauss-Hermite rule has as many nodes as its points raised to
-#' the number of random effects, which confines it to a few dimensions.
-#' `integration_points = "montecarlo"` replaces it by a Monte Carlo rule of
-#' 500 draws, and `integration_points = c(montecarlo = n)` by one of `n`
-#' draws (an even number from 20 to 100000), whatever the number of random
-#' effects (Mplus's `INTEGRATION = MONTECARLO (n)`). The draws are from a
-#' multivariate Student t distribution with four degrees of freedom, in
-#' antithetic pairs, and each person's are moved to the mode of its
-#' posterior and scaled by the curvature there, as the Gauss-Hermite nodes
-#' are: importance sampling around the mode (Kuk, 1999), with a proposal
-#' whose tails are wider than the posterior's, so that the weights are
-#' bounded, and with weights normalized to sum to one, so that a normal
-#' posterior is integrated exactly. Each person has a set of draws of its
-#' own, so the errors of the persons' integrals are independent and average
-#' out in the log likelihood (with one set for all persons they share their
-#' sign and add up). A set is quasi-random: the Halton sequence, shifted by
-#' a random vector of the person's (Halton, 1960; Cranley & Patterson,
-#' 1976), whose points fill the space more evenly than random draws do
-#' (beyond eleven random effects the draws are pseudo-random). The draws
-#' are fixed by `seed` (by a constant without one) and are the same at every
-#' evaluation, so the likelihood that is maximized is a smooth function of
-#' the parameters and a fit is reproducible; another seed gives other draws
-#' and estimates that differ by Monte Carlo error.
-#' `get_results(fit, "fit")` then has `integration` (`"montecarlo"`), the
-#' draws in `integration_points`, `integration_se`, the Monte Carlo standard
-#' error of the log likelihood at the estimates, and in `quadrature_change`
-#' the change of the log likelihood under independent draws of the same
-#' number (the next seed). The standard error is from those two rules: half
-#' the squared difference of each person's two log likelihoods, summed over
-#' the persons. A standard error above 0.1 is warned about
-#' (`latents_quadrature_inaccurate`). The observed information has the
-#' rule's error too, which `integration_se` does not measure: the standard
-#' errors of a weakly identified parameter (a variance or covariance of the
-#' random effects near its bound, say) differ from seed to seed, and the
-#' information can fail to be positive definite
-#' (`latents_singular_information`, no standard errors). More draws reduce
-#' that error. Likelihood-based
-#' comparisons of two fits (information criteria, likelihood-ratio tests)
-#' carry the Monte Carlo error of both; where a product rule is affordable
-#' it is the more accurate one. Beyond three random effects there is no
-#' default rule: `integration_points` is `"montecarlo"`, or a number of
-#' Gauss-Hermite points whose product rule has at most 20000 nodes. The
-#' other models with integrated random effects ([multilevel-random],
-#' [lta-random-logits]) take Gauss-Hermite rules only.
+#' * `coefficients`: Holds one row per class (or `"common"` for shared terms)
+#'   and term, with `parameter`, `estimate`, `std_error`, `statistic`,
+#'   `p_value`, `conf_low`, and `conf_high`. It includes thresholds such as
+#'   `"threshold:0|1"`, dispersions, precisions of a beta outcome, residual
+#'   standard deviations, and inflation logits such as
+#'   `"inflation:(Intercept)"` and `"inflation:<covariate>"`.
+#' * `random`: Reports variances, standard deviations, covariances, and
+#'   correlations of random effects, using log-scale intervals or Fisher's z
+#'   for correlations.
+#' * `fit`: Reports model-level summaries, including `quadrature_change`, and
+#'   under Monte Carlo integration also `integration`, `integration_points`,
+#'   and `integration_se`.
+#' * `starts`: Holds one row per start, with `perturbed_from` naming the source
+#'   start and `rounds` equal to `2` when search continued.
+#' * `residual_variances`: Appears when occasion variances or dispersions are
+#'   used, holding per-occasion values shared or per class.
+#' * `classes` and `membership`: Summarize class structure.
+#' * `assignments`: Holds one row per person with class posteriors.
+#' * `random_effects`: Gives the posterior mean of `b_i` in the most likely
+#'   class.
+#' * `trajectories`: Gives the linear predictor at `b = 0` over time with an
+#'   interval, `response`, `count_mean` for zero-inflated counts, and
+#'   `marginal_response`.
+#' * `defaults`: Appears when the fit was made with `defaults`.
 #'
-#' Not covered here (they need the Gaussian family and are refused with
-#' `latents_bad_argument`): `cluster`, `known_class`, `residual_correlation`,
-#' `constraints` and `random_covariance = "proportional"`; sampling `weights`
-#' are refused with `latents_unsupported_weights`, and `family = "nominal"`
-#' with `latents_bad_argument`.
+#' @section Requirements:
+#' The call must supply `random` and a `family` other than `"gaussian"`. The
+#' `integration_points` value must lie between `3` and `50`, or use
+#' `"montecarlo"` or `c(montecarlo = n)` with an even `n` from `20` to
+#' `100000`.
 #'
-#' @section Tables:
-#' `get_results()` (`as.data.frame()` gives `"coefficients"`) returns one
-#' tidy data frame per name: `"coefficients"`, one row per class
-#' (`"common"` for shared terms) and term, with the thresholds
-#' (`"threshold:0|1"`), dispersions, residual standard deviations and
-#' inflation logits (`"inflation:(Intercept)"`, `"inflation:<covariate>"`) as
-#' rows of their own (`parameter` names the kind), and `estimate`,
-#' `std_error`, `statistic`, `p_value`, `conf_low`, `conf_high`; `"random"`,
-#' the variances, standard deviations, covariances and correlations of the
-#' random effects (intervals on the log scale, or Fisher's z for a
-#' correlation); `"classes"`, `"membership"`, `"fit"`, `"assignments"` (one
-#' row per person, with every class posterior), `"random_effects"` (each
-#' person's posterior mean of \eqn{b_i} in its most likely class),
-#' `"trajectories"` (each class's linear predictor at \eqn{b = 0} over the
-#' time variable, with its interval; `response`, the mean of the outcome
-#' there: probability, expected category scored 1 to C, expected count, with
-#' zero inflation \eqn{(1 - \pi)\mu}{(1 - pi) mu} and the count part's mean
-#' in `count_mean`, or latent mean; and `marginal_response`, that mean over
-#' the class's random effects: for a count the closed form \eqn{\exp(\eta +
-#' z'G_kz / 2)}{exp(eta + z' G_k z / 2)}, for a probability or a category
-#' score a Gauss-Hermite rule at the random effects' distribution),
-#' `"starts"` and, with occasion variances,
-#' `"residual_variances"`; a fit made with `defaults` has `"defaults"`.
-#' `print()`, `summary()`, `plot()` and [plot_trajectories()] (the class
-#' trajectories), [plot_coefficients()], `coef()`, `vcov()`, `confint()`,
-#' `logLik()` and `nobs()` (persons) apply.
-#' `predict()` has the types of the Gaussian growth mixture's: `"response"`
-#' and `"class_response"` (each row's mean outcome over the random effects,
-#' and over the classes' priors), `"posterior"`, `"conditional"` and
-#' `"class_conditional"` (the mean given the person's outcomes) and
-#' `"random_effects"`, for the fitted rows or `newdata`.
+#' Beyond three random effects, there is no default integration rule, so you
+#' must supply `"montecarlo"` or a Gauss-Hermite count with at most `20000`
+#' product nodes. The [multilevel-random] and [lta-random-logits] modes accept
+#' Gauss-Hermite rules only.
 #'
-#' @section Conditions:
-#' Errors: `latents_bad_argument` as above; `latents_not_identified` for
-#' random terms the design cannot separate, or one binary, ordinal or
-#' censored observation per person with a random intercept (a count is
-#' fitted, see *Estimation*); `latents_no_valid_start` when every
-#' start degenerates. Warnings: `latents_unconverged` when the reported
-#' start did not converge; `latents_degenerate_start` when refined starts
-#' were set aside; `latents_failed_starts` when a Gaussian start of a
-#' censored outcome failed; `latents_random_boundary` when a random-effect standard
-#' deviation, a variance or a dispersion is on its lower bound (it then has
-#' no standard error) or a covariance matrix is singular;
-#' `latents_quadrature_inaccurate` when the rule is too coarse.
+#' Random terms must be separable by the design. With one row per person, a
+#' random intercept is not allowed when it cannot be separated from the rest of
+#' the model. The options `cluster`, `known_class`, `residual_correlation`,
+#' `constraints`, `random_covariance = "proportional"`, `weights`, and
+#' `family = "nominal"` are not supported in this mode.
 #'
+#' @section Technical details:
+#' ## The model
+#'
+#' Within class `k`, the outcomes of person `i` follow the class's regression
+#' for the chosen family. The linear predictor is:
+#'
+#' ```
+#' eta_ijk = x_ij' beta_k + c_ij' beta_c + z_ij' b_i,
+#'   b_i ~ N(0, G_k),
+#' ```
+#'
+#' Here `z` is the design matrix of `random`, usually one to three random
+#' effects such as an intercept and a slope. `c` holds the `common` terms. The
+#' class density of a person is the integral over `b_i` of the product of the
+#' row densities.
+#'
+#' Supported densities are logit or probit for `"binomial"`, cumulative logit
+#' or probit for `"ordinal"`, Poisson, negative binomial, zero-inflated Poisson
+#' or negative binomial, censored normal (Tobit), and beta densities from
+#' [mixture_regression()]. With `variance = "occasion"` or
+#' `"occasion_by_class"`, censored outcomes have one residual variance per
+#' occasion and negative-binomial outcomes have a dispersion per occasion,
+#' shared or per class, in `get_results(fit, "residual_variances")`.
+#'
+#' With `thresholds = "equal"`, ordinal models share thresholds across classes
+#' while classes differ in level, with the first class's level at zero, as
+#' Mplus parameterizes it. Random-effect covariance `random_covariance` is
+#' `"varying"`, per class, by default. With `"equal"`, Mplus's default, it is
+#' shared. Both work with or without covariances via `random_diagonal`.
+#'
+#' ## Integration
+#'
+#' Adaptive Gauss-Hermite quadrature (Pinheiro and Bates, 1995) evaluates the
+#' integral. Quadrature computes an integral as a weighted sum over a few
+#' points, the nodes. Each person's product rule of `integration_points` nodes
+#' per random effect is centered at the posterior mode in each class and scaled
+#' by the inverse curvature there. Defaults (`integration_points = NULL`) are
+#' `15` points for one random effect, matching Mplus, `11` for two, and `7` for
+#' three.
+#'
+#' `integration_points` accepts values from `3` to `50`. A rule of three points
+#' has its own maximum away from the model's. `get_results(fit, "fit")` reports
+#' `quadrature_change`, the log-likelihood change under four more points per
+#' random effect; a change well below the compared differences means
+#' integration is accurate enough, and a value above `0.01` brings a warning.
+#'
+#' Because product Gauss-Hermite nodes grow as `integration_points` raised to
+#' the number of random effects, `integration_points = "montecarlo"` uses `500`
+#' draws. Using `c(montecarlo = n)` takes `n` draws, an even number from `20`
+#' to `100000`. It works for any dimension and corresponds to Mplus's
+#' `INTEGRATION = MONTECARLO (n)`.
+#'
+#' Monte Carlo draws come from a multivariate Student t distribution with four
+#' degrees of freedom in antithetic pairs, shifted to each person's posterior
+#' mode and scaled by curvature (Kuk, 1999) with normalized weights. The
+#' proposal has wider tails than the posterior, which keeps the weights
+#' bounded, and a normal posterior is integrated exactly. Each person has
+#' independent draws so integral errors average out across persons.
+#'
+#' Quasi-random Halton sequences (Halton, 1960; Cranley & Patterson, 1976),
+#' low-discrepancy point sets shifted by a person's random vector, are used up
+#' to eleven random effects. Pseudo-random draws are used beyond eleven. `seed`
+#' (or a constant without one) fixes draws for a smooth, reproducible
+#' likelihood; another seed changes estimates by Monte Carlo error.
+#'
+#' For Monte Carlo fits, `get_results(fit, "fit")` includes `integration`,
+#' which is `"montecarlo"`, and `integration_points`. `integration_se` is the
+#' Monte Carlo standard error of the log likelihood, and `quadrature_change` is
+#' the difference under independent draws from the next seed. The standard
+#' error equals the square root of half the squared per-person log-likelihood
+#' differences between those two rules, summed over persons; values above `0.1`
+#' bring a warning.
+#'
+#' Observed information still contains rule error not measured by
+#' `integration_se`. This error can leave the standard errors of weakly
+#' identified parameters seed-sensitive, or the information singular, without
+#' standard errors. More draws reduce this error. Comparisons of two fits by
+#' their likelihoods carry the Monte Carlo error of both, and where a product
+#' rule is affordable it is more accurate.
+#'
+#' ## Starting values
+#'
+#' Starts come from maxima of the latent class growth model of the same family
+#' (the fit without `random`) across `n_starts` random and informed partitions.
+#' Each maximum receives a small random-effect covariance.
+#'
+#' `ceiling(n_starts / 4)` starts are refined, or `ceiling(n_starts / 2)` for
+#' binary, censored, or two-part outcomes because their likelihoods have more
+#' local maxima. Refinement uses the best distinct maxima plus random
+#' perturbations of class coefficients, membership intercepts, and
+#' random-effect scale, as Mplus perturbs its starting values.
+#'
+#' The highest log likelihood is reported, and `get_results(fit, "starts")` has
+#' one row per start (`perturbed_from` names the source start, and `rounds` is
+#' `2` where search continued). For a censored outcome, maxima without random
+#' effects usually coincide.
+#'
+#' Refined starts for censored outcomes then combine the best maxima, end
+#' points from a Gaussian growth mixture ignoring censoring (`kind` is
+#' `"gaussian"`), and perturbations of the best refinement so far. With a
+#' single refinement, the Gaussian mixture is not run, and a Gaussian start
+#' that cannot be built or run is left out.
+#'
+#' When neither the best maximum nor a Gaussian end point yields a usable
+#' refinement, remaining starts use the next maxima without random effects and
+#' their perturbations. A refined start is set aside as degenerate when a class
+#' empties or a residual variance hits its floor.
+#'
+#' ## Convergence
+#'
+#' The optimizer maximizes the adaptive log likelihood itself, re-placing nodes
+#' at every evaluation via damped Newton search with line search. A
+#' zero-inflated person's posterior can have two modes and is searched from
+#' both.
+#'
+#' Because a beta density is not log-concave in its linear predictor, its
+#' search starts from the mode of a normal stand-in for the logits of the
+#' outcomes and steps with expected information where curvature is not positive
+#' definite. Quasi-Newton search uses the analytic score at the nodes.
+#'
+#' A start converges when the difference-based gradient of the adaptive log
+#' likelihood promises a Newton step gain of at most `tol` per observation.
+#' This limit is never below `1e-4` log-likelihood units in total, which is
+#' `0.014` standard errors from the stationary point. Otherwise search
+#' continues with that gradient. A person whose mode is not found leaves the
+#' fit unconverged.
+#'
+#' ## Standard errors
+#'
+#' Standard errors come from observed information, computed as numerical score
+#' derivatives with nodes re-placed at each point. With `vcov_type = "robust"`,
+#' they come from the sandwich using persons' scores.
+#'
+#' A random effect's standard deviation has a lower bound of `1e-4` on the link
+#' scale at a typical row, that is, `1e-4` divided by the root mean square of
+#' its design column. This keeps the fit invariant to time units. Random terms
+#' that the design cannot separate (such as a column and its double) are not
+#' allowed, and a singular covariance matrix is reported as a boundary.
+#'
+#' With one row per person, a random intercept is not allowed when it cannot be
+#' separated from the rest of the model. Its variance adds to residual variance
+#' for censored normal outcomes, and it only rescales the link for binary or
+#' ordinal outcomes (exact under probit as `pnorm(eta / sqrt(1 + sigma^2))`,
+#' approximate under logit). A count with one row per person is still fitted
+#' because in the Poisson log-normal model the variance exceeds the mean by
+#' `mu^2 * (exp(sigma^2) - 1)`, as is a binomial count with more than one
+#' trial.
+#'
+#' @return
+#' The mean of the outcome is a probability, a mean proportion, an expected
+#' category scored `1` to `C`, an expected count (`(1 - pi) * mu` with zero
+#' inflation), or the latent mean of a censored outcome. In `trajectories`,
+#' `response` is the mean at `b = 0`, `count_mean` is the count part's mean for
+#' zero-inflated counts, and `marginal_response` uses closed form
+#' `exp(eta + z' G_k z / 2)` for counts or Gauss-Hermite quadrature for other
+#' outcomes.
+#'
+#' Standard methods (`print()`, `summary()`, `plot()`, [plot_trajectories()],
+#' [plot_coefficients()], `coef()`, `vcov()`, `confint()`, `logLik()`, and
+#' `nobs()` counting persons) apply. `predict()` supports `"response"`,
+#' `"class_response"`, `"posterior"`, `"conditional"`, `"class_conditional"`,
+#' and `"random_effects"` for fitted rows or `newdata`. The first two give each
+#' row's mean outcome over random effects (`"response"` also over class
+#' priors), and the two conditional types give the mean given the person's
+#' outcomes.
 #' @references
 #' Muthen, B., & Shedden, K. (1999). Finite mixture modeling with mixture
 #' outcomes using the EM algorithm. Biometrics, 55(2), 463-469.
 #'
-#' Cranley, R., & Patterson, T. N. L. (1976). Randomization of number
-#' theoretic methods for multiple integration. SIAM Journal on Numerical
-#' Analysis, 13(6), 904-914.
+#' Cranley, R., & Patterson, T. N. L. (1976). Randomization of number theoretic
+#' methods for multiple integration. SIAM Journal on Numerical Analysis, 13(6),
+#' 904-914.
 #'
-#' Halton, J. H. (1960). On the efficiency of certain quasi-random sequences
-#' of points in evaluating multi-dimensional integrals. Numerische
-#' Mathematik, 2, 84-90.
+#' Halton, J. H. (1960). On the efficiency of certain quasi-random sequences of
+#' points in evaluating multi-dimensional integrals. Numerische Mathematik, 2,
+#' 84-90.
 #'
 #' Kuk, A. Y. C. (1999). Laplace importance sampling for generalized linear
 #' mixed models. Journal of Statistical Computation and Simulation, 63(2),
 #' 143-158.
 #'
-#' Pinheiro, J. C., & Bates, D. M. (1995). Approximations to the
-#' log-likelihood function in the nonlinear mixed-effects model. Journal of
-#' Computational and Graphical Statistics, 4(1), 12-35.
+#' Pinheiro, J. C., & Bates, D. M. (1995). Approximations to the log-likelihood
+#' function in the nonlinear mixed-effects model. Journal of Computational and
+#' Graphical Statistics, 4(1), 12-35.
 #'
 #' Proust-Lima, C., Philipps, V., & Liquet, B. (2017). Estimation of extended
-#' mixed models using latent classes and latent processes: The R package
-#' lcmm. Journal of Statistical Software, 78(2), 1-56.
-#'
-#' @seealso [mixture_regression()] for the arguments; the Gaussian growth
-#'   mixture integrates its random effects in closed form.
+#' mixed models using latent classes and latent processes: The R package lcmm.
+#' Journal of Statistical Software, 78(2), 1-56.
+#' @seealso
+#' [mixture_regression()] for the arguments; the Gaussian growth mixture
+#' integrates its random effects in closed form.
 #' @examples
 #' \donttest{
 #' passed <- transform(growth_scores, passed = as.integer(score >= 50))

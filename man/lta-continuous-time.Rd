@@ -3,143 +3,246 @@
 \name{lta-continuous-time}
 \alias{lta-continuous-time}
 \title{Continuous-time latent transition models}
+\arguments{
+\item{time}{Names the column holding observation times as finite numbers,
+\code{Date} values read in days, or \code{POSIXct} values read in seconds. Intensities
+use the unit of this column, and the difference between two consecutive
+times of a unit must be finite.}
+
+\item{time_model}{Chooses the time representation, which must be
+\code{"continuous"} on this page. The default, \code{"discrete"}, selects the
+discrete-time version of \code{\link[=lta]{lta()}}.}
+}
 \value{
-Nothing; this page documents \code{lta(time_model = "continuous")}.
+Returns a fitted continuous-time latent transition object containing the
+estimated parameters, diagnostics, and start summaries documented under
+\code{\link[=get_results]{get_results()}}.
 }
 \description{
-\code{lta(time_model = "continuous")} fits a latent transition (hidden Markov)
-model to units observed at their own, unequally spaced times, as in
-experience sampling, log data or clinic visits. The profile changes in
-continuous time between the observations; what is estimated is the rate
-of each change, and from the rates the probability of a change over an
-interval of any length.
+The call \code{lta(time_model = "continuous")} fits a latent transition model,
+also called a hidden Markov model, to people or units observed at unequal
+time gaps. It models how often units move between unobserved profiles,
+rather than estimating a separate transition table for each gap length. For
+example, a researcher can study students who answer mood prompts on their
+phones at irregular intervals across a semester. From those irregular
+records, the model estimates profile-change rates and derives transition
+probabilities for any chosen interval.
 }
-\section{Model}{
+\details{
+This page documents how \code{\link[=lta]{lta()}} behaves when \code{time_model = "continuous"}.
+See \code{\link[=lta]{lta()}} for shared arguments, including \code{data}, \code{vars}, \code{id},
+\code{n_profiles}, \code{variance_model}, \code{transition_covariates}, \code{missing},
+\code{n_starts}, and \code{seed}.
+}
+\section{When to use it}{
 
-The profile of a unit follows a continuous-time Markov chain with
-intensity matrix \eqn{Q}: for two profiles \eqn{r \neq s}, \eqn{q_{rs}} is
-the rate of moving from \eqn{r} to \eqn{s} per unit of \code{time}, and
-\eqn{q_{rr} = -\sum_{s \neq r} q_{rs}}. Over the gap \eqn{d} between two
-consecutive observations of a unit the transition probabilities are the
-matrix exponential \eqn{P(d) = \exp(Q d)}, so units observed at different
-gaps share one set of intensities, and a chain may change profile more
-than once within a gap. A unit stays in profile \eqn{r} for a mean time of
-\eqn{-1 / q_{rr}} (its sojourn time). \code{time} holds the times of
-observation themselves: finite numbers (or a \code{Date}, read in days, or a
-\code{POSIXct}, read in seconds), in any unit; the intensities are per that
-unit. The initial distribution is that of each unit's first observation.
+Use this model for longitudinal data with unequal spacing between occasions,
+such as experience sampling, software logs, or clinic visits. The research
+question usually concerns how fast people shift between profiles, how long a
+visit lasts, or how likely a shift is over a specific span.
 
-With \code{transition_covariates}, \eqn{\log q_{rs}(z) = \beta_{0,rs} + z^\top
-\beta_{rs}}: each covariate multiplies each intensity by a hazard ratio
-\eqn{\exp(\beta_{rs})}. The covariates are read at the observation that
-starts a gap and held until the next one (a unit's last observation may
-miss them), and are centred at their means over those observations, so
-\eqn{\beta_{0,rs}} is the log intensity at the mean of the covariates.
-The measurement model is that of \code{\link[=lta]{lta()}} with
-continuous indicators (normal within a profile, \code{variance_model} equal or
-varying) and \code{categorical} indicators, the same at every time. Under
-\code{missing = "fiml"} an indicator that is not observed is left out of its
-row; the times are always needed. A unit none of whose rows observes an
-indicator is left out of the fit: it is not counted (\code{nobs()}, the BIC),
-its gaps are not among the gaps, and it is not classified.
+It differs from the discrete-time latent transition model because it
+estimates one matrix of change rates instead of separate transition matrices
+for each gap. That single rate matrix lets you compute transition
+probabilities for any interval length, including intervals that never appear
+directly in the data.
 }
 
-\section{Estimation}{
+\section{How to ask for it}{
 
-The likelihood is the forward recursion of the hidden Markov model with
-each step's transition matrix taken at the step's own gap (Jackson et al.
-2003). The matrix exponential and its derivative with respect to the
-intensities are computed by uniformisation (Jensen 1953; Grassmann 1977),
-a sum of non-negative terms that loses no probability to cancellation,
-with scaling and squaring over long gaps (Moler and Van Loan 2003). It
-is formed from the logs of the intensities and gaps, so the fit does not
-depend on the unit of time, and every result is checked to be a
-transition matrix. Each of the \code{n_starts} starts runs EM (not
-accelerated: \code{acceleration = "squarem"} is refused); the best is finished
-by quasi-Newton and Newton steps on the likelihood with its exact score,
-on standardised covariates, so neither does it depend on a covariate's
-unit. \code{max_score} reports the largest derivative left (on a bound, the
-part that points inside). An initial or response probability is at least
-\code{min_probability}, in EM and in the finish. Standard errors come from
-the observed information (the differenced score) or, with \code{vcov_type =
-"robust"} or \code{"opg"}, the sandwich or the outer product of the units'
-scores; those of probabilities, intensities and sojourn times by the
-delta method, with intervals formed on the logit or log scale.
-Intensities with many distinct covariate values need one exponential
-each at every step, so a continuous covariate is slower than a
-categorical one.
-}
+Turn the model on by setting \code{time_model = "continuous"} and naming the time
+column in \code{time}, as in this example:
 
-\section{The fit and its tables}{
-
-The fit has class \code{multilpa_ct_lta}. \code{\link[=get_results]{get_results()}} returns:
+\if{html}{\out{<div class="sourceCode">}}\preformatted{fit <- lta(
+  esm, vars = c("happy", "relaxed", "worried", "exhausted"),
+  id = "student", time = "clock", n_profiles = 2,
+  variance_model = "equal", time_model = "continuous", n_starts = 2, seed = 1
+)
+}\if{html}{\out{</div>}}
 \itemize{
-\item \code{"transitions"} (also \code{as.data.frame(fit)}): the probability of each
-profile after \code{interval} units of time (an argument, default 1) given
-the profile before, one row per \code{from} and \code{to}; \code{interval} may hold
-several lengths, and the table then has one row per \code{from}, \code{to} and
-\code{interval};
-\item \code{"intensities"}: the rate of each move, with \code{expected_steps}, the
-expected number of observed gaps that start in \code{from} and end in \code{to};
-\code{diagonal = TRUE} adds the diagonal of the intensity matrix (minus the
-rate of leaving each profile), so the table has one row per cell;
-\item \code{"sojourn"}: the mean time spent in each profile per visit;
-\item \code{"stationary"}: the share of time spent in each profile in the long run
-(the distribution \eqn{\pi} with \eqn{\pi Q = 0}), one row per \code{profile};
-\code{NA}, with a warning of class \code{latents_no_stationary}, when the
-intensity matrix has no unique such distribution;
-\item \code{"initial"}, \code{"profiles"} (continuous indicators), \code{"responses"}
-(categorical indicators);
-\item \code{"covariate_effects"}: the effect of each covariate on each log
-intensity, with its hazard ratio;
-\item \code{"coefficients"}: every parameter on its estimation scale (means, log
-variances, response logits against the first category, initial logits
-against the first profile, both of the probabilities' parts above
-\code{min_probability}, and log intensities);
+\item \code{time_model = "continuous"}: Switches \code{\link[=lta]{lta()}} from the default
+\code{"discrete"} formulation to continuous time.
+\item \code{time}: Names the numeric, \code{Date}, or \code{POSIXct} column that sets the time
+unit and gap lengths.
+\item \code{transition_covariates}: Supplies predictors of the change rates, read at
+the start of each gap and held until the next observation.
+\item \code{missing = "fiml"}: Drops unobserved indicators from a row while keeping
+the observation times, using full-information maximum likelihood.
+\item \code{n_starts} and \code{seed}: Control how many starting values the search tries
+and make those starts reproducible.
+}
+}
+
+\section{Reading the result}{
+
+Call \code{\link[=get_results]{get_results()}} on the fitted object to extract tables. Each row in a
+table represents one profile, one pair of profiles, one parameter, or one
+summary unit, depending on the table.
+\itemize{
+\item \code{"transitions"} (also \code{as.data.frame(fit)}): Gives the probability of
+ending in \code{to} after \code{interval} time units given \code{from}, with one row per
+\code{from}, \code{to}, and \code{interval} when \code{interval} has multiple lengths (default
+\code{1}).
+\item \code{"intensities"}: Gives each move's rate and \code{expected_steps}, the expected
+count of observed gaps starting in \code{from} and ending in \code{to}; setting
+\code{diagonal = TRUE} adds the diagonal entries (\code{q_rr}, minus the rate of
+leaving each profile).
+\item \code{"sojourn"}: Reports the mean time spent in each profile per visit.
+\item \code{"stationary"}: Reports the long-run share of time in each profile (\code{pi}
+solving \code{pi * Q = 0}), or \code{NA} with a warning when no unique stationary
+distribution exists.
+\item \code{"initial"}, \code{"profiles"}, and \code{"responses"}: Report initial profile
+shares, continuous profile means and variances, and categorical response
+probabilities.
+\item \code{"covariate_effects"}: Lists each covariate's effect on each log intensity
+beside its hazard ratio.
+\item \code{"coefficients"}: Lists all parameters on their estimation scale,
+including means, log variances, response logits against the first
+category, initial logits against the first profile, and log intensities.
+Both logit sets use the parts of probabilities above \code{min_probability}.
 \item \code{"assignments"}, \code{"posteriors"}, \code{"entropy"}, \code{"information_criteria"},
-\code{"fit"} and \code{"starts"}.
+\code{"fit"}, and \code{"starts"}: Provide classifications, posterior probabilities,
+classification entropy, information criteria, fit summaries, and start
+histories.
 }
 
-\code{"transitions"}, \code{"intensities"}, \code{"sojourn"} and \code{"stationary"} are evaluated at the
-means of the covariates, or at \code{covariates = c(name = value)} (a column
-that is not named stays at its mean; a factor is named by its indicator
-columns, as \code{"covariate_effects"} lists them). \code{summary()}, \code{coef()},
-\code{vcov()}, \code{logLik()} and \code{nobs()} apply, \code{plot(fit, interval = )} draws
-the transition probabilities, and \code{\link[=get_viterbi]{get_viterbi()}} and \code{\link[=get_filtered]{get_filtered()}}
-decode the units' paths. The other verbs of the package do not take this
-class yet.
+By default, \code{"transitions"}, \code{"intensities"}, \code{"sojourn"}, and
+\code{"stationary"} are evaluated at covariate means. Passing
+\code{covariates = c(name = value)} sets named columns to \code{value} and keeps
+others at their means, using indicator column names for factors as listed in
+\code{"covariate_effects"}. Standard generics \code{summary()}, \code{coef()}, \code{vcov()},
+\code{logLik()}, and \code{nobs()} work, \code{plot(fit, interval = )} graphs transition
+probabilities, and \code{\link[=get_viterbi]{get_viterbi()}} and \code{\link[=get_filtered]{get_filtered()}} decode paths.
+\code{simulate()} and \code{\link[=monte_carlo]{monte_carlo()}} also accept this fit, whereas the other
+package verbs do not yet support it.
 }
 
-\section{Equally spaced occasions}{
+\section{Requirements}{
 
-With one gap \eqn{d} for every step the model is the discrete-time model
-of \code{lta()} with transition matrix \eqn{\exp(Q d)}, and the two have the
-same likelihood whenever the discrete-time matrix is the exponential of
-an intensity matrix (it is embeddable). A matrix that is not, such as
-one whose chain alternates between two profiles, is fitted less well by
-the continuous-time model, and an intensity then stops at a bound.
+Observation times must be finite numbers, \code{Date} values in days, or
+\code{POSIXct} values in seconds, and consecutive time differences for a unit
+must be finite. Under \code{missing = "fiml"}, every row still needs a time value
+even when indicators are missing. A unit with no observed indicators
+anywhere is excluded from the fit, its \code{nobs()}, the BIC, its gaps, and its
+classifications.
+
+When you supply \code{transition_covariates}, a unit's last row may omit them
+because covariates are read at the start of a gap and held until the next
+observation. Those covariates cannot be constant or collinear over
+gap-starting observations, and they cannot be missing at gap-starting rows.
+This model cannot be combined with group classes, known classes,
+constraints, a random intercept, a grid of occasions, occasion-specific
+transitions or measurement, initial or group covariates, direct effects, a
+second-order chain, stayers, weights, clusters, full covariances, ordinal,
+count, or censored indicators, the emEM search, or SQUAREM.
 }
 
-\section{Conditions}{
+\section{Technical details}{
 
-\code{latents_bad_argument} for an option the model does not combine with
-(group classes, known classes, constraints, a random intercept, a grid of
-occasions, occasion-specific transitions or measurement, initial or
-group covariates, direct effects, a second-order chain, stayers, weights,
-full covariances, ordinal, count or censored indicators, the emEM
-search, SQUAREM); \code{latents_bad_time} for a \code{time} that is not numeric, a
-\code{Date} or a \code{POSIXct}, or two times whose difference is not finite;
-\code{latents_bad_covariate} for covariates that are constant or collinear
-over the observations that start a gap, and \code{latents_bad_data} for one
-missing there. A fit warns with \code{latents_boundary} when an intensity is
-at a numerical bound (a move the data show no sign of, or one too fast
-for the gaps to time), a probability is at \code{min_probability}, a variance
-or a covariate effect is at its bound, or the information is not
-positive definite: Wald inference is then withheld (standard errors are
-\code{NA}, and \code{vcov()} raises \code{latents_boundary_fit}). \code{latents_unconverged}
-reports a score that is not zero at the estimates, or a search that
-stopped on an error. \code{latents_bad_transition} reports a matrix
-exponential that could not be computed to working accuracy.
+\subsection{The model}{
+
+A unit's latent profile follows a continuous-time Markov chain, a memoryless
+process where future moves depend only on the current profile. An intensity
+matrix \code{Q} governs this chain.
+
+Off-diagonal entries \code{q_rs} give the rate of moving from profile \code{r} to
+profile \code{s} per unit of \code{time}. Each diagonal entry \code{q_rr} equals minus the
+sum of the other entries \code{q_rs} in its row.
+
+Across a gap \code{d} between two consecutive observations of the same unit,
+transition probabilities are the matrix exponential \code{P(d) = exp(Q * d)}.
+Units with different gaps share one intensity matrix \code{Q}.
+
+A chain can change profile more than once inside a single gap \code{d}. The mean
+time spent in profile \code{r} per visit, called sojourn time, equals
+\code{-1 / q_rr}.
+
+The initial distribution is the distribution of each unit's first
+observation. The measurement model matches \code{\link[=lta]{lta()}}, using continuous
+indicators that are normal within profiles with equal or varying variances
+across profiles, or categorical indicators, and it stays the same at every
+time.
+
+When \code{transition_covariates} is supplied, the model sets
+\verb{log q_rs(z) = beta_0,rs + z' beta_rs}. Each covariate therefore multiplies
+an intensity by a hazard ratio, \code{exp(beta_rs)}.
+
+The software reads covariates at the observation starting a gap and holds
+them until the next observation. It centres covariates at their means over
+gap-starting observations, so \verb{beta_0,rs} is the log intensity at those
+means.
+\subsection{Equally spaced occasions}{
+
+When every gap equals a constant \code{d}, the model matches discrete-time
+\code{\link[=lta]{lta()}} with transition matrix \code{exp(Q * d)}. Both models have the same
+likelihood whenever the discrete-time matrix is embeddable, meaning it
+equals the exponential of some intensity matrix \code{Q}.
+
+If the discrete-time matrix is not embeddable, such as a chain alternating
+between two profiles, the continuous-time fit is worse. In that case, an
+intensity hits a bound.
+}
+
+}
+
+\subsection{Integration}{
+
+The likelihood uses the forward recursion of the hidden Markov model, taking
+each step's transition matrix at that step's own gap (Jackson et al., 2003).
+
+Uniformisation computes the matrix exponential and its intensity derivatives
+as a sum of non-negative terms. That sum avoids cancellation, which is loss
+of accuracy when subtracting nearly equal numbers (Jensen, 1953; Grassmann,
+1977).
+
+Over long gaps, the code applies scaling and squaring (Moler and Van Loan,
+2003). Calculations use logs of intensities and gaps so results do not
+depend on the time unit, and each result is checked as a transition matrix.
+
+A covariate with many distinct values requires one exponential for each
+value at every step. Consequently, a continuous covariate runs more slowly
+than a categorical one.
+}
+
+\subsection{Starting values}{
+
+The fit runs \code{n_starts} starting values to search for the best solution.
+Each start runs EM, an iterative algorithm that alternates between computing
+profile probabilities and updating parameters, without acceleration.
+
+Initial and response probabilities stay at least \code{min_probability} during
+EM.
+}
+
+\subsection{Convergence}{
+
+The best run from the \code{n_starts} starts finishes with quasi-Newton and
+Newton steps on the likelihood and exact score. Those finishing steps use
+standardised covariates so they do not depend on a covariate's unit.
+
+In the \code{"fit"} table, \code{max_score} reports the largest remaining derivative,
+or the inward-pointing part on a bound. Initial and response probabilities
+also stay at least \code{min_probability} during finishing.
+}
+
+\subsection{Standard errors}{
+
+Standard errors come from observed information via differenced scores. When
+\code{vcov_type} is \code{"robust"} or \code{"opg"}, they come from the sandwich estimator
+or the outer product of the units' scores instead.
+
+The delta method, a first-order approximation for functions of estimates,
+gives standard errors for probabilities, intensities, and sojourn times.
+Confidence intervals are formed on the logit or log scale.
+
+When an intensity, probability, variance, or covariate effect hits a bound,
+or when information is not positive definite, the fit warns. In that case,
+it withholds Wald inference, leaving standard errors as \code{NA} and \code{vcov()}
+unavailable.
+
+An intensity hits a bound when the data show no sign of a move. It also hits
+a bound when the move is too fast for the gaps to time.
+}
 }
 
 \examples{
@@ -164,13 +267,12 @@ Bockenholt, U. (2005). A latent Markov model for the analysis of
 longitudinal data collected in continuous time: states, durations, and
 transitions. \emph{Psychological Methods}, 10, 65-83.
 
-Grassmann, W. K. (1977). Transient solutions in Markovian queueing
-systems. \emph{Computers and Operations Research}, 4, 47-53.
+Grassmann, W. K. (1977). Transient solutions in Markovian queueing systems.
+\emph{Computers and Operations Research}, 4, 47-53.
 
-Jackson, C. H., Sharples, L. D., Thompson, S. G., Duffy, S. W., & Couto,
-E. (2003). Multistate Markov models for disease progression with
-classification error. \emph{Journal of the Royal Statistical Society: Series
-D}, 52, 193-209.
+Jackson, C. H., Sharples, L. D., Thompson, S. G., Duffy, S. W., & Couto, E.
+(2003). Multistate Markov models for disease progression with classification
+error. \emph{Journal of the Royal Statistical Society: Series D}, 52, 193-209.
 
 Jensen, A. (1953). Markoff chains as an aid in the study of Markoff
 processes. \emph{Skandinavisk Aktuarietidskrift}, 36, 87-91.
@@ -179,5 +281,5 @@ Moler, C., & Van Loan, C. (2003). Nineteen dubious ways to compute the
 exponential of a matrix, twenty-five years later. \emph{SIAM Review}, 45, 3-49.
 }
 \seealso{
-\code{\link[=lta]{lta()}}; \code{\link[=get_viterbi]{get_viterbi()}} and \code{\link[=get_filtered]{get_filtered()}} for decoding.
+\code{\link[=lta]{lta()}}, \code{\link[=get_viterbi]{get_viterbi()}}, and \code{\link[=get_filtered]{get_filtered()}} for decoding.
 }

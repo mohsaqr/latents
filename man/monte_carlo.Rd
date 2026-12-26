@@ -42,212 +42,364 @@ monte_carlo(
 \method{plot}{latents_monte_carlo}(x, y, ...)
 }
 \arguments{
-\item{population}{A fitted model to draw the data sets from: from \code{\link[=lpa]{lpa()}},
-\code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}}, \code{\link[=multilca]{multilca()}}, \code{\link[=fmm]{fmm()}} or \code{\link[=lta]{lta()}} (see
-\link{latents-simulate} for what is drawn), or from \code{\link[=mixture_regression]{mixture_regression()}}
-(see the section "Mixture regressions and the models of the other
-engines").}
+\item{population}{The fitted model that supplies the data-generating values
+for simulation. It accepts a fitted object from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}},
+\code{\link[=multilpa]{multilpa()}}, \code{\link[=multilca]{multilca()}}, \code{\link[=fmm]{fmm()}}, \code{\link[=lta]{lta()}} (see \link{latents-simulate} for
+what is drawn), or \code{\link[=mixture_regression]{mixture_regression()}} (see Mixture regressions and the
+models of the other engines).}
 
-\item{n}{\code{NULL} (the population's own sample) or the number of units of
-each data set: rows, groups of a multilevel model, persons of a
-transition model. See \link{latents-simulate}. Centring and scaling are
-applied again in every refit, as the fit applied them. Several numbers
-give a sample-size study of the number of classes: see the section
-"Several sample sizes".}
+\item{n}{The number of units in each simulated data set, such as rows,
+groups in a multilevel model, or persons in a transition model. The default
+is \code{NULL}, which uses the population model's own sample size, and centring
+and scaling are reapplied in every refit as in the original fit. Supplying
+several numbers runs a sample-size study of the number of classes (see
+Several sample sizes).}
 
-\item{reps}{Number of data sets (replications), at least 2.}
+\item{reps}{The number of simulated data sets (replications) to generate and
+refit. The default is \code{100L}, and the value must be at least \code{2}.}
 
-\item{analysis}{\code{NULL} (the population model itself), a fitted model, or a
-named list of fitted models: the specifications fitted to every data set.
-Profile, class, factor mixture and transition models with or without
-covariates are supported, and the models of the section "Mixture
-regressions and the models of the other engines".}
+\item{analysis}{The model specifications refitted to every simulated data
+set. The default is \code{NULL}, which uses \code{population}, and you may also pass a
+fitted model or a named list of fitted models covering profile, class,
+factor mixture, transition, or regression mixture models (with or without
+covariates), including the engine models described below.}
 
-\item{n_classes}{\code{NULL}, or numbers of classes: the analysis model (the
-population model when \code{analysis} is \code{NULL}) is fitted with each, and the
-models are named \code{k1}, \code{k2}, and so on. With several numbers this is a
-class enumeration study. A transition model has at least two.}
+\item{n_classes}{Numbers of classes for fitting the analysis model (or
+\code{population} when \code{analysis} is \code{NULL}), producing models named \code{k1}, \code{k2},
+and so on. The default is \code{NULL}, and passing several numbers runs a class
+enumeration study; a transition model requires at least two classes.}
 
-\item{lrt}{\code{NULL}, or the names of two analysis models, the restricted
-model first: the likelihood-ratio test of the first against the second
-is computed in every replication, with degrees of freedom equal to the
-difference in their numbers of parameters. The first must be a
-restriction of the second inside the same classes, by the nesting rules
-of \code{\link[=compare_models]{compare_models()}} and \code{\link[=bootstrap_lrt]{bootstrap_lrt()}}; a comparison of numbers of
-classes, whose statistic is not chi-square, is refused. A replication
-whose unrestricted refit has the lower likelihood (a worse optimum), or
-whose refits do not differ in their numbers of parameters, gives no
-test and is counted (\code{lrt_error} in \code{\link[=get_candidates]{get_candidates()}}, \code{n_invalid} in
-\code{\link[=get_best]{get_best()}}).}
+\item{lrt}{Names of two analysis models, with the restricted model first,
+for a likelihood-ratio test in every replication. The default is \code{NULL}. The
+degrees of freedom equal the difference in parameter counts, and the first
+model must be a restriction of the second within the same classes, by the
+nesting rules of \code{\link[=compare_models]{compare_models()}} and \code{\link[=bootstrap_lrt]{bootstrap_lrt()}}. Comparisons
+across class counts, whose statistic is not chi-square, are refused.
+Replications where the unrestricted refit has a lower likelihood (a worse
+optimum) or no more parameters than the restricted one produce no test and
+are counted in \code{lrt_error} (\code{\link[=get_candidates]{get_candidates()}}) and \code{n_invalid}
+(\code{\link[=get_best]{get_best()}}).}
 
-\item{alpha}{Significance level of the parameter tests and of \code{lrt}.}
+\item{alpha}{The significance level used for parameter tests and for \code{lrt}.
+The default is \code{0.05}.}
 
-\item{level}{Confidence level of the intervals whose coverage is counted.}
+\item{level}{The confidence level of the intervals whose coverage is
+counted. The default is \code{0.95}.}
 
-\item{starts}{\code{"population"}: the analysis model that is the population
-model starts from the population values; \code{"random"}: every model uses
-its own random starts.}
+\item{starts}{Controls how refits of the analysis model that matches
+\code{population} are initialized. \code{"population"} starts that model from the
+population values, while \code{"random"} gives every model its own random starts.}
 
-\item{n_starts, max_iter, tol}{\code{NULL} (each analysis model's own controls;
-one start from the population values) or values for every refit.}
+\item{n_starts, max_iter, tol}{Controls for refitting each analysis model.
+\code{NULL} keeps each analysis model's own controls, with one start for a model
+that starts from the population values, whereas supplying values overrides
+them for every refit.}
 
-\item{seed}{\code{NULL} or a whole number. With a seed the study is
-reproducible and the caller's random stream is restored afterwards.}
+\item{seed}{A whole number that makes the simulation reproducible and
+restores the caller's random stream afterwards. The default is \code{NULL}.}
 
-\item{cores}{Number of processes to spread the replications over. The
-result does not depend on it.}
+\item{cores}{The number of worker processes used to run replications in
+parallel. The default is \code{1L}, and the result does not depend on it.}
 
-\item{missing_pattern}{\code{"complete"}: every value of every data set is
-drawn. \code{"observed"}: each data set has the missing values of the
-population model's own sample, cell for cell, as the parametric
-bootstrap of a \code{missing = "fiml"} fit carries them (the pattern is
-taken as fixed: missing completely at random given the pattern). It
-needs \code{n = NULL} and analysis models fitted with \code{missing = "fiml"}.}
+\item{missing_pattern}{Controls whether simulated data sets are complete or
+carry missing values. \code{"complete"} draws every value, whereas \code{"observed"}
+copies the missing cells of the population model's own sample, as the
+parametric bootstrap of a \code{missing = "fiml"} fit does (the pattern is taken
+as fixed: missing completely at random given the pattern). It requires
+\code{n = NULL} and analysis models fitted with \code{missing = "fiml"}.}
 
-\item{criteria}{The information criteria that choose among the analysis
-models: any of \code{"aic"}, \code{"bic"}, \code{"sabic"} (the sample-size adjusted
-BIC) and \code{"icl"} (the integrated completed likelihood, BIC plus twice
-the entropy of the classification; it adds the column \code{icl} to
+\item{criteria}{The information criteria used to select among analysis
+models. Accepted values are \code{"aic"}, \code{"bic"}, \code{"sabic"} (sample-size
+adjusted BIC), and \code{"icl"} (integrated completed likelihood, equal to BIC
+plus twice the classification entropy, which adds \code{icl} to
 \code{\link[=get_candidates]{get_candidates()}}).}
 
-\item{x, object}{A \code{latents_monte_carlo} result.}
+\item{x, object}{The result of \code{monte_carlo()}, or of its \code{summary()} for the
+methods of the summary.}
 
-\item{row.names, optional}{Ignored.}
+\item{row.names, optional}{Ignored arguments kept for method compatibility.}
 
-\item{...}{Not used.}
+\item{...}{Unused arguments.}
 
-\item{digits}{Significant digits printed.}
+\item{digits}{The number of significant digits to print.}
 
-\item{y}{Ignored.}
+\item{y}{Ignored argument kept for method compatibility.}
 }
 \value{
-An object of class \code{latents_monte_carlo}. Its tables:
+The study, whose results are read with these functions:
 \itemize{
-\item \code{as.data.frame()}: one row per analysis model and parameter: \code{model},
-the parameter's label columns (as in \code{\link[=parameter_inference]{parameter_inference()}}; a general
-transition model also has its measurement coefficients, in the block
-\code{"measurement"}, named in \code{term} on the scale they are estimated on),
-\code{population} (the population value; \code{NA} for a parameter the
-population model does not have, and for every parameter of a model
-that is not \code{aligned}), \code{average} (mean estimate), \code{sd} (standard
-deviation of the estimates), \code{se_average} (mean standard error),
-\code{se_ratio} (\code{se_average / sd}), \code{bias} (\code{average - population}),
-\code{relative_bias} (\code{bias / population}), \code{mse} (mean of \code{(estimate - population)^2}), \code{coverage} (share of the intervals at \code{level} that
-contain the population value), \code{power} (share of the \code{n_tests}
-replications with a test whose \code{p_value < alpha}; \code{NA} for a
-parameter that \code{\link[=parameter_inference]{parameter_inference()}} does not test, such as a
-variance or a probability), \code{n_estimates} (replications with an
-estimate), \code{n_se} (with a standard error), \code{n_tests} (with a
-p-value), \code{n_excluded} (replications the parameter was left out of
-because their classes were renamed and it is coded against a
-reference class) and \code{aligned} (whether the model has the
-population's classes, so that its replications are matched to them
-and summarised against the population values);
-\item \code{\link[=get_candidates]{get_candidates()}}: one row per replication and analysis model: its
-fit (\code{log_likelihood}, \code{n_parameters}, \code{aic}, \code{bic}, \code{sabic}),
-\code{fitted} (the refit returned a model), \code{converged}, \code{boundary}
-(an estimate on a boundary), \code{inference} (standard errors were
-computed), \code{aligned} (its classes were matched to the population's;
-\code{NA} for a model with other classes), \code{relabelled} (the match renamed
-classes), \code{valid} (fitted and converged: it enters the criteria),
-\code{permutation} and \code{group_permutation} (the true class of each
-estimated class), \code{error} (why a replication was left out of
-something), \code{warnings}, and the likelihood-ratio test
-(\code{lrt_statistic}, \code{lrt_df}, \code{lrt_p_value}, \code{lrt_error}, on the
-unrestricted model's row);
-\item \code{\link[=get_best]{get_best()}}: one row per criterion (\code{aic}, \code{bic}, \code{sabic}, \code{lrt}) and
-analysis model: \code{chosen} (in how many replications it was chosen),
-\code{proportion} (of the \code{n_valid} replications in which every model
-compared was valid, or for \code{lrt} gave a test) and \code{n_invalid} (the
-other replications). For \code{lrt}, the unrestricted model's proportion
-is the power of the test;
-\item \code{\link[=get_replication]{get_replication()}}: one row per replication, analysis model and
-parameter: the estimate, its standard error, p-value and interval,
-and \code{aligned};
-\item \code{summary()}: one row per analysis model: how many of its replications
-were fitted, converged, had standard errors, were on a boundary and
-were matched (\code{n_fitted}, \code{n_converged}, \code{n_inference}, \code{n_boundary},
-\code{n_aligned}), the means and standard deviations of its log likelihood
-and criteria, and its selection rates.
+\item \code{as.data.frame()}: One row per analysis model and parameter, with \code{model},
+the parameter label columns from \code{\link[=parameter_inference]{parameter_inference()}} (plus measurement
+coefficients in block \code{"measurement"} named in \code{term} on their estimation
+scale for general transition models), and:
+\itemize{
+\item \code{population}: The population value. It is \code{NA} for a parameter the
+population model does not have and for every parameter of a model that
+is not \code{aligned}.
+\item \code{average}, \code{sd}: The mean and the standard deviation of the estimates.
+\item \code{se_average}, \code{se_ratio}: The mean standard error, and
+\code{se_average / sd}.
+\item \code{bias}, \code{relative_bias}: \code{average - population}, and
+\code{bias / population}.
+\item \code{mse}: The mean of \code{(estimate - population)^2}.
+\item \code{coverage}: The share of the intervals at \code{level} that contain the
+population value.
+\item \code{power}: The share of the \code{n_tests} replications whose p-value is below
+\code{alpha}. It is \code{NA} for parameters not tested by
+\code{\link[=parameter_inference]{parameter_inference()}}, such as variances or probabilities.
+\item \code{n_estimates}, \code{n_se}, \code{n_tests}: The numbers of replications with an
+estimate, with a standard error and with a p-value.
+\item \code{n_excluded}: The replications the parameter was left out of because
+their classes were renamed and it is coded against a reference class.
+\item \code{aligned}: Whether the model has the population's classes, so that its
+replications are matched to them.
 }
-
-Errors: \code{latents_bad_argument} for an invalid argument, an analysis
-model with an indicator the population model does not simulate, and
-analysis models on different indicators; \code{latents_not_a_fit} when
-\code{population} or an analysis model is not a fitted model;
-\code{latents_unsupported_simulation} for a population \code{\link[=simulate]{simulate()}} cannot
-draw from, an analysis model whose specification cannot be refitted
-and a model of another engine whose classes cannot be matched;
-\code{latents_bad_nesting} for an \code{lrt} pair that is not a restriction inside
-the same classes. Warnings: \code{latents_failed_replicates} when
-replications were left out of a summary; \code{latents_no_population_values}
-when the population model's coefficients have no parameter table (a
-model with known classes, a random-intercept transition model, an
-additive family), so its values are \code{NA}.
+\item \code{\link[=get_candidates]{get_candidates()}}: One row per replication and analysis model, with
+\code{log_likelihood}, \code{n_parameters}, \code{aic}, \code{bic}, \code{sabic} (and \code{icl} when
+requested in \code{criteria}), and:
+\itemize{
+\item \code{fitted}, \code{converged}, \code{boundary}, \code{inference}: Whether the refit
+returned a model, whether it converged, whether an estimate is on a
+boundary, and whether standard errors were computed.
+\item \code{aligned}: Whether its classes were matched to the population's. It is
+\code{NA} for a model with other classes.
+\item \code{relabelled}: Whether the match renamed classes.
+\item \code{valid}: Whether the refit was fitted and converged, so that it enters
+the criteria.
+\item \code{permutation}, \code{group_permutation}: The true class of each estimated
+class and group class.
+\item \code{error}, \code{warnings}: Why the replication was left out of something, and
+the warnings of the refit.
+\item \code{lrt_statistic}, \code{lrt_df}, \code{lrt_p_value}, \code{lrt_error}: The
+likelihood-ratio test, on the unrestricted model's row.
+}
+\item \code{\link[=get_best]{get_best()}}: One row per criterion and analysis model. The criteria are
+those in \code{criteria}, and \code{lrt}. \code{chosen} is the number of replications in
+which the model was chosen. \code{proportion} is over the \code{n_valid}
+replications where all compared models are valid, or tested for \code{lrt}, and
+\code{n_invalid} counts the other replications. For \code{lrt}, the unrestricted
+model's proportion is test power.
+\item \code{\link[=get_replication]{get_replication()}}: One row per replication, analysis model, and
+parameter, containing the estimate, standard error, p-value, interval, and
+\code{aligned}.
+\item \code{summary()}: One row per analysis model, reporting \code{n_fitted},
+\code{n_converged}, \code{n_inference}, \code{n_boundary}, \code{n_aligned}, the mean and
+standard deviation of the log likelihood, the means of AIC, BIC and SABIC,
+and the selection rates of these three criteria and of \code{lrt}.
+}
 }
 \description{
-\code{monte_carlo()} draws \code{reps} data sets of \code{n} units from a fitted model,
-the population, and fits one or more analysis models to each. It reports,
-per parameter, how the estimates are distributed around their population
-values (bias, standard deviation, mean squared error), whether the
-standard errors are right (their average against that standard deviation),
-how often the intervals cover the population value, and how often each
-parameter is significant (power, or the type I error rate of a parameter
-whose population value is zero). Across the analysis models it reports how
-often each has the lowest information criterion, and with \code{lrt}, how often
-a likelihood-ratio test rejects a restricted model: the power of that test.
+\code{monte_carlo()} simulates \code{reps} data sets of \code{n} units from a fitted model,
+called the population, and refits one or more analysis models to each draw.
+Researchers use it to check parameter recovery, standard error accuracy,
+interval coverage, power, and model selection under a known data-generating
+process. For example, an educational researcher might simulate 200 samples
+of 400 students from a two-profile reading model to see whether the sample
+size gives enough power for a class effect. For each parameter, the function
+reports bias, standard deviation, mean squared error, average standard error
+compared with that standard deviation, coverage of the intervals, and how
+often each parameter is significant. That share is the power, or the Type I
+error rate when the population value is zero. Across analysis models, it
+reports how often each model has the lowest information criterion and, when
+\code{lrt} is supplied, how often a likelihood-ratio test rejects a restricted
+model, which is the power of that test.
 }
-\details{
-The population values are the population model's estimates. To study
-values of your own, as Mplus's MODEL POPULATION does, fit the model at
-them: pass them as \code{start} (the list \code{\link[=starting_values]{starting_values()}} describes) with
-\code{max_iter = 0}. Such a model at given values is not an estimate: its
-values are taken as the population, and its refits estimate with the
-default number of iterations of its estimator. The population values are
-read from the model's coefficients, never estimated, so every coefficient
-has its value, one the model holds fixed or at a boundary included.
+\section{When to use it}{
 
-The analysis models are given as fits too: each is refitted, as it was
-fitted, to every data set, so a model with fewer or more classes, a
-restricted model or a different covariance structure is studied by fitting
-it once and passing it. A refit is the fit's own specification: its
-covariance structure, constraints, parameters held \code{fixed} (at the fit's
-values), sampling weights, centring and scaling. A model whose
-specification a refit cannot carry is refused, not replaced by another
-estimator: a fit from \code{\link[=fit_staged]{fit_staged()}}, a fit with a sampling design
-(\code{strata}, \code{fpc}), a fit with \code{fixed} parameters under another number of
-classes. Every analysis model is fitted to indicators the population model
-simulates, and all of them to the same indicators.
-
-Classes are matched to the population's by the true classes of each data
-set: the assignment of estimated to true classes with the largest
-agreement, found exactly (Kuhn, 1955); group classes are matched the same
-way, one vote per group. A match is used when it is the only best one and
-no class is empty; otherwise the replication is counted as not matched and
-left out of the parameter summaries. When the match renames classes, a
-class's own parameters (means, variances, probabilities, transition logits
-against staying) are renamed with it. A parameter coded against a
-reference class (a membership or initial-state logit against the last
-class, a regression coefficient, an ordinal location) is another parameter
-under the new names: it is left out of that replication, and the
-parameter table counts those replications in \code{n_excluded}. An analysis
-model with another number of classes or of group classes than the
-population has no population values: its class labels are arbitrary, and
-only the average and spread of its estimates are reported.
-
-As in Mplus, the analysis model that is the population model starts from
-the population values (\code{starts = "population"}), one start per data set;
-every other analysis model starts from random starts. Every replication is
-counted: a fit that fails or does not converge, a fit whose standard
-errors cannot be computed, a fit on a boundary, a fit whose classes could
-not be matched, a data set that could not be drawn and a parallel worker
-that returned nothing are each recorded in \code{\link[=get_candidates]{get_candidates()}} with their
-reason, and each statistic is computed over the replications that have it
-(\code{n_estimates}, \code{n_tests}); a warning names how many were left out. A data
-set of another size (\code{n}) that lacks an occasion of a transition model's
-design is not refitted, because its transitions would not be the
-population's.
+Use \code{monte_carlo()} when you want to test an estimator under a known
+data-generating model, such as a latent profile, latent class, factor
+mixture, transition, or regression mixture model. It answers questions about
+sample size planning, statistical power, class enumeration, and whether an
+information criterion or likelihood-ratio test recovers the true model.
+Unlike a single fit on one sample, it repeats simulation and refitting
+across many draws.
 }
+
+\section{How to ask for it}{
+
+Pass a fitted model as \code{population}, set \code{reps}, and optionally pass
+\code{n_classes} for enumeration:
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{enumeration <- monte_carlo(fit, n = 150, reps = 10, n_classes = 1:3,
+                           n_starts = 3, seed = 2)
+}\if{html}{\out{</div>}}
+
+The options are described under Arguments.
+}
+
+\section{Reading the result}{
+
+Use \code{as.data.frame()} for parameter recovery tables, \code{\link[=get_candidates]{get_candidates()}} for
+per-replication model fit records, and \code{\link[=get_best]{get_best()}} for model selection
+summaries. One row of \code{as.data.frame()} represents one model and parameter,
+with \code{population}, \code{average}, \code{sd}, \code{se_average}, \code{se_ratio}, \code{bias},
+\code{relative_bias}, \code{mse}, \code{coverage}, \code{power}, \code{n_estimates}, \code{n_se},
+\code{n_tests}, \code{n_excluded}, and \code{aligned}. Compare \code{se_average} to \code{sd} to
+judge standard error accuracy, check \code{coverage} against \code{level}, and read
+\code{power} as the share of \code{n_tests} draws with \code{p < alpha}.
+
+\code{plot()} shows the average estimate of each parameter with one standard
+deviation on either side, beside its population value.
+}
+
+\section{Requirements}{
+
+Each analysis model must use indicators simulated by the population model,
+and all models must share the same indicators. \code{reps} must be at least \code{2}.
+When \code{missing_pattern = "observed"}, \code{n} must be \code{NULL} and analysis models
+must use \code{missing = "fiml"}. When \code{n} has several values, \code{n_classes} must
+contain at least two numbers including the population's class count. Staged
+fits, sampling designs (\code{strata}, \code{fpc}), and fixed parameters under another
+class count are refused.
+}
+
+\section{Technical details}{
+
+A Monte Carlo study checks how an estimator behaves when the truth is known.
+In each replication, \code{monte_carlo()} simulates a data set from the
+population model's coefficients and refits each candidate model to those
+same indicators.
+\subsection{Population values and specifications}{
+
+The population values come directly from the population model's
+coefficients, never re-estimated, including fixed or boundary values. To
+test custom values as in Mplus \verb{MODEL POPULATION}, fit the model with
+\code{start} (see \code{\link[=starting_values]{starting_values()}}) and \code{max_iter = 0}; its values serve as
+the population while refits use their estimators' default iterations.
+
+Each analysis model is refitted under its own specification, including
+covariance structure, constraints, fixed parameters (held at the fit's
+values), sampling weights, centring, and scaling. A model with another
+number of classes, a restriction or another covariance structure is studied
+by fitting it once and passing it as \code{analysis}. Every analysis model must
+use indicators that the population model simulates, and all of them must use
+the same indicators. Staged fits, sampling designs (\code{strata}, \code{fpc}), and
+fixed parameters under another class count are refused rather than swapped
+to another estimator. For a transition model, a dataset with a different \code{n}
+that lacks a design occasion is not refitted, because its transitions would
+not be the population's.
+}
+
+\subsection{Class matching and alignment}{
+
+When an analysis model has the same number of classes and group classes as
+the population, estimated classes are matched to true classes by exact
+maximum agreement (Kuhn, 1955), with one vote per group for group classes. A
+match is kept only when it is unique and no class is empty; otherwise the
+replication is unmatched and excluded from parameter summaries.
+
+Renaming classes updates class-specific parameters such as means, variances,
+probabilities, and transition logits against staying. Parameters coded
+against a reference class (such as membership or initial-state logits
+against the last class, regression coefficients, or ordinal locations)
+change meaning under renamed classes, so they are excluded from that
+replication and counted in \code{n_excluded}. Models with a different number of
+classes or group classes have no population values, so only averages and
+spreads are reported.
+}
+
+\subsection{Starts, failures, and tracking}{
+
+Under \code{starts = "population"}, the analysis model that is the population
+model starts once from the population values in each replication, while
+other models use random starts. A population model that is a continuous
+factor mixture without covariates, a discrete-time transition model without
+\code{random_logits}, or a profile or class model with covariates, direct
+effects, a local dependence or ordinal, count or censored indicators does
+not take the population values and also uses its own starts. Failed fits,
+non-convergence, missing standard errors, boundary estimates, unmatched
+classes, failed draws, and empty worker outputs are recorded in
+\code{\link[=get_candidates]{get_candidates()}}, with a reason for each replication left out of
+something, and a warning reports how many replications were left out. Each
+summary uses the replications that have that quantity (\code{n_estimates},
+\code{n_tests}).
+}
+
+\subsection{Mixture regressions and the models of the other engines}{
+
+\code{population} or an \code{analysis} model can also be one of these fits:
+\itemize{
+\item a \code{\link[=mixture_regression]{mixture_regression()}} fit: a regression mixture, a growth mixture with
+normal or integrated random effects or with two parts, a survival mixture
+in continuous or discrete time, a joint model of a trajectory and a time
+to an event, or a regression with several outcomes;
+\item a profile, class, or regression fit with random effects of clusters
+(\code{random_membership}, a random intercept);
+\item an \code{\link[=fmm]{fmm()}} fit with categorical indicators, with covariates or factor
+regressions, or with a \code{cluster};
+\item an \code{\link[=lta]{lta()}} fit in continuous time or with \code{random_logits}.
+}
+
+For these models:
+\itemize{
+\item Refits replace \code{data} in the original call and evaluate other arguments
+once where \code{monte_carlo()} is called (so referenced objects must still
+exist with their original values), omitting \code{seed} so starts draw from the
+replication stream.
+\item Data sets follow the fitted design with \code{n = NULL}, except categorical or
+covariate factor mixtures and continuous-time transition models, which
+accept \code{n} like profile models.
+\item Parameters are \code{coef()} entries in \code{coefficient} on their reported scale
+(such as a log standard deviation or a logit), with \code{vcov()} standard
+errors, and with normal tests against zero and normal intervals on that
+scale.
+\item Under \code{starts = "population"}, the population model uses one start from
+the population values while preserving class order, so classes are seldom
+renamed. If a refit cannot accept those starts (a data set without an
+observation in a category or period the model has a parameter for) or
+fails to converge from them, it falls back to its call's starts.
+\item When classes are renamed, a coefficient moves with its class only if the
+model defines it for every class (a class's regression coefficients,
+variance, or response or transition logits). Coefficients for only some
+classes (a membership logit, an intercept against the first class) or
+without a class name are excluded from that replication and counted in
+\code{n_excluded}. Their summaries then cover only the replications whose
+classes kept their numbers. Where classes are numbered by their estimates
+and the population's classes are close on that order (nearly equal sizes),
+those replications are a selection, and the bias shown is not that of all
+replications.
+\item \code{lrt} and \code{missing_pattern = "observed"} are not available.
+\item Fits with known classes, per-outcome class variables, occasion-specific
+profile counts, cluster classes, random class logits in latent class
+growth models, sampling designs, transformed outcomes, or non-evaluable
+calls are refused.
+}
+}
+
+\subsection{Several sample sizes}{
+
+When \code{n} has multiple values, \code{monte_carlo()} runs the study at each sample
+size and returns one result for all of them. It requires \code{n_classes} with at
+least two numbers, including the population's class count, and reuses the
+same replication streams so each size matches a single-size run under the
+same \code{seed}, whatever the other sizes and their order.
+\itemize{
+\item \code{as.data.frame()}: One row per sample size and criterion, with \code{n},
+\code{criterion}, and:
+\itemize{
+\item \code{true_classes}: The population's number of classes.
+\item \verb{share_k<number>}: One column per candidate, the share of the \code{n_valid}
+replications in which the criterion chooses that number.
+\item \code{under}, \code{over}, \code{correct}: The shares choosing fewer classes than the
+population has, more classes, and its number.
+\item \code{conf_low}, \code{conf_high}: The Wilson interval of \code{correct} at \code{level},
+which is the Monte Carlo error of the share.
+\item \code{n_correct}, \code{n_valid}, \code{n_invalid}: The numbers of replications in
+which the criterion chooses the population's number, in which every
+candidate was valid, and in which a candidate failed or did not
+converge.
+}
+\item \code{\link[=get_best]{get_best()}}: Same structure as for one study plus \code{n}, Wilson bounds
+\code{conf_low} and \code{conf_high} for \code{proportion}, and \code{correct} (whether the
+candidate has the population's number of classes).
+\item \code{\link[=get_candidates]{get_candidates()}}: Same columns as for one study plus \code{n}.
+\item \code{summary()}: Same columns as for one study plus \code{n}.
+\item The bootstrap likelihood-ratio test is excluded from the criteria because
+it would refit every bootstrap draw in every replication and sample size.
+}
+}
+}
+
 \examples{
 # A population at given values: two profiles of 40\% and 60\%, unit
 # variances, and means 0 and 1.5.
@@ -273,108 +425,19 @@ enumeration <- monte_carlo(fit, n = 150, reps = 10, n_classes = 1:3,
 get_best(enumeration)
 }
 }
-\section{Mixture regressions and the models of the other engines}{
-
-A population or an analysis model can also be a fit of
-\code{\link[=mixture_regression]{mixture_regression()}} (a regression mixture, a growth mixture with normal
-or integrated random effects or with two parts, a survival mixture in
-continuous or discrete time, a joint model of a trajectory and a time to
-an event, a regression with several outcomes), a profile or class model
-or a regression with random effects of clusters (\code{random_membership}, a
-random intercept), a factor mixture from \code{\link[=fmm]{fmm()}} with categorical
-indicators, with covariates or regressions of the factors, or with a
-\code{cluster}, and a transition model from \code{\link[=lta]{lta()}} in continuous time or with
-\code{random_logits}. For these models:
-\itemize{
-\item the refit is the fit's own call with \code{data} replaced by each data
-set. The other arguments of the call are evaluated once, where
-\code{monte_carlo()} is called: the objects the call names must still be
-defined there, with the values they had. \code{seed} is left out, so the
-starts of each refit are drawn from the replication's stream;
-\item the data sets are drawn on the fitted design (rows, persons, clusters
-and covariates as fitted), so \code{n} is \code{NULL}. A factor mixture with
-categorical indicators or with covariates and a continuous-time
-transition model take \code{n} as the profile models do;
-\item the parameters are the coefficients \code{\link[=coef]{coef()}} names, in the column
-\code{coefficient}, on the scale it reports them on (a log standard
-deviation, a logit). Their standard errors are those of \code{\link[=vcov]{vcov()}}, and
-their tests against zero and their intervals are normal on that scale;
-\item the population model starts from the population values under
-\code{starts = "population"}, one start per data set, and keeps the order
-of their classes, so a refit's classes are seldom renamed. A refit
-that cannot take them (a data set without an observation in a
-category or a period the model has a parameter for) or whose one
-start does not converge has the starts of its call;
-\item when the match renames classes, a coefficient is renamed with its
-class only when the model has the same coefficient for every class (a
-class's regression coefficients, its variance, its response or
-transition logits). A coefficient the model has for some classes only
-(a membership logit, an intercept against the first class) and one
-without a class in its name are left out of that replication and
-counted in \code{n_excluded}. Its summaries are then those of the
-replications whose classes kept their numbers: where an engine
-numbers its classes by their estimates and the population's classes
-are close on that order (nearly equal sizes), those replications are
-a selection, and the bias of such a coefficient is not that of all
-replications;
-\item \code{lrt} and \code{missing_pattern = "observed"} are not offered.
-}
-
-Refused, with \code{latents_unsupported_simulation}: a fit with known classes,
-with a class variable per outcome, with its own number of profiles at each
-occasion or with classes of clusters, a latent class growth model with a
-random class logit, a fit with a sampling design, a fit whose outcome is
-not a column of the data (a transformed outcome), and a fit whose call
-cannot be evaluated where \code{monte_carlo()} is called.
-}
-
-\section{Several sample sizes}{
-
-With several numbers in \code{n}, \code{monte_carlo()} runs the study at each
-sample size and returns an object of class \code{latents_monte_carlo_sizes}.
-It needs \code{n_classes} with at least two numbers, one of them the
-population's. Every sample size uses the same replication streams, so
-the rows of a sample size are those of the study at that size alone
-under the same \code{seed}, whatever the other sizes and their order. Its
-tables:
-\itemize{
-\item \code{as.data.frame()}: one row per sample size and criterion: \code{n},
-\code{criterion}, \code{true_classes} (the population's number of classes),
-one column \verb{share_k<number>} per candidate (the share of the
-\code{n_valid} replications in which the criterion chooses that number),
-\code{under} and \code{over} (the shares choosing fewer and more classes than
-the population has), \code{correct} (the share choosing the population's
-number), \code{conf_low} and \code{conf_high} (the Wilson interval of \code{correct}
-at \code{level}: the Monte Carlo error of the share), \code{n_correct},
-\code{n_valid} and \code{n_invalid} (replications in which a candidate failed
-or did not converge);
-\item \code{\link[=get_best]{get_best()}}: one row per sample size, criterion and candidate, as
-for one study, with \code{n}, the Wilson interval of \code{proportion}
-(\code{conf_low}, \code{conf_high}) and \code{correct} (whether the candidate has
-the population's number of classes);
-\item \code{\link[=get_candidates]{get_candidates()}}: one row per sample size, replication and
-candidate, as for one study, with \code{n};
-\item \code{summary()}: one row per sample size and candidate, as for one
-study, with \code{n}.
-}
-
-The bootstrap likelihood-ratio test is not among the criteria: it would
-refit every bootstrap draw in every replication at every sample size.
-}
-
 \references{
 Kuhn, H. W. (1955). The Hungarian method for the assignment problem. Naval
 Research Logistics Quarterly, 2, 83-97. \doi{10.1002/nav.3800020109}
 
 Muthen, L. K., & Muthen, B. O. (2002). How to use a Monte Carlo study to
-decide on sample size and determine power. Structural Equation Modeling,
-9, 599-620. \doi{10.1207/S15328007SEM0904_8}
+decide on sample size and determine power. Structural Equation Modeling, 9,
+599-620. \doi{10.1207/S15328007SEM0904_8}
 
 Muthen, L. K., & Muthen, B. O. (1998-2017). Mplus User's Guide (8th ed.),
 chapter 12. Muthen & Muthen.
 
-Vermunt, J. K., & Magidson, J. (2021). Upgrade Manual for Latent GOLD
-Basic, Advanced, Syntax, and Choice Version 6.0. Statistical Innovations.
+Vermunt, J. K., & Magidson, J. (2021). Upgrade Manual for Latent GOLD Basic,
+Advanced, Syntax, and Choice Version 6.0. Statistical Innovations.
 
 Biernacki, C., Celeux, G., & Govaert, G. (2000). Assessing a mixture model
 for clustering with the integrated completed likelihood. IEEE Transactions
@@ -382,8 +445,8 @@ on Pattern Analysis and Machine Intelligence, 22, 719-725.
 \doi{10.1109/34.865189}
 
 Wilson, E. B. (1927). Probable inference, the law of succession, and
-statistical inference. Journal of the American Statistical Association,
-22, 209-212. \doi{10.1080/01621459.1927.10502953}
+statistical inference. Journal of the American Statistical Association, 22,
+209-212. \doi{10.1080/01621459.1927.10502953}
 
 Nylund, K. L., Asparouhov, T., & Muthen, B. O. (2007). Deciding on the
 number of classes in latent class analysis and growth mixture modeling: A
@@ -391,6 +454,6 @@ Monte Carlo simulation study. Structural Equation Modeling, 14, 535-569.
 \doi{10.1080/10705510701575396}
 }
 \seealso{
-\link{latents-simulate} for one draw; \code{\link[=bootstrap_lrt]{bootstrap_lrt()}} for the
-bootstrap likelihood-ratio test of a fitted pair.
+\link{latents-simulate} for one draw; \code{\link[=bootstrap_lrt]{bootstrap_lrt()}} for the bootstrap
+likelihood-ratio test of a fitted pair.
 }

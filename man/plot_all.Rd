@@ -7,61 +7,73 @@
 plot_all(x)
 }
 \arguments{
-\item{x}{Any object returned by the package: a fitted model, pooled
+\item{x}{Supplies the object whose views you want to draw. It accepts a
+result returned by the package, including a fitted model, pooled
 imputations, an enumeration grid, a comparison, a bootstrap result, a
-sensitivity analysis or a diagnostics result.}
+sensitivity analysis, or a diagnostics object. Changing \code{x} changes which
+views are available, and if \code{x} is a diagnostics object, the function
+unwraps its underlying fit first.}
 }
 \value{
-A \code{latents_plots} list of ggplot objects, named by view. Printing
-it draws every plot; in an interactive session R waits for a key press
-before each new plot.
-
-Errors: \code{latents_not_a_fit} when \code{x} is not a fit, grid or other result
-of the package, for example a data frame; \code{latents_nothing_to_plot}
-when none of the object's views can be drawn;
-\code{latents_missing_package} when ggplot2 is not installed.
+A list of ggplot objects, named by view. Printing the list draws each plot
+in turn, and in an interactive session R waits for a key press between
+plots.
 }
 \description{
-\code{plot_all()} plots every view that an object of the package has, and returns
-the plots as one list. Printing the list shows each plot in turn.
+\code{plot_all()} draws every view that an object from this package supports and
+returns those plots as one list. Researchers use it to inspect a fitted
+model or result across all available visual checks at once, rather than
+calling each plotting function by hand.
 }
 \details{
-Which plots the list holds depends on the object. The names of the list
-are the names of the views:
+The returned list holds one entry per drawable view, named by that view.
+When a view returns multiple plots, such as several trees, those entries are
+flattened with the view name as a prefix. Only the views that the object can
+draw are returned, and a view that was tried and refused is named in a
+message under \verb{Not drawn for this object:}.
+\subsection{Profile, class, and transition fits}{
 \itemize{
-\item a profile, class or transition fit of \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}},
-\code{\link[=multilca]{multilca()}} or \code{\link[=lta]{lta()}} (class \code{multilpa_transitions}): the views its
-data allow among \code{profiles}, \code{bars}, \code{heatmap}, \code{raincloud},
-\code{parallel}, \code{pairs}, \code{responses}, \code{probabilities}, \code{sequences},
-\code{transitions}, \code{sizes}, \code{entropy}, \code{posteriors} and \code{avepp}. A fit with
-two or more group classes adds \code{group_sizes}, \code{group_posteriors},
-\code{group_entropy} and \code{group_avepp};
-\item a fit of another family: the views of its own \code{plot()}, then the four
-classification views \code{sizes}, \code{posteriors}, \code{entropy} and \code{avepp}. A
-mixture regression has \code{fitted} and \code{coefficients}; one that classifies
-persons also \code{trajectories}, \code{individuals} and \code{classification}; a
-growth mixture has those three, \code{coefficients} and \code{random}; a general
-transition fit \code{transitions}, \code{profiles} and \code{sequences}; an additive
-fit \code{means}, \code{variances} and \code{intercepts}; a cross-level fit
-\code{profiles}, \code{group_means} and \code{composition}. When such a fit classifies
-at two levels, each classification view is drawn twice, as
-\code{sizes_individuals}, \code{sizes_groups} and so on;
-\item pooled imputations: the pooled estimates of each level the pooled table
-has, among \code{profile}, \code{group} and \code{measurement};
-\item an enumeration grid: \code{criteria} (every criterion, as \code{\link[=plot_criteria]{plot_criteria()}}),
-\code{entropy}, \code{avepp}, \code{deltas}, \code{heatmap}, \code{smallest}, \code{trust} and
-\code{tree}. A grid of group-class families has \code{criteria}, \code{entropy},
-\code{avepp} and \code{tree}. A grid with several trees has one plot per tree,
-named \code{tree_} and the tree's name;
-\item a comparison, a bootstrap test, a bootstrap table of
-\code{\link[=parameter_inference]{parameter_inference()}} or a sensitivity analysis: its one plot, named
-\code{plot};
-\item a \code{\link[=diagnostics]{diagnostics()}} result: the plots of the fit it checked.
+\item Fits from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}}, \code{\link[=multilca]{multilca()}}, or \code{\link[=lta]{lta()}}
+(transition fits) include whichever views their data allow among
+\code{profiles}, \code{bars}, \code{heatmap}, \code{raincloud}, \code{parallel}, \code{pairs},
+\code{responses}, \code{probabilities}, \code{sequences}, \code{transitions}, \code{sizes},
+\code{entropy}, \code{posteriors}, and \code{avepp}. A factor mixture of \code{\link[=fmm]{fmm()}} adds
+\code{loadings}.
+\item Fits with two or more group classes also include \code{group_sizes},
+\code{group_posteriors}, \code{group_entropy}, and \code{group_avepp}.
+}
 }
 
-Only the views the object can draw are returned. A view that was tried
-and refused is left out and named in a message
-(\verb{Not drawn for this object: ...}).
+\subsection{Other model families and objects}{
+\itemize{
+\item Other model fits include their own \code{plot()} views followed by \code{sizes},
+\code{posteriors}, \code{entropy}, and \code{avepp}. A growth mixture with numerically
+integrated random effects and a regression of several outcomes have
+\code{trajectories} and \code{coefficients} only, and a continuous-time survival
+mixture has \code{survival} and \code{coefficients} only.
+\item Mixture regression fits add \code{fitted} and \code{coefficients}, and
+person-classifying versions add \code{trajectories}, \code{individuals}, and
+\code{classification}.
+\item Growth mixture fits add \code{trajectories}, \code{individuals}, \code{classification},
+\code{coefficients}, and \code{random}.
+\item General transition fits add \code{transitions}, \code{profiles}, and \code{sequences};
+additive fits add \code{means}, \code{variances}, and \code{intercepts}; cross-level fits
+add \code{profiles}, \code{group_means}, and \code{composition}.
+\item Two-level classification fits repeat each classification view with
+\verb{_individuals} and \verb{_groups} suffixes.
+\item Pooled imputations return views for each level present in the pooled table
+among \code{profile}, \code{group}, and \code{measurement}.
+\item Enumeration grids return \code{criteria} (every criterion, as in
+\code{\link[=plot_criteria]{plot_criteria()}}), \code{entropy}, \code{avepp}, \code{deltas}, \code{heatmap}, \code{smallest},
+\code{trust}, and \code{tree}; grids of group-class families return \code{criteria},
+\code{entropy}, \code{avepp}, and \code{tree}, with one \code{tree_} entry per tree when
+several exist.
+\item Comparisons, bootstrap tests, bootstrap tables from
+\code{\link[=parameter_inference]{parameter_inference()}}, and sensitivity analyses return one plot named
+\code{plot}.
+\item Diagnostics results return the plots for the fit that was checked.
+}
+}
 }
 \examples{
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
@@ -71,7 +83,7 @@ plot_all(fit)
 \dontshow{\}) # examplesIf}
 }
 \seealso{
-\code{\link[=overview]{overview()}} prints the summary and the checks as well; the
-functions named after single views, such as \code{\link[=plot_profiles]{plot_profiles()}},
-\code{\link[=plot_sizes]{plot_sizes()}} and \code{\link[=plot_criteria]{plot_criteria()}}.
+\code{\link[=overview]{overview()}} prints the summary and checks together, and single-view
+functions such as \code{\link[=plot_profiles]{plot_profiles()}}, \code{\link[=plot_sizes]{plot_sizes()}}, and \code{\link[=plot_criteria]{plot_criteria()}}
+draw one view at a time.
 }

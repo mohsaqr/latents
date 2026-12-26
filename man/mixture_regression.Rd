@@ -2,8 +2,7 @@
 % Please edit documentation in R/mixture-regression.R
 \name{mixture_regression}
 \alias{mixture_regression}
-\title{Fit a mixture regression model in which the relationship between an outcome
-and its predictors differs across latent classes}
+\title{Fit a mixture regression model in which the relationship between an outcome and its predictors differs across latent classes}
 \usage{
 mixture_regression(
   formula,
@@ -66,506 +65,800 @@ mixture_regression(
 )
 }
 \arguments{
-\item{formula}{A model formula \code{outcome ~ predictors} (factors, interactions
-and \code{offset()} are supported), or a list of them: \link{multivariate-outcomes}.}
+\item{formula}{A two-sided model formula of the form \code{outcome ~ predictors},
+or a list of formulas for several outcomes (see multivariate-outcomes).
+Factors, interactions, and \code{offset()} are supported.}
 
-\item{data}{A data frame.}
+\item{data}{A data frame containing the outcome, predictors, and any
+grouping or design variables.}
 
-\item{n_classes}{Number of regression classes; a positive integer. With a
-list of two formulas, two numbers such as \code{c(3, 2)} give each outcome its
-own class variable: see \emph{A class variable per outcome} in
-\link{multivariate-outcomes}.}
+\item{n_classes}{A positive integer giving the number of regression classes.
+When \code{formula} is a list of two formulas, two counts such as \code{c(3, 2)}
+assign each outcome its own class variable (see multivariate-outcomes).}
 
-\item{family}{The distribution of the outcome within a class:
-\code{"gaussian"} (default) for a continuous outcome, \code{"binomial"} for a
-binary outcome or counts of successes and failures, \code{"poisson"} and
-\code{"negative_binomial"} for counts (the second more dispersed than a
-Poisson), \code{"zero_inflated_poisson"} and
-\code{"zero_inflated_negative_binomial"} for such counts with more zeros,
-\code{"ordinal"} for ordered categories, \code{"censored_normal"} for a continuous
-outcome with a floor or ceiling (Tobit; see \code{censoring}), \code{"nominal"} for
-unordered categories, \code{"two_part"} for an amount with zeros
-(\link{growth-two-part}), \code{"beta"} for a proportion strictly between 0 and 1;
-or a survival family of \link{survival-mixtures}.
-\emph{Families} gives each link and the accepted outcome codings.}
+\item{family}{The outcome distribution within a class. The page
+mixture-regression-families gives the link of each family and the outcome
+codings it accepts.
+\itemize{
+\item \code{"gaussian"} (default): Continuous outcomes.
+\item \code{"binomial"}: Binary outcomes, or counts of successes and failures.
+\item \code{"poisson"}, \code{"negative_binomial"}: Counts, with overdispersion allowed in
+the second.
+\item \code{"zero_inflated_poisson"}, \code{"zero_inflated_negative_binomial"}: Counts
+with excess zeros.
+\item \code{"ordinal"}: Ordered categories.
+\item \code{"nominal"}: Unordered categories.
+\item \code{"censored_normal"}: Continuous outcomes with a floor or ceiling.
+\item \code{"two_part"}: Amounts with zeros (see growth-two-part).
+\item \code{"beta"}: Proportions strictly between 0 and 1.
+\item \code{"exponential"}, \code{"weibull"}, \code{"lognormal"}, \code{"loglogistic"}, \code{"cox"},
+\code{"discrete_survival"}, \code{"piecewise_exponential"}: Times to an event (see
+survival-mixtures).
+}}
 
-\item{id}{\code{NULL} (default), or the column identifying the units (persons,
-schools) the rows belong to.}
+\item{link}{The link function, or the transformation of a curvilinear
+outcome.
+\itemize{
+\item \code{"logit"} (default) or \code{"probit"}: The link of a \code{"binomial"} outcome, an
+\code{"ordinal"} outcome, or the binary part of a \code{"two_part"} outcome. Under
+\code{"probit"} the response probability is the standard normal distribution
+function of the linear predictor. Probit tables omit \code{exp_estimate},
+because probit coefficients have no ratio scale.
+\item \code{"beta"} or \code{"splines"}: With \code{random} and \code{family = "gaussian"}, a
+monotone transformation of the outcome to values between 0 and 1,
+estimated together with the growth mixture. The names \code{"<n>-equi-splines"}
+and \code{"<n>-quant-splines"} are also accepted. See Transformation of a
+curvilinear outcome.
+}}
 
-\item{class_level}{What a class is assigned to (see \emph{Nesting}). Under
-\code{"observation"} (default) each row has its own class, so two rows of one
-unit can differ in class; under \code{"group"} all rows of a unit share one
-class, so the classes are kinds of units. \code{"group"} needs \code{id}.}
+\item{censoring}{Where a \code{"censored_normal"} outcome is censored. Values at
+a censoring boundary indicate that the outcome lies at or beyond that limit.
+The argument applies to this family only.
+\itemize{
+\item \code{"below"} (default): A floor at the observed minimum.
+\item \code{"above"}: A ceiling at the observed maximum.
+\item \code{"both"}: A floor and a ceiling.
+}}
 
-\item{n_group_classes}{Number of second-level group classes (default 1,
-none). For \code{class_level = "observation"} with \code{id}, classes of the
-units: a unit's class sets the class probabilities of its rows. For a
-growth mixture with \code{cluster}, classes of the clusters. More than one
-needs \code{id}.}
+\item{positive}{The distribution of the positive part of a \code{"two_part"}
+outcome, \code{"lognormal"} (default) or \code{"normal"}. See growth-two-part.}
 
-\item{common}{Predictor terms whose coefficients are shared by every
-class, as names (\code{"age"}) or a one-sided formula (\code{~ age}). Each term
-must appear in \code{formula}; the intercept cannot be shared. \code{NULL}
-(default) lets every coefficient differ between classes.}
+\item{binary_random}{Random effects for the binary part of a \code{"two_part"}
+outcome, as variable names or a one-sided formula. See growth-two-part.}
 
-\item{membership}{Covariates of class membership, a multinomial logit
-with the first class as reference: names or a one-sided formula (\code{~ 1},
-the default, for none). Row-level under \code{"observation"}, constant within
-units under \code{"group"}.}
+\item{residual_covariance}{For multivariate outcomes, how the Gaussian
+outcomes covary: \code{"none"} (default), \code{"equal"}, or \code{"varying"}. See
+multivariate-outcomes.}
 
-\item{group_membership}{Covariates of the group class, as names or a
-one-sided formula (\code{~ 1}, the default, for none); constant within the
-units that carry group classes (the \code{id} units, or the clusters under
-\code{cluster}).}
+\item{random_cross_covariance}{Logical controlling cross-covariances between
+random effects of multiple outcomes; defaults to \code{FALSE}. See
+multivariate-outcomes.}
 
-\item{variance}{For the Gaussian, negative-binomial and beta families (an
-error with the others), whether the classes share their residual variation.
-\code{"varying"} (default) gives each class its own residual standard
-deviation (or negative-binomial dispersion, or beta precision); \code{"equal"}
-shares one, so the classes differ only in their coefficients. With \code{random} only,
-\code{"occasion"} gives one residual variance per occasion (a distinct value
-of \code{residual_time}) shared by the classes, Mplus's default for a growth
-mixture, and \code{"occasion_by_class"} one per occasion and class (see
-\emph{Growth mixture models}).}
+\item{thresholds}{For \code{"ordinal"} outcomes, whether the classes share their
+thresholds. \code{"equal"} is refused with the other families.
+\itemize{
+\item \code{"varying"} (default): Thresholds are estimated per class.
+\item \code{"equal"}: The classes share the thresholds, and class intercepts shift
+their levels, with the first intercept fixed to 0. This is Mplus's latent
+class growth model of an ordinal outcome (User's Guide example 8.10).
+}}
 
-\item{n_starts}{Number of random starts (default 10), besides one start
-built from the residuals of a pooled regression (and, with the default
-\code{search}, half as many informed starts). Each start runs up to 50 EM
-iterations; the better half (at least two) continue to convergence.}
+\item{inflation}{For zero-inflated families, \code{"varying"} (default) estimates
+a zero-inflation probability per class, and \code{"equal"} shares one across
+classes. \code{"equal"} is refused with the other families.}
 
-\item{max_iter}{Maximum EM iterations per start (default 1000).}
+\item{inflation_covariates}{Optional variable names or a one-sided formula
+(default \code{NULL}). They regress the logit of the zero-inflation probability
+on covariates, with slopes shared across classes. For example, \code{~ time}
+gives a trend over occasions. The intercept follows \code{inflation}.}
 
-\item{tol}{Convergence tolerance (default \code{1e-8}), per row: EM stops when
-a step changes the log likelihood by no more than \code{tol} times the number
-of rows of positive weight.}
+\item{id}{Optional name of the column identifying the units that rows belong
+to, such as persons or schools. The default is \code{NULL}.}
 
-\item{min_variance}{Floor on a Gaussian residual variance, as a fraction
-of the outcome's variance (default \code{1e-6}). A start in which a class's
-residual variance reaches the floor is excluded from selection. In a
-growth mixture the same floor bounds each random effect's conditional
-variance; a random-effect variance at the floor is kept, with a warning.}
+\item{class_level}{Whether a latent class belongs to each row
+(\code{"observation"}, the default) or is shared by all rows of an \code{id} unit. The
+second, \code{"group"}, requires \code{id}.}
 
-\item{seed}{Optional integer seed; when given, the caller's random-number
-state is restored on exit.}
+\item{n_group_classes}{Positive integer giving the number of second-level
+group classes (default \code{1}). Under \code{class_level = "observation"} with \code{id},
+a unit's group class sets the class probabilities of its rows. In a growth
+mixture with \code{cluster}, they are classes of the clusters. More than one
+requires \code{id}.}
 
-\item{missing}{Rows with a missing value in a variable the model uses
-stop the fit under \code{"error"} (default), which counts them, and are
-dropped under \code{"omit"}, with a \code{latents_rows_dropped} warning that
-counts them.}
+\item{common}{Optional predictor names or a one-sided formula (default
+\code{NULL}) whose coefficients are shared across every class. Each term must
+appear in \code{formula}, and the intercept cannot be shared.}
 
-\item{select_start}{Which start is reported: \code{"likelihood"} (default)
-the highest log likelihood, converged or not, and \code{"converged"} the
-highest among the converged starts, or among all when none converged.
-Starts in which a class emptied or a residual variance reached its
-floor are set aside under either rule.}
+\item{membership}{Covariates for class membership in a multinomial logit
+with the first class as reference, given as names or a one-sided formula
+(default \code{~1}). Values are row-level under \code{"observation"} and constant
+within units under \code{"group"}.}
 
-\item{vcov_type}{The covariance matrix of the estimates stored with the
-fit, the source of the standard errors and confidence intervals:
-\code{"observed"} (default, the inverse observed information), \code{"robust"}
-(the sandwich, clustered on the independent units), \code{"opg"} (the outer
-product of the scores) or \code{"none"}. Under \code{"none"} the fit skips the
-computation, and a table that needs standard errors computes them on
-request (observed information; the sandwich for a weighted fit). A
-weighted fit uses \code{"robust"} by default and accepts only \code{"robust"} or
-\code{"none"}.}
+\item{group_membership}{Covariates for the group class, as names or a
+one-sided formula (default \code{~1}). They are constant within the units
+carrying group classes, which are the \code{id} units, or the clusters under
+\code{cluster}.}
 
-\item{weights}{Name of a numeric column holding a sampling weight per
-independent unit (per row without \code{id}, per unit with it): pseudo
-maximum likelihood with robust standard errors. A unit of weight zero
-is absent from the fit and every criterion but keeps its row and
-posterior. \code{NULL} (default) weights every unit equally.}
+\item{known_class}{Optional name of a column holding an observed grouping of
+\code{id} units, identical across occasions (Mplus \code{KNOWNCLASS}). The default is
+\code{NULL}. It requires \code{id} and \code{class_level = "group"}. See
+known-classes-mixture.}
 
-\item{random}{\code{NULL} (default), or the random effects within classes:
-names such as \code{"time"} (a random intercept and a random slope on time)
-or \code{"intercept"}, or a one-sided formula such as \code{~ 1 + time} (\code{~ 0 + time} for a slope alone). With \code{id} and \code{class_level = "group"} it fits a growth mixture model (\emph{Growth mixture models}; \link{growth-integration} for families other than Gaussian); with \code{class_level = "observation"},
-\code{"intercept"} is a random intercept of the units of \code{id}, whose rows
-are classified one by one (\link{multilevel-random}).}
+\item{invariance}{With \code{known_class}, which parameters are equal across the
+known classes. See known-classes-mixture.
+\itemize{
+\item \code{"measurement"} (default): The class trajectories are equal, and the class
+sizes are free.
+\item \code{"full"}: The class sizes are equal too.
+\item \code{"variances"}: The trajectories are free too, while the variances and the
+random-effect covariance are shared.
+\item \code{"none"}: Nothing is shared.
+}}
 
-\item{random_covariance}{With \code{random}, the covariance matrix of the
-random effects: one per class (\code{"varying"}, default), one shared
-(\code{"equal"}, \code{lcmm::hlme(nwg = FALSE)}), or a shared matrix times a
-class-specific scale, the last class's scale one (\code{"proportional"},
-\code{nwg = TRUE}).}
+\item{constraints}{Optional data frame (default \code{NULL}) specifying fixed or
+equal regression coefficients. Its columns are \code{class}, which is \code{NA} for a
+term of \code{common}; \code{term}, a design column such as \code{"(Intercept)"}; and
+\code{value} or \code{equal}. See latents-constraints.}
 
-\item{random_diagonal}{With \code{random}: \code{FALSE} (default) estimates the
-covariances between the random effects; \code{TRUE} sets them to zero, so
-the random effects are uncorrelated (\code{idiag = TRUE} in lcmm).}
+\item{restrict}{Optional named list (default \code{NULL}) of order restrictions
+on the regression effects of a Gaussian, binomial, Poisson, or beta mixture
+regression. An example is \code{list(x1 = "positive", dose = "increasing")}. See
+Order restrictions and training data.}
 
-\item{cluster}{Column grouping the units of \code{id} into clusters, such as
-schools, for the multilevel growth mixture model (with \code{random}): each
-cluster belongs to one of \code{n_group_classes} group classes, which sets
-the trajectory-class probabilities of its persons. The clusters are the
-independent units of the likelihood, the standard errors and the BIC.
-\code{NULL} (default) has no cluster level. Not combined with \code{weights}. See
-\emph{Growth mixture models}.}
+\item{training}{Optional partially known row membership (Mplus \code{TRAINING}).
+Give a column name, with \code{NA} for unknowns, or class-weight columns or a
+matrix. The default is \code{NULL}. See Order restrictions and training data.}
 
-\item{residual_correlation}{With \code{random}, how the residuals of one unit are
-correlated over time. \code{"none"} (default) keeps them independent. \code{"ar"}
-adds a continuous-time autoregressive process with covariance
-\verb{sd^2 * exp(-rate * |t - s|)} between times \code{t} and \code{s}
-(\code{lcmm::hlme(cor = AR(time))}); \code{"brownian"} adds Brownian motion with
-covariance \code{sd^2 * min(t, s)} (\code{cor = BM(time)}). The process is shared by
-the classes. One the data cannot separate from the residual variance or the
-random effects stays on its bound, warns, and has no standard error. These
-fits refine one class placement from the model without the process;
-\code{n_best_replicated} is \code{NA}, and \code{"starts"} reports the correlated fit
-rather than the initialization's replication count.}
+\item{random}{Optional within-class random effects (default \code{NULL}). Give
+names, such as \code{"time"} or \code{"intercept"}, or a one-sided formula, such as
+\code{~ 1 + time} or \code{~ 0 + time}. With \code{id} and \code{class_level = "group"} it fits
+a growth mixture. With \code{class_level = "observation"}, \code{"intercept"} fits a
+random intercept for \code{id} units, whose rows are classified one by one (see
+multilevel-random).}
 
-\item{residual_time}{Numeric time column of the residual process, or,
-with \code{variance = "occasion"} or \code{"occasion_by_class"}, the column whose
-distinct values are the occasions; default the first numeric variable
-in \code{random}, otherwise in the predictors. Brownian motion needs
-non-negative times. Given without \code{residual_correlation} or an occasion
-\code{variance}, it is an error.}
+\item{random_covariance}{With \code{random}, how the classes share the covariance
+matrix of the random effects.
+\itemize{
+\item \code{"varying"} (default): One matrix per class.
+\item \code{"equal"}: One matrix shared across classes, as in
+\code{lcmm::hlme(nwg = FALSE)}.
+\item \code{"proportional"}: A shared matrix scaled by class, with the last class at
+1, as with \code{nwg = TRUE}.
+}}
 
-\item{thresholds}{For the ordinal family (an error with the others):
-thresholds per class (\code{"varying"}, default), or one set shared by the
-classes (\code{"equal"}), which then differ in level by a class intercept,
-the first class's zero. The second is Mplus's latent class growth model
-of an ordinal outcome (User's Guide example 8.10). See \emph{Families}.}
+\item{random_diagonal}{Logical (default \code{FALSE}). When \code{TRUE}, covariances
+among random effects within a class are fixed to zero (\code{idiag = TRUE} in
+lcmm).}
 
-\item{inflation}{For the zero-inflated families (an error with the
-others): a zero-inflation probability per class (\code{"varying"}, default)
-or one shared (\code{"equal"}). See \emph{Families}.}
+\item{variance}{How residual variation differs across classes, for the
+Gaussian, censored normal, negative binomial, and beta families. The
+zero-inflated negative binomial is included. Weibull, lognormal, and
+loglogistic outcomes also take \code{"equal"} (see survival-mixtures). The other
+families accept only the default.
+\itemize{
+\item \code{"varying"} (default): Each class has its own residual standard deviation,
+dispersion, or beta precision.
+\item \code{"equal"}: The classes share one, so they differ only in their
+coefficients.
+\item \code{"occasion"}: With \code{random}, one residual variance per occasion, shared
+across classes. This is Mplus's default for a growth mixture. The beta
+family does not take it.
+\item \code{"occasion_by_class"}: With \code{random}, one residual variance per occasion
+and class. The beta family does not take it.
+}}
 
-\item{inflation_covariates}{For the zero-inflated families: \code{NULL}
-(default), or variable names or a one-sided formula (\code{~ x1 + x2}, or
-\code{~ time} for a trend over occasions) regressing the logit of the
-zero-inflation probability on covariates. The slopes are shared by the
-classes; the intercept follows \code{inflation}. See \emph{Families}.}
+\item{residual_correlation}{With \code{random}, the correlation over time of the
+residuals within a unit. The classes share the process. See Correlated
+residuals.
+\itemize{
+\item \code{"none"} (default): The residuals are uncorrelated.
+\item \code{"ar"}: A continuous-time autoregressive process with covariance
+\verb{sd^2 * exp(-rate * |t - s|)}, as in \code{lcmm::hlme(cor = AR(time))}.
+\item \code{"brownian"}: Brownian motion with covariance \code{sd^2 * min(t, s)}, as with
+\code{cor = BM(time)}.
+}}
 
-\item{defaults}{Whose defaults fill in the arguments the call leaves out,
-as in \code{\link[=lpa]{lpa()}} (\emph{Program defaults}): \code{"latents"} (default) or, for a
-growth mixture (\code{random}), \code{"mplus"}, Mplus 9.1's growth mixture:
-\code{variance = "occasion"}, \code{random_covariance = "equal"} (the random
-effects' covariances free, the matrix shared by the classes) and
-\code{missing = "omit"} (\code{variance} only for a family that has one: the
-Gaussian, censored normal and negative binomial; a person's missing
-occasions are left out, as Mplus's
-full-information likelihood does with wide data; Mplus also drops a
-person missing a covariate, latents only that row). An argument given in
-the call wins; \code{get_results(fit, "defaults")} lists what the preset set.
-Not covered: covariate effects on the growth factors, equal across the
-classes in Mplus, are stated with \code{common}, and Mplus's MLR standard
-errors are \code{vcov_type = "robust"} without the factor n/(n - 1).
-\code{"mplus"} without \code{random} has no audited default and is refused.}
+\item{residual_time}{Optional numeric time column for residual correlation
+or occasion variances. The default, \code{NULL}, uses the first numeric variable
+in \code{random}, or else in the predictors of \code{formula}. Brownian motion
+requires non-negative times. Giving \code{residual_time} without a correlation or
+occasion variance is rejected.}
 
-\item{search}{The set of starting partitions. \code{"random"} is the residual
-start and \code{n_starts} random partitions of the units, the search of versions
-up to 1.4.19 (with \code{acceleration = "none"}, their fits exactly).
-\code{"informed"} (default from 1.4.20) adds \code{ceiling(n_starts / 2)} informed
-starts, each a k-means clustering of the units on their own data (under
-\code{class_level = "group"} a person's least-squares level and slopes on the
-class-specific predictors, on the link scale; a row's pooled-regression
-residual otherwise) and the membership covariates, all standardized, plus
-normal noise of standard deviation 0.5. They are screened among themselves
-on their own random-number stream, so the other starts are exactly those of
-\code{"random"}, and one is reported only where it beats the best other start by
-more than the replication tolerance (1e-6 per observation, within which two
-starts count as one maximum). Random partitions ignore the covariates and
-start every class on one trajectory, so they can all end at one local
-maximum (in a latent class growth model with a class covariate, 300 of 300
-ended 2.3 log-likelihood units below the maximum Mplus and Latent GOLD
-reach). \code{get_results(fit, "starts")} gives the kind of each start.}
+\item{integration_points}{Quadrature points per random effect. It applies to
+non-Gaussian growth mixtures (see growth-integration), to multilevel-random
+fits, and to \code{cluster_random = "intercept"}. Non-Gaussian growth mixtures
+also take \code{"montecarlo"} (500 draws) or \code{c(montecarlo = n)}, with any number
+of random effects.}
 
-\item{acceleration}{How EM is run, as in \code{\link[=multilpa]{multilpa()}}. \code{"squarem"}
-(default from 1.5.7) accelerates it with SQUAREM (Varadhan and Roland,
-2008) in the unconstrained coordinates, which usually needs a half to a
-quarter of the iterations and ends nearer the maximum; a cycle is kept
-only where it ends no lower than two plain EM steps. \code{"none"} is plain
-EM, which reproduces the fits of versions up to 1.5.6 except
-zero-inflated ones (inner steps changed in 1.5.7; same maxima). A growth
-mixture (\code{random}) seeds its own EM and quasi-Newton finish with plain
-EM either way.}
+\item{cluster}{Optional name of a column grouping \code{id} units into clusters,
+such as schools, for multilevel growth mixtures with \code{random}. The default
+is \code{NULL}. Each cluster belongs to one of \code{n_group_classes} group classes,
+which sets the trajectory-class probabilities of its persons. Clusters serve
+as the independent units for likelihood, standard errors, and BIC. The
+option cannot be combined with \code{weights}.}
 
-\item{censoring}{Where a \code{"censored_normal"} outcome is censored: at
-its observed minimum (\code{"below"}, the default: a floor), its observed
-maximum (\code{"above"}: a ceiling) or both. A value at a censoring point says
-only that the outcome lies at or beyond it. Refused with other families.}
+\item{cluster_random}{Cluster-level random effects in growth mixtures. See
+Random effects of clusters.
+\itemize{
+\item \code{"none"} (default): No random effects of the clusters.
+\item \code{"intercept"}: A normal random intercept on the growth intercepts,
+integrated by quadrature.
+\item \code{"slope"}: A correlated normal random intercept and slope, in a
+closed-form growth model with one growth class.
+}}
 
-\item{link}{The link of a \code{"binomial"} or \code{"ordinal"} outcome, or of the
-binary part of a \code{"two_part"} one: \code{"logit"} (the default) or \code{"probit"}
-(the response probability is the standard normal distribution function
-of the linear predictor), refused with any other family. Probit
-coefficients have no ratio scale, so their table has no \code{exp_estimate}.
+\item{slope_on_intercept}{Logical (default \code{FALSE}). When \code{TRUE} with
+\code{cluster_random = "slope"}, each person's slope factor is regressed on their
+intercept factor within clusters, with a coefficient per cluster class. See
+Random effects of clusters.}
 
-With \code{random} and a \code{"gaussian"} outcome, \code{"beta"} or \code{"splines"}
-estimates a monotone transformation of a curvilinear outcome (a score
-with a ceiling or a floor, say) together with the growth mixture, which
-is then the model of the transformed outcome: the latent process mixed
-model of Proust-Lima, Philipps and Liquet (2017), as \code{lcmm::lcmm()} fits
-it. \code{"beta"} is the beta distribution function (two shape parameters)
-of the outcome rescaled to its range, widened at each end by half the
-smallest distance between two values; \code{"splines"} is a combination of
-integrated quadratic M-splines on five equidistant knots, and
-\code{"<n>-equi-splines"} or \code{"<n>-quant-splines"} (lcmm's names) puts \code{n}
-knots equidistantly or at the quantiles of the outcome. The
-transformed outcome lies between 0 and 1 (the spline one is 0 at the
-smallest outcome and 1 at the largest), so coefficients, variances,
-trajectories and predictions are on that scale, and the log likelihood
-is the outcome's (it includes the Jacobian, and compares with the fit of
-the untransformed outcome).
-\code{get_results(x, "link")} is the estimated transformation; standard
-errors of the growth parameters carry its estimation. lcmm's
-\code{"thresholds"} link is \code{family = "ordinal"} with \code{link = "probit"}.
-A transformation needs \code{class_level = "group"}, \code{variance = "varying"}
-or \code{"equal"} (lcmm's model is \code{"equal"}), and no \code{cluster}, \code{weights},
-\code{known_class}, \code{constraints}, \code{residual_correlation} or \code{dropout}.}
+\item{random_membership}{Logical (default \code{FALSE}). When \code{TRUE}, the class
+logits have a normal random effect, of the \code{id} units under
+\code{class_level = "observation"} and of the \code{cluster} units under
+\code{class_level = "group"}. \code{group_membership} then holds covariates of that
+effect. See multilevel-random.}
 
-\item{known_class}{\code{NULL} (default), or a column of \code{data} holding an
-observed grouping of the units of \code{id} (Mplus \code{KNOWNCLASS}), the same at
-every occasion of a unit. Needs \code{id} and \code{class_level = "group"}; the
-result is a \code{latents_known_mixture}, described in \link{known-classes-mixture}.}
+\item{dropout}{Dropout sensitivity analysis for Gaussian growth mixtures.
+See Dropout model.
+\itemize{
+\item \code{"none"} (default): No dropout model.
+\item \code{"class"}: Class-specific hazards by occasion.
+\item \code{"trend"}: Logits linear in time.
+\item \code{"selection"}: The Diggle and Kenward selection model.
+}}
 
-\item{invariance}{With \code{known_class}, what is equal across the known
-classes: \code{"measurement"} (default; the class trajectories, class sizes
-free), \code{"full"}, \code{"variances"} (trajectories free too, variances and
-random-effect covariance shared) or \code{"none"}. See \link{known-classes-mixture}.}
+\item{missing}{What happens to rows with missing values in model variables.
+\code{"error"} (default) stops with a count of affected rows, and \code{"omit"} drops
+those rows with a warning that counts them.}
 
-\item{constraints}{\code{NULL} (default), or a data frame of fixed and equal
-regression coefficients, one row per coefficient: \code{class} (\code{NA} for a
-\code{common} term), \code{term} (a design column, e.g. \code{"(Intercept)"}), and
-\code{value} or \code{equal}. See \link{latents-constraints}.}
+\item{defaults}{Preset defaults for omitted arguments, \code{"latents"} (default)
+or \code{"mplus"}. The second is for growth mixtures and is rejected without
+\code{random}. It sets \code{variance = "occasion"} (when applicable),
+\code{random_covariance = "equal"}, and \code{missing = "omit"}, unless the call gives
+them. See Defaults of Mplus.}
 
-\item{restrict}{\code{NULL} (default), or a named list of order restrictions on
-the regression effects of a Gaussian, binomial, Poisson or beta mixture
-regression, e.g. \code{list(x1 = "positive", dose = "increasing")}. A design
-column takes \code{"positive"} or \code{"negative"} (the sign of its coefficient);
-a factor predictor takes \code{"increasing"} or \code{"decreasing"} (its effect
-across its levels, in their order). A class-specific term is restricted
-in every class. A coefficient estimated on its bound has no standard
-error, and the other standard errors are conditional on the bounds that
-hold; \code{get_results(fit, "restrictions")} lists the bounds, with \code{active}
-marking those the estimate is on. The number of parameters is unchanged.}
+\item{weights}{Optional name of a numeric column giving sampling weights for
+pseudo maximum likelihood, one per independent unit. The unit is the row
+without \code{id} and the \code{id} unit with it. Units with weight zero are excluded
+from the fit and criteria while retaining their row and posterior. \code{NULL}
+(default) weights every unit equally.}
 
-\item{integration_points}{Quadrature points per random effect of a growth
-mixture of a family other than \code{"gaussian"} (\link{growth-integration}) or of \link{multilevel-random}.
-For the former also \code{"montecarlo"}, a Monte Carlo rule of 500 draws, or
-\code{c(montecarlo = n)} for \code{n} draws, with any number of random effects
-(\link{growth-integration}, \emph{Monte Carlo integration}).}
+\item{strata}{Optional column name naming each unit's stratum in a complex
+sampling design. See Sampling design and replicate weights.}
 
-\item{cluster_random}{\code{"intercept"} gives the clusters of \code{cluster} a normal random intercept on the growth intercept of their persons, with one variance for all classes, in a Gaussian growth mixture (\code{id}, \code{class_level = "group"}, \code{random}); the growth classes stay with the persons and the cluster effect is integrated by quadrature (\code{integration_points}, an odd number, default 31). The fit has class \code{latents_growth_cluster_random}; \code{as.data.frame(fit, what = )} returns its \code{"estimates"}, \code{"persons"}, \code{"clusters"} and \code{"fit"} tables. Default \code{"none"}.
-With it, \code{random_membership = TRUE} adds an independent normal effect of
-the clusters on the class logits of their persons (a loading per class,
-the first 0; with two classes its square is the variance of the class
-logit between clusters), and \code{n_group_classes} above 1 gives the clusters
-classes that shift the growth intercept (the first, with the lowest
-intercept, by 0), with \code{group_membership} their covariates. Both effects
-are then integrated by a product rule of \code{integration_points} points
-each; without \code{integration_points} the rule starts at 31 points and is
-doubled (61, 121) for as long as doubling moves the log likelihood at the
-estimates by more than 1e-5. A cluster covariate of the class logits goes
-in \code{membership}. \code{variance} may be any of its values.
-\code{"slope"} gives the clusters a normal random intercept and a normal
-random slope, correlated, on the two growth factors of their persons in
-a growth model with one growth class (\code{n_classes = 1}, \code{id},
-\code{class_level = "group"}, \code{random = ~ 1 + time}, one residual variance);
-\code{n_group_classes} above 1 then gives the clusters classes that shift the
-means of both growth factors (the first, with the lowest intercept, by
-0), with \code{group_membership} their covariates. Given its class a cluster
-is multivariate normal, so the likelihood is closed form and
-\code{integration_points} does not apply. \code{vcov_type} may be \code{"observed"},
-\code{"robust"} (the sandwich with the clusters as the independent units,
-Mplus's MLR) or \code{"none"}. The cluster classes are searched from
-\code{n_starts} divisions of the clusters by their effects under one class.
-The table of estimates has the fixed coefficients, the variances of the
-persons' and the clusters' effects, and, with classes of clusters, their
-means of the growth factors (\code{cluster_class_mean}), shifts, logit
-coefficients and shares; \code{as.data.frame(fit, what = "clusters")} gains
-\code{slope_effect} and \code{slope_sd}.}
+\item{fpc}{Optional column name naming each stratum's finite population
+correction. The values are sampling fractions if all are at most 1, and
+otherwise population sizes, as \code{survey::svydesign()} reads them.}
 
-\item{breaks}{The cut points of the piecewise-constant baseline hazard of
-\code{family = "piecewise_exponential"} (\link{survival-mixtures}): positive
-numbers in increasing order. The hazard is constant on \verb{(0, a_1]},
-\verb{(a_1, a_2]}, ... and beyond the last cut point. \code{NULL} (default) is one
-interval, a constant baseline hazard. Refused with any other family
-(\code{latents_bad_argument}).}
+\item{subpopulation}{Optional column marking rows in the target
+subpopulation (\code{TRUE} or \code{1}) while keeping all sampled units in the design.}
 
-\item{strata, fpc, subpopulation}{A complex sampling design, as in \code{\link[=multilpa]{multilpa()}}: \code{strata} names the column of each unit's stratum, \code{fpc} the column of each stratum's finite population correction (sampling fractions when all are at most 1, else population sizes, as \code{survey::svydesign()} reads them) and \code{subpopulation} the column marking the rows of the analysed subpopulation (\code{TRUE} or 1); the model is then estimated from those rows while every sampled unit stays in the design (Mplus \code{TYPE = COMPLEX} with \code{STRATIFICATION}, \code{FINITE} and \code{SUBPOPULATION}). The sampled units are the rows, or the \code{id} groups when \code{id} is given. The estimates are those of the fit without the design; the standard errors are design-based (the sandwich, unit scores centred within strata), the only \code{vcov_type} being \code{"robust"}. Fitted for a regression mixture and for a growth mixture with normal random effects (\code{random}, \code{family = "gaussian"}), with one group class; \code{known_class}, \code{constraints}, \code{restrict}, \code{training}, \code{cluster}, \code{dropout}, several outcomes, the survival and two-part families and the bootstrap are refused (\code{latents_bad_argument}).}
+\item{replicate_weights}{Optional column names holding one set of sampling
+weights per replicate alongside the full-sample \code{weights}, which is then
+required. See Sampling design and replicate weights.}
 
-\item{slope_on_intercept}{\code{TRUE} regresses the persons' slope factor on their intercept factor within clusters, in place of the covariance of the two, with a coefficient of each cluster class: needs \code{cluster_random = "slope"} (\code{latents_bad_argument} otherwise). The intercept factor of a person is their random intercept plus the fixed terms that are constant within the person and vary within their cluster (person covariates); a cluster covariate and the cluster's effects are not part of it. In cluster class \code{g} the slope of a person is \code{s_g} times that intercept factor, plus the slope's own fixed terms, the cluster's part and a residual. The table of estimates then has one \code{slope_on_intercept} row per cluster class, the \code{random_variance} of the slope is its residual variance given the intercept factor, and the coefficient of a slope-by-person-covariate term is the direct effect, given the intercept factor. With one cluster class the model is a reparameterization of the one with a covariance. This is Mplus's \code{s | sw ON iw} with a mean of \code{s} of each between-level class and its variance at 0 (User's Guide example 10.8). Default \code{FALSE}.}
+\item{replicate_scale}{Scaling factors for \code{replicate_weights}, documented
+under \code{\link[=multilpa]{multilpa()}} for each replication method.}
 
-\item{replicate_weights, replicate_scale}{Replicate weights of a complex sample, as in \code{\link[=multilpa]{multilpa()}}, which documents \code{replicate_scale} for each replication method: \code{replicate_weights} names the columns holding one set of sampling weights per replicate, beside the full-sample \code{weights}, which is then required. The model is fitted again under each set from the fit's estimates as its one start (with the fit's own starts where that start does not converge), each refit's classes are matched to the fit's by their posterior memberships, and the covariance of the estimates is \code{sum_r scale_r (theta_r - theta) t(theta_r - theta)}, taken on the scale \code{\link[=coef]{coef()}} reports: \code{\link[=vcov]{vcov()}}, \code{\link[=confint]{confint()}}, \code{\link[=summary]{summary()}} and the tables of \code{\link[=get_results]{get_results()}} then report it (\code{vcov_type} \code{"replicate"}), and no other covariance is formed. The replicate weights carry the design, so \code{strata} and \code{fpc} are not given with them; \code{subpopulation} is. The models and the refusals are those of \code{strata}. A replicate whose fit does not converge or cannot be matched raises \code{latents_replicate_failed}; replicates whose posterior class probabilities overlap the fit's by less than 0.85 on average (a label switch or another maximum) are counted in a \code{latents_replicate_far} warning and stay in the covariance. Mplus does not take replicate weights with a mixture model.}
+\item{vcov_type}{Source of the covariance matrix for standard errors and
+confidence intervals. Weighted fits default to \code{"robust"} and accept only
+\code{"robust"} or \code{"none"}; replicate-weight fits report \code{"replicate"}.
+\itemize{
+\item \code{"observed"} (default): The inverse observed information.
+\item \code{"robust"}: The sandwich clustered on independent units.
+\item \code{"opg"}: The outer product of the scores.
+\item \code{"none"}: No covariance matrix is stored.
+}}
 
-\item{positive, binary_random}{The two parts of a \code{family = "two_part"}
-outcome (an error with the others); see \link{growth-two-part}.}
+\item{n_starts}{Non-negative integer (default \code{10}) giving the number of
+random starts in addition to the pooled-residual start and informed starts.}
 
-\item{residual_covariance, random_cross_covariance}{With several outcomes, how the Gaussian ones covary: \link{multivariate-outcomes}.}
+\item{search}{How starting partitions are found. See Starting values.
+\itemize{
+\item \code{"informed"} (default from 1.4.20): Adds \code{ceiling(n_starts / 2)} k-means
+starts on the standardized data of the units, with normal noise of
+standard deviation 0.5.
+\item \code{"random"}: Uses only the residual start and random partitions, the search
+of versions up to 1.4.19.
+}}
 
-\item{random_membership}{\code{TRUE} gives the units of \code{id} a normal random effect on the class logits of their rows (\code{class_level = "observation"}), or the clusters of \code{cluster} one on the class logits of their persons (\code{class_level = "group"}); \code{group_membership} then holds covariates of that effect. See \link{multilevel-random}. Default \code{FALSE}.}
+\item{acceleration}{Whether the EM algorithm is accelerated. See
+Convergence.
+\itemize{
+\item \code{"squarem"} (default from 1.5.7): Accelerates EM with the SQUAREM method
+of Varadhan and Roland (2008).
+\item \code{"none"}: Uses plain EM, which reproduces the fits of versions up to 1.5.6
+except zero-inflated ones.
+}}
 
-\item{training}{\code{NULL} (default), or partially known class membership of
-the rows (Mplus \code{TRAINING}): the name of one column of \code{data} holding
-class numbers, \code{NA} where the class is unknown; or one weight per row and
-class, as the names of \code{n_classes} columns of \code{data} or as a matrix. A
-weight of 0 excludes the row from that class, so a 0/1 row allows a
-subset of the classes; other non-negative weights are prior weights of
-the row's classes; a row of ones (or of \code{NA}) is unrestricted. The
-posterior probabilities are multiplied by the weights and renormalised,
-the classes keep the numbers given, and \code{get_results(fit, "training")}
-lists each row's \code{status} and weights. With the coefficient of a
-treatment fixed at 0 in one class (\code{constraints}) and the class known
-for the treated, this is the complier average causal effect mixture.
-Not combined with \code{id}-level classes, \code{random}, \code{cluster}, \code{weights},
-\code{known_class}, several outcomes or the survival families
-(\code{latents_bad_argument}).}
-\item{dropout}{A dropout model estimated with a Gaussian growth mixture (\code{random}), as a sensitivity analysis for occasions not missing at random. \code{"none"} (default) fits no dropout model. \code{"class"} gives each class its own hazard of leaving at each occasion (latent-class dropout; Roy, 2003; Muthén et al., 2011); \code{"trend"} gives each class a hazard whose logit is linear in time; \code{"selection"} is the selection model of Diggle and Kenward (1994) with classes, in which the logit also depends on the outcome at the previous occasion and on the outcome at the current one, integrated over its distribution where the person has left (Gauss-Hermite quadrature; every person must be observed at every occasion up to the last). Occasions are the distinct values of the time variable (the first numeric variable of \code{random}, or else of the formula's predictors), and a person leaves at the first occasion after the last observed one. The fit itself stays the missing-at-random fit; \code{get_results(fit, "dropout")} returns the hazards by class and occasion with standard errors, \code{get_results(fit, "dropout_coefficients")} the coefficients of the dropout model on the logit scale, \code{get_results(fit, "dropout_comparison")} the growth parameters with and without the dropout model, and \code{get_results(fit, "dropout_fit")} its log likelihood and convergence.}
+\item{max_iter}{Non-negative integer (default \code{1000}) setting the maximum EM
+iterations per start.}
+
+\item{tol}{Positive convergence tolerance per row (default \code{1e-8}). EM stops
+when a step changes the log likelihood by at most \code{tol} times the count of
+positive-weight rows.}
+
+\item{min_variance}{Positive floor on Gaussian residual variance as a
+fraction of outcome variance (default \code{1e-6}). See Convergence.}
+
+\item{select_start}{Rule for selecting the reported start. Starts with an
+empty class or a residual variance at the floor are set aside under both
+rules.
+\itemize{
+\item \code{"likelihood"} (default): The highest log likelihood, converged or not.
+\item \code{"converged"}: The highest among converged starts, or among all if none
+converged.
+}}
+
+\item{seed}{Optional integer seed (default \code{NULL}); when supplied, the
+caller's random-number state is restored on exit.}
+
+\item{breaks}{Positive increasing cut points for the piecewise-constant
+baseline hazard of \code{"piecewise_exponential"}. The hazard is constant on
+\verb{(0, a_1]}, \verb{(a_1, a_2]}, and so on, and beyond the last cut point. \code{NULL}
+(default) uses one interval, a constant baseline hazard.}
 }
 \value{
-A fitted model of class \code{latents_mixture_regression}, or of class
-\code{latents_growth_mixture} when \code{random} is given (\code{latents_growth_integrated}
-for other families, \link{growth-integration}; \code{latents_multilevel_random} for random effects of units whose rows are classified, \link{multilevel-random}). Printing it shows the
-fit, the classes and the coefficients. \code{\link[=get_results]{get_results()}} returns its
-tables by name. \code{"coefficients"} (also \code{as.data.frame(fit)}) has one row
-per class and term (and category, for a nominal outcome) with the
-estimate, standard error, confidence limits and p-value. \code{"classes"} has
-each class's share, assigned rows, average posterior probability and
-residual standard deviation; \code{"membership"} the membership coefficients;
-\code{"fit"} the log likelihood, number of parameters, AIC, BIC, SABIC, ICL
-and entropy; \code{"assignments"} each row's (or unit's) most likely class and
-posteriors; \code{"starts"} the log likelihood and convergence of every
-start. A regression mixture also has \code{"fitted"}, \code{"classification"},
-\code{"groups"} and \code{"group_classes"}; a growth mixture has \code{"random"} (the
-random-effect variances), \code{"random_effects"}, \code{"trajectories"} and
-\code{"individual"}, and with occasion-specific residual variances
-\code{"residual_variances"} (one row per occasion, and class). \code{\link[=predict]{predict()}},
-\code{plot()} (and \code{\link[=plot_trajectories]{plot_trajectories()}}, \code{\link[=plot_coefficients]{plot_coefficients()}}), \code{summary()}, \code{coef()}, \code{vcov()}, \code{confint()},
-\code{logLik()} and \code{nobs()} apply. The within-class coefficients are
-conditional associations under the specified model, not causal effects;
-check the starts table and the classification diagnostics before
-reading substance into the classes.
+A fitted model object whose class reflects the chosen specification, such as
+regression mixture, growth mixture, integrated growth mixture, or multilevel
+random fit. \code{\link[=get_results]{get_results()}} extracts named tables:
+\itemize{
+\item \code{"coefficients"}, also returned by \code{as.data.frame(fit)}: Estimates,
+standard errors, confidence limits, and p-values by class, term, and (for
+nominal outcomes) category.
+\item \code{"classes"}: Class shares, assigned rows, average posterior probability,
+and residual standard deviation.
+\item \code{"membership"}: Membership regression coefficients.
+\item \code{"fit"}: Log likelihood, parameter count, AIC, BIC, SABIC, ICL, and
+entropy.
+\item \code{"assignments"}: Most likely class and posterior probabilities per row or
+unit.
+\item \code{"starts"}: Log likelihood and convergence status for every start.
+\item Regression-mixture extras: \code{"fitted"}, \code{"classification"}, \code{"groups"}, and
+\code{"group_classes"}.
+\item Growth-mixture extras: \code{"random"}, \code{"random_effects"}, \code{"trajectories"},
+\code{"individual"}, and (for occasion variances) \code{"residual_variances"}.
+}
+
+Standard generics including \code{predict()}, \code{plot()}, \code{\link[=plot_trajectories]{plot_trajectories()}},
+\code{\link[=plot_coefficients]{plot_coefficients()}}, \code{summary()}, \code{coef()}, \code{vcov()}, \code{confint()},
+\code{logLik()}, and \code{nobs()} apply.
 }
 \description{
-\code{mixture_regression()} fits a mixture of class-specific regressions, in
-which the relationship between an outcome and its predictors differs across
-latent classes. Classes can differ in outcome level, in predictor
-associations or in trajectory over time. Regression parameters and class
-probabilities are estimated jointly by maximum likelihood.
-
-Predictors in \code{formula} describe variation within classes; covariates in
-\code{membership} describe who belongs to which class. A coefficient may be
-shared by every class (\code{common}). Class membership can belong to each row
-or to every row of a unit (\code{class_level}); with a time predictor and
-shared membership the classes are trajectories, and \code{random} adds
-within-class variation around them (a growth mixture model). Outcomes can
-be Gaussian, binomial (logit or probit), Poisson, negative binomial,
-ordinal (logit or probit), nominal or censored normal.
+\code{mixture_regression()} fits a mixture of class-specific regressions in which
+the relationship between an outcome and its predictors differs across latent
+classes. Researchers use it when unobserved subgroups have different outcome
+levels, different predictor slopes, or different trajectories over time.
+Maximum likelihood estimates the regression parameters and class
+probabilities jointly. For example, a researcher might study whether study
+hours relate differently to exam scores across two unobserved student
+groups.
 }
-\section{Conditions}{
+\section{When to use it}{
 
-Errors: \code{latents_bad_argument} for an argument value or combination that
-is not accepted (for example \code{class_level = "group"} without \code{id},
-\code{variance} with a family that has none, \code{thresholds = "equal"} without
-\code{family = "ordinal"}, \code{link = "probit"} with a family other than
-\code{"binomial"} or \code{"ordinal"}, \code{offset()} with \code{family = "nominal"}, \code{random} without
-\code{class_level = "group"}, an occasion \code{variance} without \code{random} or
-with \code{residual_correlation}, or a \code{defaults} preset without an audited
-default for the model); \code{latents_bad_data} for a variable that
-\code{data} does not have, an outcome the family cannot take, or occasions
-observed on too few persons;
-\code{latents_missing_data} for missing values under \code{missing = "error"};
-\code{latents_not_identified} for the models listed under \emph{Families};
-\code{latents_no_valid_start} when a class emptied or a variance collapsed in
-every start; \code{latents_unsupported_weights} for a weighted fit asked for
-a \code{vcov_type} other than \code{"robust"} or \code{"none"}, or combined with
-\code{cluster}.
+Use \code{mixture_regression()} when your outcome data may come from unobserved
+subgroups with distinct regression relationships, levels, or trajectories
+over time. Predictors in \code{formula} explain variation within each class,
+while covariates in \code{membership} explain who belongs to which class. A
+standard regression assumes one slope and one intercept for everyone,
+whereas this model lets both differ across classes.
 
-Warnings: \code{latents_unconverged} when the reported start did not
-converge; \code{latents_degenerate_start} when some starts were set aside;
-\code{latents_rows_dropped} for rows left out under \code{missing = "omit"};
-\code{latents_random_boundary} for a random-effect variance at its floor.
+With repeated measures and a time predictor, the classes become
+trajectories, and adding \code{random} introduces within-class variation around
+them as a growth mixture model. You can also share selected slopes across
+classes with \code{common}, or attach membership to a whole unit instead of each
+row using \code{class_level}.
 }
 
-\section{Nesting}{
+\section{How to ask for it}{
 
-\describe{
-\item{\code{id = NULL}}{Each row is an independent unit.}
-\item{\code{class_level = "group"}}{All rows of a unit share a class, the
-regression mixture for repeated measures (\code{flexmix(y ~ x | id)}); a
-unit's likelihood is the product of its rows' densities.}
-\item{\code{class_level = "observation"} with \code{id} and
-\code{n_group_classes >= 2}}{Each row has its own class, and a group class
-of its unit sets the class probabilities. With
-\code{n_group_classes = 1}, \code{id} clusters the robust standard errors and
-is the unit of \code{weights}.}
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{fit <- mixture_regression(score ~ hours, data = study_hours, n_classes = 2,
+                          n_starts = 3, seed = 1)
+}\if{html}{\out{</div>}}
+
+Every option that changes this model is listed under Arguments.
+}
+
+\section{Reading the result}{
+
+Printing the fit shows the model summary, classes, and coefficients, while
+\code{\link[=get_results]{get_results()}} extracts named tables for closer inspection. The main tables
+are \code{"coefficients"}, \code{"classes"}, \code{"membership"}, and \code{"fit"}.
+
+Each row of \code{"coefficients"} gives a parameter estimate, standard error,
+confidence limits, and p-value for a class, term, and (for nominal outcomes)
+category. In \code{"classes"}, read the class shares, assigned rows, average
+posterior probability, and residual standard deviation. In \code{"fit"}, read the
+log likelihood, parameter count, information criteria, and entropy.
+
+Within-class coefficients represent conditional associations under the
+specified model rather than causal effects. Inspect the \code{"starts"} table and
+classification diagnostics before interpreting classes.
+}
+
+\section{Requirements}{
+
+The call requires a two-sided \code{formula} (or list of formulas), a \code{data}
+frame, and a positive integer \code{n_classes}. When \code{class_level = "group"},
+\code{known_class}, or more than one group class is requested, \code{id} must be
+provided. Options that cannot be combined are named with each option under
+Arguments and Technical details.
+}
+
+\section{Technical details}{
+
+\subsection{The model}{
+
+In a mixture regression, each latent class has its own regression
+relationship between the outcome and the predictors in \code{formula}. A
+multinomial logit, a regression of the class on covariates with the first
+class as reference, models class membership using \code{membership}.
+
+How rows and units relate depends on \code{id} and \code{class_level}:
+\itemize{
+\item When \code{id} is \code{NULL}, each row is an independent unit.
+\item Under \code{class_level = "group"}, all rows of a unit share one class. The
+unit likelihood multiplies its rows' densities, as in
+\code{flexmix(y ~ x | id)}.
+\item Under \code{class_level = "observation"} with \code{id} and \code{n_group_classes >= 2},
+each row has its own class, while the unit's group class sets row class
+probabilities.
+\item With \code{n_group_classes = 1}, \code{id} clusters robust standard errors and
+defines the unit of \code{weights}.
 }
 }
 
-\section{Growth mixture models}{
+\subsection{Growth mixtures}{
 
-With repeated measurements (\code{id}, \code{class_level = "group"}) and time in
-\code{formula}, the classes are trajectories: without random effects a latent
-class growth model, with \code{random} a growth mixture model. For unit \code{i}
-in class \code{k},
+With repeated measures (\code{id}, \code{class_level = "group"}) and time in
+\code{formula}, classes represent trajectories. Without random effects this is a
+latent class growth model; \code{random} makes it a growth mixture.
 
-\deqn{y_i = X_i \beta_k + Z_i b_i + e_i, \quad b_i \sim N(0, G_k), \quad
-  e_i \sim N(0, \sigma_k^2 I),}{y_i = X_i beta_k + Z_i b_i + e_i,
-  b_i ~ N(0, G_k), e_i ~ N(0, sigma_k^2 I),}
+For unit \code{i} in class \code{k}, the growth mixture writes
+\verb{y_i = X_i beta_k + Z_i b_i + e_i}. Here \code{b_i ~ N(0, G_k)} are the random
+effects, \verb{e_i ~ N(0, sigma_k^2 I)} are the residuals, and \code{Z_i} is the
+design of \code{random}.
 
-with \code{Z} the design of \code{random}. Random effects need \code{id},
-\code{class_level = "group"} and, for a random intercept, repeated rows in at
-least some units; with another family they enter its linear predictor and
-are integrated numerically (\link{growth-integration}, which also says when
-one row per person identifies a random intercept there). With one row per
-person a Gaussian random intercept is refused (\code{latents_not_identified}):
-its variance adds to the residual variance. With \code{residual_correlation},
-\code{e_i} also carries the autoregressive or Brownian process over
-\code{residual_time}.
+A Gaussian random intercept requires repeated observations in at least some
+units so it is distinguishable from residual variance. With another family
+the random effects enter its linear predictor and are integrated numerically
+(see growth-integration).
 
-With \code{variance = "occasion"}, \verb{e_i ~ N(0, diag(sigma^2_t))}: each
-occasion \code{t} has its own residual variance, shared by the classes, as
-in Mplus's growth mixture (outcomes \code{y1}, ..., \code{yT} in wide form are the
-occasions); \code{"occasion_by_class"} gives each class its own as well. The
-occasions are the distinct values of \code{residual_time} (by default the
-time variable of \code{random}), and a person missing an occasion contributes
-only the occasions they have. Each occasion must be observed on at least
-a tenth of the persons, and on two (Mplus's default minimum coverage):
-a time measured almost continuously is refused (\code{latents_bad_data}).
-Occasion variances are not combined with \code{residual_correlation}
-(\code{latents_bad_argument}); see \code{get_results(fit, "residual_variances")}.
-
-With \code{cluster}, persons are nested in clusters and each cluster belongs
-to a group class \code{h} that sets the trajectory-class logits of its
-persons (a class-specific intercept with shared covariate slopes):
-
-\deqn{L = \prod_j \sum_h \omega_h \prod_{i \in j} \sum_k \pi_{k|h}
-  f_k(y_i)}{L = prod_j sum_h omega_h prod_(i in j) sum_k pi_(k|h) f_k(y_i)}
-
-\code{group_membership} names cluster-level covariates of the group class; the
-group classes are in \code{get_results(fit, "group_classes")} and \code{"clusters"}.
-With \code{n_group_classes = 1} the fit is comparable by BIC with fits that add
-group classes.
+Under occasion-specific variances, \verb{e_i ~ N(0, diag(sigma^2_t))} across
+distinct values of \code{residual_time}, with class-specific values under
+\code{"occasion_by_class"}. Each occasion must appear on at least one-tenth of
+persons and at least two persons. A time measured almost continuously is
+therefore refused. A person missing an occasion contributes only the
+occasions they have. Occasion variances cannot be combined with
+\code{residual_correlation}.
 }
 
-\section{Families}{
+\subsection{Correlated residuals}{
 
-The outcome distributions of \code{family}, with their links, parameters and
-arguments, are described in \link{mixture-regression-families}.
+With \code{residual_correlation}, \code{e_i} also carries the autoregressive or
+Brownian process over \code{residual_time}. A process that the data cannot
+separate from the residual variance or the random effects stays on its
+bound, with a warning and no standard error.
+
+Each fit refines one class placement from the uncorrelated model, sets
+\code{n_best_replicated} to \code{NA}, and records the correlated fit in \code{"starts"}.
 }
 
-\references{
-Allman, E. S., Matias, C., & Rhodes, J. A. (2009). Identifiability of parameters in latent structure models with many observed variables. The Annals of Statistics, 37(6A), 3099-3132.
+\subsection{Classes of clusters}{
 
-Bliss, C. I. (1934). The method of probits. Science, 79(2037), 38-39.
+With \code{cluster}, the likelihood is
+\verb{prod_j sum_h omega_h prod_(i in j) sum_k pi_(k|h) f_k(y_i)}. The group
+class \code{h} of a cluster sets the trajectory-class logits of its persons
+through its own intercepts, while covariate slopes are shared.
 
-Ferrari, S., & Cribari-Neto, F. (2004). Beta regression for modelling rates and proportions. Journal of Applied Statistics, 31(7), 799-815.
-
-Greene, W. H. (1994). Accounting for excess zeros and sample selection in Poisson and negative binomial regression models. NYU Working Paper EC-94-10.
-
-Kruskal, J. B. (1977). Three-way arrays: Rank and uniqueness of trilinear decompositions, with application to arithmetic complexity and statistics. Linear Algebra and its Applications, 18(2), 95-138.
-
-Lambert, D. (1992). Zero-inflated Poisson regression, with an application to defects in manufacturing. Technometrics, 34(1), 1-14.
-
-McFadden, D. (1974). Conditional logit analysis of qualitative choice behavior. In P. Zarembka (Ed.), Frontiers in Econometrics (pp. 105-142). Academic Press.
-
-Proust-Lima, C., Philipps, V., & Liquet, B. (2017). Estimation of extended mixed models using latent classes and latent processes: The R package lcmm. Journal of Statistical Software, 78(2), 1-56. \doi{10.18637/jss.v078.i02}
-
-Ramsay, J. O. (1988). Monotone regression splines in action. Statistical Science, 3(4), 425-441.
-
-Tobin, J. (1958). Estimation of relationships for limited dependent variables. Econometrica, 26(1), 24-36.
-
-Varadhan, R., & Roland, C. (2008). Simple and globally convergent methods for accelerating the convergence of any EM algorithm. Scandinavian Journal of Statistics, 35(2), 335-353.
+The group classes are in \code{get_results(fit, "group_classes")} and
+\code{"clusters"}. A fit with \code{n_group_classes = 1} is comparable by BIC with
+fits that add group classes.
 }
+
+\subsection{Random effects of clusters}{
+
+\code{cluster_random} needs a Gaussian growth mixture with \code{id},
+\code{class_level = "group"}, \code{random}, and \code{cluster}. The growth classes stay
+with the persons. \code{as.data.frame(fit, what = )} returns the \code{"estimates"},
+\code{"persons"}, \code{"clusters"}, and \code{"fit"} tables.
+
+Under \code{"intercept"}, the random intercept of the clusters has one variance
+for all classes, and \code{variance} may take any of its values.
+\code{integration_points} is an odd number, by default 31. Two options extend
+this model:
+\itemize{
+\item \code{random_membership = TRUE} adds an independent normal effect of the
+clusters on the class logits of their persons. It has a loading per class,
+the first 0. With two classes the squared loading is the variance of the
+class logit between clusters.
+\item \code{n_group_classes} above 1 gives the clusters classes that shift the growth
+intercept, with \code{group_membership} as their covariates. The first class
+has the lowest intercept and a shift of 0.
+}
+
+Both effects are then integrated by a product rule of \code{integration_points}
+points each. Without \code{integration_points}, that rule starts at 31 points. It
+is doubled (61, 121) for as long as doubling moves the log likelihood at the
+estimates by more than \code{1e-5}. A cluster covariate of the class logits goes
+in \code{membership}.
+
+Under \code{"slope"}, the clusters have a correlated normal random intercept and
+slope on the two growth factors of their persons. The model needs
+\code{n_classes = 1}, \code{random = ~ 1 + time}, and one residual variance. Given its
+class a cluster is multivariate normal, so \code{integration_points} does not
+apply.
+
+\code{n_group_classes} above 1 gives the clusters classes that shift the means of
+both growth factors, with the same order and covariates as above. They are
+searched from \code{n_starts} divisions of the clusters by their effects under
+one class.
+
+Under \code{"slope"}, \code{vcov_type} may be one of these:
+\itemize{
+\item \code{"observed"}.
+\item \code{"robust"}, the sandwich with the clusters as independent units, which is
+Mplus's MLR.
+\item \code{"none"}.
+}
+
+The estimates table of a \code{"slope"} fit holds the fixed coefficients and the
+variances of the persons' and the clusters' effects. With classes of
+clusters it adds their means of the growth factors (\code{cluster_class_mean}),
+shifts, logit coefficients, and shares. The \code{"clusters"} table gains
+\code{slope_effect} and \code{slope_sd}.
+}
+
+\subsection{Slope regressed on the intercept}{
+
+With \code{slope_on_intercept = TRUE}, the regression of the slope factor
+replaces the covariance of the two factors. The intercept factor of a person
+is their random intercept plus the fixed terms that are constant within the
+person and vary within their cluster. A cluster covariate and the cluster's
+effects are not part of it.
+
+In cluster class \code{g} the slope of a person is \code{s_g} times that factor, plus
+the slope's own fixed terms, the cluster's part, and a residual. The
+estimates table then has one \code{slope_on_intercept} row per cluster class. The
+\code{random_variance} of the slope is its residual variance given the intercept
+factor. The coefficient of a slope-by-person-covariate term is likewise the
+direct effect given the intercept factor.
+
+With one cluster class the model is a reparameterization of the one with a
+covariance. This is Mplus's \verb{s | sw ON iw} with a mean of \code{s} for each
+between-level class and its variance at 0 (User's Guide example 10.8).
+}
+
+\subsection{Transformation of a curvilinear outcome}{
+
+A score with a ceiling or a floor can be transformed while the growth
+mixture is estimated, and the growth mixture is then the model of the
+transformed outcome. This is the latent process mixed model of Proust-Lima,
+Philipps and Liquet (2017), as \code{lcmm::lcmm()} fits it. The options of \code{link}
+are:
+\itemize{
+\item \code{"beta"}: The beta distribution function, with two shape parameters, of
+the outcome rescaled to its range. The range is widened at each end by
+half the smallest distance between two values, and by at least a 200th of
+the range.
+\item \code{"splines"}: Integrated quadratic M-splines, smooth curves that never
+decrease, on five equidistant knots.
+\item \code{"<n>-equi-splines"}: The same with \code{n} knots placed equidistantly (lcmm's
+name).
+\item \code{"<n>-quant-splines"}: The same with \code{n} knots at the quantiles of the
+outcome (lcmm's name).
+}
+
+The transformed outcome lies between 0 and 1; the spline one is 0 at the
+smallest outcome and 1 at the largest. Coefficients, variances,
+trajectories, and predictions are on that scale. The log likelihood is that
+of the outcome itself, so it compares with the fit of the untransformed
+outcome.
+
+\code{get_results(x, "link")} gives the estimated transformation, and the
+standard errors of the growth parameters carry its estimation.
+
+A transformation requires \code{class_level = "group"} and \code{variance = "varying"}
+or \code{"equal"}. The model of lcmm is \code{"equal"}, and its \code{"thresholds"} link is
+\code{family = "ordinal"} with \code{link = "probit"}. A transformation cannot be
+combined with:
+\itemize{
+\item \code{cluster} or \code{random_membership}.
+\item \code{weights} or a sampling design.
+\item \code{known_class}, \code{constraints}, \code{restrict}, or \code{training}.
+\item \code{residual_correlation} or \code{dropout}.
+}
+}
+
+\subsection{Order restrictions and training data}{
+
+In \code{restrict}, a design column takes \code{"positive"} or \code{"negative"} for the
+sign of its coefficient. A factor predictor takes \code{"increasing"} or
+\code{"decreasing"} for its effect across its levels, in their order. A
+class-specific term is restricted in every class.
+
+A coefficient on its bound has no standard error, and remaining standard
+errors are conditional on active bounds while parameter counts stay
+unchanged. \code{get_results(fit, "restrictions")} lists the bounds, with
+\code{active} marking those the estimate is on.
+
+In \code{training}, one column holds class numbers, with \code{NA} where the class is
+unknown. Otherwise there is one weight per row and class:
+\itemize{
+\item A weight of 0 excludes the row from that class, so a 0/1 row allows a
+subset of the classes.
+\item Other non-negative weights are prior weights of the row's classes.
+\item A row of ones, or of \code{NA}, is unrestricted.
+}
+
+Posteriors are multiplied by the weights and renormalized, and the classes
+keep the numbers given. \code{get_results(fit, "training")} lists each row's
+\code{status} and weights.
+
+One use is the complier average causal effect mixture. The coefficient of a
+treatment is fixed at 0 in one class with \code{constraints}, and the class is
+known for the treated.
+
+\code{training} cannot be combined with:
+\itemize{
+\item \code{id}-level classes, \code{cluster}, or \code{known_class}.
+\item \code{random} or \code{random_membership}.
+\item \code{weights}.
+\item multiple outcomes or survival families.
+}
+}
+
+\subsection{Dropout model}{
+
+\code{dropout} serves as a sensitivity analysis for occasions not missing at
+random. Occasions are the distinct values of the time variable: the first
+numeric variable of \code{random}, or else of the predictors in \code{formula}. A
+person leaves at the first occasion after the last observed one.
+\itemize{
+\item \code{"class"} gives each class its own hazard of leaving at each occasion, the
+probability of leaving then for a person still observed (latent-class
+dropout; Roy, 2003; Muth\enc{é}{e}n et al., 2011).
+\item \code{"trend"} gives each class a hazard whose logit is linear in time.
+\item \code{"selection"} is the selection model of Diggle and Kenward (1994) with
+classes. The logit also depends on the outcome at the previous occasion
+and on the current one. Where the person has left, the current outcome is
+integrated over its distribution by Gauss-Hermite quadrature. Every person
+must be observed at every occasion up to their last. The model takes no
+offset and no occasion-specific residual variances.
+}
+
+The returned fit remains the missing-at-random fit, and \code{\link[=get_results]{get_results()}}
+returns the dropout summaries:
+\itemize{
+\item \code{"dropout"}: The hazards by class and occasion, with standard errors
+except under \code{"selection"}.
+\item \code{"dropout_coefficients"}: The coefficients of the dropout model on the
+logit scale.
+\item \code{"dropout_comparison"}: The growth parameters with and without the dropout
+model.
+\item \code{"dropout_fit"}: Its log likelihood and convergence.
+}
+}
+
+\subsection{Sampling design and replicate weights}{
+
+The sampled units are the rows, or the \code{id} groups when \code{id} is given. This
+is Mplus \code{TYPE = COMPLEX} with \code{STRATIFICATION}, \code{FINITE}, and
+\code{SUBPOPULATION}. The estimates are those of the fit without the design, or
+of the rows of the subpopulation.
+
+The standard errors are design-based: the sandwich, with unit scores
+centered within strata. \code{vcov_type} can only be \code{"robust"} or \code{"none"}.
+
+A design is fitted with one group class, for a regression mixture and for a
+growth mixture with normal random effects (\code{random} with
+\code{family = "gaussian"}). It cannot be combined with:
+\itemize{
+\item \code{known_class}, \code{constraints}, \code{restrict}, or \code{training}.
+\item \code{cluster} or \code{dropout}.
+\item several outcomes, or the survival and two-part families.
+\item the bootstrap.
+}
+
+With \code{replicate_weights}, the model is refitted under each set of weights
+from the original estimates, or from the fit's own starts where that start
+does not converge. Classes are matched by posterior membership. The
+covariance is \verb{sum_r scale_r (theta_r - theta) t(theta_r - theta)} on the
+\code{coef()} scale. \code{vcov()}, \code{confint()}, \code{summary()}, and the tables of
+\code{\link[=get_results]{get_results()}} then report it, and no other covariance is formed.
+
+Replicate weights carry the design, so \code{strata} and \code{fpc} are not given with
+them, while \code{subpopulation} can be. They take the same models as \code{strata}.
+
+A replicate that does not converge or cannot be matched stops the call.
+Replicates with average posterior overlap below 0.85 are counted in a
+warning and retained in the covariance. Mplus does not take replicate
+weights with a mixture model.
+}
+
+\subsection{Integration}{
+
+Numerical integration, approximating an integral by a weighted sum over
+chosen points, is used in three cases: non-Gaussian growth mixtures,
+multilevel-random fits, and \code{cluster_random = "intercept"}.
+\code{integration_points} sets the number of points, as described under
+Arguments. The page growth-integration describes the first case, and Random
+effects of clusters above the third.
+}
+
+\subsection{Starting values}{
+
+Estimation combines a pooled-residual start, informed starts, and \code{n_starts}
+random starts. Each random start runs up to 50 EM iterations, and the better
+half (at least two starts) continue to convergence. Informed starts are
+screened among themselves. A growth mixture has one more start, built from
+the persons' own trajectories.
+
+Informed starts cluster the units on their own data and on the membership
+covariates, all standardized. Under \code{class_level = "group"} the data of a
+person are their least-squares level and slopes on the class-specific
+predictors, on the link scale. Otherwise they are the row's residual from
+the pooled regression.
+
+Informed starts are drawn on their own random-number stream, so the other
+starts are exactly those of \code{"random"}. One is reported only when it beats
+the best other start by more than \code{1e-6} per observation, within which two
+starts count as one maximum.
+
+Informed starts can prevent local maxima when covariates predict class
+membership, because pure random partitions ignore covariates and start every
+class on one trajectory. In a latent class growth model with a class
+covariate, 300 of 300 random partitions ended 2.3 log-likelihood units below
+the maximum that Mplus and Latent GOLD reach. \code{get_results(fit, "starts")}
+gives the kind of each start.
+}
+
+\subsection{Convergence}{
+
+The fit uses expectation-maximization (EM), an algorithm that alternates
+between computing class probabilities and updating parameters. It stops at
+\code{max_iter} or by the rule of \code{tol}.
+
+\code{"squarem"} accelerates EM in the unconstrained coordinates and keeps a
+cycle only if it finishes no lower than two plain EM steps. It usually needs
+a half to a quarter of the iterations and ends nearer the maximum. Growth
+mixtures seed their own EM and quasi-Newton finish with plain EM either way.
+
+Starts that reach the floor \code{min_variance} on a class residual variance are
+excluded from selection. In a growth mixture the same floor bounds each
+random effect's conditional variance, and a random-effect variance at the
+floor is kept with a warning.
+}
+
+\subsection{Standard errors}{
+
+\code{vcov_type} chooses the source of the standard errors, as listed under
+Arguments. Under \code{vcov_type = "none"}, fits omit stored covariance matrices.
+Tables that need standard errors then compute them on request, using
+observed information, or the sandwich for weighted fits.
+}
+
+\subsection{Defaults of Mplus}{
+
+\code{defaults = "mplus"} sets the growth mixture of Mplus 9.1. The random
+effects covary freely, with one matrix shared by the classes.
+\code{variance = "occasion"} is set only for a family that has a residual
+variance or a dispersion. A beta outcome does not take it, so give
+\code{variance} in the call for that family.
+
+A person's missing occasions are left out, as Mplus's full-information
+likelihood does with wide data. Mplus also drops a person missing a
+covariate, whereas latents drops only that row.
+\code{get_results(fit, "defaults")} lists what the preset set.
+
+Two defaults of Mplus are not covered. Covariate effects on the growth
+factors, equal across the classes in Mplus, are stated with \code{common}.
+Mplus's MLR standard errors are \code{vcov_type = "robust"} without the factor
+\code{n/(n - 1)}.
+}
+}
+
 \examples{
 fit <- mixture_regression(score ~ hours, data = study_hours, n_classes = 2,
                           n_starts = 3, seed = 1)
@@ -589,9 +882,58 @@ schools <- mixture_regression(score ~ wave, growth_schools, n_classes = 2,
 get_results(schools, "group_classes")
 }
 }
+\references{
+Allman, E. S., Matias, C., & Rhodes, J. A. (2009). Identifiability of
+parameters in latent structure models with many observed variables. The
+Annals of Statistics, 37(6A), 3099-3132.
+
+Bliss, C. I. (1934). The method of probits. Science, 79(2037), 38-39.
+
+Diggle, P., & Kenward, M. G. (1994). Informative drop-out in longitudinal
+data analysis. Applied Statistics, 43(1), 49-93. \doi{10.2307/2986113}
+
+Ferrari, S., & Cribari-Neto, F. (2004). Beta regression for modelling rates
+and proportions. Journal of Applied Statistics, 31(7), 799-815.
+
+Greene, W. H. (1994). Accounting for excess zeros and sample selection in
+Poisson and negative binomial regression models. NYU Working Paper EC-94-10.
+
+Kruskal, J. B. (1977). Three-way arrays: Rank and uniqueness of trilinear
+decompositions, with application to arithmetic complexity and statistics.
+Linear Algebra and its Applications, 18(2), 95-138.
+
+Lambert, D. (1992). Zero-inflated Poisson regression, with an application to
+defects in manufacturing. Technometrics, 34(1), 1-14.
+
+McFadden, D. (1974). Conditional logit analysis of qualitative choice
+behavior. In P. Zarembka (Ed.), Frontiers in Econometrics (pp. 105-142).
+Academic Press.
+
+Muth\enc{é}{e}n, B., Asparouhov, T., Hunter, A. M., & Leuchter, A. F.
+(2011). Growth modeling with nonignorable dropout: Alternative analyses of
+the STAR*D antidepressant trial. Psychological Methods, 16(1), 17-33.
+\doi{10.1037/a0022634}
+
+Proust-Lima, C., Philipps, V., & Liquet, B. (2017). Estimation of extended
+mixed models using latent classes and latent processes: The R package lcmm.
+Journal of Statistical Software, 78(2), 1-56. \doi{10.18637/jss.v078.i02}
+
+Ramsay, J. O. (1988). Monotone regression splines in action. Statistical
+Science, 3(4), 425-441.
+
+Roy, J. (2003). Modeling longitudinal data with nonignorable dropouts using
+a latent dropout class model. Biometrics, 59(4), 829-836.
+\doi{10.1111/j.0006-341x.2003.00097.x}
+
+Tobin, J. (1958). Estimation of relationships for limited dependent
+variables. Econometrica, 26(1), 24-36.
+
+Varadhan, R., & Roland, C. (2008). Simple and globally convergent methods
+for accelerating the convergence of any EM algorithm. Scandinavian Journal
+of Statistics, 35(2), 335-353.
+}
 \seealso{
 \code{\link[=enumerate_regressions]{enumerate_regressions()}} to compare numbers of classes;
 \code{\link[=plot_trajectories]{plot_trajectories()}}, \code{\link[=plot_coefficients]{plot_coefficients()}} and, for fits that classify
-persons, \code{\link[=plot_classification]{plot_classification()}}; \link{known-classes-mixture} for
-\code{known_class}.
+persons, \code{\link[=plot_classification]{plot_classification()}}; known-classes-mixture for \code{known_class}.
 }

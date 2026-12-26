@@ -2,45 +2,38 @@
 % Please edit documentation in R/constraints-documentation.R
 \name{latents-constraints}
 \alias{latents-constraints}
-\title{Fixed and equal parameters: the \code{constraints} table}
+\title{Fixed and equal parameters: the 'constraints' table}
 \value{
 Nothing; this page documents an argument rather than a function.
 }
 \description{
-The fitting functions that take \code{constraints} take one table: one row per
-restricted parameter, which either fixes it at a \code{value} or puts it in an
-equality set named by \code{equal} (every member of a set is estimated as one
-value). A \code{parameter} column says which kind of parameter a row restricts,
-as Mplus does with \code{@} and equality labels and Latent GOLD with \code{=}
-restrictions. Functions of parameters (Mplus's general
-\verb{MODEL CONSTRAINT}, ratios, inequalities) are not offered.
+The \code{constraints} argument lets you fix selected model parameters at chosen
+numbers or force several parameters to share one estimated value. You supply
+one table with one row per restricted parameter, using a \code{parameter} column
+to name the parameter type, similar to \code{@} and equality labels in Mplus or
+\code{=} restrictions in Latent GOLD. For example, an education researcher
+studying student engagement might fix a zero-only class in a count
+regression to model structural zeros alongside covariate-driven class
+membership. General functions of parameters, such as Mplus
+\verb{MODEL CONSTRAINT}, ratios, or inequalities, are not supported.
 }
-\details{
-\tabular{llll}{
-   Function \tab \code{parameter} \tab The row names \tab A \code{value} is \cr
-   \code{\link[=lca]{lca()}}, \code{\link[=lpa]{lpa()}} \tab \code{"probability"} (default) \tab \code{class}, \code{indicator}, \code{category} \tab a response probability \cr
-   \code{\link[=lpa]{lpa()}} \tab \code{"mean"}, \code{"variance"} \tab \code{class}, \code{indicator} \tab a mean or residual variance \cr
-   \code{\link[=lca]{lca()}}, \code{\link[=lpa]{lpa()}} \tab \code{"proportion"} \tab \code{class} \tab a class proportion \cr
-   \code{\link[=mixture_regression]{mixture_regression()}} \tab \code{"coefficient"} (default) \tab \code{class} (\code{NA} for a \code{common} term), \code{term} \tab a regression coefficient \cr
-   \code{\link[=lta]{lta()}} \tab \code{"initial"}, \code{"transition"} \tab \code{from} (\code{NA} for \code{"initial"}), \code{to} \tab an initial or transition probability \cr
+\section{When to use it}{
+
+Use \code{constraints} when your research question compares a restricted latent
+model against a freer baseline, such as testing whether transition stability
+is equal across profiles. In \code{\link[=mixture_regression]{mixture_regression()}}, you can fix all
+coefficients of a class to create a class of known shape, or place an
+equality set across every class to match a \code{common} term. In \code{\link[=lta]{lta()}}, you
+can fix rare or impossible moves at a small value, set equal staying
+probabilities with an equality label, or link an initial and a transition
+probability in one equality set.
 }
 
-The response probabilities, means, variances and proportions are
-documented with \code{\link[=lca]{lca()}} and \code{\link[=lpa]{lpa()}}. This page describes the coefficients
-of \code{\link[=mixture_regression]{mixture_regression()}} and the initial and transition probabilities of
-\code{\link[=lta]{lta()}}.
-}
-\section{Coefficients of a mixture regression}{
+\section{How to ask for it}{
 
-A row names a class and a \code{term}, a column of the regression design as the
-\code{"coefficients"} table spells it (\code{"(Intercept)"}, a predictor, a factor
-level such as \code{"groupb"}); a term every class shares (\code{common}) has
-\code{class = NA}. Fixed values are on the scale of the linear predictor (the
-logit, the log rate). A class whose coefficients are all fixed is a class
-of known shape: Mplus User's Guide example 7.25 fixes one class's
-intercept of a count at -15 and its slopes at 0, a class that yields only
-zeros, which with the membership regressed on the covariates is a
-zero-inflated Poisson regression written as a two-class model:
+Pass a data frame to \code{constraints} when calling \code{\link[=lca]{lca()}}, \code{\link[=lpa]{lpa()}},
+\code{\link[=mixture_regression]{mixture_regression()}}, or \code{\link[=lta]{lta()}}, as in this example for
+\code{\link[=mixture_regression]{mixture_regression()}}:
 
 \if{html}{\out{<div class="sourceCode">}}\preformatted{rules <- data.frame(class = 1, term = c("(Intercept)", "x1", "x3"),
                     value = c(-15, 0, 0))
@@ -48,47 +41,7 @@ mixture_regression(u1 ~ x1 + x3, data, n_classes = 2, family = "poisson",
                    membership = ~ x1 + x3, constraints = rules)
 }\if{html}{\out{</div>}}
 
-The membership coefficients are those of Mplus with the opposite sign:
-latents' first class is the reference, Mplus's last.
-\itemize{
-\item Estimation: the restrictions are linear in the coefficients, so the
-constrained set is affine, theta = theta0 + N psi, with one coordinate
-psi per free coefficient and per equality set. The regression M-step is
-Newton's method in psi, every start begins on the constraints, and the
-classes keep the numbers the rows give them. The parameter count is the
-dimension of psi. Standard errors (observed, robust or OPG) come from the
-information in psi: a fixed coefficient has none (\code{NA} in
-\code{"coefficients"} and in \code{confint()}), members of a set share one.
-\code{get_results(fit, "constraints")} lists the constrained coefficients
-with their estimates.
-\item An equality set over every class is the same model as a \code{common} term.
-\item Coefficients are constrained with the Gaussian, binomial, Poisson,
-negative binomial, zero-inflated and censored-normal families, every
-nesting and sampling weights; not with an ordinal or nominal outcome,
-\code{known_class} or \code{random} (\code{latents_bad_argument}). A table that is
-malformed, names an unknown term or class, names a coefficient twice,
-fixes a value that is not finite, has a set of one or contradicts itself
-is refused with \code{latents_bad_constraints}.
-}
-
-Compared in \code{equivalence/constraints-coefficients} with the Mplus Demo
-9.1.1 (ML and MLR) and Latent GOLD 6.1 on example 7.25 (log likelihood
--724.663, 6 parameters), a Gaussian and a Poisson mixture: log
-likelihood, parameter count, estimates and standard errors agree. The
-zero class also agrees with \code{pscl::zeroinfl()}, and equalities with
-flexmix's nested coefficients.
-}
-
-\section{Initial and transition probabilities of a latent transition model}{
-
-A row names a probability of the homogeneous transition model: \code{parameter = "initial"} and \code{to}, the share of the units that start in profile \code{to};
-\code{parameter = "transition"}, \code{from} and \code{to}, the probability of moving
-from profile \code{from} to profile \code{to} between successive occasions. A move
-that does not happen is fixed at a small value; stability the same in every profile is an equality set over the
-probabilities of staying; an equality may join an initial and a
-transition probability. These are the restrictions Mplus writes with
-\verb{PARAMETERIZATION = PROBABILITY} as \verb{[c1#2@0.3]}, \verb{c2#2 ON c1#1@0.05} and
-equality labels:
+For \code{\link[=lta]{lta()}}, the rows name initial and transition probabilities:
 
 \if{html}{\out{<div class="sourceCode">}}\preformatted{rules <- data.frame(parameter = c("initial", "transition", "transition", "transition"),
                     from = c(NA, 1, 1, 2), to = c(2, 2, 1, 2),
@@ -97,27 +50,126 @@ lta(data, c("y1", "y2"), id = "id", n_profiles = 3, time = "time",
     constraints = rules)
 }\if{html}{\out{</div>}}
 \itemize{
-\item Estimation: an initial distribution or a transition row a row of the
-table touches is a simplex whose constrained M-step maximizes the
-expected initial or move counts, as the response probabilities of
-\code{\link[=lca]{lca()}} are maximized; SQUAREM extrapolates the probabilities linearly,
-which keeps them on the constraints. Every start begins on them, and
-the profiles keep the numbers the rows give them. The parameter count
-drops by the restrictions; Wald standard errors are taken in the free
-probabilities of the constrained rows, and a probability fixed or
-determined by them leaves \code{\link[=parameter_inference]{parameter_inference()}}'s table, named in its
-\code{fixed_by_constraints} attribute. \code{get_results(fit, "constraints")} lists
-the constrained probabilities with their estimates.
-\item Homogeneous transitions with one group class only: \code{n_group_classes}
-above 1, \code{known_class}, \code{random_intercept}, occasion-specific or
-covariate transitions, \code{order = 2}, \code{mover_stayer}, \code{measurement = "occasion"}, \code{weights}, and ordinal, count or censored indicators are
-refused (\code{latents_bad_argument}), as are the malformed tables above
-(\code{latents_bad_constraints}).
+\item \code{parameter}: Names the parameter type on each row (\code{"probability"} as the
+default in \code{\link[=lca]{lca()}} and \code{\link[=lpa]{lpa()}}, \code{"mean"} or \code{"variance"} in \code{\link[=lpa]{lpa()}},
+\code{"proportion"} in \code{\link[=lca]{lca()}} and \code{\link[=lpa]{lpa()}}, \code{"coefficient"} as the default in
+\code{\link[=mixture_regression]{mixture_regression()}}, or \code{"initial"} and \code{"transition"} in \code{\link[=lta]{lta()}}).
+\item \code{value}: Sets the fixed number on the relevant scale, such as a logit or
+log rate.
+\item \code{equal}: Names an equality set so all members share one estimated value.
+\item \code{class}: Identifies the latent class or profile, using \code{NA} for a \code{common}
+term in \code{\link[=mixture_regression]{mixture_regression()}}.
+\item \code{term}: Matches a column name of the regression design, such as
+\code{"(Intercept)"}, a predictor, or a factor level like \code{"groupb"}.
+\item \code{indicator} and \code{category}: Identify the response probability, mean, or
+residual variance in \code{\link[=lca]{lca()}} and \code{\link[=lpa]{lpa()}}.
+\item \code{from} and \code{to}: Identify the starting and destination profiles in
+\code{\link[=lta]{lta()}}, using \code{NA} for \code{from} when \code{parameter} is \code{"initial"}.
+}
 }
 
-Compared in \code{equivalence/constraints-transitions} with the Mplus Demo
-9.1.1 (\verb{PARAMETERIZATION = PROBABILITY}, ML and MLR), Latent GOLD 6.1
-(restrictions on the Markov logits, two profiles) and depmixS4.
+\section{Reading the result}{
+
+Call \code{get_results(fit, "constraints")} to inspect the constrained parameters
+and their estimates. One row represents one restricted regression
+coefficient or one restricted initial or transition probability. In
+\code{\link[=mixture_regression]{mixture_regression()}}, fixed coefficients have no standard error (\code{NA} in
+\code{"coefficients"} and \code{confint()}), while members of an equality set share
+one standard error. In \code{\link[=lta]{lta()}}, probabilities fixed or determined by
+constraints are omitted from \code{\link[=parameter_inference]{parameter_inference()}} and appear in its
+\code{fixed_by_constraints} attribute.
+}
+
+\section{Requirements}{
+
+The \code{constraints} argument must be a single table with one row per
+restricted parameter. Identifying columns must match the chosen \code{parameter}
+value, and \code{value} must sit on the scale of the linear predictor or
+probability. Every fixed value must be finite, and no equality set may have
+size one. The table cannot be malformed, name the same coefficient twice,
+refer to unknown terms or classes, or contain contradictory rules.
+}
+
+\section{Technical details}{
+
+\subsection{The model}{
+
+Each row in \code{constraints} either fixes a parameter at \code{value} or groups
+parameters under an equality label in \code{equal}. Response probabilities,
+means, variances, and proportions are documented with \code{\link[=lca]{lca()}} and \code{\link[=lpa]{lpa()}}.
+
+In \code{\link[=mixture_regression]{mixture_regression()}}, each row names a \code{class} and a \code{term}, and fixed
+values sit on the scale of the linear predictor. Mplus User's Guide
+example 7.25 fixes one class's count intercept at \code{-15} and its slopes at
+\code{0} to represent a zero-only class. Paired with membership regressed on
+covariates, this expresses a zero-inflated Poisson regression as a two-class
+model. Membership coefficients have the opposite sign from Mplus because
+\code{latents} uses the first class as the reference whereas Mplus uses the last.
+Coefficient constraints work with Gaussian, binomial, Poisson, negative
+binomial, zero-inflated, censored-normal, and beta families, all nestings,
+and sampling weights. They cannot be used with an ordinal or nominal
+outcome, \code{known_class}, or \code{random}.
+
+In \code{\link[=lta]{lta()}}, rows with \code{parameter = "initial"} use \code{to} for the share of
+units starting in profile \code{to}. Rows with \code{parameter = "transition"} use
+\code{from} and \code{to} for the probability of moving from profile \code{from} to profile
+\code{to} between consecutive occasions.
+
+Probability constraints apply only to homogeneous transitions with one group
+class. When \code{n_group_classes} is greater than \code{1}, \code{constraints} is instead
+a table of the logits held equal across the group classes, as documented in
+\link{lta-options}. A probability table cannot be used with \code{known_class},
+\code{random_intercept}, occasion-specific or covariate transitions, \code{order = 2},
+\code{mover_stayer}, \code{measurement = "occasion"}, weights, or ordinal, count, or
+censored indicators. Transition constraints match Mplus restrictions under
+\code{PARAMETERIZATION = PROBABILITY}, such as \verb{[c1#2@0.3]}, \code{c2#2 ON c1#1@0.05},
+and equality labels.
+}
+
+\subsection{Estimation}{
+
+For regression coefficients, linear restrictions define an affine subspace
+\code{theta = theta0 + N * psi}, where one coordinate in \code{psi} represents each
+free coefficient and each equality set. For transition models, each initial
+distribution or transition row touched by \code{constraints} is a simplex. Its
+M-step maximizes expected initial or move counts in the same way \code{\link[=lca]{lca()}}
+maximizes response probabilities.
+}
+
+\subsection{Starting values}{
+
+Every start begins on the constraints. In \code{\link[=mixture_regression]{mixture_regression()}}, classes
+keep the numbers given in the rows from the start. In \code{\link[=lta]{lta()}}, the profiles
+keep the numbers given in the rows from the start.
+}
+
+\subsection{Convergence}{
+
+In \code{\link[=mixture_regression]{mixture_regression()}}, the M-step updates \code{psi} with Newton's method,
+and the parameter count equals the dimension of \code{psi}. In \code{\link[=lta]{lta()}},
+\code{SQUAREM}, a fixed-point acceleration method for expectation-maximization
+updates, extrapolates probabilities linearly so they stay on the
+constraints. Restrictions reduce the parameter count in \code{\link[=lta]{lta()}} accordingly.
+}
+
+\subsection{Standard errors}{
+
+In \code{\link[=mixture_regression]{mixture_regression()}}, observed, robust, or OPG standard errors come
+from the information in \code{psi}, so fixed coefficients have no standard error
+and equality-set members share one. Comparisons agree in log likelihood,
+parameter count, estimates, and standard errors with Mplus Demo 9.1.1 (ML
+and MLR) and Latent GOLD 6.1 on Mplus User's Guide example 7.25 (log
+likelihood \code{-724.663}, \code{6} parameters), as well as a Gaussian and a Poisson
+mixture. The zero class also agrees with \code{pscl::zeroinfl()}, and equality
+sets agree with \code{flexmix} nested coefficients.
+
+In \code{\link[=lta]{lta()}}, Wald standard errors are computed for the free probabilities of
+constrained rows, while fixed or constraint-determined probabilities are
+omitted from \code{\link[=parameter_inference]{parameter_inference()}} and listed in \code{fixed_by_constraints}.
+The restrictions were compared with Mplus Demo 9.1.1
+(\code{PARAMETERIZATION = PROBABILITY}, ML and MLR), Latent GOLD 6.1 (Markov
+logit restrictions, two profiles), and \code{depmixS4}.
+}
 }
 
 \seealso{

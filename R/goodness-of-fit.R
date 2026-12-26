@@ -223,127 +223,136 @@
 #' Overall goodness of fit of a class or profile model
 #'
 #' @description
-#' `goodness_of_fit()` compares the response patterns a latent class model
-#' implies with those observed: the likelihood-ratio statistic `L2`
-#' (also written `G2`), Pearson's `X2`, the Cressie-Read statistic and the
-#' dissimilarity index, with degrees of freedom, asymptotic p-values and,
-#' on request, parametric bootstrap p-values. [get_response_patterns()]
-#' returns the pattern-by-pattern table the statistics are summed from. For a
-#' profile model it tests whether the indicators' skewness and kurtosis are
-#' those the mixture implies.
+#' `goodness_of_fit()` checks how closely a fitted latent class or profile
+#' model matches the data. For class and transition models, it compares
+#' observed response patterns with model-expected counts using the
+#' likelihood-ratio statistic (`L2`, also written `G2`), Pearson's `X2`, the
+#' Cressie-Read statistic, and the dissimilarity index.
+#' [get_response_patterns()] returns the pattern-by-pattern table behind those
+#' sums. For profile models, it tests whether the indicators' skewness and
+#' kurtosis match what the mixture implies.
 #'
 #' @details
+#' ## Reading the output
+#'
+#' For class and transition models, the table reports four fit statistics. `L2`
+#' and `X2` measure discrepancy between observed and expected counts, `CR2`
+#' gives the Cressie-Read statistic, and `DI` is the dissimilarity index, the
+#' share of cases that would need to move cells for a perfect fit. When degrees
+#' of freedom are positive, `p_value` is the upper chi-square tail for `L2`,
+#' `X2`, and `CR2`, and is `NA` otherwise or for `DI`, which is a descriptive
+#' measure.
+#'
+#' For profile models with continuous indicators only, the function tests
+#' moments rather than response-pattern cells (Mplus TECH13). It reports
+#' Mardia's (1970) multivariate skewness and kurtosis across all indicators and
+#' each pair, plus each indicator's skewness and excess kurtosis. The reference
+#' distribution comes from `iter` samples drawn from the fitted model. Each
+#' sample has its own parameters, drawn from the normal distribution of the
+#' estimates (observed information), so that their uncertainty enters, and
+#' nothing is refitted. `bootstrap_p` is two-sided, twice the smaller tail. A
+#' small value says that the mixture does not reproduce the shape of the data,
+#' as when the components are not normal or a class is missing. Mplus divides
+#' by `n - 1` in the variance of its univariate tests, which changes their
+#' value slightly and their p-value not at all.
+#'
+#' ## Response patterns and missing data
+#'
 #' Cases are grouped by their response pattern (a cell of the table of all
-#' indicators) and by the indicators they observed (one multinomial per
-#' missing-data pattern, of size `N_u`). A pattern's expected count is
-#' `N_u` times the probability the model gives it. Summing over the `I`
-#' observed patterns, with `n` observed and `m` expected counts:
-#' `L2 = 2 sum n log(n / m)`, `X2 = sum n^2 / m - N`,
-#' `CR2 = 1.8 sum n ((n / m)^(2/3) - 1)` and
-#' `DI = (sum |n - m| + N - sum m) / (2N)`, the share of cases that would
-#' have to move cells for a perfect fit. The degrees of freedom are
-#' `min(sum_u (C_u - 1), N) - q`, with `C_u` the cells of multinomial `u`
-#' and `q` the free parameters (Latent GOLD's definition; Mplus does not
-#' bound by `N`). `p_value` is the chi-square tail of `L2`, `X2` and `CR2`;
-#' it is `NA` when the degrees of freedom are not positive, and for the
-#' dissimilarity index, a descriptive measure. A joined `local_dependence`
-#' pair counts as its two items: a case that observed one of them is in the
-#' multinomial of that item alone.
+#' indicators) and by the indicators they observed. Each missing-data pattern
+#' `u` forms one multinomial of size `N_u`, and the expected count of a
+#' response pattern is `N_u` times the probability the model gives it. Summing
+#' over `I` observed patterns with observed counts `n` and expected counts `m`:
 #'
-#' With missing values each missing-data pattern's multinomial is compared
-#' with the model's marginal probabilities, which treats the set of
-#' indicators a case observed as fixed: the reference distributions assume
-#' the values are missing completely at random (MCAR). Under MAR, where
-#' missingness depends on the observed values, a correct model can be
-#' rejected; the bootstrap keeps each case's observed indicators and shares
-#' the assumption.
+#' ```
+#' L2 = 2 sum n log(n / m)
+#' X2 = sum n^2 / m - N
+#' CR2 = 1.8 sum n ((n / m)^(2/3) - 1)
+#' DI = (sum |n - m| + N - sum m) / (2N)
+#' ```
 #'
-#' Three kinds of fit have their own table, with the same statistics. With
-#' membership covariates the table is collapsed over them: a pattern's
-#' expected count is the sum of the probabilities the cases of its
-#' multinomial give it, each from its own covariates. In a two-level model
-#' the cells are the rows' patterns, with the class probabilities averaged
-#' over the group classes. Neither table has a chi-square reference, so
-#' `df` and `p_value` are `NA` and the bootstrap gives the p-value. In a
-#' transition model a cell is a unit's responses at all occasions (the
-#' Mplus TECH10 table), with degrees of freedom as above. The bootstrap
-#' keeps the covariates, groups and occasions as observed.
+#' Degrees of freedom are `min(sum_u (C_u - 1), N) - q`, where `C_u` is the
+#' cell count of multinomial `u` and `q` is the number of free parameters. This
+#' is the definition of Latent GOLD; Mplus does not bound by `N`. A joined
+#' `local_dependence` pair counts as its two items, and a case observing one
+#' item enters that item's multinomial alone.
+#'
+#' With missing values, each missing-data pattern is compared with the model's
+#' marginal probabilities, which assumes that the values are missing completely
+#' at random. When missingness depends on the observed values, a correct model
+#' can be rejected. The bootstrap keeps each case's observed indicators and
+#' shares the assumption.
+#'
+#' ## Special tables and bootstrap
+#'
+#' * Membership covariates: The table collapses over covariates by summing each
+#'   case's model probabilities, each from its own covariates.
+#' * Two-level models: Cells are row patterns with class probabilities averaged
+#'   over group classes.
+#' * Transition models: Cells are a unit's responses at all occasions (the
+#'   Mplus TECH10 table), with degrees of freedom as above.
+#'
+#' The tables with covariates and of two-level models have no chi-square
+#' reference, so `df` and `p_value` are `NA` and the bootstrap gives the
+#' p-value. The bootstrap keeps the covariates, groups, and occasions as
+#' observed.
 #'
 #' In sparse tables, where `X2` and `L2` differ markedly, the chi-square
-#' reference does not hold. `iter` replicates then draw `N` cases from the
-#' fitted model (keeping each case's observed indicators), refit the same
-#' model (its `fixed` blocks and constraints, with the fitted solution as
-#' the first start) and recompute the four statistics; `bootstrap_p` is
-#' `(1 + #{T* >= T}) / (V + 1)` over the `V` valid replicates, as in
-#' [bootstrap_lrt()]. A replicate is invalid when its refit fails or does
-#' not converge, or when its draw misses a category of an indicator, since
-#' its refit would then be a smaller model.
+#' reference does not hold. The `iter` replicates then draw `N` cases from the
+#' fitted model, keeping each case's observed indicators. Each replicate refits
+#' the model with its `fixed` blocks, constraints, and fitted solution as the
+#' first start, and recomputes the four statistics. The p-value is
+#' `bootstrap_p = (1 + #{T* >= T}) / (V + 1)` over the `V` valid replicates, as
+#' in [bootstrap_lrt()]. Replicates whose refit fails or does not converge, or
+#' whose draw misses a category of an indicator, are excluded. With fewer than
+#' half of the replicates valid, `bootstrap_p` is `NA`.
 #'
-#' A profile model (continuous indicators only) is tested on its moments
-#' (Mplus TECH13): Mardia's (1970) multivariate skewness and kurtosis of all
-#' indicators and of each pair, and each indicator's own skewness and excess
-#' kurtosis. `iter` samples drawn from the fitted model give each statistic's
-#' reference distribution. Each sample has its own parameters, drawn from the
-#' normal distribution of the estimates (observed information), so that their
-#' uncertainty enters; nothing is refitted, since the statistics are of the
-#' data alone. The p-value is two-sided, twice the smaller tail. A small
-#' one says that the mixture does not reproduce the shape of the data, as
-#' when the components are not normal or a class is missing. Mplus divides by
-#' `n - 1` in the variance of its univariate tests, which changes their value
-#' slightly and their p-value not at all.
-#'
-#' @param x A converged profile model from [lpa()], [multilpa()] or [fmm()]
-#'   whose indicators are all continuous, complete and not centred or scaled,
-#'   or a converged class model from [lca()], [multilca()] or [lta()]
-#'   whose indicators are all categorical or ordinal, in both cases without direct effects,
-#'   sampling weights, a survey design (`strata`, `fpc`) or a prior (other
-#'   than `bayes_constants(0, 0, 0)`, which is maximum likelihood). Membership
-#'   covariates and groups of several rows are allowed; a transition model
-#'   must have one transition matrix for all occasions and no covariates,
-#'   known classes or clusters. Missing indicator values are allowed.
-#' @param iter Number of parametric bootstrap replicates; `0` (default)
-#'   reports the asymptotic p-values only.
-#' @param seed `NULL`, or a whole number making the bootstrap reproducible.
-#' @param n_starts `NULL` (default) refits each replicate with the starts
-#'   the model was fitted with; a number overrides them. Class models only.
-#' @return A data frame of class `latents_table`, one row per statistic:
-#'   `statistic` (`"likelihood_ratio"`, `"pearson"`, `"cressie_read"`,
-#'   `"dissimilarity"`), `value`, `df`, `p_value`, `bootstrap_p`,
-#'   `bootstrap_se` (its Monte Carlo standard error) and `n_valid` (the valid
-#'   replicates; the bootstrap columns are `NA` when `iter = 0`). For a
-#'   profile model, one row per test: `statistic` (`"skewness"`,
-#'   `"kurtosis"`), `level` (`"multivariate"`, `"univariate"`,
-#'   `"bivariate"`), `indicator_1`, `indicator_2` (`NA` where the level has
-#'   none), `value`, `bootstrap_mean` and `bootstrap_sd` (of the simulated
-#'   samples), `bootstrap_p` and `n_valid`.
-#'
-#'   Errors: `latents_unsupported_fit_statistic` for a fit that mixes
-#'   continuous and categorical indicators, a count or censored indicator,
-#'   missing values of continuous indicators, a noise component, direct effects or a survey design, and for
-#'   a transition model with covariates, occasion-specific or second-order
-#'   transitions, movers and stayers, known classes or clusters;
-#'   `latents_unsupported_weights` for a weighted fit; `latents_no_converge`
-#'   for a fit that did not converge; `latents_unsupported_prior` for a fit
-#'   at a posterior mode; `latents_not_a_fit` for an object that is not a
-#'   fit; `latents_bad_argument` for a bad `iter`, `seed` or `n_starts`. A
-#'   bootstrap with invalid replicates warns (`latents_failed_replicates`).
+#' @param x A converged model object to evaluate. It must be a profile model
+#'   from [lpa()], [multilpa()], or [fmm()] whose indicators are all continuous,
+#'   complete, uncentred, and unscaled, or a class model from [lca()],
+#'   [multilca()], or [lta()] whose indicators are all categorical or ordinal.
+#'   Neither may include direct effects, a noise component, sampling weights, a
+#'   survey design (`strata`, `fpc`), or a prior other than
+#'   `bayes_constants(0, 0, 0)`, which is maximum likelihood. Membership
+#'   covariates and multi-row groups are allowed, and a class model may have
+#'   missing indicator values. A transition model must use one transition matrix
+#'   across all occasions and have no covariates, movers and stayers, known
+#'   classes, or clusters.
+#' @param iter The number of parametric bootstrap replicates, defaulting to
+#'   `0L` for asymptotic p-values only. A positive number must be at least `2`.
+#' @param seed A whole number or `NULL` (the default) to make the bootstrap
+#'   reproducible.
+#' @param n_starts The number of starts used when refitting bootstrap
+#'   replicates, defaulting to `NULL` to reuse the model's original starts. It
+#'   applies only to class models and cannot be given for a profile model.
+#' @return
+#' A data frame of one row per statistic for class and transition models, with
+#' columns `statistic` (`"likelihood_ratio"`, `"pearson"`, `"cressie_read"`,
+#' `"dissimilarity"`), `value`, `df`, `p_value`, `bootstrap_p`, `bootstrap_se`
+#' (the Monte Carlo standard error of `bootstrap_p`), and `n_valid` (the valid
+#' replicates). All bootstrap columns are `NA` when `iter = 0`. For profile
+#' models, one row per test with `statistic` (`"skewness"`, `"kurtosis"`),
+#' `level` (`"multivariate"`, `"univariate"`, `"bivariate"`), `indicator_1`,
+#' `indicator_2` (`NA` when absent), `value`, `bootstrap_mean` and
+#' `bootstrap_sd` (of the simulated samples), `bootstrap_p`, and `n_valid`.
 #' @references
-#' Agresti, A. (2013). *Categorical data analysis* (3rd ed.). Wiley.
+#' Agresti, A. (2013). _Categorical data analysis_ (3rd ed.). Wiley.
 #'
 #' Cressie, N., & Read, T. R. C. (1984). Multinomial goodness-of-fit tests.
-#' *Journal of the Royal Statistical Society B*, 46(3), 440-464.
+#' _Journal of the Royal Statistical Society B_, 46(3), 440-464.
 #'
 #' Langeheine, R., Pannekoek, J., & van de Pol, F. (1996). Bootstrapping
-#' goodness-of-fit measures in categorical data analysis. *Sociological
-#' Methods & Research*, 24(4), 492-516.
+#' goodness-of-fit measures in categorical data analysis. _Sociological Methods
+#' & Research_, 24(4), 492-516.
 #'
 #' Mardia, K. V. (1970). Measures of multivariate skewness and kurtosis with
-#' applications. *Biometrika*, 57(3), 519-530.
+#' applications. _Biometrika_, 57(3), 519-530.
 #'
-#' Vermunt, J. K., & Magidson, J. (2016). *Technical guide for Latent GOLD
-#' 5.1: Basic, advanced, and syntax*. Statistical Innovations.
-#' @seealso [get_response_patterns()] for the cells; [get_residuals()] for
-#'   bivariate residuals; [bootstrap_lrt()] for comparing class counts.
+#' Vermunt, J. K., & Magidson, J. (2016). _Technical guide for Latent GOLD 5.1:
+#' Basic, advanced, and syntax_. Statistical Innovations.
+#' @seealso
+#' [get_response_patterns()] for the cells, [get_residuals()] for bivariate
+#' residuals, and [bootstrap_lrt()] for comparing class counts.
 #' @examples
 #' fit <- lca(student_esm, c("time_with_friends", "on_social_media", "sports",
 #'                          "tv_video_games"),
@@ -504,34 +513,51 @@ goodness_of_fit <- function(x, iter = 0L, seed = NULL, n_starts = NULL) {
 #' Get the response patterns, with their observed and model-implied counts
 #'
 #' @description
-#' `get_response_patterns()` returns one row per observed response pattern
-#' of a latent class model: how often it was observed, how often the model
-#' expects it, the standardized residual, and its contributions to the
-#' Pearson and likelihood-ratio statistics of [goodness_of_fit()]. It is the
-#' table Mplus prints under TECH10.
+#' `get_response_patterns()` returns a table with one row per observed response
+#' pattern in a latent class model. For each pattern, it reports the observed
+#' count, the model-expected count, the standardized residual, and the
+#' contributions to the Pearson and likelihood-ratio statistics from
+#' [goodness_of_fit()]. It is the table Mplus prints under TECH10.
 #'
 #' @details
-#' The standardized residual is `(n - m) / sqrt(m (1 - m / N_u))`, the
-#' Mplus z-score, with `n` and `m` the observed and expected counts and
-#' `N_u` the cases that observed the same indicators. The Pearson
-#' contribution is `(n - m)^2 / m` and the likelihood-ratio contribution
-#' `2 n log(n / m)`; patterns never observed are not listed, and their
-#' expected counts make up the rest of `X2`.
+#' Each row summarizes an observed pattern rather than every theoretically
+#' possible pattern. Patterns that never occur in the data are omitted, and
+#' their expected counts make up the rest of `X2`.
 #'
-#' @inheritParams goodness_of_fit
-#' @return A data frame of class `latents_table`, one row per observed
-#'   pattern, ordered by the indicators' categories: `pattern` (the
-#'   categories in the order of the indicators, separated by spaces, `.`
-#'   for a missing value; each row is one response, so two rows can print
-#'   alike when a category holds a space),
-#'   `observed_indicators`, `observed`, `expected`, `standardized_residual`,
-#'   `pearson` and `likelihood_ratio`.
+#' The table computes three quantities from observed counts `n` and expected
+#' counts `m`:
 #'
-#'   Errors: as [goodness_of_fit()].
+#' * Standardized residual: `(n - m) / sqrt(m * (1 - m / N_u))`, the Mplus
+#'   z-score, where `N_u` denotes the number of cases that observed the same
+#'   indicators.
+#' * Pearson contribution: `(n - m)^2 / m`.
+#' * Likelihood-ratio contribution: `2 * n * log(n / m)`.
+#'
+#' @param x A converged model from [lca()], [multilca()], or [lta()] whose
+#'   indicators are all categorical or ordinal. The model cannot include direct
+#'   effects, sampling weights, a survey design (`strata`, `fpc`), or a prior
+#'   other than `bayes_constants(0, 0, 0)` (maximum likelihood). Membership
+#'   covariates and multi-row groups are allowed, and missing indicator values
+#'   are permitted. A transition model must use one transition matrix across all
+#'   occasions without covariates, known classes, or clusters.
+#' @return
+#' A data frame with one row per observed pattern, ordered by the indicators'
+#' categories:
+#'
+#' * `pattern`: Indicator categories in indicator order, separated by spaces,
+#'   with `.` for missing values. Each row represents one response, so two rows
+#'   can print identically when a category contains a space.
+#' * `observed_indicators`: Number of indicators observed in the pattern.
+#' * `observed`: Observed count of the pattern.
+#' * `expected`: Model-expected count of the pattern.
+#' * `standardized_residual`: Standardized residual z-score.
+#' * `pearson`: Contribution to the Pearson chi-square statistic.
+#' * `likelihood_ratio`: Contribution to the likelihood-ratio statistic.
 #' @references
-#' Muthén, L. K., & Muthén, B. O. (1998-2017). *Mplus user's guide* (8th
-#' ed.), TECH10. Muthén & Muthén.
-#' @seealso [goodness_of_fit()] for the overall statistics.
+#' Muth\enc{é}{e}n, L. K., & Muth\enc{é}{e}n, B. O. (1998-2017). _Mplus user's
+#' guide_ (8th ed.), TECH10. Muth\enc{é}{e}n & Muth\enc{é}{e}n.
+#' @seealso
+#' [goodness_of_fit()] for the overall statistics.
 #' @examples
 #' fit <- lca(student_esm, c("time_with_friends", "on_social_media", "sports",
 #'                          "tv_video_games"),

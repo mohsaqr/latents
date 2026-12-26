@@ -7,59 +7,55 @@
 get_scoring(x)
 }
 \arguments{
-\item{x}{A single-level fit from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}} or
-\code{\link[=multilca]{multilca()}}, with continuous and categorical indicators and with or
-without covariates of class membership.}
+\item{x}{A fitted object from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}}, or
+\code{\link[=multilca]{multilca()}} for a single-level model. It takes continuous and categorical
+indicators, with or without covariates of class membership. A fit with group
+classes or repeated rows per group, a noise component, ordinal, count or
+censored indicators, direct effects, local dependence, known classes, a
+non-normal within-profile distribution, or centred or scaled indicators has
+no scoring equations here.}
 }
 \value{
-A base \code{data.frame}, one row per profile and term: \code{profile},
-\code{term} (\code{"intercept"}, \code{"linear"}, \code{"quadratic"}, \code{"category"} or
-\code{"covariate"}), \code{indicator} (the indicator or covariate; \code{NA} for the
-intercept), \code{indicator_2} (the second indicator of a quadratic term,
+A data frame with one row per profile and term. Its columns are \code{profile},
+\code{term} (\code{"intercept"}, \code{"linear"}, \code{"quadratic"}, \code{"category"}, or
+\code{"covariate"}), \code{indicator} (the indicator or covariate name, or \code{NA} for
+the intercept), \code{indicator_2} (the second indicator of a quadratic term,
 otherwise \code{NA}), \code{category} (the category of a categorical indicator,
-otherwise \code{NA}) and \code{coefficient}.
+otherwise \code{NA}), and \code{coefficient}.
 }
 \description{
 \code{get_scoring()} returns the classification rule of a fitted latent profile
-or latent class model as a table of scoring equations, so that the
-posterior class probabilities of a new observation can be computed outside
-R.
+or latent class model as a table of scoring equations. Researchers can use
+this table to compute posterior class probabilities for new observations
+outside R.
 }
 \details{
-For each profile the score of an observation is the sum of
+To score an observation for a given profile, add the terms that apply to
+that profile:
 \itemize{
-\item the profile's \code{"intercept"};
-\item for every continuous indicator, its \code{"linear"} coefficient times the
-indicator's value;
-\item for every \code{"quadratic"} row, its coefficient times the product of the
-values of \code{indicator} and \code{indicator_2} (the square when they are the
-same);
-\item for every categorical indicator, the \code{"category"} coefficient of the
-category the observation shows;
-\item for every membership covariate, its \code{"covariate"} coefficient times the
-covariate's value.
+\item The profile's \code{"intercept"}.
+\item For each continuous indicator, its \code{"linear"} coefficient multiplied by
+the indicator's value.
+\item For each \code{"quadratic"} row, its coefficient multiplied by the product of
+\code{indicator} and \code{indicator_2} (the square when both names match).
+\item For each categorical indicator, the \code{"category"} coefficient for the
+category observed on that row.
+\item For each membership covariate, its \code{"covariate"} coefficient multiplied by
+the covariate's value.
 }
 
-The posterior probability of a profile is the exponential of its score
-divided by the sum of the exponentials of all profiles' scores, and the
-predicted profile is the one with the largest score. The probabilities
-equal \code{predict(x, newdata, type = "posterior")}.
+Compute the posterior probability of a profile by taking the exponential of
+its score and dividing by the sum of exponentials across all profiles. The
+predicted profile is the one with the largest score. These probabilities
+match \code{predict(x, newdata, type = "posterior")}.
 
-Quadratic terms that are the same in every profile cancel in that ratio
-and are left out, so a model with equal variances or one equal covariance
-matrix has a linear rule. A row with a missing categorical indicator is
-scored exactly by leaving that indicator's term out. A missing continuous
-indicator has no such rule: use \code{\link[=latents-predict]{predict()}} for those
-rows.
+When the quadratic terms are all identical in every profile, they cancel in
+that ratio and are omitted. As a result, a model with equal variances or one
+equal covariance matrix yields a linear rule. A row with a missing
+categorical indicator is scored exactly by omitting that indicator's term.
+Missing continuous indicators have no closed scoring rule here, so use
+\code{predict()} for those rows.
 }
-\section{Conditions}{
- \code{latents_not_a_fit} when \code{x} is not a profile or
-class fit; \code{latents_unsupported_scoring} when the fit has no closed
-scoring rule here: a two-level model, a noise component, ordinal, count
-or censored indicators, direct effects, local dependence, known classes,
-or centred or scaled indicators.
-}
-
 \examples{
 profiles <- lpa(faithful, c("eruptions", "waiting"), n_profiles = 2,
                 n_starts = 2, seed = 1)
@@ -68,9 +64,9 @@ get_scoring(profiles)
 \references{
 McLachlan, G. J., & Peel, D. (2000). Finite mixture models. Wiley.
 
-Vermunt, J. K., & Magidson, J. (2016). Technical guide for Latent GOLD
-5.1: Basic, advanced, and syntax. Statistical Innovations.
+Vermunt, J. K., & Magidson, J. (2016). Technical guide for Latent GOLD 5.1:
+Basic, advanced, and syntax. Statistical Innovations.
 }
 \seealso{
-\code{\link[=latents-predict]{predict()}} for the same probabilities in R.
+\code{predict()} for the same probabilities in R.
 }

@@ -2,59 +2,52 @@
 % Please edit documentation in R/wildcards.R
 \name{plot_trust}
 \alias{plot_trust}
-\title{Plot whether each candidate of a grid converged, lies on a boundary and
-replicated its best log likelihood}
+\title{Plot whether each candidate of a grid converged, lies on a boundary and replicated its best log likelihood}
 \usage{
 plot_trust(x, main = NULL, subtitle = NULL)
 }
 \arguments{
-\item{x}{An enumeration grid from \code{\link[=enumerate_lpa]{enumerate_lpa()}}, \code{\link[=enumerate_lca]{enumerate_lca()}},
-\code{\link[=enumerate_classes]{enumerate_classes()}} or \code{\link[=enumerate_regressions]{enumerate_regressions()}}. A grid of
-group-class families (\code{enumerate_classes(family = )}) has no such view
-and is refused.}
+\item{x}{An enumeration grid produced by \code{\link[=enumerate_lpa]{enumerate_lpa()}},
+\code{\link[=enumerate_lca]{enumerate_lca()}}, \code{\link[=enumerate_classes]{enumerate_classes()}}, or \code{\link[=enumerate_regressions]{enumerate_regressions()}}.
+Grids of group-class families from \code{enumerate_classes(family = )} do not
+have this view and are not accepted. A grid over distributions,
+\code{enumerate_lpa(distribution = )}, is not accepted.}
 
-\item{main, subtitle}{Title and subtitle of the plot. \code{NULL} (default)
-keeps the view's own text.}
+\item{main}{Title of the plot. The default is \code{NULL}, which keeps the view's
+own text. Supplying a character value replaces that title.}
+
+\item{subtitle}{Subtitle of the plot. The default is \code{NULL}, which keeps the
+view's own text. Supplying a character value replaces that subtitle.}
 }
 \value{
-A ggplot object.
-
-Errors:
-\itemize{
-\item \code{latents_nothing_to_plot} when the package returned \code{x} but this
-function has no plot of it: a fitted model, a comparison or another
-result, or a grid of group-class families. For an object of the wrong
-kind, the message names the plot functions that apply to it;
-\item \code{latents_not_a_fit} when \code{x} is not a fit, grid or other result of the
-package, for example a data frame;
-\item \code{latents_missing_package} when ggplot2 is not installed.
-}
+A \code{ggplot} object.
 }
 \description{
-\code{plot_trust()} plots whether the estimate of each candidate of an enumeration
-grid can be relied on: did it converge, is it on a boundary, and did more
-than one start reach its best log likelihood.
+\code{plot_trust()} shows whether each candidate in an enumeration grid can be
+trusted. It displays convergence status, boundary estimates, and whether
+multiple starts reached the best log likelihood. Researchers use it to
+screen candidate models before choosing a final specification.
 }
 \details{
-The x-axis is the number of classes and the y-axis the number of group
-classes, so each tile is one candidate. A grid with several covariance
-structures has one panel per structure. The fill and the text of a tile
-give the status of the candidate:
+The horizontal axis shows the number of classes and the vertical axis shows
+the number of group classes, so each tile represents one candidate. Grids
+with multiple covariance structures display one panel per structure. Tile
+fill and text report the candidate's status:
 \itemize{
-\item \code{replicated}: converged, and two or more starts reached the best log
-likelihood;
-\item \code{once}: converged, but only one start reached the best log likelihood,
-so a higher maximum may exist;
-\item \code{n/a}: converged, with no replication count stored;
-\item \code{boundary}: converged with an estimate on the boundary of the
-parameter space;
-\item \verb{not conv.}: the best start did not converge;
-\item \verb{not fitted}: the candidate has no log likelihood.
+\item \code{replicated}: The fit converged and at least two starts reached the best
+log likelihood.
+\item \code{once}: The fit converged, but only one start reached the best log
+likelihood, so a higher maximum may exist.
+\item \code{n/a}: The fit converged, and no replication count was stored.
+\item \code{boundary}: The fit converged with an estimate on the boundary of the
+parameter space. A regression grid does not record this.
+\item \verb{not conv.}: The best start did not converge.
+\item \verb{not fitted}: The candidate has no log likelihood.
 }
 
-Under the status the tile gives the number of starts that reached the
-best log likelihood, for example \verb{2x}. Replication does not prove that
-the global maximum was found.
+Below the status label, each tile prints the number of starts that reached
+the best log likelihood, such as \verb{2x}, when that number is stored.
+Replication does not prove that the global maximum was found.
 }
 \examples{
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
@@ -65,6 +58,6 @@ plot_trust(grid)
 \dontshow{\}) # examplesIf}
 }
 \seealso{
-\code{\link[=get_replication]{get_replication()}} for the counts of starts as a table;
-\code{\link[=get_candidates]{get_candidates()}} for \code{converged} and \code{boundary}; \code{\link[=plot_selection]{plot_selection()}}.
+\code{\link[=get_replication]{get_replication()}} for the counts of starts as a table. \code{\link[=get_candidates]{get_candidates()}}
+for \code{converged} and \code{boundary}. \code{\link[=plot_selection]{plot_selection()}}.
 }

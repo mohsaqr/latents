@@ -7,47 +7,53 @@
 polish(x, tol = 1e-12)
 }
 \arguments{
-\item{x}{A fitted model:
-\itemize{
-\item from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}} or \code{\link[=multilpa]{multilpa()}} with profiles
-(\code{family = "profiles"}) and continuous, binary or nominal indicators,
-without covariates, a prior or a noise component, and with no variance
-or probability at its bound. Fixed and equal means and variances
-(\code{constraints}) are kept: the search moves their free coordinates
-only. Constrained response probabilities or class proportions and
-fits with ordinal or count indicators are not taken yet; a factor
-mixture is refused because \code{\link[=fmm]{fmm()}} takes its starts to the maximum
-itself;
-\item from \code{\link[=mixture_regression]{mixture_regression()}}, with no estimate at a bound and no
-separating class; fixed and equal coefficients are kept. Growth
-mixtures are finished by a quasi-Newton search when they are fitted
-and are not taken.
-}}
+\item{x}{A fitted model to refine, which must have converged. It can come
+from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, or \code{\link[=multilpa]{multilpa()}} when using profiles
+(\code{family = "profiles"}) with continuous, binary, or nominal indicators, and
+without covariates, a prior, a noise component, or estimates at a boundary.
+Fixed and equal means and variances are preserved during the search, while
+constrained response probabilities, constrained class proportions, ordinal
+or count indicators, and fits made in stages are not accepted. Factor
+mixtures are not accepted because \code{\link[=fmm]{fmm()}} takes its starts to the maximum
+itself. It can also come from \code{\link[=mixture_regression]{mixture_regression()}} without estimates at a
+boundary or a separating class, keeping fixed and equal coefficients; fits
+with several outcomes are not accepted, nor are growth mixtures, which are
+finished by a quasi-Newton search when they are fitted.}
 
-\item{tol}{The convergence tolerance: of the refit from the polished
-estimates, and of the quasi-Newton search.}
+\item{tol}{A single positive number setting the convergence tolerance for
+the quasi-Newton search and, for a profile model, the refit from the
+polished estimates. The default is \code{1e-12}. Changing it tightens or loosens
+how close they must come before stopping.}
 }
 \value{
-The fitted model, of the same class as \code{x}, at the polished
-estimates. \code{get_results(fit, "fit")} describes it as it does any fit. A
-mixture regression keeps its record of starts, and its standard errors
-are recomputed at the polished estimates. A profile fit keeps its
-sampling design (\code{strata}, \code{fpc}).
-A fit that cannot be polished is refused with a \code{latents_bad_argument}
-error; a search, or a refit, that does not raise the log likelihood
-returns \code{x} with a \code{latents_not_polished} warning.
+The fitted model, of the same class as \code{x}, evaluated at the polished
+estimates. \code{get_results(fit, "fit")} summarizes it like any other fit. A
+mixture regression keeps its record of starts and has its standard errors
+recomputed at the polished estimates. A profile fit keeps its sampling
+design (\code{strata}, \code{fpc}).
 }
 \description{
-\code{polish()} takes a fitted model the last distance to its maximum. EM is
-reliable from far away and slow close to a maximum, and its stopping rule,
-a small change in the log likelihood between iterations, is met a little
-short of it: by about 1e-5 in an estimate where profiles overlap. From the
-fitted estimates \code{polish()} maximises the log likelihood by a quasi-Newton
-search (L-BFGS-B) with the analytic scores, takes Newton steps until the
-scores vanish, then refits the model from that point, so the result is a
-fit like any other. The log likelihood never
-falls. Fitting itself is unchanged; \code{polish()} is for results compared
-with another program digit by digit.
+\code{polish()} takes a fitted model the last distance to its maximum.
+Expectation-maximization is reliable far from a solution but slows near a
+maximum, and its stopping rule, a small change in the log likelihood between
+iterations, is met a little short of it: by about \code{1e-5} in an estimate
+where profiles overlap. Starting from the fitted estimates, \code{polish()}
+maximizes the log likelihood with a quasi-Newton search (L-BFGS-B) and takes
+Newton steps until the derivatives of the log likelihood vanish or stop
+shrinking. A profile model is then refitted from that point, so the result
+is a standard fit. The log likelihood never falls. Use it when you need
+estimates closer to the maximum for digit-by-digit comparison with another
+program.
+}
+\details{
+\subsection{Comparing log likelihoods}{
+
+The refit of a profile model climbs from the adjusted estimates and can
+still land below the original fit at another stationary point. When the
+search ends at a lower log likelihood, or the polished log likelihood falls
+below the original value beyond a small rounding margin, the function
+returns the original fit unchanged with a warning.
+}
 }
 \examples{
 fit <- lpa(iris, c("Sepal.Length", "Sepal.Width", "Petal.Length"),
@@ -59,4 +65,7 @@ logLik(polished) - logLik(fit)
 Byrd, R. H., Lu, P., Nocedal, J., & Zhu, C. (1995). A limited memory
 algorithm for bound constrained optimization. \emph{SIAM Journal on Scientific
 Computing}, 16(5), 1190-1208. \doi{10.1137/0916069}
+}
+\seealso{
+\code{\link[=get_results]{get_results()}}, \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}}, \code{\link[=mixture_regression]{mixture_regression()}}.
 }

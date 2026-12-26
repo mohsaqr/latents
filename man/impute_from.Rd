@@ -7,82 +7,90 @@
 impute_from(x, m = 5, parameters = c("bootstrap", "estimates"), seed = NULL)
 }
 \arguments{
-\item{x}{A model fitted by \code{\link[=lpa]{lpa()}} or \code{\link[=lca]{lca()}} with \code{missing = "fiml"}:
-single-level, with continuous indicators whose covariance within classes
-is diagonal, categorical (nominal) indicators, or both.}
+\item{x}{A fitted model from \code{\link[=lpa]{lpa()}} or \code{\link[=lca]{lca()}} estimated with
+\code{missing = "fiml"}. The model must be single-level and may include
+continuous indicators with diagonal within-class covariances, categorical
+(nominal) indicators, or both. Models with two-level structure, covariates,
+transitions, known classes, full within-class covariances, ordinal, count,
+or censored indicators, direct effects, joined items, a noise component,
+weights, centring, or scaling are not supported. At least one indicator
+value must be missing.}
 
-\item{m}{The number of completed data sets (default 5), a whole number of
-at least 2.}
+\item{m}{The number of completed datasets to generate, given as a single
+whole number of at least \code{2}. The default is \code{5}. Changing \code{m} increases or
+decreases the number of imputed datasets returned and the number of
+bootstrap refits performed.}
 
-\item{parameters}{Where each imputation's parameters come from:
-\itemize{
-\item \code{"bootstrap"} (default): a refit on a bootstrap sample of the rows, so
-that the imputations are proper;
-\item \code{"estimates"}: the fitted estimates in every imputation. No model is
-refitted, and the imputations leave out the uncertainty of the
-parameters, so pooled standard errors are too small; for a quick look
-and for checking the draws.
-}}
+\item{parameters}{Controls where each imputation's model parameters come
+from. The default is \code{"bootstrap"}, which refits the model to a bootstrap
+sample of the rows so the imputations are proper. Choosing \code{"estimates"}
+reuses the original fitted estimates in every imputation without refitting,
+which omits parameter uncertainty and produces pooled standard errors that
+are too small; use \code{"estimates"} for a quick check of the draws.}
 
-\item{seed}{\code{NULL}, or a single whole number that makes the imputations
-reproducible. The caller's random number stream is left as it was.}
+\item{seed}{Either \code{NULL} or a single whole number used to make the
+imputations reproducible. The default is \code{NULL}. Supplying a seed fixes the
+random draws without altering the caller's random number stream.}
 }
 \value{
-An object of class \code{latents_imputations}: a list of \code{m} data
-frames, each the fitted data with the same rows, columns and column
-types and no missing value among the indicators. Printing it shows how
-many values were imputed in each indicator. \code{as.data.frame()} stacks the
-completed data sets, one row per imputation and row of the data, under
-a first column \code{imputation}; \code{as.data.frame(x, what = "imputed")} gives
-one row per indicator: \code{indicator}, \code{n_missing} (cells imputed in each
-data set) and \code{share_missing}.
+The function returns a list of \code{m} data frames, each matching the fitted
+data in rows, columns, and column types, with no missing values remaining in
+the indicators.
+\itemize{
+\item Printing the object reports how many values were imputed in each
+indicator.
+\item Calling \code{as.data.frame()} stacks the completed datasets into one table
+with one row per imputation and row of the data, under a first column
+\code{imputation}.
+\item Calling \code{as.data.frame(x, what = "imputed")} returns a summary table with
+one row per indicator containing \code{indicator}, \code{n_missing} (cells imputed
+in each dataset), and \code{share_missing}.
+}
 }
 \description{
-\code{impute_from()} returns completed copies of the data a latent class or
-profile model was fitted to, with each missing indicator value drawn from
-the fitted model. The completed data sets are in the form
-\code{\link[=pool_imputations]{pool_imputations()}} accepts.
+\code{impute_from()} returns completed copies of the dataset used to fit a latent
+class or profile model. Each missing indicator value is drawn from the
+fitted model so that the completed datasets match the format expected by
+\code{\link[=pool_imputations]{pool_imputations()}}.
 
-Each imputation refits the model to a bootstrap sample of the rows, draws
-every row's class from its posterior probabilities under the refitted
-parameters given the values the row has, and draws each missing value from
-the distribution of its indicator in that class (Vermunt, van Ginkel, van
-der Ark and Sijtsma 2008). The bootstrap refit carries the uncertainty of
-the model's parameters into the imputations; the two draws carry the
-uncertainty of the class and of the value.
+For each imputation, the function refits the model to a bootstrap sample of
+the rows. It then draws each row's latent class from the posterior
+probabilities under the refitted parameters given the row's observed values,
+and draws each missing value from that indicator's class-specific
+distribution (Vermunt, van Ginkel, van der Ark and Sijtsma 2008). The
+bootstrap refit carries parameter uncertainty into the imputations, while
+the two draws carry class and value uncertainty.
 }
 \details{
-The model is the imputation model: the associations among the indicators
-that it reproduces are those the imputed values have. A model with enough
-classes to describe the associations is what matters here, rather than
-one whose classes are interpretable, so an imputation model usually has
-more classes than the model chosen for interpretation. A variable that
-the later analysis relates to the indicators belongs among the model's
-indicators, or its association with the imputed values is drawn as zero
-within classes.
+\subsection{Imputation model choices}{
 
-A row with every indicator missing has no posterior; its class is drawn
-from the class sizes. Columns of the data that are not indicators are
-returned as they are, including their missing values.
-
-Every bootstrap refit starts from the fitted solution. A refit that fails
-or does not converge stops the imputation with \code{latents_imputation_failed}
-instead of being replaced by another sample, which would favour the
-samples that are easy to fit.
-}
-\section{Conditions}{
-
-\code{latents_not_a_fit} when \code{x} is not a fitted model of the package;
-\code{latents_unsupported_imputation} for a model the imputation does not
-cover (two-level, with covariates, transitions, known classes, a full
-covariance within classes, ordinal, count or censored indicators, direct
-effects, joined items, a noise component, weights, centring or scaling);
-\code{latents_bad_argument} for a bad \code{m}, \code{parameters} or \code{seed};
-\code{latents_nothing_to_impute} when no indicator value is missing;
-\code{latents_imputation_failed} when a bootstrap refit fails or does not
-converge (the message names the imputation and gives the reason).
+Treat the fitted model as an imputation model rather than an interpretive
+model. Its imputed values reproduce the associations among the indicators
+that the model represents. Because reproducing associations matters more
+than class interpretability, an imputation model usually has more classes
+than the model chosen for final reporting. Any variable whose association
+with the indicators will be examined later should be included among the
+model's indicators; otherwise its within-class association with the imputed
+values is drawn as zero.
 }
 
+\subsection{Missing rows and untouched columns}{
+
+A row with no observed indicators has no posterior class probabilities, so
+its class is drawn from the overall class proportions. Columns that are not
+indicators are returned unchanged, including any missing values they
+contain.
+}
+
+\subsection{Starting values and refits}{
+
+Every bootstrap refit starts from the original fitted solution. If a refit
+fails, does not converge, or its sample lacks a category of a categorical
+indicator, imputation stops with a failure message instead of substituting
+another bootstrap sample. Replacing failed samples would favour samples that
+are easier to fit.
+}
+}
 \examples{
 set.seed(3)
 truth <- sample(2, 200, replace = TRUE)
@@ -99,15 +107,15 @@ completed
 head(as.data.frame(completed))
 }
 \references{
-Vermunt, J. K., van Ginkel, J. R., van der Ark, L. A., & Sijtsma, K.
-(2008). Multiple imputation of incomplete categorical data using latent
-class analysis. \emph{Sociological Methodology}, 38(1), 369-397.
+Vermunt, J. K., van Ginkel, J. R., van der Ark, L. A., & Sijtsma, K. (2008).
+Multiple imputation of incomplete categorical data using latent class
+analysis. \emph{Sociological Methodology}, 38(1), 369-397.
 
-Vidotto, D., Vermunt, J. K., & Kaptein, M. C. (2015). Multiple imputation
-of missing categorical data using latent class models: State of the art.
+Vidotto, D., Vermunt, J. K., & Kaptein, M. C. (2015). Multiple imputation of
+missing categorical data using latent class models: State of the art.
 \emph{Psychological Test and Assessment Modeling}, 57(4), 542-576.
 }
 \seealso{
-\code{\link[=pool_imputations]{pool_imputations()}} to fit a model to each completed data set
-and pool the results.
+\code{\link[=pool_imputations]{pool_imputations()}} to fit a model to each completed dataset and pool the
+results.
 }

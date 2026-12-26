@@ -1,262 +1,240 @@
-#' Predict class membership or outcomes from a fitted model, and simulate data
-#' from it
+#' Predict class membership or outcomes from a fitted model, and simulate data from it
 #'
 #' @description
-#' `predict()` applies a fitted model to the original sample or new
-#' observations to obtain class membership probabilities or predicted outcomes.
+#' `predict()` applies a fitted model to the original sample or to new
+#' observations. It returns class membership probabilities, predicted outcomes,
+#' or log densities for scoring.
 #'
-#' For latent profile and class models, it estimates each observation's
-#' probability of belonging to each class, given its observed indicators, and
-#' identifies the most probable class. These probabilities express uncertainty
-#' in classification; the assigned class provides a discrete summary of that
-#' uncertainty.
+#' For latent profile and class models, `predict()` estimates each
+#' observation's probability of belonging to each class given its indicators.
+#' It also identifies the most probable class. These probabilities show
+#' classification uncertainty, and the assigned class summarizes that
+#' uncertainty in one label.
 #'
-#' For mixture regression models, it predicts outcomes from the relationships
-#' estimated within each class, either separately by class or averaged over
-#' class membership probabilities. Growth mixture models also provide
-#' individual trajectories informed by the person's observed outcomes.
+#' For mixture regression models, `predict()` computes outcomes from the
+#' class-specific relationships, either per class or averaged over class
+#' membership probabilities. Growth mixture models also return individual
+#' trajectories informed by the person's observed outcomes.
 #'
-#' `simulate()` generates replicate outcomes under a fitted mixture regression
-#' or growth mixture model, preserving the original predictors and grouping
-#' structure. The simulations reflect the model's assumed variation in class
-#' membership and outcomes while holding the estimated parameters fixed.
+#' `simulate()` draws replicate outcomes from a fitted mixture regression or
+#' growth mixture model while keeping the original predictors and grouping
+#' structure. The draws reflect assumed variation in class membership and
+#' outcomes with estimated parameters held fixed.
 #'
 #' @details
-#' For [multilpa()] and
-#' [multilca()] models, it evaluates the E-step
+#' ## Classification and density predictions
+#'
+#' For [multilpa()] and [multilca()] models, `predict()` evaluates the E-step
 #' at the estimated parameters using the fitted categorical levels, centering,
-#' and missing-data rules. Applying it to the estimation data reproduces the
-#' fitted posterior probabilities for classified observations. In a two-level
-#' model, groups in `newdata` are treated as new groups and classified using
-#' their supplied observations.
-#' With membership covariates, a row's prior class probabilities are those
-#' its covariates in `newdata` give under the fitted membership regression.
+#' and missing-data rules. Running it on the training data reproduces the
+#' fitted posterior probabilities for classified rows. In a two-level model,
+#' groups in `newdata` are treated as new groups and classified from their
+#' supplied rows. When membership covariates are present, prior class
+#' probabilities come from those covariates in `newdata` under the fitted
+#' membership regression.
+#'
 #' For a latent transition model, each row of `newdata` is one occasion of a
-#' unit (`id` and `time` as in the fit), and the probabilities are the
-#' filtered ones of [get_filtered()]: of each profile given the unit's rows
-#' up to and including that occasion.
-#' With the default `drop_empty = TRUE`, rows with every indicator missing
-#' retain their position but have `NA` for the predicted profile and its
-#' probabilities. A group is unclassified only when none of its rows has an
-#' observed indicator. Fitted rows with zero sampling weight keep their
-#' predicted profile and probabilities under either setting of `drop_empty`,
-#' as in `get_results(x, "assignments")`. New-data prediction does not apply
-#' sampling weights. These exclusions apply to classification output;
-#' density predictions retain each row's evaluated log density.
-#' For a model with a noise component, prediction supports complete rows and,
-#' under `missing = "fiml"`, rows with every indicator missing. Partially
-#' observed rows are unsupported because the fitted noise hypervolume does
-#' not specify their marginal density. An entirely missing row has log
-#' density zero, including under the noise component.
+#' unit (`id` and `time` as in the fit). The returned probabilities are
+#' filtered probabilities from [get_filtered()]: each profile given the unit's
+#' rows up to and including that occasion. A row with all indicators missing
+#' also has filtered probabilities, from the unit's earlier rows.
 #'
-#' For growth mixtures (`mixture_regression(random = )`),
-#' individuals and clusters in `newdata` are treated as new units. Class mean
-#' trajectories require only predictors; posterior class probabilities,
-#' individual trajectories, and empirical Bayes random effects also require
-#' observed outcomes.
+#' In a profile or class model with `drop_empty = TRUE` (the default), rows
+#' with all indicators missing stay in place with `NA` for the predicted
+#' profile and probabilities. A group stays unclassified only when none of its
+#' rows has an observed indicator. Fitted rows with zero sampling weight keep
+#' their predicted profile and probabilities under either `drop_empty` setting,
+#' matching `get_results(x, "assignments")`. New-data prediction does not apply
+#' sampling weights.
 #'
-#' `simulate()` draws new outcomes on the fitted design of a mixture
-#' regression or growth mixture: class memberships from the fitted mixing
-#' model (group classes first in a two-level model), random effects from
-#' each class's covariance, then outcomes from each row's class regression.
-#' A regression with known classes (`known_class`) keeps each person's
-#' known class and draws from that known class's mixture. A two-part growth
-#' mixture draws, for every fitted row, whether there is any amount and the
-#' amount, with the random effects of the two parts drawn jointly; under
-#' `positive = "normal"` a draw with an amount that is not positive is
-#' refused (`latents_unsupported_simulation`). A regression with several
-#' outcomes draws every outcome in the unit's class, the Gaussian outcomes
-#' with random effects or a residual covariance jointly within the unit.
+#' These exclusions apply to classification outputs, whereas density
+#' predictions keep each row's evaluated log density. For models with a noise
+#' component, prediction supports complete rows and, under `missing = "fiml"`,
+#' rows with all indicators missing. Partially observed rows are not supported
+#' because the noise hypervolume does not define their marginal density. A
+#' completely missing row has log density `0`, including under a noise
+#' component.
 #'
-#' A survival mixture describes the time to the event and not the
-#' censoring. Its draws take the censoring times of the conditional
-#' bootstrap for censored data (Davison and Hinkley, 1997, Algorithm 3.1): a
-#' row whose fitted time is censored keeps that time as its censoring time,
-#' and a row with an event has a censoring time drawn from the product-limit
-#' estimate of the censoring distribution, given that it is later than the
-#' row's time (mass beyond the last censored time is placed at the largest
-#' fitted time). The drawn time is the earlier of the event's and the
-#' censoring time. A Cox mixture draws its event times from the fitted step
-#' function of the baseline hazard, so they are fitted event times; a draw
-#' beyond the last of them is censored. A piecewise exponential mixture
-#' draws its event times by inverting the fitted piecewise-linear cumulative
-#' baseline hazard. A discrete-time survival mixture draws, period by
-#' period, whether the event happens, at the class's hazard of the period;
-#' without an event in the fitted periods the draw is censored. These
-#' methods return the draws stacked: `sim`, `row` (the row of the data),
-#' `time`, `status` and `true_class`.
+#' ## Growth mixtures
 #'
-#' A joint model of a trajectory and a time to an event draws each person's
-#' class, the repeated outcome on the person's fitted rows from the class's
-#' mixed model, and the time from the class's survival regression, censored
-#' as above; it returns `sim`, `row`, the repeated outcome under its name,
-#' the person's `time` and `status`, and `true_class`. The model conditions
-#' on the measurement times and has no rule by which measurement stops at
-#' the event, so the rows of a draw are the fitted rows whatever the drawn
-#' time. A mixture with a class variable per outcome (`n_classes` with
-#' several numbers) draws each person's pair of classes from the fitted
-#' table of the pairs and returns the class of each process,
-#' `true_<outcome>_class`. A mixture with random effects of the clusters
-#' (`random_membership`, or `random` with rows classified within the units)
-#' draws each cluster's effects from the standard normal distribution, the
-#' classes given them, and the outcomes with the cluster's intercept.
+#' For growth mixtures (`mixture_regression(random = )`), individuals and
+#' clusters in `newdata` are treated as new units, so `newdata` needs the `id`
+#' column and any cluster column. Class mean trajectories need only predictors.
+#' Posterior class probabilities, individual trajectories, and empirical Bayes
+#' random effects also need observed outcomes.
 #'
-#' @param object A fitted model with a prediction method:
-#'   * a profile or class model from [lpa()], [lca()], [multilpa()] or
-#'     [multilca()], with or without membership covariates;
-#'   * a latent transition model from [lta()];
-#'   * a mixture regression from [mixture_regression()];
-#'   * a growth mixture (`mixture_regression(random = )`).
+#' ## Simulation mechanics
 #'
-#'   An [lta()] fit with covariates, occasion-specific transitions or
-#'   measurement, or known classes raises
-#'   `latents_unsupported_prediction`; the additive, dispersion and
-#'   cross-level families of [multilpa()] have no `predict()` method.
-#'   `simulate()` takes a mixture regression (with one outcome or several,
-#'   with known classes, of survival times, a joint model with a time to an
-#'   event, or with random effects of the clusters) or a growth mixture (a
-#'   two-part one included); the profile, class and transition models are
-#'   drawn by their own method, [simulate.multilpa()].
-#' @param newdata `NULL` (default) for the fitted rows, or a data frame with
-#'   the indicator or predictor columns (and `id` and membership covariates
-#'   where the model uses them).
-#' @param type What to predict. The first value listed for each kind of
-#'   model is its default.
+#' `simulate()` draws new outcomes on the fitted design of a mixture regression
+#' or growth mixture. It draws class memberships from the fitted mixing model
+#' (group classes first in a two-level model), random effects from each class's
+#' covariance, and then outcomes from each row's class regression. A regression
+#' with `known_class` keeps each person's known class and draws from that
+#' class's mixture. A two-part growth mixture draws occurrence and amount for
+#' every fitted row with joint random effects across both parts; under
+#' `positive = "normal"`, a simulation with an amount that is not positive is
+#' refused. A multi-outcome regression draws every outcome in the unit's class,
+#' with Gaussian outcomes drawn jointly within the unit when random effects or
+#' a residual covariance are present.
 #'
-#'   For a profile or class model:
-#'   * `"class"` (default): each row's most probable profile and its
-#'     posterior probability, and in a two-level model the group's most
-#'     probable group class and its posterior probability;
-#'   * `"posterior"`: the same, plus the posterior probability of every
-#'     profile;
-#'   * `"density"`: each row's log density under the fitted model, marginal
-#'     over profiles and group classes, for scoring or a held-out
-#'     likelihood.
-#'   * `"known_class"`, for a fit with known classes ([lpa()] or [lca()]
-#'     with `known_class`): each row's most probable known class given its
-#'     indicators alone, and the probability of every known class, the known
-#'     class's fitted proportion times the density of the indicators in it.
-#'     The known-class column is not read, so rows whose class is unknown
-#'     are classified: a discriminant analysis by a mixture within each
-#'     class (under `invariance = "none"`, the model of `mclust::MclustDA()`).
+#' Survival mixtures model event time rather than censoring and use conditional
+#' bootstrap censoring times (Davison and Hinkley, 1997, Algorithm 3.1). A
+#' censored fitted row keeps its time as the censoring time; an event row draws
+#' a censoring time from the product-limit censoring distribution conditional
+#' on being later than the row's time (mass past the last censored time sits at
+#' the largest fitted time). The simulated time is the earlier of event and
+#' censoring times. Cox mixtures draw from the fitted step function of the
+#' baseline hazard, so the drawn times are fitted event times (a draw past the
+#' last of them is censored), piecewise exponential mixtures invert the
+#' piecewise-linear cumulative baseline hazard, and discrete-time mixtures
+#' draw, period by period, whether the event happens at the class's hazard of
+#' the period (censoring if no event occurs in the fitted periods). Stacked
+#' outputs contain `sim`, `row`, `time`, `status`, and `true_class`.
 #'
-#'   For a mixture regression:
-#'   * `"response"` (default): the mean outcome averaged over the classes
-#'     with their prior probabilities (expected successes for a binomial
-#'     count response);
-#'   * `"class_response"`: the mean outcome under each class, one row per
-#'     observation and class;
-#'   * `"posterior"`: each row's class probabilities given its outcome,
-#'     which `newdata` must contain, and the most probable class;
-#'   * `"probabilities"`: the probability of each outcome category under
-#'     each class; ordinal family only.
+#' Joint trajectory and event-time models draw each person's class, repeated
+#' outcomes on the fitted rows from the class mixed model, and survival time
+#' from the class survival regression, censored as above. They return `sim`,
+#' `row`, the outcome column, `time`, `status`, and `true_class`. The model
+#' conditions on the measurement times and has no rule by which measurement
+#' stops at the event, so all fitted rows are kept whatever the drawn time.
+#' Models with per-outcome class variables (`n_classes` with multiple values)
+#' draw class pairs from the fitted table and return `true_<outcome>_class`.
+#' Models with cluster random effects (`random_membership`, or `random` with
+#' rows classified within units) draw standard normal cluster effects, classes
+#' given those effects, and outcomes with the cluster intercept.
 #'
-#'   For a growth mixture:
-#'   * `"response"` (default): the class mean trajectories averaged with
-#'     each person's prior class probabilities;
-#'   * `"class_response"`: each class's mean trajectory, with random effects
-#'     set to zero, one row per observation and class;
-#'   * `"posterior"`: each person's class probabilities given the observed
-#'     outcomes, one row per person;
-#'   * `"class_conditional"`: one row per observation and class: the class
-#'     trajectory plus the person's random effects predicted under that
-#'     class, E(b | y, class);
-#'   * `"conditional"`: the `"class_conditional"` trajectories averaged with
-#'     the posterior class probabilities, one row per observation;
-#'   * `"random_effects"`: the predicted random effects, one row per person
-#'     and class with its posterior probability; their posterior-weighted
-#'     mean is `lcmm::predictRE()`.
+#' @param object A fitted model with a prediction or simulation method.
+#'   Supported inputs include profile or class models from [lpa()], [lca()],
+#'   [multilpa()], or [multilca()] (with or without membership covariates),
+#'   latent transition models from [lta()], mixture regressions from
+#'   [mixture_regression()], and growth mixtures from
+#'   `mixture_regression(random = )`. Latent transition fits with covariates, a
+#'   stayer class, occasion-specific or second-order transitions,
+#'   occasion-specific measurement, ordinal or count indicators, or known classes
+#'   are not supported for prediction, and additive, dispersion, or cross-level
+#'   [multilpa()] families have no `predict()` method. `simulate()` accepts
+#'   mixture regressions (single or multiple outcomes, known classes, survival
+#'   times, joint event-time models, or cluster random effects) and growth
+#'   mixtures (including two-part models), while profile, class, and transition
+#'   models use their own simulation method (see [simulate.multilpa()]). A
+#'   mixture regression with `known_class` has a `simulate()` but no `predict()`
+#'   method.
+#' @param newdata `NULL` (default) uses the fitted rows. Supply a data frame
+#'   with the indicator or predictor columns (plus `id` and membership covariates
+#'   where the model uses them) to predict on new observations. A categorical
+#'   indicator may hold only categories of the estimation data, and missing
+#'   indicators are accepted only when the model was fitted with
+#'   `missing = "fiml"`.
+#' @param type What `predict()` returns; the first listed value is the default
+#'   for each model family.
+#'   * Profile or class models:
+#'     * `"class"` (default): each row's most probable profile and its posterior
+#'       probability, plus the group's most probable group class and posterior
+#'       probability in a two-level model.
+#'     * `"posterior"`: everything in `"class"`, plus the posterior probability
+#'       for every profile.
+#'     * `"density"`: each row's log density marginal over profiles and group
+#'       classes, useful for scoring or held-out likelihoods. It is not available
+#'       for a model with membership covariates or a latent transition model.
+#'     * `"known_class"`: for [lpa()] or [lca()] fits with `known_class`, each
+#'       row's most probable known class from indicators alone and the
+#'       probability of every known class (fitted proportion times indicator
+#'       density). The known-class column is ignored so rows with unknown class
+#'       are classified as discriminant analysis by a mixture within each class
+#'       (under `invariance = "none"`, the model of `mclust::MclustDA()`).
+#'   * Mixture regression:
+#'     * `"response"` (default): the outcome averaged over classes with prior
+#'       probabilities (expected successes for binomial counts; for nominal
+#'       outcomes, category probabilities under the class mixture).
+#'     * `"class_response"`: the outcome under each class, one row per
+#'       observation and class (for nominal outcomes, category probabilities
+#'       under each class).
+#'     * `"posterior"`: each row's class probabilities given its outcome (which
+#'       `newdata` must include) and the most probable class.
+#'     * `"probabilities"`: category probabilities under each class for ordinal
+#'       or nominal outcomes.
+#'   * Growth mixture:
+#'     * `"response"` (default): class mean trajectories averaged with each
+#'       person's prior class probabilities.
+#'     * `"class_response"`: each class's mean trajectory with random effects set
+#'       to zero, one row per observation and class.
+#'     * `"posterior"`: each person's class probabilities given observed
+#'       outcomes, one row per person.
+#'     * `"class_conditional"`: class trajectory plus random effects predicted
+#'       under that class, `E(b | y, class)`, one row per observation and class.
+#'     * `"conditional"`: `"class_conditional"` trajectories averaged with
+#'       posterior class probabilities, one row per observation.
+#'     * `"random_effects"`: predicted random effects per person and class with
+#'       posterior probability; their posterior-weighted mean matches
+#'       `lcmm::predictRE()`. The last four types require observed outcomes in
+#'       `newdata`.
+#' @param ... Unused. `predict()` for a profile, class, transition, or growth
+#'   mixture model warns when given arguments it does not take.
+#' @param trials Number of trials for binomial mixture-regression predictions,
+#'   given as one non-negative whole number, a vector per row, or a column name
+#'   in the prediction data. It is accepted for binomial outcomes only. `NULL`
+#'   reuses fitted trials when `newdata = NULL` or infers them from response
+#'   columns when present; otherwise count responses require `trials`, and
+#'   Bernoulli fits default to one trial. For `type = "posterior"`, any explicit
+#'   value must match the observed response, and predictions stay on the expected
+#'   success-count scale (`trials = 1` gives per-trial probabilities).
+#' @param nsim Number of simulated outcome vectors to generate; the default is
+#'   `1`. Increasing it adds more replicate columns or stacked simulation blocks.
+#' @param seed `NULL` (default) uses and advances the caller's random stream.
+#'   An integer makes simulation reproducible and restores `.Random.seed`, though
+#'   R does not store cached Box-Muller normal draws in `.Random.seed`, so the
+#'   next normal draw can differ when that generator has a cached draw.
+#' @return
+#' A base `data.frame` whose rows and columns depend on the model and `type`;
+#' `row` gives each row's position in `newdata` or in the fitted data.
 #'
-#'   The last four use the outcomes, which `newdata` must then contain.
-#' @param trials For binomial mixture-regression predictions, the number of
-#'   trials: one non-negative whole number, a vector with one value per row,
-#'   or a column name in the prediction data. `NULL` uses the fitted trials
-#'   when `newdata = NULL`, or infers them from the response columns when
-#'   present. A count response otherwise requires `trials`; a Bernoulli fit
-#'   defaults to one trial. For `type = "posterior"`, any explicit value must
-#'   agree with the observed response. Predictions remain on the expected
-#'   success-count scale; `trials = 1` requests probabilities for each trial.
-#' @param nsim Number of simulated outcome vectors (default 1).
-#' @param seed `NULL` (default) uses and advances the caller's random
-#'   stream. An integer makes the simulation reproducible and restores the
-#'   caller's `.Random.seed`.
-#'   R does not store the cached Box-Muller normal draw in `.Random.seed`, so
-#'   the next normal draw is not preserved when that generator has a cached draw.
-#' @param ... Unused. A profile, class or growth mixture `predict()` warns
-#'   with `latents_unused_argument` for an argument it does not take.
-#' @return A base `data.frame`. Its rows and columns depend on the model and
-#'   `type`; `row` is the row's position in `newdata` (or in the fitted
-#'   data).
-#'
-#'   Profile or class model, one row per row of the data:
-#'   * `"class"`: `row`, the group identifier (two-level models), `profile`
-#'     (the most probable profile; 0 for the noise component), `posterior`
-#'     (its probability) and, with more than one group class, `group_class`
-#'     and `group_posterior`;
-#'   * `"posterior"`: the same, plus `probability_profile_1`,
-#'     `probability_profile_2` and so on (a latent transition model has
-#'     these two types, with the `id` and `time` columns after `row`);
+#' * Profile or class models (one row per row of data):
+#'   * `"class"`: `row`, group identifier (two-level models), `profile` (`0`
+#'     for noise component), `posterior`, and `group_class` plus
+#'     `group_posterior` when there is more than one group class.
+#'   * `"posterior"`: the columns above plus `probability_profile_1`,
+#'     `probability_profile_2`, and so on, and `probability_noise` for a model
+#'     with a noise component. Latent transition models have these two types,
+#'     with `id` and `time` after `row`.
 #'   * `"density"`: `row` and `log_density`.
-#'   * `"known_class"`: `row`, `known_class` (the most probable known
-#'     class), `posterior` (its probability) and one
+#'   * `"known_class"`: `row`, `known_class`, `posterior`, and one
 #'     `probability_<known class>` column per known class.
-#'
-#'   Mixture regression:
-#'   * `"response"`: `row` and `fitted`, one row per observation;
-#'   * `"class_response"`: `row`, `class`, `prior` (the class's prior
-#'     probability for the row) and `fitted`, one row per observation and
-#'     class;
-#'   * `"posterior"`: `row`, the `id` column (when classes are assigned to
-#'     groups), `class` (the most probable class), `posterior` (its
-#'     probability) and `probability_class_1`, `probability_class_2` and so
-#'     on, one row per observation;
-#'   * `"probabilities"`: `row`, `class`, `category` and `probability`, one
-#'     row per observation, class and category.
-#'
-#'   Growth mixture:
+#' * Mixture regression:
+#'   * `"response"`: `row` and `fitted`, one row per observation.
+#'   * `"class_response"`: `row`, `class`, `prior`, and `fitted`, one row per
+#'     observation and class.
+#'   * `"posterior"`: `row`, `id` (when classes are assigned to groups),
+#'     `class`, `posterior`, and `probability_class_1`, `probability_class_2`,
+#'     and so on, one row per observation.
+#'   * `"probabilities"`: `row`, `class`, `category`, `prior`, and
+#'     `probability`, one row per observation, class, and category.
+#'   * For a nominal outcome, `"response"` has `row`, `category`, and
+#'     `probability`, and `"class_response"` is the `"probabilities"` table.
+#' * Growth mixture:
 #'   * `"response"` and `"conditional"`: `row` and `fitted`, one row per
-#'     observation;
-#'   * `"class_response"`: `row`, `class`, `prior` and `fitted`, one row per
-#'     observation and class;
-#'   * `"class_conditional"`: `row`, `class`, `posterior` (the person's
-#'     posterior probability of the class) and `fitted`, one row per
-#'     observation and class;
-#'   * `"posterior"`: the `id` column, `class` (the most probable class),
-#'     `probability` (its probability) and `posterior_class_1`,
-#'     `posterior_class_2` and so on, one row per person;
-#'   * `"random_effects"`: the `id` column, `class`, `posterior` and one
-#'     column per random effect, one row per person and class.
+#'     observation.
+#'   * `"class_response"`: `row`, `class`, `prior`, and `fitted`, one row per
+#'     observation and class.
+#'   * `"class_conditional"`: `row`, `class`, `posterior`, and `fitted`, one
+#'     row per observation and class.
+#'   * `"posterior"`: `id`, `class`, `probability`, and `posterior_class_1`,
+#'     `posterior_class_2`, and so on, one row per person.
+#'   * `"random_effects"`: `id`, `class`, `posterior`, and one column per
+#'     random effect, one row per person and class.
+#' * `simulate()`: one row per fitted row and columns `sim_1`, `sim_2`, and so
+#'   on. Survival mixtures and multi-outcome regressions stack simulations with
+#'   `sim`, `row`, `time` and `status` (`1` for event, `0` for censored) or one
+#'   column per outcome (`NA` where unobserved), plus `true_class`, the class
+#'   the row was drawn from.
+#' @references
+#' Davison, A. C., & Hinkley, D. V. (1997). _Bootstrap methods and their
+#' application_. Cambridge University Press.
 #'
-#'   `simulate()` returns one row per fitted row and one column per
-#'   simulation, `sim_1`, `sim_2`, ... A survival mixture and a regression
-#'   with several outcomes return the simulations stacked instead, one row
-#'   per fitted row of each: `sim` (the simulation), `row` (the row of the
-#'   data), the drawn `time` and `status` (1 an event, 0 a censored time) or
-#'   one column per outcome (`NA` where the row has no observation of the
-#'   outcome), and `true_class`, the class the row was drawn from.
-#' @references Davison, A. C., & Hinkley, D. V. (1997). *Bootstrap methods
-#'   and their application*. Cambridge University Press.
-#'
-#'   Hastie, T., & Tibshirani, R. (1996). Discriminant analysis by Gaussian
-#'   mixtures. *Journal of the Royal Statistical Society B, 58*, 155-176.
-#' @section Conditions: `latents_bad_data` when `newdata` lacks an indicator
-#'   or the `id` column, contains a category absent from the estimation data,
-#'   contains unsupported missing values, or does not allow evaluation of the
-#'   regression design.
-#'   Binomial count predictions without trial counts also raise
-#'   `latents_bad_data`; `latents_bad_argument` for `"probabilities"`
-#'   outside the ordinal family; `latents_unsupported_prediction` for
-#'   `predict()` on a latent transition fit with covariates,
-#'   occasion-specific transitions or measurement, or known classes.
-#'   `latents_unsupported_noise` for partially observed prediction rows in a
-#'   model with a noise component. A profile or class model's `predict()`
-#'   raises `latents_bad_argument` for a `type` it does not offer and warns
-#'   with `latents_unused_argument` for arguments it ignores, such as `data =`
-#'   in place of `newdata =`.
-#'   A growth mixture prediction raises `latents_bad_data` when `newdata`
-#'   lacks `id`, the cluster column or (for the outcome-based types) the
-#'   outcome, and warns with `latents_unused_argument` for arguments it
-#'   ignores.
+#' Hastie, T., & Tibshirani, R. (1996). Discriminant analysis by Gaussian
+#' mixtures. _Journal of the Royal Statistical Society B, 58_, 155-176.
+#' @seealso
+#' [get_filtered()], [get_results()], [lpa()], [lca()], [multilpa()],
+#' [multilca()], [lta()], [mixture_regression()].
 #' @examples
 #' # Classify new observations with a fitted profile model.
 #' profiles <- lpa(faithful, c("eruptions", "waiting"), n_profiles = 2,

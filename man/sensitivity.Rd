@@ -2,8 +2,7 @@
 % Please edit documentation in R/sensitivity.R
 \name{sensitivity}
 \alias{sensitivity}
-\title{Refit a model from several random seeds and check whether it reaches the same
-solution}
+\title{Refit a model from several random seeds and check whether it reaches the same solution}
 \usage{
 sensitivity(
   x,
@@ -19,228 +18,208 @@ sensitivity(
 )
 }
 \arguments{
-\item{x}{The reference fit. Accepted:
-\itemize{
-\item a profile or class fit from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}} or
-\code{\link[=multilca]{multilca()}} without membership covariates. A \code{\link[=fit_staged]{fit_staged()}} result
-varies the second-stage starts while holding its first-stage
-measurement solution fixed;
-\item a transition fit from \code{\link[=lta]{lta()}}, which also needs \code{data};
-\item a growth mixture (\code{\link[=mixture_regression]{mixture_regression()}} with \code{random}).
-}
+\item{x}{The reference fit to check. It accepts profile or class fits from
+\code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}}, or \code{\link[=multilca]{multilca()}} without membership
+covariates, transition fits from \code{\link[=lta]{lta()}}, and growth mixtures from
+\code{\link[=mixture_regression]{mixture_regression()}} with \code{random} and a normal outcome. A \code{\link[=fit_staged]{fit_staged()}}
+result varies second-stage starts while keeping the first-stage measurement
+solution fixed, and \code{resample = "bootstrap"} also accepts grids from
+\code{\link[=enumerate_lpa]{enumerate_lpa()}} or \code{\link[=enumerate_lca]{enumerate_lca()}}. Membership-covariate fits, directly
+fitted models with fixed measurement blocks, fits with known classes, other
+\code{\link[=multilpa]{multilpa()}} families, and mixture regressions without \code{random} are not
+accepted.}
 
-Refused with \code{latents_unsupported_sensitivity}: a membership-covariate
-fit, and a directly fitted model with measurement blocks held fixed
-(\code{fixed}), because its original free starting values are not retained.
-Refused with \code{latents_not_a_fit}: the other \code{multilpa()} families
-(additive, dispersion and cross-level) and a mixture regression without
-\code{random}.
+\item{data}{The original data frame used to fit \code{x}, in its original row
+order. It is optional for profile, class, and growth mixture fits, which
+already store their columns, and required for \code{\link[=lta]{lta()}} fits. Shared
+identifier and indicator columns are checked against the fit.}
 
-With \code{resample = "bootstrap"}, also a grid from \code{\link[=enumerate_lpa]{enumerate_lpa()}} or
-\code{\link[=enumerate_lca]{enumerate_lca()}} (see "Bootstrap stability").}
+\item{seeds}{A vector of at least two distinct integer seeds that
+\code{set.seed()} accepts, defaulting to \code{1:10}. Reusing the reference seed
+reproduces its initialisation when the other fitting controls stay the same.
+It cannot be given with \code{resample = "bootstrap"}.}
 
-\item{data}{The data the model was fitted to, in its original row order.
-Optional for a profile or class fit and for a growth mixture, which
-carry the columns they were built from; required for an \code{\link[=lta]{lta()}} fit
-(\code{latents_bad_argument} otherwise). Shared identifier and indicator
-columns are checked against the fit (\code{latents_bad_inference_data}).}
+\item{n_starts}{The number of random starts used inside each refit. By
+default, it matches the number of starts used by the reference fit. Changing
+it raises or lowers the search effort per seed or resample.}
 
-\item{seeds}{At least two distinct integer seeds accepted by \code{set.seed()}.
-Default \code{1:10}. Invalid values raise \code{latents_bad_argument}. Reusing the
-reference seed reproduces its initialisation when the other fitting
-controls are unchanged. Not used with \code{resample = "bootstrap"}
-(supplying it there raises \code{latents_bad_argument}).}
+\item{max_iter}{The maximum number of iterations passed to each refit. By
+default, it uses the reference fit's value or the fitting function's
+default.}
 
-\item{n_starts}{Starts per refit. Defaults to the number the reference fit
-used.}
+\item{tol}{The convergence tolerance passed to each refit. By default, it
+uses the reference fit's value or the fitting function's default.}
 
-\item{max_iter, tol}{Passed to each refit. Default to the reference fit's
-(for a fit that does not record them, to the defaults of the function
-that fitted it).}
+\item{tolerance}{The maximum log-likelihood gap allowed within one optimum
+group during seed sensitivity. Each group is anchored at its highest log
+likelihood, and only converged refits receive an optimum index or best flag.
+By default, it matches the reference fit's replication tolerance, \code{1e-6} per
+observed value, and it cannot be given with \code{resample = "bootstrap"}.}
 
-\item{tolerance}{Maximum log-likelihood difference for grouping refits.
-Each group is anchored at its highest log likelihood
-and spans no more than \code{tolerance}. Only converged refits receive an
-optimum index or a best flag. Defaults to the reference fit's
-replication tolerance, 1e-6 per observed value. Not used with
-\code{resample = "bootstrap"} (supplying it there raises
-\code{latents_bad_argument}).}
+\item{cores}{The number of processor cores used to run refits in parallel,
+defaulting to \code{1L}. Each refit sets its own seed, so results match
+\code{cores = 1L}, and extra cores beyond the number of refits are not used.
+Workers fork on macOS and Linux, and use a socket cluster on Windows, on
+macOS with Accelerate BLAS, or in memory-heavy Linux sessions. Socket
+workers load the installed copy of the package.}
 
-\item{cores}{Number of processor cores (default 1). The seeds are refitted
-in parallel, one seed per worker at a time, each refit on one core. Every
-refit sets its own seed, so the result is identical to \code{cores = 1}.
-Workers are forked processes on macOS and Linux, and a socket cluster on
-Windows, on macOS with Apple's Accelerate BLAS and, on Linux, in a
-session that holds much memory, as in \code{\link[=multilpa]{multilpa()}};
-socket workers load the installed copy of the package. More cores than
-seeds are not used. With \code{resample = "bootstrap"} the resamples are
-spread over the workers in the same way.}
+\item{resample}{Selects \code{"seeds"} (the default) to refit the original data
+from \code{seeds}, or \code{"bootstrap"} to refit bootstrap resamples of the data.}
 
-\item{resample}{\code{"seeds"} (the default) refits the data from each of
-\code{seeds}; \code{"bootstrap"} refits bootstrap resamples of the data (see
-"Bootstrap stability").}
-
-\item{iter}{Number of bootstrap resamples, at least 2 (default 100). Used
-only with \code{resample = "bootstrap"}; supplying it with
-\code{resample = "seeds"} raises \code{latents_bad_argument}.}
+\item{iter}{The number of bootstrap resamples to draw, at least \code{2} and
+defaulting to \code{100L}. It can be given only with \code{resample = "bootstrap"}.}
 }
 \value{
-A \code{data.frame} of class \code{latents_sensitivity} (which \code{plot()}
-draws), one row per seed, in the order of \code{seeds}, with the columns
-\describe{
-\item{\code{seed}}{integer: the seed of the refit.}
-\item{\code{log_likelihood}}{numeric: the refit's maximised log
-likelihood.}
-\item{\code{converged}}{logical: whether the refit met its convergence
-criterion.}
-\item{\code{iterations}}{integer: the number of iterations the refit
-reports.}
-\item{\code{optimum}}{integer: 1 for the group of converged refits holding
-the highest log likelihood, 2 for the next lower group, and so on;
-\code{NA} for a refit that did not converge.}
-\item{\code{best}}{logical: whether the refit converged to optimum 1.}
-\item{\code{agreement}}{numeric, 0 to 1: the proportion of units given the
-same class as in the reference fit, after label matching. The units
-are the observations of a profile or class fit, the occasions of a
-transition fit (profiles matched on the measurement) and the
-persons of a growth mixture (classes matched by their posterior
-memberships of the fitted persons). For profile and transition
-models, only observations included in both fits under their
-\code{drop_empty} settings are compared.}
+For \code{resample = "seeds"}, the function returns a data frame with one row per
+seed and these columns:
+\itemize{
+\item \code{seed}: Integer seed of the refit.
+\item \code{log_likelihood}: Numeric maximised log likelihood of the refit.
+\item \code{converged}: Logical indicator of whether the refit met its convergence
+criterion (\code{NA} when the refit failed).
+\item \code{iterations}: Integer iteration count reported by the refit.
+\item \code{optimum}: Integer group index among converged refits, with \code{1} for the
+highest log likelihood, and \code{NA} for non-converged or failed refits.
+\item \code{best}: Logical indicator of whether the refit reached optimum \code{1}
+(\code{FALSE} for failed refits).
+\item \code{agreement}: Numeric proportion from \code{0} to \code{1} of units matching the
+reference class assignment after label alignment.
 }
-A failed refit has \code{NA} in every column except \code{seed}, and the call
-warns with \code{latents_sensitivity_dropped}. The reference fit itself is
-not a row of the table. Invalid arguments raise \code{latents_bad_argument};
-see \code{x} and \code{data} for the other refusals.
 
-With \code{resample = "bootstrap"}, a tidy \code{data.frame} (a \code{latents_table}
-that prints as a report) with one row per class of the reference fit:
-\describe{
-\item{\code{profile}}{the class (its name once the fit is labelled with
-\code{\link[=label_profiles]{label_profiles()}}).}
-\item{\code{mean_jaccard}}{numeric, 0 to 1: the mean over the usable
-resamples of the class's Jaccard with its best match in the refit.}
-\item{\code{jaccard_low}, \code{jaccard_high}}{the 2.5th and 97.5th
-percentiles of the class's Jaccard values across the usable
-resamples: the spread of the stability, not a confidence interval
-for \code{mean_jaccard}.}
-\item{\code{dissolution_rate}}{the share of the row's resamples in which
-the Jaccard is at most 0.5.}
-\item{\code{recovery_rate}}{the share of the row's resamples in which it
-exceeds 0.75.}
-\item{\code{n_resamples}}{integer: the resamples the row summarises, those
-with a usable refit that contain at least one member of the class.}
-\item{\code{n_dropped}}{integer: the resamples whose refit failed or did
-not converge, left out (the same on every row; see "Bootstrap
-stability" for the bias this introduces).}
+Calling \code{plot()} on the seed table accepts \code{main} and \code{subtitle} and returns
+a ggplot object showing each refit's log-likelihood difference from the best
+converged refit (or from the highest observed log likelihood if none
+converged) and its class agreement with the reference fit.
+
+For \code{resample = "bootstrap"} on a model fit, the function returns a tidy
+data frame with one row per reference class:
+\itemize{
+\item \code{profile}: Class name, using labels from \code{\link[=label_profiles]{label_profiles()}} when present.
+\item \code{mean_jaccard}: Numeric mean Jaccard similarity from \code{0} to \code{1} across
+usable resamples containing at least one member of the class.
+\item \code{jaccard_low}: The 2.5th percentile of Jaccard values across usable
+resamples, describing spread rather than a confidence interval for
+\code{mean_jaccard}.
+\item \code{jaccard_high}: The 97.5th percentile of Jaccard values across usable
+resamples.
+\item \code{dissolution_rate}: Share of the class's resamples with Jaccard at most
+\code{0.5}.
+\item \code{recovery_rate}: Share of the class's resamples with Jaccard above \code{0.75}.
+\item \code{n_resamples}: Integer count of usable resamples containing at least one
+member of the class.
+\item \code{n_dropped}: Integer count of resamples dropped because the refit failed,
+did not converge, or lacked a category. It is the same on every row.
 }
-\code{as.data.frame()} of either table returns a plain \code{data.frame}, and
-\code{summary()} is that of a data frame.
 
-For the seed table, \code{plot()} accepts \code{main}
-and \code{subtitle} and returns a ggplot object showing each refit's
-log-likelihood difference from the best converged refit and its
-classification agreement with the reference fit. Unfinished
-refits are distinguished from converged maxima; if none converged, the
-highest observed log likelihood is the reference instead.
+For \code{resample = "bootstrap"} on an enumeration grid, the returned data frame
+has one row per criterion and candidate with these columns:
+\itemize{
+\item \code{criterion}, \code{convention}: The information criterion and its sample-size
+convention, as in the grid's \code{summary()}.
+\item \code{candidate}, \code{n_profiles}, \code{model}: The candidate.
+\item \code{selected}: The number of resamples in which the criterion picked the
+candidate.
+\item \code{selection_rate}: Its share of \code{n_resamples}.
+\item \code{reference}: Whether the candidate is the grid's own pick.
+\item \code{refit_rate}: The share of resamples in which the candidate's refit
+converged.
+\item \code{n_resamples}: The resamples with at least one converged candidate.
+\item \code{n_dropped}: The resamples left out.
+}
+
+Calling \code{as.data.frame()} returns a plain data frame, and \code{summary()} uses
+the standard data frame summary.
 }
 \description{
-\code{sensitivity()} refits a fitted mixture model from several random seeds
-and reports whether the refits reach the same solution. Mixture-model
-estimation can converge to different local maxima, yielding different
-class assignments for the same data and model specification, so a
-solution that only one seed finds should not be interpreted.
-With \code{resample = "bootstrap"} it instead refits the model to bootstrap
-resamples of the data and reports, for each class, how often the class is
-found again (Hennig 2007).
+\code{sensitivity()} checks whether a fitted mixture model or candidate grid
+produces stable results when it is refitted. Researchers use it for two
+purposes. With \code{resample = "seeds"}, it refits the same model to the same
+data from several random starting seeds to test whether estimation reaches
+the same optimum. Estimation can converge to different local maxima, so a
+solution that only one seed finds should not be interpreted. With
+\code{resample = "bootstrap"}, it refits the model to bootstrap resamples of the
+data to test how often each class reappears.
 
-Each seed gives one refit of the same model to the same data. The
-function records the refit's log likelihood, whether it converged and how
-many iterations it took, and compares its class assignments with those of
-the reference fit, after aligning the class labels. Log likelihoods
-within \code{tolerance} of each other are grouped as one optimum, so the table
-shows how many seeds reached the best one and whether those that did
-assign the same observations to the same classes.
+For seed sensitivity, each seed produces one refit and records its log
+likelihood, convergence status, iteration count, and class agreement with
+the reference fit after label alignment. Refits whose log likelihoods fall
+within \code{tolerance} of a group's highest value are grouped as one optimum.
+The resulting table shows how many seeds reach the top optimum and whether
+those refits assign units to the same classes.
 }
 \details{
-Replication across seeds complements replication across starts within one
-fit. Each refit uses the reference fit's estimation controls unless
-alternatives are supplied.
+\subsection{How seed sensitivity fits into estimation}{
 
-A seed whose refit fails gives a row with \code{NA} estimates, and a
-\code{latents_sensitivity_dropped} warning reports how many seeds failed.
-}
-\section{Interpretation}{
-
-Consistent results across converged refits support numerical
-reproducibility, but do not guarantee a global maximum or establish the
-validity of the model. Similar likelihood values alone do not imply
-identical parameter estimates. The analysis assesses sensitivity to
-initialisation, rather than uncertainty arising from sampling or model
-selection. \code{resample = "bootstrap"} addresses sampling: a class that
-dissolves in many resamples is not supported by the data, however well
-the seeds replicate it.
+Checking across seeds complements checking across starts inside a single
+fit. Each refit starts from the reference fit's estimation controls unless
+you override them. When a refit fails, its row keeps \code{seed} and records
+missing values for the remaining fit summaries, except that \code{best} is
+\code{FALSE}.
 }
 
-\section{Bootstrap stability}{
+\subsection{Reading the seed table}{
 
-With \code{resample = "bootstrap"}, each of \code{iter} resamples draws the units
-(observations, or groups of a multilevel fit) with replacement, keeps each
-drawn unit once, and refits the model to them with the reference fit's
-controls. Each refit therefore uses about 63\% of the units
-(\eqn{1 - (1 - 1/n)^n}); keeping a unit drawn twice only once stops
-duplicated points from producing degenerate components, such as a class
-of copies of one observation with zero variance (Hennig 2007). For every class of the reference fit, the Jaccard coefficient of
-its members among the resampled observations with each class of the refit
-is computed, and the largest is the class's stability in that resample
-(Hennig 2007; the statistic of \code{fpc::clusterboot()} with
-\code{multipleboot = FALSE}). Being a maximum over the refit's classes, it does
-not depend on how the refit numbers them. A class is summarised over the
-resamples that contain at least one of its members (Hennig's
-\eqn{B^*}{B*}); \code{fpc::clusterboot()} instead counts a resample without any
-member as a Jaccard of 0, which differs only for classes of a few
-observations. Rows with no observed indicator are not scored. In a
-multilevel fit the groups are resampled and the table describes the
-individual-level classes. Hennig's guidance (in
-\code{fpc::clusterboot()}): a class with a mean Jaccard below 0.6 should not be
-trusted; between 0.6 and 0.75 it indicates a pattern whose membership is
-doubtful; 0.75 or above marks a stable class and 0.85 or above a highly
-stable one. The
-resamples and each refit's seed are drawn from the session's random
-number stream: call \code{set.seed()} first for a reproducible table, which
-is then the same for any \code{cores}.
-
-The bootstrap refits profile and class fits, including \code{\link[=fmm]{fmm()}} fits.
-Transition and growth fits, \code{\link[=fit_staged]{fit_staged()}} results, sampling-weighted fits
-and fits with a noise component are refused with
-\code{latents_unsupported_sensitivity}, and a reference fit that did not
-converge with \code{latents_no_converge}. A resample is left out of the
-summaries when its refit fails or does not converge, or when it lacks a
-category of a categorical indicator (the refit would be a different
-model); it is counted in \code{n_dropped} and in a
-\code{latents_sensitivity_dropped} warning, and fewer than two usable resamples
-raise \code{latents_bootstrap_failed}. The table describes the usable resamples
-only: if refits fail more often where the classes are unstable, the mean
-Jaccard overstates their stability, the more so the more are dropped.
-
-For a grid from \code{\link[=enumerate_lpa]{enumerate_lpa()}} or \code{\link[=enumerate_lca]{enumerate_lca()}}, every fitted
-candidate is refitted to each resample with its own controls, and each
-information criterion picks its minimum among the candidates whose refit
-converged, as \code{summary()} of the grid does. The table has one row per
-criterion and candidate: \code{criterion} and \code{convention} (as in the grid's
-summary), \code{candidate}, \code{n_profiles}, \code{model}, \code{selected} (the number of
-resamples in which the criterion picked the candidate), \code{selection_rate}
-(its share of \code{n_resamples}), \code{reference} (whether the grid's own pick is
-this candidate), \code{refit_rate} (the share of resamples in which the
-candidate's refit converged), \code{n_resamples} (the resamples with at least
-one converged candidate) and \code{n_dropped}. A candidate that often fails to
-converge is picked less often for that reason alone: read \code{refit_rate}
-with the shares; one \code{latents_unconverged} warning names such candidates. The refits use about 63\% of the units, so criteria that
-penalise by the sample size lean to fewer classes than on the full data.
-Grids over group classes, transition, family and regression grids are
-refused with \code{latents_unsupported_sensitivity}.
+The returned table lists one row per seed in the order given by \code{seeds},
+excluding the reference fit itself. Each row reports the refit's log
+likelihood, convergence flag, iteration count, optimum group, whether it
+reached optimum \code{1}, and its class agreement with the reference fit.
+Agreement is the share of units assigned to the same class after label
+matching: observations for profile or class fits, occasions for transition
+fits, and persons for growth mixtures. For profile and transition models,
+only observations included under both fits' \code{drop_empty} settings are
+compared.
 }
 
+\subsection{Bootstrap stability}{
+
+With \code{resample = "bootstrap"}, each of the \code{iter} resamples draws units (or
+groups in a multilevel fit) with replacement and keeps each drawn unit once.
+Keeping unique units leaves about \verb{63\%} of units in a resample
+(\code{1 - (1 - 1/n)^n}) and prevents duplicated rows from creating zero-variance
+components. For each reference class, stability is the largest Jaccard
+coefficient between its resampled members and any class in the refit
+(Hennig, 2007). Rows without an observed indicator are excluded from
+scoring, and multilevel fits resample groups while reporting
+individual-level classes.
+
+The resamples and each refit's seed are drawn from the session's random
+number stream. Call \code{set.seed()} first for a reproducible table, which is
+then the same for any \code{cores}.
+
+A class is summarised across resamples that contain at least one of its
+members. The statistic is that of \code{fpc::clusterboot()} with
+\code{multipleboot = FALSE}, which instead counts a resample without any member
+as \code{0}. Following Hennig's guidance, a class with a mean Jaccard below \code{0.6}
+should not be trusted, \code{0.6} to \code{0.75} indicates doubtful membership, \code{0.75}
+or higher marks a stable class, and \code{0.85} or higher marks a highly stable
+one. Bootstrap refits support profile and class fits, including \code{\link[=fmm]{fmm()}}
+fits, but refuse a reference fit that did not converge, transition and
+growth fits, \code{\link[=fit_staged]{fit_staged()}}, sampling-weighted fits, and noise-component
+fits. Resamples that fail, do not converge, or miss a categorical indicator
+level are dropped from the summaries, which can bias stability upward if
+refits fail more often where the classes are unstable. At least two
+resamples must be usable.
+
+For grids from \code{\link[=enumerate_lpa]{enumerate_lpa()}} or \code{\link[=enumerate_lca]{enumerate_lca()}}, every candidate is
+refitted to each resample with its own controls. Each information criterion
+chooses the candidate with the lowest value among the converged refits in
+that resample. A candidate that often fails to converge is picked less often
+for that reason alone, so read \code{refit_rate} with the shares. Because
+resamples hold about \verb{63\%} of units, sample-size penalties can favour fewer
+classes than on the full data. Grids over group classes, transitions,
+families, and regressions are not accepted.
+}
+
+\subsection{Interpretation}{
+
+Agreement across converged seeds supports numerical reproducibility, not
+global optimality or substantive validity. Similar log likelihoods can still
+correspond to different parameter values. Seed sensitivity tests
+starting-value dependence, whereas bootstrap resampling tests sampling
+stability. A class that dissolves in many resamples is not supported by the
+data, however well the seeds replicate it.
+}
+}
 \examples{
 set.seed(7)
 example_data <- data.frame(
@@ -264,7 +243,7 @@ sensitivity(fit, resample = "bootstrap", iter = 5, n_starts = 2)
 }
 \references{
 Hennig, C. (2007). Cluster-wise assessment of cluster stability.
-\emph{Computational Statistics & Data Analysis, 52}(1), 258--271.
+\emph{Computational Statistics & Data Analysis, 52}(1), 258-271.
 \doi{10.1016/j.csda.2006.11.025}
 }
 \seealso{

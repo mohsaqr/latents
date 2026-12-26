@@ -1,161 +1,134 @@
-#' Diagnose a fitted model: convergence, replication, class sizes, separation
-#' and local independence
+#' Diagnose a fitted model: convergence, replication, class sizes, separation and local independence
 #'
 #' @description
-#' `diagnostics()` examines the estimation and interpretation of a fitted
-#' mixture model. It assesses convergence and replication across starting
-#' values, describes the size and separation of the latent classes, and,
-#' where supported, examines associations between indicators that are not
-#' adequately represented by the model.
+#' `diagnostics()` checks the estimation and interpretation of a fitted mixture
+#' model. It helps researchers verify whether the numerical search settled on a
+#' stable solution, whether classes are well separated, and whether indicator
+#' pairs still show unexplained association.
 #'
-#' Convergence and likelihood replication indicate whether different starting
-#' values lead to the same numerical solution. Class sizes and posterior
-#' membership probabilities describe how observations are distributed across
-#' classes and how uncertain their classification remains. Bivariate residuals
-#' compare observed indicator associations with those implied by the fitted
-#' model, helping identify departures from the measurement specification.
+#' The function gathers convergence, replication, class size, classification
+#' precision, and bivariate residuals into diagnostic tables and, when
+#' available, classification plots. For multilevel models, these summaries
+#' separate observation-level profiles from group-level classes. It also flags
+#' conditions that need attention, such as incomplete convergence, estimates on
+#' parameter boundaries, or classes with no assigned units.
 #'
-#' The function brings these results together in diagnostic tables and, where
-#' available, classification plots. For multilevel models, classification
-#' summaries distinguish observation-level profiles from group-level classes.
-#' Conditions such as incomplete convergence, estimates at parameter bounds,
-#' and classes with no assigned observations are identified for further
-#' examination.
+#' @details
+#' A converged solution can still have weak separation, and sharp separation
+#' can still hide an inadequate measurement model.
+#'
+#' ## Checks and domains
+#'
+#' * Estimation: Checks convergence of the chosen solution, replication of the
+#'   best log likelihood across completed starts, failed or unfinished starts,
+#'   and estimates on parameter bounds. Preliminary screening starts are
+#'   reported separately from full optimization runs.
+#' * Class size: At each classified level, reports the smallest class, the
+#'   largest gap between modal and model-estimated class shares, and any class
+#'   with no assigned units.
+#' * Classification: Reports relative entropy (a measure of classification
+#'   precision, not a rule for choosing the number of classes), the lowest
+#'   average posterior probability of the assigned class, and the lowest odds
+#'   of correct classification.
+#' * Bivariate residuals: Compares observed and model-implied indicator
+#'   associations under `"Local independence"`. Where a test is available,
+#'   pairs are flagged at `0.05` after Benjamini-Hochberg adjustment; residuals
+#'   without an available test are reported descriptively.
+#' * Information: Reports log likelihood, parameter count, and BIC for
+#'   comparison with other models via [compare_models()].
+#'
+#' ## Status labels and scope
+#'
+#' Status labels mark each check as `"fail"` (non-converged selected solution
+#' or effective membership below one), `"check"` (conditions to review, such as
+#' failed or unfinished starts, active bounds, empty modal assignments, or
+#' residual dependence), `"ok"` (condition absent), `"info"` (descriptive
+#' value), or `"n/a"` (unavailable or inapplicable). An `"ok"` label only
+#' clears that specific check and does not confirm overall model fit.
+#'
+#' Summaries use fitted posterior probabilities, eligible observations, and
+#' sampling weights; zero-weight units are never classified, and empty
+#' transition rows follow the fitted `drop_empty` rule. Group-classified
+#' regressions report the group level, while hierarchical regression and growth
+#' models report both levels.
+#'
+#' ## Known-class fits
+#'
+#' For [lpa()] or [lca()] fits with `known_class`, diagnostics are computed
+#' within each known class from posteriors conditional on that class, and every
+#' table gains a leading `known_class` column. Rows with `known_class` equal to
+#' `NA` pool all units for entropy (relative to `log K`, matching Mplus) and,
+#' except under `invariance = "none"` where profile 1 differs across known
+#' classes, classification and average posteriors. Residuals come from each
+#' known class with Benjamini-Hochberg adjustment across all known classes, and
+#' estimation checks reflect the estimating fit (one per known class under
+#' `"none"`). These fits do not take `data` and have no plots.
 #'
 #' @section Interpretation:
 #' Numerical convergence, classification separation, and measurement fit
-#' address different aspects of a model. A converged solution may contain
-#' poorly separated classes, while sharply separated classes may arise under
-#' an inadequate measurement specification. The diagnostics should therefore
-#' be interpreted jointly, with attention to the study design and the
-#' substantive meaning of the estimated classes.
+#' address distinct parts of a model. Read them together alongside your study
+#' design and the substantive meaning of the estimated classes.
 #'
-#' @details
-#' The checks are grouped in five domains:
+#' @param x A fitted model object, such as a profile or class fit ([lpa()],
+#'   [lca()], [multilpa()], or [multilca()] with or without covariates or known
+#'   classes), a transition fit ([lta()]), an additive or cross-level fit, a
+#'   mixture regression, or a growth mixture with a normal outcome
+#'   ([mixture_regression()]). Passing anything else, including pooled
+#'   imputations, enumeration grids, or an [lpa()] fit with a `distribution`
+#'   other than the normal, is rejected.
+#' @param data The data frame used to fit the model, used for the bivariate
+#'   residuals. The default `NULL` reuses the columns stored inside `x`.
+#' @param plots Controls whether classification plots are drawn during the
+#'   call. When `TRUE` (the default), profile and class fits, and [lta()] fits
+#'   with homogeneous first-order transitions, invariant measurement, continuous
+#'   or categorical indicators, and no covariates, weights or stayer class, draw
+#'   the views from [plot_diagnostics()]: effective profile sizes, posterior
+#'   probability of each assigned profile, per-unit entropy, and average
+#'   posterior probabilities, plus the same four views for group classes when at
+#'   least two group classes exist. A fit with one profile or a noise component
+#'   draws fewer of them. Other model families or missing `ggplot2` print a
+#'   message and return the tables without plots; when `FALSE`, no plots are
+#'   drawn.
+#' @param by Sets how bivariate residuals are grouped. Use `"profile"` (the
+#'   default) for one row per profile and indicator pair, or `"overall"` for one
+#'   row per indicator pair pooled across profiles.
+#' @param ... Unused extra arguments. Passing additional arguments to
+#'   `diagnostics()` or to `plot()` on its result is rejected; customize plots
+#'   with `ggplot2` instead.
+#' @return
+#' An object holding the tables. Printing it shows checks grouped by domain
+#' with items needing review marked; `summary()` returns the object itself, and
+#' `plot()` calls [plot_diagnostics()] on the fit to return a list of `ggplot`
+#' objects that draw on print. Extract tables with [get_results()]:
 #'
-#' * **Estimation**: convergence of the selected solution; replication of the
-#'   best log likelihood across completed starts; failed or
-#'   unfinished starts; and estimates at parameter bounds. Preliminary
-#'   screening starts are reported separately from full optimisation runs.
-#' * **Class size**, at each level the fit classifies: the smallest class,
-#'   the largest gap between modal and model-estimated class proportions, and
-#'   classes to which no unit is assigned.
-#' * **Classification**: relative entropy, which
-#'   describes classification precision and is not a criterion for the number
-#'   of classes; the lowest average posterior
-#'   probability of the assigned class and the lowest odds of correct
-#'   classification.
-#' * **Bivariate residuals**: discrepancies between observed and model-implied
-#'   indicator associations, reported under the `"Local independence"` domain.
-#'   Where tests are available, pairs are flagged at 0.05 after
-#'   Benjamini-Hochberg adjustment. Residuals
-#'   without an available test are reported descriptively.
-#' * **Information**: log likelihood, number of parameters and BIC, for
-#'   comparison with other fitted models using [compare_models()].
+#' * `"entropy"` (default, also `as.data.frame()`): One row per classification
+#'   level with `level`, `n_classes`, `n_units`, `entropy_sum`, and
+#'   `relative_entropy`.
+#' * `"classification"`: One row per level and class with `level`, `class`,
+#'   `n_modal`, `proportion_modal`, `estimated_n`, `estimated_proportion`,
+#'   `average_posterior`, and `odds_correct_classification`.
+#' * `"average_posteriors"`: Mean posterior probability of every class for
+#'   units assigned to each class, with `level`, `assigned_class`, `class`,
+#'   `n_assigned`, and `average_posterior`.
+#' * `"residuals"`: Bivariate residuals by indicator pair (and profile under
+#'   `by = "profile"`), with `profile`, `indicator_1`, `indicator_2`, `kind`,
+#'   `observed`, `expected`, `residual`, `effective_n`, `statistic`, `df`,
+#'   `p_value`, and `p_adjusted` (Benjamini-Hochberg).
+#' * `"replication"`: One row summarizing starts, with `n_starts`,
+#'   `n_screened`, `n_converged`, `n_failed`, `n_best_replicated`, `share`,
+#'   `tolerance`, `best_start`, and `log_likelihood`.
+#' * `"checks"`: One row per check, with `domain`, `check`, `level`, `value`,
+#'   `display`, `criterion`, `status`, `detail`, and `reference`.
+#' * `"all"`: Named list of the tables above.
 #'
-#' The status labels are `"fail"` for a non-converged selected solution or a
-#' class with effective membership below one; `"check"` for conditions requiring
-#' review, including failed or unfinished starts, active parameter bounds,
-#' classes with no modal assignments or residual indicator dependence; `"ok"`
-#' when the checked condition is absent; `"info"` for a descriptive quantity;
-#' and `"n/a"` for an unavailable or inapplicable quantity. An `"ok"` status
-#' applies only to the specified check and does not establish overall model
-#' adequacy. Classification summaries use the fitted posterior probabilities,
-#' eligible observations and sampling weights. The available diagnostics depend
-#' on the model family.
-#'
-#' Entropy, classification and average-posterior tables are supplied at the
-#' classification levels supported by each family, together with a summary of
-#' replication across starts (`"replication"`).
-#' Group-classified regressions report the group level; hierarchical regression
-#' and growth models report both levels. All-empty transition rows follow the
-#' fitted `drop_empty` policy, and zero-weight units are never classified.
-#' Bivariate residuals are gathered for families that support them.
-#'
-#' A fit with known classes ([lpa()] or [lca()] with `known_class`) is
-#' diagnosed in every known class, from each unit's posterior given its
-#' known class, and every table has a leading `known_class` column. Rows with
-#' `known_class` `NA` pool all units: the entropy (relative to `log K`, as
-#' Mplus's entropy for the latent class variable) and, unless `invariance =
-#' "none"` (where profile 1 differs between known classes), the
-#' classification and average posteriors. The residuals are those of each
-#' known class, adjusted (Benjamini-Hochberg) over all known classes. The
-#' estimation checks are those of the estimating fit, one per known class
-#' under `"none"`. It takes no `data` and has no plots (`plot()` of the
-#' result raises `latents_no_plot`).
-#'
-#' @param x A fitted model: a profile or class fit ([lpa()], [lca()],
-#'   [multilpa()], [multilca()], with or without membership covariates, or
-#'   with known classes), a
-#'   transition fit ([lta()]), an additive or cross-level fit, a mixture
-#'   regression or a growth mixture ([mixture_regression()]). Anything else,
-#'   including pooled imputations and enumeration grids, raises
-#'   `latents_not_a_fit`.
-#' @param data The data frame the model was fitted to, used for the
-#'   bivariate residuals. `NULL` (default) uses the columns stored in the
-#'   fit.
-#' @param plots Whether to draw the classification plots as well:
-#'   * `TRUE` (default): for a profile or class fit and an [lta()] fit of
-#'     class `multilpa_transitions`, draws the views of
-#'     [plot_diagnostics()]: effective profile sizes, the posterior
-#'     probability of each observation's assigned profile, each
-#'     observation's entropy and the average posterior probability matrix,
-#'     and the same four for the groups of a fit with two or more group
-#'     classes. For any other model a message says that it has no
-#'     classification plots here, and the tables are returned without
-#'     them. Without the ggplot2 package a message says so, and the tables
-#'     are returned;
-#'   * `FALSE`: returns the tables and draws nothing.
-#' @param by How the bivariate residuals are assessed:
-#'   * `"profile"` (default): within each profile separately, one row per
-#'     profile and pair of indicators;
-#'   * `"overall"`: pooled over the profiles, one row per pair of
-#'     indicators.
-#' @param ... Not used. Any further argument to `diagnostics()`, or to
-#'   `plot()` of its result, raises `latents_bad_argument`; style the
-#'   returned plots with ggplot2.
-#' @return An object of class `multilpa_diagnostics`. It prints the checks
-#'   grouped by domain, with those that need review marked. Its tables are
-#'   data frames read with [get_results()]:
-#'   * `"entropy"` (the default, also `as.data.frame()`): one row per
-#'     level of classification: `level`, `n_classes`, `n_units`,
-#'     `entropy_sum`, `relative_entropy`;
-#'   * `"classification"`: one row per level and class: `level`, `class`,
-#'     `n_modal`, `proportion_modal`, `estimated_n`,
-#'     `estimated_proportion`, `average_posterior`,
-#'     `odds_correct_classification`;
-#'   * `"average_posteriors"`: for the units assigned to each class, their
-#'     mean posterior probability of every class: `level`,
-#'     `assigned_class`, `class`, `n_assigned`, `average_posterior`;
-#'   * `"residuals"`: the bivariate residuals, one row per pair of
-#'     indicators (and per profile under `by = "profile"`): `profile`,
-#'     `indicator_1`, `indicator_2`, `kind`, `observed`, `expected`,
-#'     `residual`, `effective_n`, `statistic`, `df`, `p_value`,
-#'     `p_adjusted` (Benjamini-Hochberg);
-#'   * `"replication"`: one row on the starts: `n_starts`, `n_screened`,
-#'     `n_converged`, `n_failed`, `n_best_replicated`, `share`,
-#'     `tolerance`, `best_start`, `log_likelihood`;
-#'   * `"checks"`: one row per check: `domain`, `check`, `level`, `value`
-#'     (numeric), `display` (the value formatted), `criterion`, `status`
-#'     (`"ok"`, `"check"`, `"fail"`, `"info"` or `"n/a"`), `detail` and
-#'     `reference`;
-#'   * `"all"`: a named list of the tables above.
-#'
-#'   `"residuals"` exists for profile and class fits and for [lta()] fits
-#'   of class `multilpa_transitions`. Any other model (an [lta()] fit of
-#'   class `multilpa_lta`, an additive or cross-level fit, a mixture
-#'   regression, a growth mixture) has no such table: it is left out of
-#'   `"all"`, and asking for it by name raises `latents_bad_argument`. A
-#'   fit with a noise component has none either, and asking for it raises
-#'   `latents_unsupported_noise`.
-#'
-#'   `plot()` of the result is [plot_diagnostics()] of the fit: a
-#'   `latents_plots` list of ggplot objects, which draws every plot when
-#'   printed. `summary()` returns the result itself.
-#' @seealso [get_results()] for these and the other tables, [get_checks()]
-#'   for the checks alone, [plot_diagnostics()] for the plots,
-#'   [descriptives()] for the variables before fitting, and [summary()] for
-#'   the estimates.
+#' The `"residuals"` table is omitted from `"all"` and rejected if requested by
+#' name for all other [lta()] fits than those described under `plots`, and for
+#' additive, cross-level, mixture regression, and growth mixture fits, as well
+#' as fits with a noise component.
+#' @seealso
+#' [get_results()] for these and the other tables, [get_checks()] for the
+#' checks alone, [plot_diagnostics()] for the plots, [descriptives()] for the
+#' variables before fitting, and `summary()` for the estimates.
 #' @examples
 #' fit <- multilpa(
 #'   course_engagement,

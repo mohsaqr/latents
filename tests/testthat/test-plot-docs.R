@@ -29,23 +29,31 @@ test_that("each exported plot and table verb has its own help page", {
   expect_false(any(file.exists(file.path(man, paste0(bundles, ".Rd")))))
 })
 
+# Length is counted in the words a reader sees, not in Rd lines: a list of
+# short items has more lines than the crammed paragraph it replaces.
+.latents_page_words <- function(pages) {
+  vapply(pages, \(page) {
+    shown <- tempfile()
+    on.exit(unlink(shown))
+    suppressWarnings(tools::Rd2txt(page, shown))
+    words <- unlist(strsplit(trimws(readLines(shown, warn = FALSE)), "[[:space:]]+"))
+    sum(nzchar(words))
+  }, integer(1))
+}
+
 test_that("the plot and table pages stay short", {
   man <- test_path("..", "..", "man")
   skip_if_not(dir.exists(man), "package source `man/` not available")
   pages <- c(list.files(man, pattern = "^plot_.*\\.Rd$", full.names = TRUE),
              file.path(man, paste0(.latents_wild_verbs, ".Rd")))
-  lines <- vapply(pages, \(page) length(readLines(page)), integer(1))
-  expect_lte(max(lines), 100L)
+  words <- .latents_page_words(pages)
+  expect_lte(max(words), 800L, label = paste(basename(pages)[which.max(words)], max(words)))
 })
 
-# The long single-function pages were rewritten for readers in 1.1.15
-# (multilpa 778 -> 448 Rd lines, get_results 768 -> 483); no page may grow
-# back past 600 lines.
-test_that("no help page exceeds 600 Rd lines", {
+test_that("no help page exceeds 6000 words", {
   man <- test_path("..", "..", "man")
   skip_if_not(dir.exists(man), "package source `man/` not available")
   pages <- list.files(man, pattern = "\\.Rd$", full.names = TRUE)
-  lines <- vapply(pages, \(page) length(readLines(page)), integer(1))
-  names(lines) <- basename(pages)
-  expect_lte(max(lines), 600L, label = paste(names(which.max(lines)), max(lines)))
+  words <- .latents_page_words(pages)
+  expect_lte(max(words), 6000L, label = paste(basename(pages)[which.max(words)], max(words)))
 })

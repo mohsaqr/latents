@@ -14,58 +14,56 @@ plot_selection(
 )
 }
 \arguments{
-\item{x}{An enumeration grid from \code{\link[=enumerate_classes]{enumerate_classes()}},
-\code{\link[=enumerate_lpa]{enumerate_lpa()}}, \code{\link[=enumerate_lca]{enumerate_lca()}} or \code{\link[=enumerate_regressions]{enumerate_regressions()}}. A
-family grid (\code{enumerate_classes(family = )}) has no numbers of
-profiles to lay the views out by and draws \code{"diagnostics"} only.}
+\item{x}{An enumeration grid returned by \code{\link[=enumerate_classes]{enumerate_classes()}},
+\code{\link[=enumerate_lpa]{enumerate_lpa()}}, \code{\link[=enumerate_lca]{enumerate_lca()}}, or \code{\link[=enumerate_regressions]{enumerate_regressions()}}. A family
+grid from \code{enumerate_classes(family = )} has no profile counts to lay out
+the other views, so it draws \code{"diagnostics"} only and does not accept the
+default \code{"all"}. A grid over distributions,
+\code{enumerate_lpa(distribution = )}, is not accepted.}
 
-\item{what}{Which view to draw:
+\item{what}{Which view to draw, with \code{"all"} as the default:
 \itemize{
-\item \code{"all"} (default): the five views below, as a list;
-\item \code{"deltas"}: the decrease in the criterion \code{using} with each added
-class and each added group class (\code{\link[=plot_deltas]{plot_deltas()}});
-\item \code{"heatmap"}: the criterion \code{using} over the numbers of classes and
-group classes, relative to its lowest value (\code{\link[=plot_heatmap]{plot_heatmap()}});
-\item \code{"smallest"}: the share of the smallest class of every candidate,
-with 5\% drawn dashed (\code{\link[=plot_sizes]{plot_sizes()}});
-\item \code{"trust"}: whether each candidate converged, whether it has an
-estimate at a bound, and how many starts reached its best log
-likelihood (\code{\link[=plot_trust]{plot_trust()}});
-\item \code{"diagnostics"}: the relative entropy and the lowest average
-posterior probability (AvePP) of every candidate, with \code{cutoff}
-drawn dashed (\code{\link[=plot_entropy]{plot_entropy()}}, \code{\link[=plot_avepp]{plot_avepp()}}).
+\item \code{"all"}: Returns all five views below as a list.
+\item \code{"deltas"}: Plots the decrease in \code{using} with each added class and group
+class (\code{\link[=plot_deltas]{plot_deltas()}}).
+\item \code{"heatmap"}: Plots \code{using} across class and group-class counts relative to
+its lowest value (\code{\link[=plot_heatmap]{plot_heatmap()}}).
+\item \code{"smallest"}: Plots the smallest class share for each candidate, with a
+dashed line at \verb{5\%} (\code{\link[=plot_sizes]{plot_sizes()}}).
+\item \code{"trust"}: Plots convergence, bound estimates, and how many starts reached
+the best log likelihood (\code{\link[=plot_trust]{plot_trust()}}).
+\item \code{"diagnostics"}: Plots relative entropy and the lowest average posterior
+probability for each candidate, with \code{cutoff} drawn as a dashed line
+(\code{\link[=plot_entropy]{plot_entropy()}}, \code{\link[=plot_avepp]{plot_avepp()}}).
 }}
 
-\item{using}{The information criterion that \code{"deltas"} and \code{"heatmap"}
-read: one criterion column of the grid. When not given it is
-\code{"bic_groups"} on a profile or class grid and \code{"bic"} on a transition
-or regression grid.}
+\item{using}{Criterion column from the grid used by \code{"deltas"} and
+\code{"heatmap"}. When omitted, it defaults to \code{"bic_groups"} on profile or class
+grids and \code{"bic"} on transition or regression grids.}
 
-\item{cutoff}{The AvePP cutoff drawn dashed by \code{"diagnostics"}: one
-number above 0 and at most 1 (default 0.8).}
+\item{cutoff}{Average posterior probability threshold drawn as a dashed line
+by \code{"diagnostics"}. It must be a single number greater than \code{0} and at most
+\code{1}, defaulting to \code{0.8}.}
 
-\item{main, subtitle}{Title and subtitle of the plot, each one string;
-\code{NULL} (default) keeps the view's own.}
+\item{main}{Plot title as a single string, or \code{NULL} (default) to keep each
+view's own title.}
+
+\item{subtitle}{Plot subtitle as a single string, or \code{NULL} (default) to
+keep each view's own subtitle.}
 }
 \value{
-A ggplot object, which draws the plot when printed; for \code{"all"}
-a \code{latents_plots} list of the five ggplot objects, named \code{deltas},
-\code{heatmap}, \code{smallest}, \code{trust} and \code{diagnostics}, which draws every
-plot when printed. Conditions raised:
-\itemize{
-\item \code{latents_unsupported_view}: a view the kind of grid does not offer
-(every view but \code{"diagnostics"} on a family grid, \code{"all"}
-included); the message gives the reason and what the grid offers;
-\item \code{latents_bad_argument}: \code{x} is not an enumeration grid, or \code{using}
-is not a criterion of the grid.
-}
+For a single view, a \code{ggplot} object that draws the plot when printed. For
+\code{what = "all"}, a named list of the five \code{ggplot} objects (\code{"deltas"},
+\code{"heatmap"}, \code{"smallest"}, \code{"trust"}, and \code{"diagnostics"}), which draws
+every plot when printed.
 }
 \description{
-\code{plot_selection()} plots five views of an enumeration grid that bear on the
-choice of a solution: how much a criterion improves with each added class,
-the criterion over the whole grid, the smallest class, whether each estimate
-can be trusted, and how sharply each candidate classifies. None of them
-selects a model. Each view is also a function of its own, named below.
+\code{plot_selection()} draws five views of an enumeration grid to help
+researchers weigh candidate class counts. The views show how much a
+criterion improves with each added class, how the criterion behaves across
+the grid, the size of the smallest class, whether estimates can be trusted,
+and how sharply candidates classify cases. None of these views selects a
+model. Each view is also available as its own plotting function.
 }
 \examples{
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
@@ -78,6 +76,6 @@ plot_selection(grid, what = "trust")
 }
 \seealso{
 \code{\link[=get_deltas]{get_deltas()}}, \code{\link[=get_knees]{get_knees()}} and \code{\link[=get_best]{get_best()}} for the tables;
-\code{\link[=plot_enumeration]{plot_enumeration()}} for the information criteria; \code{\link[=plot_views]{plot_views()}}
-lists the views a grid offers.
+\code{\link[=plot_enumeration]{plot_enumeration()}} for the information criteria; \code{\link[=plot_views]{plot_views()}} lists the
+views a grid offers.
 }

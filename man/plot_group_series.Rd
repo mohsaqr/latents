@@ -2,8 +2,7 @@
 % Please edit documentation in R/plot-descriptive.R
 \name{plot_group_series}
 \alias{plot_group_series}
-\title{Plot every group's series of values as a moving average, with the values
-and the group means as dots in the margins}
+\title{Plot every group's series of values as a moving average}
 \usage{
 plot_group_series(
   x,
@@ -17,64 +16,71 @@ plot_group_series(
 )
 }
 \arguments{
-\item{x}{A data frame, with \code{vars} and \code{id} naming its columns, or a
-two-level profile fit that \code{\link[=descriptives]{descriptives()}} accepts (from \code{\link[=multilpa]{multilpa()}} or
-\code{\link[=lta]{lta()}}), which is drawn on its own indicators and groups.}
+\item{x}{The input data frame or fitted two-level profile model. Supply a
+data frame together with \code{vars} and \code{id}, or pass a fit accepted by
+\code{\link[=descriptives]{descriptives()}} from \code{\link[=multilpa]{multilpa()}} or \code{\link[=lta]{lta()}} to plot its indicators and
+groups.}
 
-\item{vars}{For a data frame: the numeric columns to draw; \code{NULL}
-(default) draws every numeric column except \code{id}.}
+\item{vars}{The numeric columns to plot when \code{x} is a data frame. The
+default \code{NULL} selects every numeric column except \code{id}.}
 
-\item{id}{For a data frame: the column that identifies the groups.}
+\item{id}{The column in \code{x} that identifies the groups when \code{x} is a data
+frame.}
 
 \item{time}{Optional name of a numeric column that orders each group's
-values and places them on the x-axis. \code{NULL} (the default) uses the
-order of each group's rows, numbered from one. A fitted model is always
-drawn in row order.}
+values and sets the horizontal axis. The default \code{NULL} uses the order of
+each group's rows, numbered from \code{1}, and a fitted model always uses row
+order.}
 
-\item{smooth}{Number of values in the centred moving average: an odd whole
-number (default 7). \code{1} draws the values themselves.}
+\item{smooth}{Number of values in the centred moving average, given as an
+odd whole number of \code{1} or more. The default is \code{7}; setting \code{1} plots the
+raw values without smoothing.}
 
-\item{representative}{The representative lines of each variable: a number
-of sets (default \code{0}, none), \code{"mean"} or \code{"mean_sd"}. With a
-number, the groups are split by their mean into that many sets of equal
-size, and each set's bold line is the average of its groups' lines at
-each occasion. \code{"mean"} draws the mean of all the values at each
-occasion; \code{"mean_sd"} adds a dashed line one standard deviation either
-side, kept within the range of the values. A line stops where fewer than
-a fifth of its groups (or fewer than three) have a value.}
+\item{representative}{Summary lines overlaid on each panel. The default \code{0}
+draws none; a whole number from \code{1} to \code{8} splits groups by their mean into
+that many equal-sized sets and draws the average line of each set; \code{"mean"}
+draws the overall mean at each occasion; \code{"mean_sd"} adds dashed lines one
+standard deviation above and below that mean, clamped to the observed value
+range.}
 
-\item{main, subtitle}{Title and subtitle of the plot. \code{NULL} (default)
-keeps the plot's own text.}
+\item{main}{Optional plot title. The default \code{NULL} keeps the plot's
+built-in title.}
+
+\item{subtitle}{Optional plot subtitle. The default \code{NULL} keeps the plot's
+built-in subtitle.}
 }
 \value{
 A ggplot object.
-
-Errors: as \code{\link[=plot_icc]{plot_icc()}}; \code{latents_bad_argument} for a \code{time} column that
-is missing or not numeric, for \code{smooth} that is not an odd whole
-number, or for \code{representative} that is none of these.
 }
 \description{
-\code{plot_group_series()} draws, for each variable in its own panel, every
-group's values in order as one line, smoothed by a moving average, with
-one dot per value in the left margin and one dot per group, at its mean,
-in the right margin.
+\code{plot_group_series()} draws each group's values in order as a smoothed line,
+with marginal dot displays that separate overall variation from group-level
+means. Researchers use it to inspect longitudinal trajectories across many
+groups without losing track of where each group sits relative to the rest.
+Each variable appears in its own panel, with one dot per value in the left
+margin and one dot per group at its mean in the right margin.
 }
 \details{
-Each line is the centred moving average of one group's values, taken in
-their order; the window shrinks at the two ends of a series. A line's
-colour is where its group's mean stands among the group means of that
-variable, from blue (lowest) through green to orange (highest), and the
-lines are lighter the more groups there are. A panel ends at the occasion
-where 95\% of the groups have ended; the margins hold all the values.
+Each group's line is a centred moving average computed over its non-missing,
+finite values in order. At the start and end of a series, the window shrinks
+so the line still covers the full span. Line colour encodes a group's rank
+among group means on that variable, running from blue (lowest) through green
+to orange (highest). Line opacity decreases as group count grows
+(\code{min(0.6, max(0.05, 25 / n_groups))}), keeping dense overlays legible.
 
-The left margin has one dot per value, in its group's colour, spread
-sideways in the shape of the values' density; it holds the variation
-within and between groups. The right margin has one dot per group at its
-mean, stacked over 50 bins of the value axis; it holds the variation
-between groups alone.
+A \strong{representative set} groups series by their rank on the variable's mean
+and averages their smoothed lines at each occasion. A representative line
+stops at any occasion where fewer than \code{max(3, 0.2 * n_groups / sets)}
+groups remain, and the overall \code{"mean"} line stops where fewer than
+\code{max(3, 0.2 * n_groups)} groups have values.
 
-Each panel has its own value axis and its variable's name inside it.
-Without \code{time}, a group's values are taken in the order of its rows.
+Each panel ends at the 95th percentile of group end occasions, so a few
+unusually long series are clipped on the lines while the margins retain all
+values. The left margin places one dot per value inside the density outline,
+showing within- and between-group spread. The right margin stacks one dot
+per group at its mean across \code{50} bins, showing between-group spread alone.
+Each panel uses its own vertical scale with the variable label placed inside
+the top of the panel.
 }
 \examples{
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}

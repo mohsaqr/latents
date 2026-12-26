@@ -14,32 +14,39 @@ get_marginal_means(x, ...)
 }
 \arguments{
 \item{x}{A \code{\link[=mixture_regression]{mixture_regression()}} fit with a single-level or group-level
-class (not a nominal outcome).}
+class, excluding models with a nominal outcome. A growth mixture (a fit with
+\code{random}) is refused.}
 
-\item{...}{Unused.}
+\item{...}{Unused additional arguments.}
 
-\item{ci_level}{Confidence level of the intervals (default 0.95).}
+\item{ci_level}{Sets the confidence level for the intervals. The default is
+\code{0.95}, and changing it widens or narrows the returned intervals
+accordingly.}
 
-\item{vcov_type}{The covariance of the estimates the delta method uses:
-\code{NULL} (default) the fit's stored one, or \code{"observed"}, \code{"robust"} or
-\code{"opg"} as in \code{summary()}.}
+\item{vcov_type}{Selects the covariance matrix used by the delta method for
+standard errors. The default is \code{NULL}, which uses the fit's stored
+covariance, or you can specify \code{"observed"}, \code{"robust"}, or \code{"opg"} as in
+\code{summary()}.}
 }
 \value{
-A base \code{data.frame}, one row per class, factor and level:
-\code{class}, \code{predictor}, \code{level}, \code{estimate} (the marginal estimated
-value), \code{standard_error} (delta method), \code{statistic}, \code{p_value},
-\code{conf_low} and \code{conf_high}; no rows when the regression has no factor.
-The attribute \code{vcov_type} records the covariance used. Errors as for
-\code{\link[=get_marginal_effects]{get_marginal_effects()}}.
+A data frame with one row per class, factor, and level, recording \code{class},
+\code{predictor}, \code{level}, \code{estimate} (the marginal estimated value),
+\code{standard_error} (from the delta method), \code{statistic}, \code{p_value},
+\code{conf_low}, and \code{conf_high}. The \code{vcov_type} attribute records which
+covariance matrix was used.
 }
 \description{
-Each class's expected outcome with every row set to one level of a
-factor of the regression, averaged over the rows with their posterior
-class probabilities (times their sampling weights) as weights: Latent
-GOLD's \emph{Marginal Estimated Values}, whose differences from the reference
-level are the factor's average marginal effects
-(\code{\link[=get_marginal_effects]{get_marginal_effects()}}). A factor is a factor, character or logical
-column, or a variable the formula makes one (\code{factor(x)}).
+\code{get_marginal_means()} computes each class's expected outcome when every row
+is set to one level of a factor in the regression. Those predictions are
+averaged across rows using posterior class probabilities multiplied by
+sampling weights, which gives Latent GOLD's marginal estimated values.
+Differences from the reference level give the factor's average marginal
+effects from \code{\link[=get_marginal_effects]{get_marginal_effects()}}.
+}
+\details{
+A factor can be a factor, character, or logical column, or a variable
+converted to a factor inside the formula with \code{factor(x)}. If the regression
+contains no factor, the returned table has no rows.
 }
 \examples{
 set.seed(3)

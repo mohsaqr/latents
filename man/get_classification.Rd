@@ -7,46 +7,45 @@
 get_classification(x)
 }
 \arguments{
-\item{x}{One of:
-\itemize{
-\item a fitted model of any family: from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}},
-\code{\link[=multilca]{multilca()}}, \code{\link[=lta]{lta()}} or \code{\link[=mixture_regression]{mixture_regression()}}. The table is the one
-\code{\link[=diagnostics]{diagnostics()}} computes with its defaults;
-\item an enumeration grid of any kind, from \code{\link[=enumerate_lpa]{enumerate_lpa()}},
-\code{\link[=enumerate_lca]{enumerate_lca()}}, \code{\link[=enumerate_classes]{enumerate_classes()}} or \code{\link[=enumerate_regressions]{enumerate_regressions()}}.
-The tables of the fitted candidates are stacked, with a first column
-\code{candidate} that names the candidate of each row. A candidate whose
-estimation failed has no rows;
-\item the result of \code{\link[=diagnostics]{diagnostics()}}. The table is the one the result holds.
-}}
+\item{x}{The object from which to build the classification table. It accepts
+a fitted model from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}}, \code{\link[=multilca]{multilca()}}, \code{\link[=lta]{lta()}},
+or \code{\link[=mixture_regression]{mixture_regression()}}, and returns the table \code{\link[=diagnostics]{diagnostics()}} computes
+with its defaults. It also accepts an enumeration grid from
+\code{\link[=enumerate_lpa]{enumerate_lpa()}}, \code{\link[=enumerate_lca]{enumerate_lca()}}, \code{\link[=enumerate_classes]{enumerate_classes()}}, or
+\code{\link[=enumerate_regressions]{enumerate_regressions()}}, stacking candidate tables with a leading
+\code{candidate} column and omitting candidates whose estimation failed, or the
+result returned by \code{\link[=diagnostics]{diagnostics()}}. A fit with \code{known_class} or with a
+\code{distribution} other than the normal one, and a grid over distributions, are
+not accepted.}
 }
 \value{
-A data frame with one row per level and class (per candidate,
-level and class for a grid) and the columns:
+A data frame with one row per level and class, or per candidate, level, and
+class for an enumeration grid, containing these columns:
 \itemize{
-\item \code{level}: \code{"individuals"} or \code{"groups"};
-\item \code{class}: the number of the class; \code{0} is the noise component of a fit
-that has one;
-\item \code{n_modal}: the number of units whose most likely class this is;
-\item \code{proportion_modal}: \code{n_modal} as a share of the units;
-\item \code{estimated_n}: the sum of the units' posterior probabilities of the
-class;
-\item \code{estimated_proportion}: \code{estimated_n} as a share of the units;
-\item \code{average_posterior}: the mean posterior probability of the class
-among the units assigned to it;
-\item \code{odds_correct_classification}: the odds of \code{average_posterior}
+\item \code{level}: Identifies \code{"individuals"} or \code{"groups"}.
+\item \code{class}: Gives the class number, where \code{0} marks the noise component if
+one is present.
+\item \code{n_modal}: Counts how many units have this class as their most likely
+class.
+\item \code{proportion_modal}: Gives \code{n_modal} as a share of the units.
+\item \code{estimated_n}: Sums the units' posterior probabilities for the class.
+\item \code{estimated_proportion}: Gives \code{estimated_n} as a share of the units.
+\item \code{average_posterior}: Gives the mean posterior probability of the class
+among units assigned to it.
+\item \code{odds_correct_classification}: Gives the odds of \code{average_posterior}
 divided by the odds of \code{estimated_proportion}.
 }
-
-A fit without group classes has rows for the individuals only; a fit
-that classifies groups only has rows for the groups only.
-
-Errors: \code{latents_not_a_fit} when \code{x} is none of these, for example a
-comparison, pooled imputations or a data frame.
 }
 \description{
-\code{get_classification()} returns, for every class, how many units it holds,
-counted two ways, and how certain the assignment of its units is.
+\code{get_classification()} returns a table showing how many units belong to each
+class and how certain those assignments are. It reports class sizes in two
+ways, by modal assignment and by posterior probabilities, alongside
+assignment certainty summaries.
+}
+\details{
+A fit without group classes returns rows for individuals only, and a fit
+that classifies groups only returns rows for groups only. Objects such as a
+comparison, pooled imputations, or a plain data frame are not accepted.
 }
 \examples{
 fit <- lpa(faithful, c("eruptions", "waiting"), n_profiles = 2,
@@ -54,6 +53,6 @@ fit <- lpa(faithful, c("eruptions", "waiting"), n_profiles = 2,
 get_classification(fit)
 }
 \seealso{
-\code{\link[=plot_sizes]{plot_sizes()}} and \code{\link[=plot_posteriors]{plot_posteriors()}} draw it; \code{\link[=get_avepp]{get_avepp()}}
-for the full matrix of average posterior probabilities.
+\code{\link[=plot_sizes]{plot_sizes()}} and \code{\link[=plot_posteriors]{plot_posteriors()}} draw it, and \code{\link[=get_avepp]{get_avepp()}} returns
+the full matrix of average posterior probabilities.
 }

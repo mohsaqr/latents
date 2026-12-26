@@ -4,48 +4,51 @@
 #' Get how well each indicator on its own separates the classes
 #'
 #' @description
-#' `get_indicator_entropy()` returns, for every indicator of a profile or
-#' class model, the relative entropy of the classification that indicator
-#' alone would give under the fitted model: the classes' estimated shares
-#' combined with that indicator's class-specific distribution, every other
-#' indicator left out. It is the univariate entropy of Mplus's OUTPUT:
-#' ENTROPY. An indicator near zero barely separates the classes; one near
-#' the model's own relative entropy ([get_entropy()]) carries most of the
+#' `get_indicator_entropy()` returns, for every indicator of a profile or class
+#' model, the relative entropy of the classification that indicator alone would
+#' give under the fitted model. That classification combines the classes'
+#' estimated shares with that indicator's class-specific distribution, leaving
+#' every other indicator out. It is the univariate entropy of Mplus's OUTPUT:
+#' ENTROPY. An indicator near zero barely separates the classes, whereas one
+#' near the model's own relative entropy ([get_entropy()]) carries most of the
 #' separation by itself.
 #'
 #' @details
 #' For indicator `j`, each unit's posterior is
-#' `P(k | y_j) = pi_k f_jk(y_j) / sum_l pi_l f_jl(y_j)`, with `pi` the class
-#' shares and `f_jk` the indicator's marginal distribution in class `k`
-#' (for correlated continuous indicators, the marginal of the class's normal
-#' distribution). The relative entropy is
-#' `1 - sum_i sum_k -P log P / (n_j log K)` over the `n_j` units that
-#' observed the indicator; with sampling weights each unit's entropy and
-#' count are weighted.
+#' `P(k | y_j) = pi_k * f_jk(y_j) / sum_l(pi_l * f_jl(y_j))`. Here `pi` is the
+#' class shares and `f_jk` is the indicator's marginal distribution in class
+#' `k`, which for correlated continuous indicators is the marginal of the
+#' class's normal distribution.
+#'
+#' The relative entropy is `1 - sum_i(sum_k(-P * log(P))) / (n_j * log(K))`
+#' over the `n_j` units that observed the indicator. With sampling weights,
+#' each unit's entropy and count are weighted, and rows of weight zero do not
+#' enter.
 #'
 #' @param x A fitted profile or class model from [lpa()], [lca()],
-#'   [multilpa()] or [multilca()] with one set of class shares (no group
-#'   classes, membership covariates, noise component or direct effects on
-#'   a categorical, ordinal or count indicator).
-#' @return A data frame of class `latents_table`, one row per indicator
-#'   (a joined `local_dependence` pair is one indicator):
-#'   `indicator`, `n_classes`, `n_units` (units that observed it; their
-#'   summed weights for a weighted fit), `entropy_sum` and
-#'   `relative_entropy`.
+#'   [multilpa()], or [multilca()] with one set of class shares. It cannot have
+#'   group classes, membership covariates, a noise component, or a direct effect
+#'   on a categorical, ordinal, or count indicator.
+#' @return
+#' A data frame with one row per indicator, where a joined `local_dependence`
+#' pair counts as one indicator:
 #'
-#'   Errors: `latents_unsupported_fit_statistic` for a fit with group
-#'   classes, membership covariates, a noise component, a direct effect on a
-#'   categorical, ordinal or count indicator, or a transition, additive or
-#'   cross-level model; `latents_not_a_fit` for an object that
-#'   is not a fit.
+#' * `indicator`: the indicator name.
+#' * `n_classes`: the number of classes.
+#' * `n_units`: the units that observed it, or their summed weights for a
+#'   weighted fit.
+#' * `entropy_sum`: the sum of the units' entropies.
+#' * `relative_entropy`: the indicator's relative entropy, or `NA` when there
+#'   is one class.
 #' @references
-#' Asparouhov, T., & Muthén, B. (2018). *Variable-specific entropy
-#' contribution*. Mplus technical appendix. Muthén & Muthén.
+#' Asparouhov, T., & Muth\enc{é}{e}n, B. (2018). _Variable-specific entropy
+#' contribution_. Mplus technical appendix. Muth\enc{é}{e}n & Muth\enc{é}{e}n.
 #'
-#' Ramaswamy, V., DeSarbo, W. S., Reibstein, D. J., & Robinson, W. T.
-#' (1993). An empirical pooling approach for estimating marketing mix
-#' elasticities with PIMS data. *Marketing Science*, 12(1), 103-124.
-#' @seealso [get_entropy()] for the classification as a whole.
+#' Ramaswamy, V., DeSarbo, W. S., Reibstein, D. J., & Robinson, W. T. (1993).
+#' An empirical pooling approach for estimating marketing mix elasticities with
+#' PIMS data. _Marketing Science_, 12(1), 103-124.
+#' @seealso
+#' [get_entropy()] for the classification as a whole.
 #' @examples
 #' fit <- lpa(student_esm, c("happy", "relaxed", "exhausted"),
 #'            n_profiles = 2, n_starts = 2, seed = 1)

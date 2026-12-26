@@ -7,148 +7,196 @@
 score_tests(x, adjust = "BH", alpha = 0.05, refit = FALSE, covariates = NULL)
 }
 \arguments{
-\item{x}{A fitted model. A single-level model from \code{\link[=lpa]{lpa()}} (diagonal covariance,
-\code{"EEI"} or \code{"VVI"}, every indicator continuous) or \code{\link[=lca]{lca()}} (every
-indicator categorical), converged, without missing values, membership
-covariates, direct effects, local dependencies, constraints of any kind,
-fixed parameters, a parameter on its bound, sampling weights, a survey
-design (\code{strata}, \code{fpc}), a prior (other than
-\code{bayes_constants(0, 0, 0)}, which is maximum likelihood) or a noise
-component. With \code{covariates}, also such a model with membership
-covariates, or a latent transition model from \code{\link[=lta]{lta()}} (see Details).}
+\item{x}{A fitted model object passed to the test. By default, it must be a
+single-level model from \code{\link[=lpa]{lpa()}} with diagonal covariance (\code{"EEI"} or
+\code{"VVI"}) and all continuous indicators, or from \code{\link[=lca]{lca()}} with all categorical
+indicators. The fit must be converged and free of missing values, membership
+covariates, direct effects, local dependencies, constraints, fixed
+parameters, boundary parameters, sampling weights, survey design elements
+(\code{strata}, \code{fpc}), priors other than \code{bayes_constants(0, 0, 0)} (which
+corresponds to maximum likelihood), and noise components. When \code{covariates}
+is supplied, the fit may also include membership covariates or be a latent
+transition model from \code{\link[=lta]{lta()}} under the conditions in Details.}
 
-\item{adjust}{Multiplicity correction across the rows, any
-\code{\link[stats:p.adjust]{stats::p.adjust()}} method (default \code{"BH"}).}
+\item{adjust}{The method used to adjust p-values for multiple testing across
+all rows. It accepts any method supported by \code{stats::p.adjust()} and
+defaults to \code{"BH"}. Changing it alters the multiple-testing correction
+applied to \code{p_adjusted}.}
 
-\item{alpha}{For a fit with \code{profile_covariates}: the level a direct
-effect is flagged at, on its adjusted p-value (default 0.05).}
+\item{alpha}{The significance threshold on adjusted p-values used to flag
+direct effects when screening a fit with \code{profile_covariates} or testing
+\code{covariates}. It defaults to \code{0.05} and must be a single finite number
+between \code{0} and \code{1}. Changing it changes which rows receive \code{flagged = TRUE}
+and, when \code{refit = TRUE}, which direct effects are freed in the refit.}
 
-\item{refit}{For a fit with \code{profile_covariates}: \code{TRUE} fits the model
-again with the flagged direct effects freed and returns the comparison
-of the two fits instead of the screen (for categorical indicators:
-direct effects on continuous indicators are not fitted together with
-\code{profile_covariates}, and such a refit raises \code{latents_refit_failed}).}
+\item{refit}{Controls whether a \code{profile_covariates} screen refits the model
+with the flagged direct effects freed and returns the model comparison
+instead of the screening table. It defaults to \code{FALSE} and must be \code{TRUE} or
+\code{FALSE}. It cannot be combined with \code{covariates}, and it cannot be used when
+the fit has no \code{profile_covariates} screen or when no effect is flagged. The
+refit works for categorical indicators only, because direct effects on
+continuous indicators are not fitted together with \code{profile_covariates}.}
 
-\item{covariates}{The covariates whose omitted direct effects on the
-indicators are tested: names of columns of the data the model was fitted
-to, or a data frame (or a matrix with column names) with one row per row
-of that data, in its order. Numeric, without missing values. \code{NULL} (the
-default) gives the tables described above.}
+\item{covariates}{Specifies covariates whose omitted direct effects on the
+indicators are tested. You can supply column names from the data used to fit
+\code{x}, or a numeric data frame or named matrix with one row per row of that
+data in the same order, with no missing values and no constant column. The
+default \code{NULL} returns the standard local-dependence or \code{profile_covariates}
+tables described in Value.}
 }
 \value{
-A data frame of class \code{latents_table}, one row per pair of
-indicators and scope (\code{"profile_1"}, ..., \code{"shared"}, \code{"varying"}; one
-\code{"profile_1"} row per pair for a one-class model):
-\code{class}, \code{indicator_1},
-\code{indicator_2}, \code{parameter} (\code{"covariance"} or \code{"association"}), \code{df},
-\code{statistic}, \code{p_value}, \code{p_adjusted}, \code{epc} and \code{epc_z} (\code{NA} when
-\code{df > 1}; \code{epc_z} is positive for a positive dependence).
+A data frame with one row per indicator pair and scope (\code{"profile_1"}, ...,
+\code{"shared"}, \code{"varying"}, or only \code{"profile_1"} for a one-class model):
+\itemize{
+\item \code{class}: Scope label for the tested dependence.
+\item \code{indicator_1}: Name of the first indicator in the pair.
+\item \code{indicator_2}: Name of the second indicator in the pair.
+\item \code{parameter}: Parameter type, \code{"covariance"} or \code{"association"}.
+\item \code{df}: Degrees of freedom for the score test.
+\item \code{statistic}: Score test statistic, or \code{NA}, with a warning, when the freed
+dependence is not identified at the fitted estimates (as for a dependence
+in every class of a pair with many categories).
+\item \code{p_value}: Upper-tail chi-square p-value for \code{statistic}.
+\item \code{p_adjusted}: Multiplicity-adjusted p-value computed with \code{adjust}.
+\item \code{epc}: Expected parameter change for a one-parameter set, or \code{NA} when
+\code{df > 1} or unidentified.
+\item \code{epc_z}: Standardized EPC (\code{epc} divided by its standard error) for a
+one-parameter set, or \code{NA} when \code{df > 1} or unidentified.
+}
 
-For a fit with \code{profile_covariates}, one row per covariate and
-indicator: \code{covariate}, \code{indicator}, \code{df}, \code{statistic}, \code{p_value},
-\code{p_adjusted}, \code{epc} (the expected direct effect, in the units of
-\code{get_results(fit, "direct_effects")}; \code{NA} when \code{df > 1}) and \code{flagged}
-(\code{p_adjusted < alpha}). With \code{refit = TRUE}, one row per quantity:
-\code{quantity} (\code{"log_likelihood"}, \code{"n_parameters"}, \code{"bic"}, then every
-membership coefficient as \code{"<term> -> <class>"}), \code{screened},
-\code{refitted} and \code{change}; \code{latents_no_flagged_effects} is raised when
-no effect is flagged.
+For a fit with \code{profile_covariates} and \code{refit = FALSE}, the table has one
+row per covariate and indicator:
+\itemize{
+\item \code{covariate}: Covariate name.
+\item \code{indicator}: Indicator name.
+\item \code{df}: Degrees of freedom (categories minus one for categorical
+indicators).
+\item \code{statistic}: Score test statistic.
+\item \code{p_value}: Upper-tail chi-square p-value.
+\item \code{p_adjusted}: Multiplicity-adjusted p-value computed with \code{adjust}.
+\item \code{epc}: Expected direct effect in the units of
+\code{get_results(fit, "direct_effects")}, or \code{NA} when \code{df > 1}.
+\item \code{flagged}: Logical indicator of whether \code{p_adjusted < alpha}.
+}
 
-With \code{covariates}, one row per covariate, indicator and scope
-(\code{"profile_1"}, ..., \code{"shared"}, \code{"varying"}): \code{class}, \code{covariate},
-\code{indicator}, \code{df} (the categories of a categorical indicator minus one,
-times the number of classes for \code{"varying"}), \code{statistic}, \code{p_value},
-\code{p_adjusted}, \code{epc} and \code{epc_z} (the expected direct effect and its z
-value, \code{NA} when \code{df > 1}) and \code{flagged} (\code{p_adjusted < alpha}).
+With \code{profile_covariates} and \code{refit = TRUE}, the returned table compares
+the screened and refitted models, with one row per quantity:
+\itemize{
+\item \code{quantity}: \code{"log_likelihood"}, \code{"n_parameters"}, \code{"bic"}, or
+\code{"<term> -> <class>"} for each membership coefficient.
+\item \code{screened}: Value from the initial model.
+\item \code{refitted}: Value after freeing the flagged direct effects.
+\item \code{change}: Difference between the refitted and screened values.
+}
 
-Errors: \code{latents_unsupported_fit_statistic} for a fit outside the
-models above; \code{latents_not_a_fit} for an object that is not a fit;
-\code{latents_singular_information} when the information of the free
-parameters is singular; \code{latents_bad_argument} for \code{covariates} that are
-not in the data, not numeric, constant, or of another number of rows.
-Warning: \code{latents_unidentified_dependence}
-when a freed set is not identified at the fitted estimates (its
-information given the free parameters is not positive definite, as for
-a dependence in every class of a pair with many categories); its
-statistic is \code{NA}.
+With \code{covariates} supplied, the table has one row per covariate, indicator,
+and scope (\code{"profile_1"}, ..., \code{"shared"}, \code{"varying"}):
+\itemize{
+\item \code{class}: Scope label (\code{"profile_k"} denotes state \code{k} for \code{\link[=lta]{lta()}}).
+\item \code{covariate}: Covariate name.
+\item \code{indicator}: Indicator name.
+\item \code{df}: Degrees of freedom (categories minus one for categorical indicators,
+multiplied by the number of classes for \code{"varying"}).
+\item \code{statistic}: Score test statistic.
+\item \code{p_value}: Upper-tail chi-square p-value.
+\item \code{p_adjusted}: Multiplicity-adjusted p-value computed with \code{adjust}.
+\item \code{epc}: Expected direct effect, or \code{NA} when \code{df > 1}.
+\item \code{epc_z}: Standardized EPC, or \code{NA} when \code{df > 1}.
+\item \code{flagged}: Logical indicator of whether \code{p_adjusted < alpha}.
+}
 }
 \description{
-\code{score_tests()} asks, for every pair of indicators and every class, how
-much the fit of a profile or class model would improve if the two
-indicators were allowed to depend on each other within that class (and
-within all classes at once), without fitting any of those models. Each row
-is a score test, the estimated drop in \verb{-2 log L} from freeing that
-dependence, with its expected parameter change (EPC), the value the freed
-parameter is expected to take.
+\code{score_tests()} tests whether a fitted latent profile or latent class model
+would fit better if omitted local dependencies were freed. It evaluates
+every pair of indicators across each class, as well as shared and
+class-varying scopes, without refitting those extended models. Each row
+reports a score test as the estimated drop in \verb{-2 log L} and its expected
+parameter change (EPC), which approximates the value the freed parameter
+would take. It is computed in one step from the fitted model, so it can be
+far off when the omitted effect is strong.
 }
 \details{
-For two continuous indicators the omitted parameter is their partial
-association within the class, the off-diagonal element of the pair's
-within-class precision (inverse covariance) matrix, as Mplus
-(\verb{y1 WITH y2} in a class) and Latent GOLD (\verb{y1 <-> y2 | Class})
-parameterize it, and the EPC is the within-class covariance it implies
-(Mplus's EPC); a \code{"shared"} continuous row frees one covariance common to
-every class. For two categorical
-indicators, the log-linear association of the pair within the class,
-\code{P(a = s, b = t | k)} proportional to \verb{P(a = s | k) P(b = t | k) exp(d_st)}
-with \code{d_st = 0} for the first category of either (one log odds ratio for
-two binary items; Latent GOLD's \verb{a <-> b}, whose effect-coded parameter
-is a quarter of it). \code{class} is \code{"profile_k"} for a dependence in class
-\code{k} alone (Mplus's modification index for \code{WITH} in a class),
-\code{"shared"} for one dependence common to every class (Latent GOLD's
-\verb{a <-> b}), and \code{"varying"} for a separate dependence in every class,
-tested jointly (Latent GOLD's \verb{a <-> b | Class}). A one-class model
-has \code{"profile_1"} rows only: with one class the shared and the varying
-dependence are that same restriction.
+Local dependence means that two indicators still relate to one another after
+conditioning on the latent class. For example, in a reading test, two items
+from the same passage may share extra covariance beyond the reader's latent
+profile.
 
-The score statistic is referred to the chi-square distribution with \code{df}
-degrees of freedom (\code{(C_a - 1)(C_b - 1)} for categorical items and 1 for
-a covariance, times the number of classes for \code{"varying"}); \code{p_adjusted}
-corrects across all rows with \code{adjust}. The EPC
-and its standardized form (the EPC divided by its standard error under
-the extended model, a z value) are reported for a one-parameter set. The
-derivatives are the observed information at the restricted estimates,
-computed by central differences of the complex-step gradient, each
-coordinate probed on its own scale (a mean on its standard deviation, an
-omitted covariance on the fitted variances). With the
-observed information the statistic depends on how the omitted parameter
-enters (a covariance gives another value than the precision element when
-the dependence is strong); a large score marks a dependence to free and
-refit, not an estimate of the likelihood-ratio statistic.
+For two continuous indicators, the omitted parameter is their within-class
+partial association, which is the off-diagonal entry of their within-class
+precision (inverse covariance) matrix. This matches \verb{y1 WITH y2} in a class
+in Mplus and \verb{y1 <-> y2 | Class} in Latent GOLD. The EPC is the within-class
+covariance implied by that parameter, matching Mplus's EPC. A \code{"shared"}
+continuous row frees one covariance common to every class.
 
-For a fit with \code{profile_covariates} the rows are instead the direct
-effects of every covariate on every indicator, the same in every class
-(differential item functioning; Masyn 2017): the shift of a continuous
-indicator's mean, or of each baseline-category logit of a categorical one
-(\code{df} is its categories minus one), per unit of the covariate, as
-\code{direct_effects = "indicator ~ covariate"} would estimate it. Such a fit
-meets the conditions of \code{x} below other than the membership covariates.
+For two categorical indicators, the test targets the within-class log-linear
+association. The joint probability \code{P(a = s, b = t | k)} is proportional to
+\code{P(a = s | k) * P(b = t | k) * exp(d_st)}, with \code{d_st = 0} for the first
+category of either indicator. For two binary items, this is one log odds
+ratio, and Latent GOLD's \verb{a <-> b} effect-coded parameter equals one quarter
+of it.
 
-With \code{covariates} the rows are the omitted direct effects of the named
-covariates on every indicator, whether or not the covariates are in the
-model: the effect in one class alone (\code{"profile_k"}; Mplus's modification
-index of \verb{y ON x} in a class), one effect common to every class
-(\code{"shared"}, uniform differential item functioning; Latent GOLD's
-\verb{y <- x}) and a separate effect in every class, tested jointly
-(\code{"varying"}, non-uniform differential item functioning; Latent GOLD's
-\verb{y <- x | Class}). The effect is the shift of a continuous indicator's
-mean, or of each baseline-category logit of a categorical one, per unit of
-the covariate. Each scope follows the program that reports it: for a
-continuous indicator the effect in one class alone enters over that
-class's variance (the natural parameter of the normal density, which
-reproduces Mplus's index), the other two as the slope itself (Latent
-GOLD's); the statistics differ in the second order when the effect is
-large, and the EPC is the slope in every scope. The fit is a model of \code{\link[=lpa]{lpa()}} or \code{\link[=lca]{lca()}} under the
-conditions of \code{x} below, with or without \code{profile_covariates}, or a latent
-transition model of \code{\link[=lta]{lta()}} with first-order transitions (the same at
-every occasion or \code{transitions = "occasion"}, with or without
-\code{initial_covariates} and \code{transition_covariates}), measurement equal over
-the occasions, diagonal covariances, one group class and every person
-observed at every occasion; there a covariate may change over the
-occasions, and \code{"profile_k"} is state \code{k}. These tests are evaluated at
-the maximum of the fitted model's likelihood, which Newton steps reach
-from the fitted estimates (EM stops about 1e-5 short of it, and a score is
-of first order in that distance).
+In the \code{class} column, \code{"profile_k"} denotes a dependence in class \code{k} alone
+(matching Mplus's modification index for \code{WITH} in a class). \code{"shared"}
+denotes one dependence common to all classes (matching Latent GOLD's
+\verb{a <-> b}). \code{"varying"} denotes a separate dependence in every class, tested
+jointly (matching Latent GOLD's \verb{a <-> b | Class}). A one-class model
+produces only \code{"profile_1"} rows because shared and varying restrictions
+coincide when there is one class.
+\subsection{Testing and screening}{
+
+The score statistic is referred to a chi-square distribution with \code{df}
+degrees of freedom. For categorical pairs, \code{df} is \code{(C_a - 1) * (C_b - 1)},
+and for a covariance it is \code{1}, multiplied by the number of classes for
+\code{"varying"}. The column \code{p_adjusted} applies \code{adjust} across all rows. For a
+one-parameter set, \code{epc_z} gives the EPC divided by its standard error under
+the extended model, signed by the direction of the EPC scale so positive
+values indicate positive dependence.
+
+When \code{x} includes \code{profile_covariates}, the rows instead test direct effects
+of each covariate on each indicator, constrained to be equal across classes
+(differential item functioning; Masyn, 2017). For continuous indicators this
+is a mean shift per unit of the covariate; for categorical indicators it is
+a shift in each baseline-category logit (\code{df} equals categories minus one).
+This matches \code{direct_effects = "indicator ~ covariate"}. The fit must
+satisfy the conditions for \code{x} except for membership covariates.
+
+When \code{covariates} is supplied, the rows test omitted direct effects of the
+named covariates on every indicator, whether or not those covariates are
+already in the model. Scopes are \code{"profile_k"} (Mplus modification index for
+\verb{y ON x} in a class), \code{"shared"} (uniform differential item functioning;
+Latent GOLD \code{y <- x}), and \code{"varying"} (non-uniform differential item
+functioning; Latent GOLD \code{y <- x | Class}). For a continuous indicator,
+\code{"profile_k"} enters over that class's variance (reproducing Mplus), whereas
+\code{"shared"} and \code{"varying"} use the slope itself (matching Latent GOLD); the
+EPC is always the slope. The statistics of these scopes therefore differ in
+the second order when the effect is large. For a categorical indicator the
+effect is the shift in each baseline-category logit per unit of the
+covariate. Eligible fits are \code{\link[=lpa]{lpa()}} or \code{\link[=lca]{lca()}} models meeting the \code{x}
+conditions (with or without \code{profile_covariates}), or \code{\link[=lta]{lta()}} latent
+transition models with first-order transitions (constant or
+\code{transitions = "occasion"}, with or without \code{initial_covariates} and
+\code{transition_covariates}), equal measurement across occasions, diagonal
+covariances, one group class, and complete observation at every occasion,
+where covariates may vary across occasions and \code{"profile_k"} denotes state
+\code{k}.
+}
+
+\subsection{Information and derivatives}{
+
+The derivatives are evaluated at the fitted estimates. With \code{covariates},
+they are evaluated at the maximum of the fitted model's likelihood, which
+Newton steps reach from the fitted estimates (EM stops about \code{1e-5} short of
+it, and a score is of first order in that distance). The tests use the
+observed information (minus the Hessian) from central differences of the
+complex-step gradient. Each coordinate is probed on its own scale, such as a
+mean on its indicator's standard deviation or an omitted covariance on the
+fitted variances.
+
+Because the statistic uses observed information, its value depends on how
+the omitted parameter is parameterized when dependence is strong. Treat a
+large score statistic as a guide to which dependence to free and refit,
+rather than as an estimate of the likelihood-ratio statistic.
+}
 }
 \examples{
 # Three scores that depend on each other only through the profile.
@@ -170,9 +218,9 @@ score_tests(shifted, covariates = "g")
 }
 \references{
 Oberski, D. L., van Kollenburg, G. H., & Vermunt, J. K. (2013). A Monte
-Carlo evaluation of three methods to detect local dependence in binary
-data latent class models. \emph{Advances in Data Analysis and
-Classification}, 7(3), 267-279.
+Carlo evaluation of three methods to detect local dependence in binary data
+latent class models. \emph{Advances in Data Analysis and Classification}, 7(3),
+267-279.
 
 Masyn, K. E. (2017). Measurement invariance and differential item
 functioning in latent class analysis with stepwise multiple indicator
@@ -180,13 +228,13 @@ multiple cause modeling. \emph{Structural Equation Modeling}, 24(2), 180-197.
 
 Sorbom, D. (1989). Model modification. \emph{Psychometrika}, 54(3), 371-384.
 
-Rao, C. R. (1948). Large sample tests of statistical hypotheses
-concerning several parameters with applications to problems of
-estimation. \emph{Mathematical Proceedings of the Cambridge Philosophical
-Society}, 44(1), 50-57.
+Rao, C. R. (1948). Large sample tests of statistical hypotheses concerning
+several parameters with applications to problems of estimation.
+\emph{Mathematical Proceedings of the Cambridge Philosophical Society}, 44(1),
+50-57.
 }
 \seealso{
-\code{\link[=get_residuals]{get_residuals()}} for bivariate residuals, \code{\link[=get_moment_residuals]{get_moment_residuals()}}
-for residual covariances; \code{local_dependence} in \code{\link[=lca]{lca()}} and \code{\link[=lpa]{lpa()}} to
-free a dependence the tests point to.
+\code{\link[=get_residuals]{get_residuals()}} for bivariate residuals, \code{\link[=get_moment_residuals]{get_moment_residuals()}} for
+residual covariances; \code{local_dependence} in \code{\link[=lca]{lca()}} and \code{\link[=lpa]{lpa()}} to free a
+dependence the tests point to.
 }

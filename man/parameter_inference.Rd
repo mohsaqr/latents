@@ -2,8 +2,7 @@
 % Please edit documentation in R/inference.R
 \name{parameter_inference}
 \alias{parameter_inference}
-\title{Compute standard errors, confidence intervals and tests for the estimates of
-a fitted model}
+\title{Compute standard errors, confidence intervals and tests for the estimates of a fitted model}
 \usage{
 parameter_inference(
   x,
@@ -22,306 +21,290 @@ parameter_inference(
 )
 }
 \arguments{
-\item{x}{A converged fit. Accepted:
-\itemize{
-\item a profile or class fit from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}} or
-\code{\link[=multilca]{multilca()}}, with or without membership covariates (a covariate fit
-has the Wald method only);
-\item a transition fit from \code{\link[=lta]{lta()}};
-\item a group-class family fit (\code{multilpa(family = "additive")},
-\code{"dispersion"} or \code{"additive_dispersion"}), with the Wald method
-only;
-\item a growth mixture (\code{\link[=mixture_regression]{mixture_regression()}} with \code{random}).
-}
+\item{x}{A converged fit. Accepted fits are profile or class fits from
+\code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}}, or \code{\link[=multilca]{multilca()}} (with or without membership
+covariates; covariate fits and fits with \code{known_class} support the Wald
+method only), transition fits from \code{\link[=lta]{lta()}}, group-class family fits from
+\code{\link[=multilpa]{multilpa()}} with \code{family} set to \code{"additive"}, \code{"dispersion"}, or
+\code{"additive_dispersion"} (Wald method only), factor mixtures from \code{\link[=fmm]{fmm()}},
+and growth mixtures from \code{\link[=mixture_regression]{mixture_regression()}} with \code{random} and a normal
+outcome. Mixture regressions without \code{random} are not accepted; use
+\code{get_results(x, "coefficients")}, \code{confint()}, and \code{vcov()} for those.
+\code{\link[=lpa]{lpa()}} fits with a \code{distribution} other than the normal, cross-level fits,
+fits with a noise component, and unconverged fits are not accepted. The Wald
+method also refuses a fit with a parameter at a bound, unless \code{boundary} can
+hold it. A fit made with \code{prior} supports the bootstrap only, not Wald
+inference.}
 
-Not accepted: a mixture regression without \code{random}
-(\code{latents_bad_argument}; its inference is in
-\code{get_results(x, "coefficients")}, \code{confint()} and \code{vcov()}), a
-cross-level fit (\code{latents_unsupported_inference}) and a fit with a
-noise component (\code{latents_unsupported_noise}). An unconverged fit
-(\code{latents_no_converge}) or one with a parameter at a bound
-(\code{latents_boundary_fit}) is refused; \code{boundary} can hold one kind of
-bound. A fit made with \code{prior} has no Wald inference, only the
-bootstrap.}
+\item{data}{An optional data frame containing the data used to fit the
+model. When omitted, the function rebuilds it from what the fit stores. When
+supplied, the function checks it against the stored indicators and
+identifiers, and the bootstrap of a transition fit requires it.}
 
-\item{data}{Optional data frame the model was fitted to. When omitted it
-is rebuilt from what the fit stores; when supplied it is checked against
-the stored indicators and identifiers, and data that do not reproduce
-the fit raise \code{latents_bad_inference_data}. The bootstrap of a
-transition fit needs it.}
+\item{level}{The confidence level for intervals, defaulting to \code{0.95}.
+Changing \code{level} widens or narrows the reported intervals.}
 
-\item{level}{Confidence level (default 0.95).}
+\item{step}{The finite-difference step size for the derivative of the
+analytic score, defaulting to \code{1e-4}. Changing it alters numerical
+derivatives in Wald calculations and is not used by the bootstrap.}
 
-\item{step}{Finite-difference step for the derivative of the analytic
-score (default \code{1e-4}). Not used by the bootstrap.}
+\item{vcov_type}{The covariance estimator used by the Wald method. Changing
+it switches between \code{"observed"} (default), \code{"robust"}, \code{"opg"}, and
+\code{"expected"}, subject to the model and weight rules in Details.}
 
-\item{vcov_type}{Covariance estimator for the Wald method:
-\itemize{
-\item \code{"observed"} (default): the inverse of the observed information,
-which relies on the model being correct within groups. A growth
-mixture defaults to the type it was fitted with instead;
-\item \code{"robust"}: the sandwich over the independent units (groups), with
-the \code{G / (G - 1)} small-sample factor. It relaxes the within-group
-model, not the independence of groups;
-\item \code{"opg"}: the inverse of the outer product of the group scores;
-\item \code{"expected"}: the inverse of the expected information, in closed form
-over the response patterns; a plain \code{\link[=lca]{lca()}} fit only.
-}
+\item{adjust}{The multiplicity correction applied to \code{p_value} to produce
+\code{p_adjusted} across the reported tests. The default is \code{"none"}, which
+leaves \code{p_adjusted} equal to \code{p_value}. The other choices are family-wise
+error methods (\code{"holm"}, \code{"hochberg"}, \code{"hommel"}, \code{"bonferroni"}), and
+false-discovery-rate methods (\code{"BH"} or \code{"fdr"}, and \code{"BY"}, which holds
+under any dependence), following \code{stats::p.adjust()}.}
 
-\code{"robust"} and \code{"opg"} need more groups than parameters
-(\code{latents_too_few_groups} otherwise). A fit with sampling weights
-defaults to \code{"robust"} and refuses the other two
-(\code{latents_unsupported_weights}), as does a fit with person centring or
-scaling (\code{latents_unsupported_inference}) and a fit with \code{strata} or
-\code{fpc} (\code{\link[=multilpa]{multilpa()}}; \code{latents_bad_argument}), whose sandwich is taken
-within strata. See \emph{Centred and scaled fits}. Not used by the bootstrap.}
+\item{method}{The uncertainty method, defaulting to \code{"wald"}. Changing it
+switches to \code{"bootstrap"} (resampling the groups, or the persons of a
+transition fit or growth mixture, with replacement, refitting the same
+model, and realigning each replicate's labels to the original) or
+\code{"jackknife"} (delete-one resampling for plain \code{\link[=lpa]{lpa()}} or \code{\link[=lca]{lca()}} fits).}
 
-\item{adjust}{Multiplicity correction of \code{p_value}, giving \code{p_adjusted},
-taken over the tests the table reports:
-\itemize{
-\item \code{"none"} (default): no correction (\code{p_adjusted} equals \code{p_value});
-\item \code{"holm"}, \code{"hochberg"}, \code{"hommel"}, \code{"bonferroni"}: control the
-family-wise error rate;
-\item \code{"BH"} (or its alias \code{"fdr"}): Benjamini-Hochberg, controls the
-false discovery rate;
-\item \code{"BY"}: Benjamini-Yekutieli, controls the false discovery rate under
-any dependence.
-}
+\item{iter}{The number of bootstrap resamples, defaulting to \code{199L} (at
+least \code{2}). A \verb{95\%} percentile interval is more stable with \code{999} or more
+resamples.}
 
-These are the methods of \code{\link[stats:p.adjust]{stats::p.adjust()}}.}
+\item{n_starts}{The number of starting values passed to each bootstrap refit
+when the refit cannot start from the fit's estimates or that start does not
+converge, defaulting to \code{10L}. A refit started from the fit's estimates uses
+that single start instead.}
 
-\item{method}{How the uncertainty is estimated:
-\itemize{
-\item \code{"wald"} (default): standard errors from the covariance chosen by
-\code{vcov_type}, with normal-theory intervals and z tests;
-\item \code{"bootstrap"}: the groups (persons of a transition fit or a growth
-mixture) are resampled with replacement \code{iter} times, the model is
-refitted to each resample within the same structure, and each
-replicate's labels are realigned to the original. A refit starts from
-the fit's estimates (one start, as Latent GOLD and mclust start a
-bootstrap replicate) where the model can be started from estimates,
-and from its own \code{n_starts} starts otherwise or when that start does
-not converge. The standard error
-is the standard deviation of the replicates and the interval their
-percentile interval; there are no tests;
-\item \code{"jackknife"}: each unit is deleted in turn and the estimate solved
-again from the fitted one; the standard error is the delete-one
-jackknife's, with the Wald method's intervals and tests. A plain
-\code{\link[=lpa]{lpa()}} or \code{\link[=lca]{lca()}} fit only (\code{latents_bad_argument} otherwise).
-}
+\item{max_iter}{The maximum number of iterations passed to each bootstrap
+refit, defaulting to \code{1000L}. A transition fit uses \code{\link[=lta]{lta()}}'s default of
+\code{max_iter = 5000}.}
 
-Wald and bootstrap are available for all fourteen covariance structures, except that
-a homogeneous transition fit has Wald inference under EEI, VVI, EEE and
-VVV only. The bootstrap is not available
-(\code{latents_unsupported_inference}) for a covariate fit, a group-class
-family fit, a multilevel growth mixture, or a fit with held measurement
-blocks other than a \code{\link[=fit_staged]{fit_staged()}} result whose measurement was
-estimated from the same indicator observations. A separately supplied
-measurement from other data, or without stored data to establish its
-origin, cannot be resampled by this bootstrap.}
+\item{tol}{The convergence tolerance passed to each bootstrap refit,
+defaulting to \code{1e-8}. A transition fit uses \code{\link[=lta]{lta()}}'s default of
+\code{tol = 1e-10}.}
 
-\item{iter}{Number of bootstrap resamples (default 199, at least 2). A 95\%
-percentile interval is more stable with 999 or more.}
+\item{seed}{An optional integer seed for bootstrap resampling, defaulting to
+\code{NULL}. When supplied, the caller's random-number state is restored on exit;
+Wald inference uses no random numbers.}
 
-\item{n_starts, max_iter, tol}{Passed to each bootstrap refit. The defaults
-shown are \code{\link[=multilpa]{multilpa()}}'s; a transition fit uses \code{\link[=lta]{lta()}}'s (\code{max_iter = 5000}, \code{tol = 1e-10}). A refit started from the fit's estimates has that
-one start; \code{n_starts} is used by the refits that are not.}
-
-\item{seed}{Optional integer seed for the resampling; when given, the
-caller's random-number state is restored on exit. The Wald method uses
-no random numbers.}
-
-\item{boundary}{What the Wald method does with categorical response
-probabilities at their lower bound (at or below \code{min_probability}, or
-1e-6 if that is larger), where the information is singular:
-\itemize{
-\item \code{"error"} (default): the fit is refused (\code{latents_boundary_fit});
-\item \code{"fix"}: they are held at the bound and every other parameter is
-reported conditional on them, as Mplus does. The held probabilities
-are left out of the table and named in the \code{fixed_at_bound}
-attribute; a covariate fit keeps their rows with \code{NA} standard
-errors.
-}
-
-Under \code{"fix"} a homogeneous transition fit (\code{\link[=lta]{lta()}} with its default
-transitions and measurement) holds its response, initial and
-transition probabilities on the bound the same way, and a growth
-mixture reports the parameters off the bound. A general transition
-fit (covariates, occasion-specific transitions or measurement, second
-order, stayers, ordinal or count indicators) holds nothing and is
-refused under either value; \code{method = "bootstrap"} is the alternative
-there. A variance at \code{min_variance}, a zero mixing probability and a
-count parameter on its bound are refused under either value.}
+\item{boundary}{How Wald inference handles categorical response
+probabilities at or below the lower bound (\code{min_probability}, or \code{1e-6} if
+larger). The default \code{"error"} refuses the fit. Changing it to \code{"fix"} holds
+those probabilities at the bound and reports remaining parameters
+conditional on them; the held probabilities are left out of the table and
+named in the \code{fixed_at_bound} attribute.}
 }
 \value{
-A \code{data.frame} with one row per reported parameter. Estimates
-are on the natural scale (means, variances, probabilities, logit
-coefficients). The estimate columns are the same in every table:
-\code{estimate}, \code{standard_error}, \code{statistic} (the estimate over its
-standard error), \code{p_value} (two-sided, normal), \code{p_adjusted},
-\code{conf_low} and \code{conf_high}. The columns that identify a parameter
-depend on the family:
+A \code{data.frame} with one row per reported parameter, with estimates on the
+natural scale (means, variances, probabilities, logit coefficients). Every
+table includes \code{estimate}, \code{standard_error}, \code{statistic} (estimate divided
+by standard error), \code{p_value} (two-sided normal), \code{p_adjusted}, \code{conf_low},
+and \code{conf_high}.
+
+Identifying columns depend on the model family:
 \itemize{
-\item a profile, class or covariate fit, and a homogeneous transition fit:
-\code{level} (\code{"measurement"}, \code{"profile"} or \code{"group"}), \code{outcome} (the
-profile or group class the row is about), \code{term} (the indicator of
-a measurement parameter, \code{indicator:category} for a response
-probability and \code{indicator:indicator} for a covariance; the
-covariate of a membership coefficient; the group class a profile
-share is within; \code{NA} for a group-class share) and \code{parameter}
-(\code{"mean"}, \code{"variance"}, \code{"covariance"}, \code{"response"},
-\code{"probability"}, \code{"coefficient"}, and for a transition fit
-\code{"initial_probability"} and \code{"transition_probability"});
-\item a group-class family fit: \code{level} (\code{"between"}, \code{"within"} or
-\code{"group_class"}), \code{group_class} (\code{"shared"} for a quantity every
-group class shares), \code{indicator} and \code{parameter} (\code{"mean"},
-\code{"variance"} or \code{"weight"}, the group-class share);
-\item a general transition fit and a growth mixture: see \emph{Transition fits}
-and \emph{Growth mixtures}.
+\item Profile, class, covariate, and homogeneous transition fits: \code{level}
+(\code{"measurement"}, \code{"profile"}, or \code{"group"}), \code{outcome} (profile or group
+class), \code{term} (indicator, \code{indicator:category}, \code{indicator:indicator},
+covariate, or group class for profile shares; \code{NA} for group-class
+shares), and \code{parameter} (\code{"mean"}, \code{"variance"}, \code{"covariance"},
+\code{"response"}, \code{"probability"}, \code{"coefficient"}, plus
+\code{"initial_probability"} and \code{"transition_probability"} for transition
+fits).
+\item Group-class family fits: \code{level} (\code{"between"}, \code{"within"}, or
+\code{"group_class"}), \code{group_class} (\code{"shared"} when shared across group
+classes), \code{indicator}, and \code{parameter} (\code{"mean"}, \code{"variance"}, or
+\code{"weight"}).
+\item General transition fits and growth mixtures: See Transition fits and
+Growth mixtures in Details.
 }
 
-A parameter whose
-null value sits on the edge of its space (a variance, a covariance
-diagonal, a probability, a count mean or dispersion) has \code{NA} test
-columns but an interval. Wald intervals for probabilities are formed on
-the logit scale and for variances, count means and dispersions on the
-log scale, then back-transformed; every other interval is the estimate
-plus or minus \code{z} standard errors. \code{confint()} returns the same
-intervals. All class probabilities are reported, including the
-reference category.
+Parameters whose null value lies on a boundary (variances, covariance
+diagonals, probabilities, count means, or dispersions) have \code{NA} test
+columns but keep their interval. Wald intervals for probabilities use the
+logit scale, and those for variances, count means, and dispersions use the
+log scale before back-transformation; all other Wald intervals are
+\verb{estimate +/- z * standard_error}, matching \code{confint()}. All class
+probabilities are reported, including the reference category.
 
-A fit made with \code{fixed} reports only the parameters it estimated;
-standard errors are conditional on the held measurement and do not
-include its uncertainty. For a \code{\link[=fit_staged]{fit_staged()}} result the bootstrap
-refits both stages, so that uncertainty is propagated. A fit made with
-\code{constraints} (\code{\link[=lca]{lca()}}) leaves out the probabilities they fix or
-determine, named in the \code{fixed_by_constraints} attribute.
+Fits with \code{fixed} report only estimated parameters conditional on held
+measurement, and their standard errors do not include its uncertainty. For
+\code{\link[=fit_staged]{fit_staged()}}, the bootstrap refits both stages to propagate uncertainty.
+Fits with \code{constraints} in \code{\link[=lca]{lca()}} omit probabilities fixed or determined by
+constraints, listed in \code{fixed_by_constraints}.
 
-With \code{method = "bootstrap"} the table has the same columns and the
-additional class \code{latents_bootstrap}: \code{estimate} is the fitted value,
-\code{standard_error} the standard deviation of the replicates,
-\code{conf_low}/\code{conf_high} the percentile interval, the test columns \code{NA}.
-\code{as.data.frame(x, what = "replicates")} returns the replicates (one row
-per kept resample and parameter: \code{replicate}, the identifying columns
-and \code{estimate}) and \code{plot(x)} draws each estimate with
-its interval; \code{n_valid} (the number of resamples kept) and \code{messages}
-(why a resample was dropped) are attributes, as are, one per kept
-resample, \code{replicate_start} (\code{"estimates"} for a refit started from the
-fit's estimates, \code{"starts"} for one with its own starts) and
-\code{replicate_agreement} (the mean overlap of the refit's posterior class
-probabilities of the resampled units with the fit's, \code{NA} where the
-model keeps none by row), and \code{replicates_far}, the resamples whose
-agreement is under 0.7.
+With \code{method = "bootstrap"}, the table has the same columns: \code{estimate} is
+the fitted value, \code{standard_error} is the replicate standard deviation,
+\code{conf_low} and \code{conf_high} are percentile bounds, and test columns are \code{NA}.
+\code{as.data.frame(x, what = "replicates")} returns replicates (\code{replicate},
+identifying columns, and \code{estimate}), and \code{plot(x)} plots estimates with
+intervals. Attributes include \code{n_valid} (the number of resamples kept),
+\code{messages} (why a resample was dropped), per-replicate \code{replicate_start}
+(\code{"estimates"} or \code{"starts"}) and \code{replicate_agreement} (mean overlap of the
+refit's posterior class probabilities with the fit's, or \code{NA} where the
+model keeps none by row), and \code{replicates_far} (resamples with agreement
+below \code{0.7}).
 
-For the Wald method on a profile or class fit, the attributes hold
-\code{covariance} (returned by \code{vcov()}), \code{fixed_at_bound}, \code{adjust} and the
-fit diagnostics (\code{hessian}, \code{gradient}, \code{condition_ratio} and others);
-under \code{"robust"} or \code{"opg"} also \code{group_scores} and
-\code{scaling_correction}, the MLR factor used by scaled likelihood-ratio
-tests. The other families store fewer attributes.
+For Wald inference on profile or class fits, attributes include \code{covariance}
+(returned by \code{vcov()}), \code{fixed_at_bound}, \code{adjust}, and fit diagnostics
+(\code{hessian}, \code{gradient}, \code{condition_ratio}, and others); \code{"robust"} and
+\code{"opg"} also store \code{group_scores} and \code{scaling_correction}, the factor used
+by scaled likelihood-ratio tests. Other families store fewer attributes.
 }
 \description{
-\code{parameter_inference()} returns the sampling uncertainty of a fitted model's
-estimates: indicator means, response probabilities, membership coefficients
-or transition probabilities, according to the family. It gives one row per
-parameter with the estimate, its standard error, a confidence interval and,
-where a test against zero is meaningful, a z test. Wald inference inverts an
-estimated information matrix for the covariance of the estimates; bootstrap
-inference resamples the independent units, refits, and reads standard errors
-and percentile intervals off the replicates.
+\code{parameter_inference()} computes standard errors, confidence intervals, and
+z tests for the estimates of a fitted latent-variable model. Researchers use
+it to quantify sampling uncertainty for indicator means, response
+probabilities, membership coefficients, or transition probabilities. The
+function returns one row per parameter with the estimate, its standard
+error, a confidence interval, and a test against zero where that test is
+meaningful.
 
-Wald tests are omitted where a test against zero makes no sense
-(probabilities, variances, count means), or a coordinate has zero estimated
-variance; bootstrap results carry no
-p-values. Inference is conditional on the specified model, including its
-number of classes, and does not account for having selected that model
-among candidates.
+Wald inference inverts an estimated information matrix to obtain the
+covariance of the estimates. Bootstrap inference resamples the independent
+units, refits the model, and reads standard errors and percentile intervals
+from the replicates. Wald tests are omitted when a test against zero is not
+meaningful (for probabilities, variances, or count means) or when a
+coordinate has zero estimated variance. Bootstrap results include no
+p-values. All inference is conditional on the specified model, including its
+number of classes, and does not account for having selected that model among
+candidates.
 }
-\section{Centred and scaled fits}{
+\details{
+\subsection{Choosing a method and covariance estimator}{
 
-Under \code{centering = "grand"} or \code{scaling = "grand"} the sample means and
-standard deviations the indicators were transformed with are treated as
-estimated jointly with the model, and their variability enters every
-covariance type: a centred mean has the standard error of the difference
-from the sample mean, not of the mean itself. Under \code{"person"}
-transformations the observations within a unit become dependent, so only
-the sandwich estimator, which aggregates scores at the unit level, applies.
-A remaining score corresponding to more than one percent of a standard
-error triggers a warning on both profile and covariate fits; refit with a
-tighter \code{tol} before interpreting their Wald results.
-}
+The default \code{method = "wald"} gives normal-theory standard errors,
+intervals, and tests. Switch to \code{method = "bootstrap"} when you want
+empirical percentile intervals from resampled units, such as for a fit made
+with \code{prior} or a general transition fit at a boundary. Use
+\code{method = "jackknife"} only for plain \code{\link[=lpa]{lpa()}} or \code{\link[=lca]{lca()}} fits; it computes
+delete-one jackknife standard errors and forms intervals and tests from them
+as the Wald method does.
 
-\section{Covariate fits}{
+Wald and bootstrap cover all fourteen covariance structures, except that
+homogeneous transition fits support Wald inference under \code{EEI}, \code{VVI},
+\code{EEE}, and \code{VVV} only. Bootstrap is not available for covariate fits,
+group-class family fits, multilevel growth mixtures, fits with
+\code{known_class}, \code{strata} or \code{fpc}, factor mixtures with covariates,
+categorical indicators or two levels, or fits with held measurement blocks
+other than a \code{\link[=fit_staged]{fit_staged()}} result whose measurement came from the same
+indicator observations.
 
-The table covers every free parameter at all three levels: the
-measurement model, the profile logits and the group-class logits.
-\code{outcome} is the profile or group class a coefficient predicts (or the
-profile a measurement parameter belongs to) and \code{parameter} is \code{"mean"},
-\code{"variance"}, \code{"covariance"}, \code{"response"} or \code{"coefficient"}. A
-categorical indicator contributes one \code{"response"} row per profile and
-category, named \code{indicator:category}, with no test. Membership
-coefficients are log odds against the last profile and the last group
-class. A coefficient driven to the boundary by separation or an empty
-class has no valid Wald test: a fit with a membership logit above 20 (a
-slope per standard deviation of its covariate, the intercept at the
-covariates' means) is refused, and the fit itself warns when it happens.
-Only the Wald method is available for a covariate fit.
-}
-
-\section{Transition fits}{
-
-For an \code{\link[=lta]{lta()}} fit the table covers the measurement model, the group-class
-probabilities, each group class's initial distribution (\code{parameter = "initial_probability"}, \code{outcome} the profile, \code{term} the group class) and
-its transition matrix (\code{"transition_probability"}, \code{outcome} the profile
-moved to, \code{term} \code{group_class_h:profile_j} for the class and the profile
-moved from). \code{"robust"} clusters on the sequences. The bootstrap resamples
-sequences and matches each replicate's profiles and group classes to the
-original's; it needs \code{data}. A transition row with no information (a
-profile no unit occupies before its last occasion) is refused.
-
-For a general transition fit (covariate, occasion-varying or second-order
-transitions) the table has one row per transition, initial and
-second-order logit: \code{block}, \code{group_class}, \code{from}, \code{to}, \code{term}, the
-estimate columns, \code{estimated} and, for a second-order fit, \code{previous}.
-\code{estimated} is \code{FALSE} for a logit the likelihood does not identify (see
-\emph{Occasions without data} under \code{\link[=lta]{lta()}}); such a row has \code{NA} standard
-error and test. The bootstrap rebases the initial logits when the
-reference profile moves. Under \code{boundary = "fix"} a homogeneous transition
-fit holds the probabilities on their bound and leaves their rows out (named
-in \code{fixed_at_bound}); a general one, a variance on its bound and an empty
-group class are refused under either value. The bootstrap refits each
-resample and reports percentile intervals for a fit on its bound.
+For \code{vcov_type}, the available estimators are:
+\itemize{
+\item \code{"observed"} (default): The inverse of the observed information, which
+assumes the model is correct within groups. A growth mixture defaults to
+the covariance type used when fitting it.
+\item \code{"robust"}: The sandwich estimator over independent units (groups),
+including the \code{G / (G - 1)} small-sample factor. It relaxes the
+within-group model assumption, not independence across groups.
+\item \code{"opg"}: The inverse of the outer product of the group scores.
+\item \code{"expected"}: The inverse of the expected information in closed form over
+response patterns, available for plain \code{\link[=lca]{lca()}} fits only.
 }
 
-\section{Growth mixtures}{
-
-For a growth mixture (\code{\link[=mixture_regression]{mixture_regression()}} with \code{random}) the table has
-one row per natural parameter: \code{block} (\code{"coefficient"}, \code{"membership"},
-\code{"group_membership"} for a multilevel growth mixture, \code{"residual_sd"},
-\code{"random_variance"}, \code{"random_sd"}, \code{"random_correlation"}, \code{"share"}),
-\code{class} (\code{"all"} for a quantity shared by every class), \code{term} and the
-estimate columns. Intervals of standard deviations and variances are
-formed on the log scale, of correlations on the Fisher scale and of shares
-on the logit scale; only coefficients and logits are tested. The bootstrap
-resamples persons and matches each replicate's classes to the original by
-the posterior memberships of the original persons; it is unavailable for
-a multilevel growth mixture. A degenerate random-effect covariance, a
-residual standard deviation at its floor or a residual process on its
-bound is refused under \code{boundary = "error"}; under \code{"fix"} those rows
-have no standard error, test or interval. Weak class separation can make
-Wald intervals inaccurate; the bootstrap is the alternative.
+Both \code{"robust"} and \code{"opg"} require more groups than parameters. Fits with
+sampling weights, person centring or scaling, \code{strata}, or \code{fpc} default to
+\code{"robust"} and reject the other estimators. With \code{strata}, the sandwich is
+taken within strata.
 }
 
-\section{Conditions}{
+\subsection{Centred and scaled fits}{
 
-Every refusal and warning is a classed condition; \link{latents-conditions}
-lists them. Bootstrap resamples that fail or do not converge are dropped
-with a warning saying how many; fewer than two usable resamples is an
-error. Replicates that classify their units unlike the fit (a switch of
-labels, another maximum) are counted in a \code{latents_bootstrap_far} warning
-and stay in the standard errors and intervals.
+Under \code{centering = "grand"} or \code{scaling = "grand"}, the sample means and
+standard deviations used to transform indicators are treated as estimated
+jointly with the model. Their variability enters every covariance type, so a
+centred mean receives the standard error of the difference from the sample
+mean rather than the mean itself.
+
+Under \code{"person"} transformations, observations within a unit become
+dependent, so only the sandwich estimator that aggregates scores at the unit
+level applies. A remaining score exceeding \verb{1\%} of a standard error triggers
+a warning on profile and covariate fits; refit with a tighter \code{tol} before
+interpreting Wald results.
 }
 
+\subsection{Covariate fits}{
+
+The table covers every free parameter across the measurement model, profile
+logits, and group-class logits. \code{outcome} names the profile or group class
+predicted by a coefficient or owning a measurement parameter, and
+\code{parameter} is \code{"mean"}, \code{"variance"}, \code{"covariance"}, \code{"response"}, or
+\code{"coefficient"}. Categorical indicators contribute one \code{"response"} row per
+profile and category, named \code{indicator:category}, without a test.
+
+Membership coefficients are log odds relative to the last profile and the
+last group class. Separation or an empty class can drive a coefficient to a
+boundary and invalidate its Wald test; fits with a membership logit above
+\code{20} (a slope per standard deviation of its covariate, or the intercept at
+covariate means) are refused. Only the Wald method is available for
+covariate fits.
+}
+
+\subsection{Transition fits}{
+
+For \code{\link[=lta]{lta()}} fits, the table covers the measurement model, group-class
+probabilities, initial distributions (\code{parameter = "initial_probability"},
+\code{outcome} as the profile, \code{term} as the group class), and transition
+matrices (\code{"transition_probability"}, \code{outcome} as the destination profile,
+\code{term} as \code{group_class_h:profile_j}, the group class and the profile moved
+from). \code{"robust"} clusters on sequences, and bootstrap requires \code{data} to
+resample sequences and match profiles and group classes. Transition rows
+with no information (profiles no unit occupies before its last occasion) are
+refused.
+
+For general transition fits (covariates, occasion-specific transitions or
+measurement, second-order transitions, stayers, or ordinal or count
+indicators), the table has one row per transition, initial, and second-order
+logit, and per group-class logit with \code{group_covariates}. Its columns are
+\code{block}, \code{group_class}, \code{from}, \code{to}, \code{term}, the estimate columns,
+\code{estimated}, and (for second-order fits) \code{previous}. Logits the likelihood
+does not identify have \code{estimated = FALSE} and \code{NA} standard error and test.
+Bootstrap rebases initial logits when the reference profile moves. Under
+\code{boundary = "fix"}, homogeneous transition fits hold boundary probabilities
+out of the table and record them in \code{fixed_at_bound}; general transition
+fits with an estimate on a bound, variances at a bound, and empty group
+classes are refused under either setting. Bootstrap refits each resample and
+reports percentile intervals for fits on a bound.
+}
+
+\subsection{Growth mixtures}{
+
+For growth mixtures (\code{\link[=mixture_regression]{mixture_regression()}} with \code{random}), the table
+contains one row per natural parameter with columns \code{block}
+(\code{"coefficient"}, \code{"membership"}, \code{"group_membership"} for multilevel growth
+mixtures, \code{"residual_sd"}, \code{"random_variance"}, \code{"random_sd"},
+\code{"random_correlation"}, \code{"share"}, \code{"residual_process"} for correlated
+residuals), \code{class} (\code{"all"} for shared quantities), \code{term}, and the
+estimate columns. Intervals for standard deviations, variances, and the
+residual process use the log scale, correlations use the Fisher scale, and
+shares use the logit scale; only coefficients and logits receive tests.
+
+Bootstrap resamples persons and matches classes to the original fit using
+posterior memberships of the original persons; it is unavailable for
+multilevel growth mixtures. Under \code{boundary = "error"}, degenerate
+random-effect covariances, floor residual standard deviations, or boundary
+residual processes are refused; under \code{boundary = "fix"}, those rows omit
+standard error, test, and interval. Weak class separation can make Wald
+intervals inaccurate, so use the bootstrap as an alternative.
+}
+
+\subsection{Boundaries and resampling conditions}{
+
+Under \code{boundary = "fix"}, a homogeneous transition fit holds boundary
+response, initial, and transition probabilities like categorical response
+probabilities, and a growth mixture reports parameters off the bound.
+Covariate fits keep fixed rows with \code{NA} standard errors. Variances at
+\code{min_variance}, zero mixing probabilities, and count parameters on a bound
+are refused under either setting. A factor mixture is the exception: its
+variances at the bound are held there under either setting.
+
+Bootstrap resamples that fail or do not converge are dropped with a warning
+reporting the count; fewer than two usable resamples stops execution.
+Replicates that classify units differently from the original fit (label
+switching or another mode) are counted in a warning while remaining in the
+standard errors and intervals.
+}
+}
 \examples{
 set.seed(42)
 example_data <- data.frame(

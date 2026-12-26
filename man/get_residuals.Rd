@@ -2,72 +2,68 @@
 % Please edit documentation in R/wildcards.R
 \name{get_residuals}
 \alias{get_residuals}
-\title{Get the bivariate residuals: the association between pairs of indicators that
-each class leaves unexplained}
+\title{Get the bivariate residuals: the association between pairs of indicators that each class leaves unexplained}
 \usage{
 get_residuals(x)
 }
 \arguments{
-\item{x}{One of:
-\itemize{
-\item a profile, class or transition fit as described above. The table is
-the one \code{\link[=diagnostics]{diagnostics()}} computes with its defaults, which assesses
-each class separately;
-\item an enumeration grid of such fits. The tables of the fitted
-candidates are stacked, with a first column \code{candidate};
-\item the result of \code{\link[=diagnostics]{diagnostics()}}. The table is the one the result
-holds, so \code{diagnostics(fit, by = "overall")} gives the residuals
-pooled over the classes.
-}}
+\item{x}{Supplies the object from which bivariate residuals are extracted.
+It accepts a profile, class, or transition fit (matching the default
+per-class table from \code{\link[=diagnostics]{diagnostics()}}), an enumeration grid of such fits
+(stacked with a leading \code{candidate} column), or a \code{\link[=diagnostics]{diagnostics()}} result
+(keeping its table, so \code{diagnostics(fit, by = "overall")} yields pooled
+residuals).}
 }
 \value{
-A data frame with one row per class and pair of indicators (and
-per candidate for a grid) and the columns:
+A data frame with one row per class and indicator pair (and per candidate
+for a grid, in the column \code{candidate}), containing these columns:
 \itemize{
-\item \code{profile}: the class, as \code{profile_1}, \code{profile_2}, ...; \code{overall}
-for residuals pooled over the classes;
-\item \code{indicator_1}, \code{indicator_2}: the pair;
-\item \code{kind}: the kind of pair, as listed above;
-\item \code{observed}, \code{expected}: the observed association and the one the
-model implies;
-\item \code{residual}: the residual association;
-\item \code{effective_n}: the effective number of units behind it;
-\item \code{statistic}, \code{df}, \code{p_value}: the test, \code{NA} where there is none;
-\item \code{p_adjusted}: the p-value adjusted across the pairs.
+\item \code{profile}: Class label such as \code{profile_1} or \code{profile_2}, or \code{overall}
+when pooled across classes.
+\item \code{indicator_1}: First indicator in the pair.
+\item \code{indicator_2}: Second indicator in the pair.
+\item \code{kind}: Pair type as listed above.
+\item \code{observed}: Observed association, a correlation or, for a \code{categorical}
+pair, Cramer's V.
+\item \code{expected}: Association implied by the model.
+\item \code{residual}: Residual association.
+\item \code{effective_n}: Effective number of units supporting the entry.
+\item \code{statistic}: Test statistic, or \code{NA} when none is computed.
+\item \code{df}: Degrees of freedom of the statistic, or \code{NA} when there are none, as
+for the normal test of a \code{gaussian} pair.
+\item \code{p_value}: Unadjusted p-value, or \code{NA} when no test is computed.
+\item \code{p_adjusted}: P-value adjusted across pairs and classes.
 }
 
-Errors: \code{latents_bad_argument} when the fit is of a family without
-bivariate residuals (a mixture regression, a growth mixture, an
-additive or cross-level fit, or a general transition fit of class
-\code{multilpa_lta}), and when no candidate of a grid has them; the message
-names the tables the object does have. \code{latents_unsupported_noise}
-when the fit has a noise component. \code{latents_not_a_fit} when \code{x} is
-not a fit, a grid or a diagnostics result.
+The rows of a fit are sorted by the size of \code{residual}, the largest first.
 }
 \description{
-\code{get_residuals()} returns the bivariate residuals, a check of local
-independence: for each pair of indicators within each class, the association
-that the model leaves unexplained.
+\code{get_residuals()} returns bivariate residuals to check local independence
+within each class. For every pair of indicators, it reports the association
+that remains after accounting for the latent classes.
 }
 \details{
-The statistic depends on the two indicators (column \code{kind}):
+Bivariate residuals are available only for profile, class, and transition
+fits from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}}, and \code{\link[=multilca]{multilca()}} (with or without
+covariates), plus the basic transition fits from \code{\link[=lta]{lta()}}. A fit with a noise
+component has none, and neither has an \code{\link[=lta]{lta()}} fit with ordinal or count
+indicators, covariates, weights, a stayer class, or second-order or
+occasion-specific parts.
+\subsection{Pair types and tests}{
 \itemize{
-\item \code{"gaussian"}, two continuous indicators: the residual correlation,
-with a normal test;
-\item \code{"categorical"}, two categorical or ordinal indicators: a chi-square
-test of the observed two-way table against the one the model expects;
-\item \code{"mixed"} or \code{"count"}, a continuous with a categorical indicator or a
-pair with a count indicator: a correlation, without a test.
+\item \code{gaussian}: Two continuous indicators, giving the residual correlation and
+a normal test.
+\item \code{categorical}: Two categorical or ordinal indicators, giving a chi-square
+test comparing observed and model-implied two-way tables.
+\item \code{mixed} or \code{count}: A continuous paired with a categorical or ordinal
+indicator, a pair involving a censored indicator, or any pair involving a
+count indicator, giving a correlation without a p-value.
 }
 
-The p-values are adjusted across the pairs by the Benjamini-Hochberg
-method. A fit with sampling weights reports the associations without
-tests. \code{?get_results} describes the statistics in full.
-
-Only profile, class and transition fits have these residuals: fits of
-\code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}} and \code{\link[=multilca]{multilca()}}, with or without
-covariates, and transition fits of \code{\link[=lta]{lta()}} of class
-\code{multilpa_transitions}.
+P-values are adjusted across all pairs and classes of a fit with the
+Benjamini-Hochberg method. Fits with sampling weights report associations
+without tests, and \code{?get_results} documents the statistics in full.
+}
 }
 \examples{
 fit <- lca(student_esm, c("time_with_friends", "on_social_media", "sports"),
@@ -75,6 +71,6 @@ fit <- lca(student_esm, c("time_with_friends", "on_social_media", "sports"),
 get_residuals(fit)
 }
 \seealso{
-\code{\link[=get_results]{get_results()}} for the statistics; \code{\link[=diagnostics]{diagnostics()}} and
-\code{\link[=get_checks]{get_checks()}} for the check that reads this table.
+\code{\link[=get_results]{get_results()}} for the model statistics, and \code{\link[=diagnostics]{diagnostics()}} and
+\code{\link[=get_checks]{get_checks()}} for the checks that read this table.
 }

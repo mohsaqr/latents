@@ -35,91 +35,89 @@
 # `m` is the same to ten digits whatever the constants and the fit, so it is
 # a property of the data, and that power reproduces it to 1e-9.
 
-#' Set Latent GOLD's Bayes constants, priors that keep class and response
-#' probabilities and variances off their boundaries
+#' Set Latent GOLD's Bayes constants
 #'
 #' @description
-#' `bayes_constants()` specifies the priors Latent GOLD calls *Bayes
-#' constants*. Passed to the `prior` argument of [lca()], [lpa()] or
-#' [multilpa()], it turns maximum likelihood into posterior-mode estimation
-#' with the priors Latent GOLD 6.1 applies by default, so a fit can reproduce
-#' Latent GOLD's default output. Each constant is a number of
-#' pseudo-observations added to the data: a larger one pulls the estimates
-#' further from the boundary, and a constant of zero removes its prior.
-#'
-#' * `latent`: a Dirichlet prior on the class proportions, `latent / K`
-#'   cases added to each of the `K` classes.
-#' * `categorical`: a Dirichlet prior on the response probabilities of each
-#'   categorical indicator, `categorical / K` cases added to each class and
-#'   spread over the categories by the indicator's observed distribution.
-#' * `variances`: a prior on the error variances and covariances of the
-#'   continuous indicators, `variances / K` cases added to each class at one
-#'   observed standard deviation from the class mean, with zero covariances;
-#'   variances shared by the classes take `variances` cases in all.
-#'
-#' @section Interpretation:
-#' The estimates are posterior modes, not maximum-likelihood estimates. The
-#' fit reports the log likelihood at those estimates (`log_likelihood`, on
-#' which the information criteria are based, as in Latent GOLD), the log
-#' prior and their sum, the log posterior, which is what was maximized and
-#' what chooses among the starts. `print()` shows all three, and
-#' `get_results(fit, "information_criteria")` has `log_prior` and
-#' `log_posterior` columns. Wald standard errors and likelihood-ratio tests
-#' are not available for such fits (`latents_unsupported_inference`,
-#' `latents_unsupported_prior`); the bootstrap refits each resample with the
-#' same constants. With every constant zero the fit is the maximum-likelihood
-#' fit.
-#'
-#' @section Where the constants apply:
-#' A single-level model (or one group class) of continuous and unordered
-#' categorical indicators, with each class's own or shared variances and with
-#' or without covariances (the structures `"VVI"`, `"EEI"`, `"VVV"` and
-#' `"EEE"`), and with complete or missing (`missing = "fiml"`) indicators.
-#' The other covariance structures, ordinal, count and censored indicators,
-#' `local_dependence`, `direct_effects`, membership covariates, `fixed`,
-#' `constraints`, `noise`, sampling `weights`, known classes, more than one
-#' group class, and `centering` or `scaling` are refused with
-#' `latents_unsupported_prior`, which also inherits from
-#' `latents_bad_argument`.
+#' `bayes_constants()` defines the Bayes constants used by Latent GOLD to keep
+#' class proportions, response probabilities, and variances away from boundary
+#' values. Passing this object to the `prior` argument of [lca()], [lpa()], or
+#' [multilpa()] shifts estimation from maximum likelihood to posterior mode
+#' using the defaults of Latent GOLD 6.1, so a fit can reproduce the default
+#' output of Latent GOLD. Each constant is a single non-negative number and
+#' acts as a count of pseudo-observations added to the sample, so larger values
+#' pull estimates further from boundaries and zero removes that prior.
 #'
 #' @details
-#' The priors are those of Latent GOLD's technical guide (section 7.3), with
-#' `K` the number of classes:
-#' `log p = (latent / K) sum_k log pi_k + sum_j sum_k sum_c (categorical / K)
-#' m_jc log p_jkc - (variances / K) / 2 sum_k (log |S_k| + tr(D S_k^-1))`,
-#' where `m_j` is indicator `j`'s observed distribution and `D` the diagonal
-#' matrix of the observed variances (denominator `n`, over the cases that
-#' observe each indicator). Two details follow Latent GOLD 6.1's output rather
-#' than the guide: `m_j` is the observed distribution raised to the power
-#' 1.01 and renormalised, and a shared covariance carries the prior of every
-#' class, `variances` cases rather than `variances / K`.
-#' Latent GOLD's dialog applies constants of 1 by default; its syntax uses 0
-#' for a constant that is not written. Its `poisson` constant (count
-#' indicators) and its `perclass`, `percategory` and `uniform` options have
-#' no counterpart here.
+#' ## How the priors are defined
 #'
-#' @param latent Non-negative Bayes constant of the class proportions
-#'   (default 1, Latent GOLD's).
-#' @param categorical Non-negative Bayes constant of the response
-#'   probabilities of categorical indicators (default 1).
-#' @param variances Non-negative Bayes constant of the error variances and
-#'   covariances of continuous indicators (default 1).
-#' @return An object of class `latents_bayes_constants`: a list with
-#'   `latent`, `categorical` and `variances`. Its `print()` method shows them
-#'   and returns the object invisibly. It holds settings only; nothing is
-#'   estimated until it is passed to a fitting function.
-#' @section Conditions:
-#'   `latents_bad_argument` for a constant that is not a single finite
-#'   non-negative number.
+#' Following section 7.3 of Latent GOLD's technical guide with `K` classes, the
+#' log prior is
+#' `log p = (latent / K) sum_k log pi_k + sum_j sum_k sum_c (categorical / K) m_jc log p_jkc - (variances / K) / 2 sum_k (log |S_k| + tr(D S_k^-1))`.
+#' Here `m_j` is the observed distribution of indicator `j`, and `D` is the
+#' diagonal matrix of observed variances computed with denominator `n` over
+#' cases that observe each indicator.
+#'
+#' Two details follow Latent GOLD 6.1 output rather than the guide:
+#'
+#' * `m_j` is the observed distribution raised to the power `1.01` and
+#'   renormalised.
+#' * A shared covariance carries `variances` cases across all classes rather
+#'   than `variances / K`.
+#'
+#' Latent GOLD's dialog defaults to `1` for these constants, whereas its syntax
+#' uses `0` when omitted. Its `poisson` constant (count indicators) and its
+#' `perclass`, `percategory`, and `uniform` options are not available here.
+#'
+#' ## Interpreting results
+#'
+#' With Bayes constants, fitted parameters are posterior modes rather than
+#' maximum-likelihood estimates; setting all three constants to `0` recovers
+#' the maximum-likelihood fit. The fit reports `log_likelihood` at the
+#' posterior mode (used for information criteria, as in Latent GOLD),
+#' `log_prior`, and their sum `log_posterior`, which is what was maximized and
+#' what chooses among the starts. `print()` displays all three quantities, and
+#' `get_results(fit, "information_criteria")` includes `log_prior` and
+#' `log_posterior` columns. Wald standard errors and likelihood-ratio tests are
+#' unavailable for these fits, whereas the bootstrap refits each resample with
+#' the same constants.
+#'
+#' ## Supported models and inputs
+#'
+#' Bayes constants apply to single-level models (or one group class) with
+#' continuous and unordered categorical indicators, complete or
+#' `missing = "fiml"`, under covariance structures `"VVI"`, `"EEI"`, `"VVV"`,
+#' and `"EEE"`. They cannot be combined with other covariance structures,
+#' ordinal, count, or censored indicators, `local_dependence`,
+#' `direct_effects`, membership covariates, `fixed`, `constraints`, `noise`,
+#' sampling `weights`, known classes, multiple group classes, or `centering`
+#' and `scaling`.
+#'
+#' @param latent Sets the Bayes constant for class proportions, which defaults
+#'   to `1` to match Latent GOLD. This Dirichlet prior adds `latent / K` cases to
+#'   each of the `K` classes, and `0` removes it.
+#' @param categorical Sets the Bayes constant for response probabilities of
+#'   unordered categorical indicators, which defaults to `1`. This Dirichlet
+#'   prior adds `categorical / K` cases to each class, spread over the categories
+#'   by the indicator's observed distribution, and `0` removes it.
+#' @param variances Sets the Bayes constant for error variances and covariances
+#'   of continuous indicators, which defaults to `1`. This prior adds
+#'   `variances / K` cases to each class at one observed standard deviation from
+#'   the class mean, with zero covariances, and `0` removes it. Variances shared
+#'   by the classes take `variances` cases in all.
+#' @return
+#' A settings object, a list with `latent`, `categorical`, and `variances`. Its
+#' `print()` method shows these values and returns the object invisibly. The
+#' object stores settings only and performs no estimation until passed to a
+#' fitting function.
 #' @references
-#' Vermunt, J. K., & Magidson, J. (2016). *Technical guide for Latent GOLD
-#' 5.1: Basic, Advanced, and Syntax*. Statistical Innovations. Section 7.3.
+#' Vermunt, J. K., & Magidson, J. (2016). _Technical guide for Latent GOLD 5.1:
+#' Basic, Advanced, and Syntax_. Statistical Innovations. Section 7.3.
 #'
-#' Galindo-Garre, F., Vermunt, J. K., & Bergsma, W. (2004). Bayesian
-#' posterior estimation of logit parameters with small samples.
-#' *Sociological Methods and Research*, 33, 88-117.
-#' @seealso [prior_control()] for mclust's conjugate prior on Gaussian
-#'   profiles.
+#' Galindo-Garre, F., Vermunt, J. K., & Bergsma, W. (2004). Bayesian posterior
+#' estimation of logit parameters with small samples. _Sociological Methods and
+#' Research_, 33, 88-117.
+#' @seealso
+#' [prior_control()] for mclust's conjugate prior on Gaussian profiles.
 #' @examples
 #' bayes_constants()
 #'

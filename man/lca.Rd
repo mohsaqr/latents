@@ -2,8 +2,7 @@
 % Please edit documentation in R/lpa.R
 \name{lca}
 \alias{lca}
-\title{Fit a latent class model that groups observations by their pattern of
-categorical responses}
+\title{Fit a latent class model that groups observations by their pattern of categorical responses}
 \usage{
 lca(
   data,
@@ -24,344 +23,460 @@ lca(
 \arguments{
 \item{data}{A data frame with one row per observation.}
 
-\item{vars}{Names of the discrete indicator columns. Numeric, integer,
-logical, character and factor columns are accepted, and every distinct
-value of a column is one category. Columns named in \code{ordinal} or \code{count}
-(through \code{...}) are modelled as such; the rest are categorical.}
+\item{vars}{Names of the discrete indicator columns in \code{data}. Numeric,
+integer, logical, character, and factor columns are accepted, and every
+distinct value becomes one category. Columns named in \code{ordinal} or \code{count}
+through \code{...} follow those indicator models, while remaining columns are
+categorical.}
 
-\item{n_classes}{Number of classes; a positive integer.}
+\item{n_classes}{The number of latent classes as a positive integer. Leave
+it out when fitting a discrete factor model with \code{factor_levels}. With
+\code{class_variables} it gives a number of classes for each variable, such as
+\code{c(a = 2, b = 3)}.}
 
-\item{...}{Further arguments, passed through \code{\link[=multilca]{multilca()}} to \code{\link[=multilpa]{multilpa()}},
-which documents all of them. The ones used most often:
+\item{...}{Additional arguments passed through \code{\link[=multilca]{multilca()}} to \code{\link[=multilpa]{multilpa()}},
+which documents all of them. Common options include:
 \itemize{
-\item \code{missing}: \code{"error"} (default) stops when an indicator has a missing
-value; \code{"fiml"} keeps every row and uses the responses it has.
-\item \code{ordinal}, \code{count}, \code{censored}: indicators in \code{vars} modelled as
-ordered categories, as counts or as censored-normal values instead of
-as unordered categories, with \code{ordinal_model}, \code{link}, \code{count_model}
-and \code{censoring} as under \code{\link[=multilpa]{multilpa()}}.
-\item \code{local_dependence}: pairs of indicators, written \code{"item1:item2"},
-that stay associated within a class; a named list,
-\code{list("item1:item2" = 1)}, keeps a pair associated in the classes it
-names only. See \emph{Local dependence in chosen classes}.
-\item \code{n_starts} (default 10) and \code{seed}: the number of starts and the seed
-that makes them reproducible.
-\item \code{min_probability}: the lower bound on a response probability (default
+\item \code{missing}: Controls missing indicator values. \code{"error"} (the default)
+stops on missing values, and \code{"fiml"} keeps every row and uses available
+responses.
+\item \code{ordinal}, \code{count}, \code{censored}: Model named columns in \code{vars} as ordered
+categories, counts, or censored-normal outcomes instead of unordered
+categories. Use \code{ordinal_model}, \code{link}, \code{count_model}, and \code{censoring} as
+in \code{\link[=multilpa]{multilpa()}}.
+\item \code{local_dependence}: Specifies pairs of indicators kept associated within
+classes, such as \code{"item1:item2"}, or a named list such as
+\code{list("item1:item2" = 1)} for selected classes. See Local dependence in
+chosen classes.
+\item \code{n_starts} and \code{seed}: Set the number of random starts (default \code{10}) and
+the seed for reproducibility.
+\item \code{min_probability}: Sets the lower bound on response probabilities (default
 \code{1e-10}).
-\item \code{profile_covariates}: covariates that predict class membership.
-\item \code{direct_effects}: covariates that act on an indicator within the
-classes, written \code{"indicator ~ covariate"}: the covariate moves the
-log odds of each category against the first by the same amount in
-every class (item bias), and \code{"responses"} reports the probabilities
-at covariate zero; \code{get_results(fit, "direct_effects")} has the
-effects. See \emph{Direct effects on categorical indicators}. On an
-\code{ordinal} or \code{count} indicator the covariate moves its location or
-log mean, and \code{list("u ~ z" = "varying")} gives one effect per class;
-\code{\link[=lpa]{lpa()}} describes both under \emph{Direct effects by class and on
-ordinal and count indicators}.
-\item \code{penalty = "lasso"}, with \code{profile_covariates} and binary indicators:
-a regularised screen for item bias. Every covariate x indicator
-direct effect is free under an L1 penalty \code{lambda} (on the effects
-of the standardised covariates, per observation; \code{NULL}, the
-default, takes a grid of 20), and the BIC, counting the non-zero
-effects, chooses one. The result is not a fit but a screen:
-\code{as.data.frame()} has one row per \code{lambda}, \code{indicator} and
-\code{covariate} with the \code{estimate}, \code{selected} (not zero at the chosen
-lambda) and \code{chosen} (the row's lambda is the chosen one);
-\code{as.data.frame(x, what = "path")} has the log likelihood and BIC per
-lambda.
-}
+\item \code{profile_covariates}: Covariates that predict class membership.
+\item \code{direct_effects}: Covariates acting on an indicator within classes,
+written as \code{"indicator ~ covariate"}. See Direct effects on categorical
+indicators. On an \code{ordinal} or \code{count} indicator the covariate moves its
+location or log mean. \code{list("u ~ z" = "varying")} requests one effect per
+class. \code{\link[=lpa]{lpa()}} describes both.
+\item \code{penalty = "lasso"}: With \code{profile_covariates} and binary indicators, runs
+a regularized screen for item bias. See Lasso screen for item bias.
+\item Excluded arguments: \code{id}, \code{n_group_classes}, and \code{n_profiles} are not
+accepted in \code{lca()}. The first two belong to the two-level model, and the
+number of classes is \code{n_classes}.
+}}
 
-\code{id} and \code{n_group_classes} are not accepted (they belong to the
-two-level model), and neither is \code{n_profiles}: the number of classes is
-\code{n_classes}.}
+\item{known_class}{Optional column name in \code{data} giving observed group
+membership without missing values (Mplus's \code{KNOWNCLASS}). See Known classes
+in \code{\link[=lpa]{lpa()}}, which applies here with response probabilities in place of means
+and variances. It cannot be combined with \code{constraints} or \code{factor_levels}.}
 
-\item{known_class}{\code{NULL} (default), or the name of a column of \code{data}
-holding an observed grouping without missing values: a class variable
-whose membership is known, Mplus's \code{KNOWNCLASS}. See \emph{Known classes} in
-\code{\link[=lpa]{lpa()}}, which applies here with response probabilities in place of
-means and variances.}
+\item{invariance}{With \code{known_class}, what is equal across the known groups.
+\itemize{
+\item \code{"measurement"} (default): The response probabilities.
+\item \code{"full"}: The response probabilities and the class sizes.
+\item \code{"none"}: Nothing; a separate model is fitted per group.
+}}
 
-\item{invariance}{With \code{known_class}, what is equal across the known
-classes: \code{"measurement"} (default), the response probabilities;
-\code{"full"}, the class sizes too; \code{"none"}, nothing (a separate latent
-class model in every known class).}
+\item{constraints}{Optional data frame fixing response probabilities or
+equating them across classes, indicators, or categories. A \code{parameter}
+column also fixes and equates means, variances, and class proportions. See
+Fixed and equal response probabilities. It cannot be combined with
+\code{known_class}, \code{class_variables}, or \code{factor_levels}.}
 
-\item{constraints}{\code{NULL} (default), or a data frame of fixed and equal
-response probabilities, one row per probability: \code{class} (or
-\code{profile}), \code{indicator}, \code{category} (a label as in the \code{"responses"}
-table), and either \code{value}, the number the probability is fixed at, or
-\code{equal}, a label shared by probabilities held equal. See \emph{Fixed and
-equal response probabilities}. A \code{parameter} column (default
-\code{"probability"}) also fixes and equates means, variances and class
-proportions; see \emph{Fixed and equal means, variances and class
-proportions} in \code{\link[=lpa]{lpa()}}.}
+\item{defaults}{The preset for omitted arguments, \code{"latents"} (default) or
+\code{"mplus"}. The second sets \code{missing = "fiml"}, as Mplus 9.1 does. Explicit
+arguments in the call override the preset. See Program defaults in \code{\link[=lpa]{lpa()}};
+\code{get_results(fit, "defaults")} lists what the preset set.}
 
-\item{defaults}{Whose defaults fill in the arguments the call leaves out:
-\code{"latents"} (default) or \code{"mplus"} (Mplus 9.1: \code{missing = "fiml"}). An
-argument given in the call
-wins. See \emph{Program defaults} in \code{\link[=lpa]{lpa()}}; \code{get_results(fit, "defaults")}
-lists what the preset set.}
+\item{class_variables}{Optional named list assigning indicators to two
+latent class variables, such as
+\code{list(a = c("u1", "u2", "u3"), b = c("u4", "u5", "u6"))}. \code{vars} can then be
+left out. It cannot be combined with \code{known_class} or \code{constraints}. See Two
+class variables.}
 
-\item{class_variables}{\code{NULL} (default), or a named list that assigns the
-indicators to two class variables, such as
-\code{list(a = c("u1", "u2", "u3"), b = c("u4", "u5", "u6"))}. The model then
-has two latent class variables, each measured by its own indicators;
-\code{n_classes} gives a number of classes for each, such as
-\code{c(a = 2, b = 3)}, and \code{vars} can be left out. The fit has class
-\code{latents_class_variables}; \code{as.data.frame(fit, what = )} returns its
-tables: \code{"items"} (item probabilities per class variable), \code{"joint"},
-\code{"marginal"} and \code{"conditional"} (the class tables; the conditional
-table is that of the second class variable given the first),
-\code{"regression"} (the same table as logits of the second class variable on
-the first, last classes as reference), \code{"posterior"}, \code{"classification"}
-and \code{"fit"}. Besides the model arguments such a fit takes \code{n_starts}
-(default 10), \code{seed}, \code{max_iter} and \code{tol}. Standard errors are not
-computed yet.}
+\item{association}{The joint distribution of the two class variables. It is
+accepted only with \code{class_variables}.
+\itemize{
+\item \code{"saturated"} (default): A full table of joint class probabilities, which
+is also the regression of the second class variable on the first.
+\item \code{"independent"}: The product of the two marginal distributions.
+}}
 
-\item{association}{With \code{class_variables}, the joint distribution of the
-two class variables: \code{"saturated"} (default), a full table of joint class
-probabilities, which is also the regression of the second class variable
-on the first; or \code{"independent"}, the product of the two marginal
-distributions.}
-\item{factor_levels}{\code{NULL} (default), or the number of ordered levels of each
-discrete factor, for a latent class factor model (Magidson and Vermunt
-2001; Latent GOLD's DFactor): \code{3} is one factor with three levels, \code{c(2, 2)}
-two independent dichotomous factors. The levels of a factor have the equally
-spaced scores 0 to 1, the classes are the combinations of the levels, and
-the logit of each response category against the first is an intercept plus
-one loading per factor times its score, so the response probabilities are
-restricted instead of free in every class. Leave \code{n_classes} out. The
-controls are \code{n_starts}, \code{max_iter}, \code{tol}, \code{seed} and \code{missing}; the fit
-has class \code{latents_discrete_factors}, and \code{as.data.frame(fit, what = )}
-returns \code{"parameters"} (intercepts and loadings with standard errors),
-\code{"levels"} (level probabilities), \code{"classes"}, \code{"probabilities"} (the
-implied response probabilities of every class) or \code{"posteriors"}.}
-\item{response_style}{\code{NULL} (default), or \code{"extreme"} or \code{"midpoint"} to
-add a response-style class to a model whose indicators are all ordinal.
-Beside the \code{n_classes} content classes, which move every item up or down
-its categories as with \code{ordinal}, two style classes differ in how much
-they use the two end categories (\code{"extreme"}) or the middle category
-(\code{"midpoint"}) of every item, by one logit shared by all items (Moors
-2003; Morren, Gelissen and Vermunt 2011). Content and style classes are
-independent. The fit has class \code{latents_response_style};
-\code{as.data.frame(fit)} gives its parameters, one row per parameter
-(\code{parameter}, \code{indicator}, \code{class}, \code{style}, \code{category}, \code{estimate}),
-\code{as.data.frame(fit, what = "posteriors")} one row per unit, content class
-and style class, and \code{as.data.frame(fit, what = "fit")} the log
-likelihood and criteria. Only \code{ordinal} and \code{n_starts} are taken from the
-other arguments; standard errors are not computed.}
-\item{estimator}{\code{"ml"} (default): maximum likelihood, as described above.
-\code{"bayes"}: the posterior distribution by Gibbs sampling with data
-augmentation of class membership, under a Dirichlet(\code{class_prior}) prior
-on the class sizes and a Dirichlet(\code{item_prior}) prior on each class's
-response probabilities of an indicator (both default 1, uniform). The
-sampler takes, in \code{...}, only \code{n_chains} (default 4), \code{n_iter} (sweeps
-per chain, default 2000), \code{burn_in} (default half of \code{n_iter}), \code{thin}
-(default 1), \code{seed}, \code{class_prior}, \code{item_prior} and \code{pivot}. Every draw
-is relabelled to the pivot, \code{"ml"} (default, the maximum likelihood
-solution) or \code{"map"} (the draw of highest posterior density), with the
-matching of \code{\link[=align_labels]{align_labels()}}. The result has class \code{latents_bayes}:
-\code{as.data.frame()} (also \code{\link[=get_results]{get_results()}}) gives one row per parameter
-with \code{parameter}, \code{class}, \code{indicator}, \code{category}, the posterior
-\code{mean}, \code{median} and \code{sd}, the 95\% credible interval \code{lower} and
-\code{upper}, the split \code{rhat} (Gelman and Rubin 1992) and the effective
-sample size \code{ess}; \code{what = "posteriors"} one row per unit with its
-posterior class probabilities; \code{what = "chains"} one row per chain with
-the share of draws relabelled; \code{what = "draws"} one row per kept draw.
-A missing response is left out of the unit's likelihood. A largest
-R-hat above 1.1 raises a \code{latents_no_converge} warning.}
+\item{factor_levels}{Optional vector giving the number of ordered levels per
+discrete factor for a latent class factor model. \code{3} is one factor with
+three levels, and \code{c(2, 2)} is two independent dichotomous factors. It
+cannot be combined with \code{constraints} or \code{known_class}. See Discrete
+factors.}
+
+\item{response_style}{Optional \code{"extreme"} or \code{"midpoint"} to add a
+response-style class to a model whose indicators are all ordinal. See
+Response styles.}
+
+\item{estimator}{\code{"ml"} (default) for maximum likelihood or \code{"bayes"} for
+Gibbs sampling with data augmentation. See Estimation and convergence.}
 }
 \value{
-A fitted model of class \code{multilpa}, or \code{multilpa_covariates} when
-\code{profile_covariates} is given, or \code{multilpa_known_class} with
-\code{known_class}. The classes are numbered 1, 2, and so on
-in the \code{profile} column of its tables. \code{\link[=get_results]{get_results()}} returns the
-tables by name, among them:
-\itemize{
-\item \code{"responses"} (also \code{as.data.frame(fit)}): one row per class,
-indicator and category, with the response probability and its
-standard error;
-\item \code{"constraints"} (with \code{constraints} only): one row per constrained
-parameter, \code{profile}, \code{parameter}, \code{indicator}, \code{category},
-\code{constraint} (\code{"fixed"} or \code{"equal"}), \code{set}, \code{value} and
-\code{estimate};
-\item \code{"profile_probabilities"}: the proportion of each class;
-\item \code{"assignments"}: the data with each row's most likely class and its
-posterior probabilities;
-\item \code{"classification"} and \code{"entropy"}: how clearly the rows are
-classified;
-\item \code{"residuals"}: bivariate residuals, which show pairs of indicators
-the classes do not explain;
-\item \code{"information_criteria"} and \code{"starts"}.
-}
+Returns a fitted model object whose \code{call} records the original \code{lca()}
+call. The results of \code{class_variables}, \code{factor_levels}, \code{response_style},
+the lasso screen, and \code{estimator = "bayes"} have tables of their own,
+described above.
 
-The fit's \code{call} records the original \code{lca()} call.
+For the other fits, use \code{\link[=get_results]{get_results()}} to extract tables such as:
+\itemize{
+\item \code{"responses"} (also \code{as.data.frame(fit)}): Response probabilities and
+standard errors by class, indicator, and category.
+\item \code{"constraints"}: With \code{constraints} only, one row per constrained
+parameter. Columns: \code{profile}, \code{parameter}, \code{indicator}, \code{category},
+\code{constraint} (\code{"fixed"} or \code{"equal"}), \code{set}, \code{value}, and \code{estimate}.
+\item \code{"profile_probabilities"}: Class proportions.
+\item \code{"assignments"}: Data with most likely class and posterior probabilities.
+\item \code{"classification"} and \code{"entropy"}: Classification separation summaries.
+\item \code{"residuals"}: Bivariate residuals, which show pairs of indicators the
+classes do not explain.
+\item \code{"information_criteria"} and \code{"starts"}: Fit criteria and start summaries.
+}
 }
 \description{
-\code{lca()} fits a latent class model, which describes heterogeneity in
-categorical response patterns through a specified number of latent classes.
-Each class is characterized by the probabilities of the response categories
-for each indicator, which describe how response patterns differ between
-classes.
+\code{lca()} fits a latent class model that groups observations by their response
+patterns on categorical indicators. Each latent class has its own
+probabilities for each response category. The model estimates class
+proportions, class-specific response probabilities, and posterior membership
+probabilities for each observation. For example, a researcher might ask
+students several times a day what they are doing, and group these moments by
+which of four activities they report.
 
-\code{lca()} estimates the class-specific response probabilities and class
-proportions, together with posterior membership probabilities for each
-observation. Indicators are assumed independent conditional on class
-membership unless associations between selected indicators are explicitly
-specified. The posterior probabilities describe uncertainty in
-classification; an observation's assigned class is a summary of these
-probabilities.
-
-The model treats observations as independent. For observations nested within
-groups, use \code{\link[=multilca]{multilca()}}. Ordinal and count indicators can also be fitted
-using the structured measurement models described in \code{\link[=multilpa]{multilpa()}}.
+Indicators are treated as independent within a class unless you specify
+associations between selected items. Posterior probabilities show
+classification uncertainty, and an assigned class summarizes them.
 }
-\section{Conditions}{
+\section{When to use it}{
 
-Errors: \code{latents_bad_argument} when \code{id}, \code{n_group_classes} or
-\code{n_profiles} is passed; \code{latents_bad_data} when a column is missing from
-\code{data} or an indicator has missing values under \code{missing = "error"};
-\code{latents_bad_categorical} when \code{categorical} names a column not in
-\code{vars}. Warnings: \code{latents_unidentified} when the model has more free
-parameters than the table of response patterns has free cells,
-\code{latents_unconverged} when the reported start did not converge, and
-\code{latents_small_classes} when a class is nearly empty. \code{\link[=multilpa]{multilpa()}}
-raises the others, and \link{latents-conditions} lists them all.
+Use \code{lca()} for independent observations when you want to discover
+unobserved subgroups from discrete response patterns. A regression model
+predicts one outcome from predictors, whereas \code{lca()} groups respondents
+across several indicators at once.
+
+For observations nested within groups, use \code{\link[=multilca]{multilca()}}. You can also model
+ordinal and count indicators using the structured measurement options
+documented in \code{\link[=multilpa]{multilpa()}}.
 }
 
-\section{Clustered observations}{
+\section{How to ask for it}{
 
-\code{lca()} treats the rows as independent. For rows nested in clusters,
-such as students in schools (Mplus \code{TYPE = COMPLEX}), fit the same model
-with \code{\link[=multilca]{multilca()}}, \code{id} the cluster and \code{n_group_classes = 1}: its
-estimates and likelihood are those of \code{lca()}, while
-\code{parameter_inference(fit, vcov_type = "robust")} gives standard errors
-clustered on \code{id} and \code{compare_models(test = "scaled_lrt")} scales the
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{fit <- lca(student_esm, c("time_with_friends", "on_social_media",
+                           "tv_video_games", "sports"),
+           n_classes = 2, n_starts = 3, seed = 1)
+}\if{html}{\out{</div>}}
+
+The options are described under Arguments, and those of \code{...} in full under
+\code{\link[=multilpa]{multilpa()}}.
+}
+
+\section{Reading the result}{
+
+\code{\link[=get_results]{get_results()}} extracts the tables by name. Start with these:
+\itemize{
+\item \code{"responses"}: One row is one class, indicator, and category, with its
+response probability and standard error. The probabilities show what each
+class looks like.
+\item \code{"profile_probabilities"}: The proportion of each class.
+\item \code{"entropy"} and \code{"classification"}: How clearly the classes are separated.
+\item \code{"residuals"}: Pairs of indicators the classes do not explain.
+}
+
+The classes are numbered 1, 2, and so on in the \code{profile} column of the
+tables.
+}
+
+\section{Requirements}{
+
+\code{data} must be a data frame with one row per observation, and \code{vars} must
+name columns in \code{data}. \code{n_classes} must be a positive integer unless
+\code{factor_levels} replaces it. The combinations that are not accepted are
+named with each argument.
+}
+
+\section{Technical details}{
+
+\subsection{Clustered observations}{
+
+\code{lca()} treats rows as independent. For clustered data such as students in
+schools (Mplus \code{TYPE = COMPLEX}), fit the model with \code{\link[=multilca]{multilca()}}, setting
+\code{id} to the cluster and \code{n_group_classes = 1}. Its estimates and likelihood
+are those of \code{lca()}.
+
+\code{parameter_inference(fit, vcov_type = "robust")} then gives standard errors
+clustered on \code{id}, and \code{compare_models(test = "scaled_lrt")} scales the
 likelihood-ratio test for the clustering.
 }
 
-\section{Fixed and equal response probabilities}{
+\subsection{Fixed and equal response probabilities}{
 
-\code{constraints} restricts chosen response probabilities, as Mplus does
-with \code{@} and equality labels on thresholds (User's Guide example 7.13)
-and Latent GOLD with \code{=} restrictions. A row with \code{value} fixes one
-probability (between \code{min_probability} and one minus it: a practical
-zero is \code{plogis(-15)}, Mplus's threshold of 15); rows sharing an
-\code{equal} label are equal, across items, classes or categories
-(\code{P(u = 0 | 2) = P(u = 1 | 1)} is example 7.13's \code{p2 = -p1}). Each
-class's probabilities still sum to one, so a binary item's other
-category follows a fixed one. Functions of parameters (Mplus's general
-\verb{MODEL CONSTRAINT}, ratios, inequalities) are not offered.
+\code{constraints} holds one row per restricted probability. Mplus does the same
+with \code{@} and equality labels on thresholds (User's Guide example 7.13), and
+Latent GOLD with \code{=} restrictions. Its columns are:
 \itemize{
-\item Class numbers: the class a row names is the class of that number in
-every table. Every start begins on the constraints and fitting never
-renumbers classes; \code{\link[=align_labels]{align_labels()}}, the bootstrap and seed
-sensitivity swap only classes the constraints treat alike.
-\item Estimation: the restrictions are linear in the probabilities, so the
-M-step is the exact maximum over an affine set: closed form for a
-fixed probability and for one probability equal across items or
-classes (the pooled proportion), Newton's method on the convex dual
-otherwise. The parameter count is the dimension of that set. Standard
-errors use the observed (or robust) information in it; a fixed or
-determined probability has none (\code{NA} in \code{"responses"}, named in the
-\code{fixed_by_constraints} attribute of \code{\link[=parameter_inference]{parameter_inference()}}), equal
+\item \code{class} (or \code{profile}): The number of the class.
+\item \code{indicator}: The indicator.
+\item \code{category}: The category, labelled as in the \code{"responses"} table.
+\item \code{value}: The number the probability is fixed at, between \code{min_probability}
+and one minus it. A practical zero is \code{plogis(-15)}, the threshold of 15
+in Mplus.
+\item \code{equal}: A label shared by probabilities held equal, across items,
+classes, or categories. \code{P(u = 0 | 2) = P(u = 1 | 1)} is \code{p2 = -p1} in
+example 7.13.
+\item \code{parameter}: An optional column (default \code{"probability"}) that also fixes
+and equates means, variances, and class proportions, as described in
+\code{\link[=lpa]{lpa()}}.
+}
+
+Each row has either a \code{value} or an \code{equal} label. The probabilities of each
+class still sum to one, so the other category of a binary item follows a
+fixed one. Each probability may be named once, an equality set needs at
+least two members, and the restrictions must be possible together. Functions
+of parameters (the general \verb{MODEL CONSTRAINT} of Mplus, ratios,
+inequalities) are not offered.
+
+The class a row names is the class of that number in every table. Every
+start begins on the constraints, and fitting never renumbers classes.
+\code{\link[=align_labels]{align_labels()}}, the bootstrap, and seed sensitivity swap only classes the
+constraints treat alike.
+
+The restrictions are linear in the probabilities, so the M-step, the update
+of the parameters in each iteration, is an exact maximum. It has a closed
+form for a fixed probability. It also has one for a probability equal across
+items or classes, which is the pooled proportion. Otherwise it uses Newton's
+method on the convex dual.
+
+The parameter count is the dimension of the restricted set. Standard errors
+use the observed or robust information in that set. A fixed or determined
+probability has none: it is \code{NA} in \code{"responses"} and named in the
+\code{fixed_by_constraints} attribute of \code{\link[=parameter_inference]{parameter_inference()}}. Equal
 probabilities share one.
-\item \code{compare_models(constrained, free, test = "lrt")} tests the
-constraints; the second fit's constraints must hold in the first.
-\item Constraints take \code{missing}, weights, the start controls, continuous
-indicators beside the categorical ones and \code{profile_covariates}
-(the membership model is fitted with the constrained measurement;
-Mplus's \verb{c ON x} with \code{@} and labels); not \code{known_class},
-\code{group_covariates}, \code{direct_effects}, \code{local_dependence},
-\code{fixed}, \code{prior}, \code{noise}, ordinal or count indicators
-(\code{latents_bad_argument}). A table that is malformed, names an unknown
-class, indicator or category, fixes a value out of range, names a
-probability twice, has a set of one, or cannot be met by any
-probabilities is refused with \code{latents_bad_constraints}.
-}
 
-Compared with Mplus example 7.13 (log likelihood -2208.165, 5
-parameters), Latent GOLD 6.1 and the Mplus Demo on a nominal item
-(\code{equivalence/mplus-ug-constraints}).
-}
+\code{compare_models(constrained, free, test = "lrt")} tests the constraints; the
+constraints of the second fit must hold in the first.
 
-\section{Direct effects on categorical indicators}{
-
-\code{direct_effects = "u ~ z"} makes a covariate act on an item within the
-classes, by the same amount in every class, so that what the covariate
-explains is not read as a difference between the classes (differential
-item functioning; Bandeen-Roche et al. 1997). For an item with
-categories \verb{1..C} (binary or nominal),
-\verb{log P(u = c | k, z) / P(u = 1 | k, z) = a_kc + b_c' z}: the first
-category is the reference, with one effect per covariate and
-non-reference category. Covariates are numeric and observed in every row.
+Constraints can be combined with:
 \itemize{
-\item A binary item's effect is the slope of \code{glm(u ~ z, family = binomial)}
-and of Mplus's \verb{u ON z} for a \code{CATEGORICAL} item; Mplus's threshold is
-\code{tau_k = -a_k2}, the \code{threshold} column of \code{"responses"}. For an Mplus
-\code{NOMINAL} item, measured against its last category, \code{u#c ON z} is
+\item \code{missing}, weights, and the start controls.
+\item continuous indicators beside the categorical ones.
+\item \code{profile_covariates} (\verb{c ON x} in Mplus).
+}
+
+They cannot be combined with:
+\itemize{
+\item \code{group_covariates}, \code{direct_effects}, or \code{local_dependence}.
+\item \code{fixed}, \code{prior}, or \code{noise}.
+\item ordinal, count, or censored indicators.
+}
+
+The results were compared with Mplus example 7.13 (log likelihood -2208.165,
+5 parameters), and with Latent GOLD 6.1 and the Mplus Demo on a nominal
+item.
+}
+
+\subsection{Direct effects on categorical indicators}{
+
+A direct effect \code{"u ~ z"} lets a covariate shift an indicator within classes
+by the same amount in every class. What the covariate explains is then not
+read as a difference between the classes. This is called differential item
+functioning (Bandeen-Roche et al. 1997).
+
+For an item with categories 1 to C,
+\verb{log P(u = c | k, z) / P(u = 1 | k, z) = a_kc + b_c' z}. The first category
+is the reference, with one effect per covariate and non-reference category.
+Covariates are numeric and observed in every row.
+
+The effect on a binary item is the slope of \code{glm(u ~ z, family = binomial)}
+and of \verb{u ON z} in Mplus for a \code{CATEGORICAL} item. The Mplus threshold is
+\code{tau_k = -a_k2}, the \code{threshold} column of \code{"responses"}. For a \code{NOMINAL}
+item, which Mplus measures against its last category, \code{u#c ON z} is
 \code{b_c - b_C}.
-\item \code{"responses"} reports the probabilities at \code{z = 0}, as the profile
-means of a continuous indicator with a direct effect are at \code{z = 0};
-posteriors, assignments, residuals and \code{\link[=predict]{predict()}} use each row's own
-covariate values. \code{"direct_effects"} has one row per effect with a
-\code{category} column, the category whose log odds against the first the
-effect moves.
-\item The effects combine with \code{profile_covariates} (Mplus User's Guide
-example 7.12), two-level fits, \code{missing = "fiml"} (an unobserved item
-contributes nothing), sampling weights, \code{local_dependence} between
-other items and continuous indicators; not with \code{time}, \code{prior},
-\code{noise}, \code{fixed} or \code{start} (\code{latents_bad_argument}), and ordinal and
-count items take none.
-\item Each item's M-step is a weighted multinomial logistic regression with
-class intercepts and common slopes, solved by Newton steps that never
-lower the expected log likelihood. An effect beyond 20 logits per
-standard deviation of its covariate, or a class logit at the
-covariates' means beyond 15, is at the edge of the parameter space: the
-fit warns (\code{latents_extreme_coefficients}) and Wald inference is
-refused (\code{latents_boundary_fit}). A covariate whose zero lies so far
-from its values that the probabilities at zero underflow (a logit
-beyond 700) fails every start (\code{latents_all_starts_failed}); centre it.
-}
 
-Bandeen-Roche, K., Miglioretti, D. L., Zeger, S. L., & Rathouz, P. J.
-(1997). Latent variable regression for multiple discrete outcomes.
-\emph{Journal of the American Statistical Association}, 92, 1375-1386.
-}
+\code{"responses"} reports the probabilities at \code{z = 0}, while posteriors,
+assignments, residuals, and \code{predict()} use each row's own covariate values.
+\code{"direct_effects"} has one row per effect. Its \code{category} column names the
+category whose log odds against the first the effect moves.
 
-\section{Local dependence in chosen classes}{
-
-\code{local_dependence = list("u2:u3" = 1)} gives the two items a free joint
-distribution in class 1 and keeps them independent in the other
-classes: Mplus's \verb{u2 WITH u3} under \verb{\%c#1\%} (User's Guide example 7.16,
-\code{PARAMETERIZATION = RESCOVARIANCES}, the same model) and Latent GOLD's
-association restricted to chosen clusters. Each value lists the classes
-in which its pair is dependent (\code{1:2}, every class of two, is
-\code{"u2:u3"} exactly; an empty \code{integer()}, no class, is the model without
-the dependence). Several pairs are named in one list.
+The effects combine with:
 \itemize{
-\item The class numbers are the fit's own: the restriction is part of the
-model, so the class in which the pair is free is class 1 of every
-start and of the reported fit (\code{profile_1} in the tables). Which
-group of respondents it describes is whatever the maximum finds; a
+\item \code{profile_covariates} (Mplus example 7.12) and two-level fits.
+\item \code{missing = "fiml"}, where an unobserved item contributes nothing.
+\item sampling weights, \code{local_dependence} between other items, and continuous
+indicators.
+}
+
+They do not combine with \code{time}, \code{prior}, \code{noise}, \code{fixed}, or \code{start}.
+
+The M-step of each item is a weighted multinomial logistic regression with
+class intercepts and common slopes. It is solved by Newton steps that never
+lower the expected log likelihood.
+
+An effect beyond 20 logits per standard deviation of its covariate, or a
+class logit beyond 15 at the covariates' means, is at the edge of the
+parameter space. The fit then warns, and Wald inference is not available.
+
+Centre a covariate whose zero lies so far from its values that the
+probabilities at zero underflow (a logit beyond 700), because every start
+then fails.
+}
+
+\subsection{Local dependence in chosen classes}{
+
+A named list in \code{local_dependence} gives a pair of items a free joint
+distribution in the classes it names and keeps them independent in the
+others. \code{list("u2:u3" = 1)} is \verb{u2 WITH u3} under \verb{\%c#1\%} in Mplus. That is
+User's Guide example 7.16, whose \code{PARAMETERIZATION = RESCOVARIANCES} is the
+same model. In Latent GOLD it is the association restricted to chosen
+clusters.
+
+Each value lists the classes in which the pair is dependent. Every class
+(\code{1:2} of two) is \code{"u2:u3"} exactly, and an empty \code{integer()} is the model
+without the dependence. One list can name several pairs.
+
+The restriction is part of the model, so the class in which the pair is free
+is class 1 of every start and of the reported fit (\code{profile_1} in the
+tables). Which respondents it describes is whatever the maximum finds. A
 different choice of class is a different model, compared on its log
 likelihood. \code{\link[=align_labels]{align_labels()}} renumbers the restriction with the classes.
-\item In the other classes the pair's probabilities in \code{"responses"} are the
-products of its two items' probabilities, and the \code{ratio} column of
-\code{get_results(fit, "local_dependence")} is 1 there. Each such class
-has \verb{(C1 - 1)(C2 - 1)} parameters fewer, \code{C1} and \code{C2} the items'
+
+In the other classes, the pair's probabilities in \code{"responses"} are the
+products of the two items' probabilities, and the \code{ratio} column of
+\code{get_results(fit, "local_dependence")} is 1. Each such class has
+\code{(C1 - 1)(C2 - 1)} parameters fewer, where \code{C1} and \code{C2} are the numbers of
 categories.
-\item Wald inference charts the pair log-linearly: its coordinates on the
-unconstrained scale are the items' logits against their last
-categories (\code{response_logit}) and the log odds ratios
-(\code{response_association}), held at zero where the items are
-independent; Mplus's WITH estimate is that log odds ratio.
-The bootstrap of \code{\link[=parameter_inference]{parameter_inference()}}, \code{\link[=bootstrap_lrt]{bootstrap_lrt()}} and seed
-sensitivity refuse such a fit (\code{latents_unsupported_inference}).
-\item Only categorical pairs; not combined with membership covariates or
-\code{fixed}. A class beyond \code{n_classes}, a value that is not distinct
-whole numbers, or a continuous pair raises \code{latents_bad_argument}.
+
+Wald inference uses the items' logits against their last categories
+(\code{response_logit}) and the log odds ratios (\code{response_association}). The log
+odds ratios are held at zero where the items are independent. The \code{WITH}
+estimate of Mplus is that log odds ratio.
+
+The bootstrap of \code{\link[=parameter_inference]{parameter_inference()}}, \code{\link[=bootstrap_lrt]{bootstrap_lrt()}}, and seed
+sensitivity do not accept such a fit. Only categorical pairs can be named,
+and the list cannot be combined with membership covariates or \code{fixed}.
+}
+
+\subsection{Lasso screen for item bias}{
+
+With \code{penalty = "lasso"}, every covariate by indicator direct effect is free
+under an L1 penalty \code{lambda}, which shrinks small effects to zero. The
+penalty is on the effects of the standardised covariates, per observation.
+\code{NULL}, the default of \code{lambda}, takes a grid of 20 values, and the BIC,
+counting the non-zero effects, chooses one.
+
+The result is not a fit but a screen. \code{as.data.frame()} has one row per
+\code{lambda}, \code{indicator}, and \code{covariate}, with these columns:
+\itemize{
+\item \code{estimate}: The effect.
+\item \code{selected}: Whether it is not zero at the chosen \code{lambda}.
+\item \code{chosen}: Whether the row's \code{lambda} is the chosen one.
+}
+
+\code{as.data.frame(x, what = "path")} has the log likelihood and BIC per
+\code{lambda}.
+}
+
+\subsection{Two class variables}{
+
+\code{class_variables} estimates two latent class variables, each measured by its
+own indicators. Besides the model arguments, such a fit takes \code{n_starts}
+(default \code{10}), \code{seed}, \code{max_iter}, and \code{tol}. Standard errors are not
+computed yet. \code{as.data.frame(fit, what = )} returns its tables:
+\itemize{
+\item \code{"items"}: Item probabilities per class variable.
+\item \code{"joint"} and \code{"marginal"}: The joint and the marginal class
+probabilities.
+\item \code{"conditional"}: The probabilities of the second class variable given the
+first.
+\item \code{"regression"}: The same table as logits of the second class variable on
+the first, with the last classes as reference.
+\item \code{"posterior"}, \code{"classification"}, and \code{"fit"}: Posterior probabilities,
+assigned classes, and the fit.
+}
+}
+
+\subsection{Discrete factors}{
+
+\code{factor_levels} fits a latent class factor model (Magidson and Vermunt 2001;
+DFactor in Latent GOLD). The levels of a factor have the equally spaced
+scores 0 to 1, and the classes are the combinations of the levels. The logit
+of each response category against the first is an intercept plus one loading
+per factor times its score. The response probabilities are therefore
+restricted instead of free in every class.
+
+The controls are \code{n_starts}, \code{max_iter}, \code{tol}, \code{seed}, and \code{missing}.
+\code{as.data.frame(fit, what = )} returns these tables:
+\itemize{
+\item \code{"parameters"}: Intercepts and loadings with standard errors.
+\item \code{"levels"}: Level probabilities.
+\item \code{"classes"}.
+\item \code{"probabilities"}: The implied response probabilities of every class.
+\item \code{"posteriors"}.
+}
+}
+
+\subsection{Response styles}{
+
+\code{response_style} adds two style classes to the \code{n_classes} content classes,
+which move every item up or down its categories as with \code{ordinal}. The style
+classes differ in how much they use certain categories of every item, by one
+logit shared by all items (Moors 2003; Morren, Gelissen and Vermunt 2011):
+\itemize{
+\item \code{"extreme"}: The two end categories.
+\item \code{"midpoint"}: The middle category.
+}
+
+Content and style classes are independent. Only \code{ordinal} and \code{n_starts} are
+taken from the other arguments. Standard errors are not computed. The tables
+are:
+\itemize{
+\item \code{as.data.frame(fit)}: One row per parameter, with \code{parameter},
+\code{indicator}, \code{class}, \code{style}, \code{category}, and \code{estimate}.
+\item \code{what = "posteriors"}: One row per unit, content class, and style class.
+\item \code{what = "fit"}: The log likelihood and criteria.
+}
+}
+
+\subsection{Estimation and convergence}{
+
+Maximum likelihood (\code{estimator = "ml"}) uses multiple starts (\code{n_starts})
+and enforces \code{min_probability} as a lower bound.
+
+Bayesian estimation (\code{estimator = "bayes"}) uses Gibbs sampling with data
+augmentation of class membership: it draws the classes and the parameters in
+turn, each given the other. The Dirichlet priors are \code{class_prior} on the
+class sizes and \code{item_prior} on each class's response probabilities of an
+indicator. Both default to \code{1}, uniform. Besides the priors, the sampler
+accepts only these arguments:
+\itemize{
+\item \code{n_chains}: The number of chains (default \code{4}).
+\item \code{n_iter}: Sweeps per chain (default \code{2000}).
+\item \code{burn_in}: The sweeps dropped at the start (default half of \code{n_iter}).
+\item \code{thin}: Which sweeps are kept (default \code{1}, every one).
+\item \code{seed}.
+\item \code{pivot}: The solution every draw is relabelled to, with the matching of
+\code{\link[=align_labels]{align_labels()}}. \code{"ml"} (default) is the maximum likelihood solution, and
+\code{"map"} the draw of highest posterior density.
+}
+
+Missing indicator values are omitted from the likelihood. A largest R-hat
+above 1.1 means that the chains have not converged, and the fit warns.
+
+The result of the sampler has these tables, from \code{as.data.frame()} or
+\code{\link[=get_results]{get_results()}}:
+\itemize{
+\item The default table has one row per parameter, with \code{parameter}, \code{class},
+\code{indicator}, and \code{category}. It gives the posterior \code{mean}, \code{median}, and
+\code{sd}, and the 95\% credible interval \code{lower} and \code{upper}. It also gives the
+split \code{rhat} (Gelman and Rubin 1992) and the effective sample size \code{ess}.
+\item \code{what = "posteriors"} has one row per unit with its posterior class
+probabilities.
+\item \code{what = "chains"} has one row per chain with the share of draws
+relabelled.
+\item \code{what = "draws"} has one row per kept draw.
+}
 }
 }
 
@@ -400,7 +515,29 @@ constrained <- lca(student_esm, c("time_with_friends", "on_social_media",
 get_results(constrained, "constraints")
 compare_models(constrained, fit, test = "lrt")
 }
+\references{
+Bandeen-Roche, K., Miglioretti, D. L., Zeger, S. L., & Rathouz, P. J.
+(1997). Latent variable regression for multiple discrete outcomes. \emph{Journal
+of the American Statistical Association}, 92, 1375-1386.
+
+Gelman, A., & Rubin, D. B. (1992). Inference from iterative simulation using
+multiple sequences. \emph{Statistical Science}, 7(4), 457-472.
+\doi{10.1214/ss/1177011136}
+
+Magidson, J., & Vermunt, J. K. (2001). Latent class factor and cluster
+models, bi-plots, and related graphical displays. \emph{Sociological
+Methodology}, 31(1), 223-264. \doi{10.1111/0081-1750.00096}
+
+Moors, G. (2003). Diagnosing response style behavior by means of a
+latent-class factor approach. \emph{Quality and Quantity}, 37(3), 277-302.
+\doi{10.1023/a:1024472110002}
+
+Morren, M., Gelissen, J. P. T. M., & Vermunt, J. K. (2011). Dealing with
+extreme response style in cross-cultural research: A restricted latent class
+factor analysis approach. \emph{Sociological Methodology}, 41(1), 13-47.
+\doi{10.1111/j.1467-9531.2011.01238.x}
+}
 \seealso{
-\code{\link[=lpa]{lpa()}} for continuous indicators; \code{\link[=multilca]{multilca()}} for the
-two-level model; \code{\link[=enumerate_lca]{enumerate_lca()}} to compare numbers of classes.
+\code{\link[=lpa]{lpa()}} for continuous indicators, \code{\link[=multilca]{multilca()}} for the two-level model, and
+\code{\link[=enumerate_lca]{enumerate_lca()}} to compare numbers of classes.
 }

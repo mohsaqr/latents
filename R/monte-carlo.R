@@ -22,275 +22,334 @@ utils::globalVariables(c("population", "average", "parameter_label", "low", "hig
 
 #' Run a Monte Carlo study: simulate from a population model and refit
 #'
-#' `monte_carlo()` draws `reps` data sets of `n` units from a fitted model,
-#' the population, and fits one or more analysis models to each. It reports,
-#' per parameter, how the estimates are distributed around their population
-#' values (bias, standard deviation, mean squared error), whether the
-#' standard errors are right (their average against that standard deviation),
-#' how often the intervals cover the population value, and how often each
-#' parameter is significant (power, or the type I error rate of a parameter
-#' whose population value is zero). Across the analysis models it reports how
-#' often each has the lowest information criterion, and with `lrt`, how often
-#' a likelihood-ratio test rejects a restricted model: the power of that test.
+#' @description
+#' `monte_carlo()` simulates `reps` data sets of `n` units from a fitted model,
+#' called the population, and refits one or more analysis models to each draw.
+#' Researchers use it to check parameter recovery, standard error accuracy,
+#' interval coverage, power, and model selection under a known data-generating
+#' process. For example, an educational researcher might simulate 200 samples
+#' of 400 students from a two-profile reading model to see whether the sample
+#' size gives enough power for a class effect. For each parameter, the function
+#' reports bias, standard deviation, mean squared error, average standard error
+#' compared with that standard deviation, coverage of the intervals, and how
+#' often each parameter is significant. That share is the power, or the Type I
+#' error rate when the population value is zero. Across analysis models, it
+#' reports how often each model has the lowest information criterion and, when
+#' `lrt` is supplied, how often a likelihood-ratio test rejects a restricted
+#' model, which is the power of that test.
 #'
-#' The population values are the population model's estimates. To study
-#' values of your own, as Mplus's MODEL POPULATION does, fit the model at
-#' them: pass them as `start` (the list [starting_values()] describes) with
-#' `max_iter = 0`. Such a model at given values is not an estimate: its
-#' values are taken as the population, and its refits estimate with the
-#' default number of iterations of its estimator. The population values are
-#' read from the model's coefficients, never estimated, so every coefficient
-#' has its value, one the model holds fixed or at a boundary included.
+#' @section When to use it:
+#' Use `monte_carlo()` when you want to test an estimator under a known
+#' data-generating model, such as a latent profile, latent class, factor
+#' mixture, transition, or regression mixture model. It answers questions about
+#' sample size planning, statistical power, class enumeration, and whether an
+#' information criterion or likelihood-ratio test recovers the true model.
+#' Unlike a single fit on one sample, it repeats simulation and refitting
+#' across many draws.
 #'
-#' The analysis models are given as fits too: each is refitted, as it was
-#' fitted, to every data set, so a model with fewer or more classes, a
-#' restricted model or a different covariance structure is studied by fitting
-#' it once and passing it. A refit is the fit's own specification: its
-#' covariance structure, constraints, parameters held `fixed` (at the fit's
-#' values), sampling weights, centring and scaling. A model whose
-#' specification a refit cannot carry is refused, not replaced by another
-#' estimator: a fit from [fit_staged()], a fit with a sampling design
-#' (`strata`, `fpc`), a fit with `fixed` parameters under another number of
-#' classes. Every analysis model is fitted to indicators the population model
-#' simulates, and all of them to the same indicators.
+#' @section How to ask for it:
+#' Pass a fitted model as `population`, set `reps`, and optionally pass
+#' `n_classes` for enumeration:
 #'
-#' Classes are matched to the population's by the true classes of each data
-#' set: the assignment of estimated to true classes with the largest
-#' agreement, found exactly (Kuhn, 1955); group classes are matched the same
-#' way, one vote per group. A match is used when it is the only best one and
-#' no class is empty; otherwise the replication is counted as not matched and
-#' left out of the parameter summaries. When the match renames classes, a
-#' class's own parameters (means, variances, probabilities, transition logits
-#' against staying) are renamed with it. A parameter coded against a
-#' reference class (a membership or initial-state logit against the last
-#' class, a regression coefficient, an ordinal location) is another parameter
-#' under the new names: it is left out of that replication, and the
-#' parameter table counts those replications in `n_excluded`. An analysis
-#' model with another number of classes or of group classes than the
-#' population has no population values: its class labels are arbitrary, and
-#' only the average and spread of its estimates are reported.
+#' ```
+#' enumeration <- monte_carlo(fit, n = 150, reps = 10, n_classes = 1:3,
+#'                            n_starts = 3, seed = 2)
+#' ```
 #'
-#' As in Mplus, the analysis model that is the population model starts from
-#' the population values (`starts = "population"`), one start per data set;
-#' every other analysis model starts from random starts. Every replication is
-#' counted: a fit that fails or does not converge, a fit whose standard
-#' errors cannot be computed, a fit on a boundary, a fit whose classes could
-#' not be matched, a data set that could not be drawn and a parallel worker
-#' that returned nothing are each recorded in [get_candidates()] with their
-#' reason, and each statistic is computed over the replications that have it
-#' (`n_estimates`, `n_tests`); a warning names how many were left out. A data
-#' set of another size (`n`) that lacks an occasion of a transition model's
-#' design is not refitted, because its transitions would not be the
-#' population's.
+#' The options are described under Arguments.
 #'
-#' @param population A fitted model to draw the data sets from: from [lpa()],
-#'   [lca()], [multilpa()], [multilca()], [fmm()] or [lta()] (see
-#'   [latents-simulate] for what is drawn), or from [mixture_regression()]
-#'   (see the section "Mixture regressions and the models of the other
-#'   engines").
-#' @param n `NULL` (the population's own sample) or the number of units of
-#'   each data set: rows, groups of a multilevel model, persons of a
-#'   transition model. See [latents-simulate]. Centring and scaling are
-#'   applied again in every refit, as the fit applied them. Several numbers
-#'   give a sample-size study of the number of classes: see the section
-#'   "Several sample sizes".
-#' @param reps Number of data sets (replications), at least 2.
-#' @param analysis `NULL` (the population model itself), a fitted model, or a
-#'   named list of fitted models: the specifications fitted to every data set.
-#'   Profile, class, factor mixture and transition models with or without
-#'   covariates are supported, and the models of the section "Mixture
-#'   regressions and the models of the other engines".
-#' @param n_classes `NULL`, or numbers of classes: the analysis model (the
-#'   population model when `analysis` is `NULL`) is fitted with each, and the
-#'   models are named `k1`, `k2`, and so on. With several numbers this is a
-#'   class enumeration study. A transition model has at least two.
-#' @param lrt `NULL`, or the names of two analysis models, the restricted
-#'   model first: the likelihood-ratio test of the first against the second
-#'   is computed in every replication, with degrees of freedom equal to the
-#'   difference in their numbers of parameters. The first must be a
-#'   restriction of the second inside the same classes, by the nesting rules
-#'   of [compare_models()] and [bootstrap_lrt()]; a comparison of numbers of
-#'   classes, whose statistic is not chi-square, is refused. A replication
-#'   whose unrestricted refit has the lower likelihood (a worse optimum), or
-#'   whose refits do not differ in their numbers of parameters, gives no
-#'   test and is counted (`lrt_error` in [get_candidates()], `n_invalid` in
-#'   [get_best()]).
-#' @param alpha Significance level of the parameter tests and of `lrt`.
-#' @param level Confidence level of the intervals whose coverage is counted.
-#' @param starts `"population"`: the analysis model that is the population
-#'   model starts from the population values; `"random"`: every model uses
-#'   its own random starts.
-#' @param n_starts,max_iter,tol `NULL` (each analysis model's own controls;
-#'   one start from the population values) or values for every refit.
-#' @param seed `NULL` or a whole number. With a seed the study is
-#'   reproducible and the caller's random stream is restored afterwards.
-#' @param cores Number of processes to spread the replications over. The
-#'   result does not depend on it.
-#' @param missing_pattern `"complete"`: every value of every data set is
-#'   drawn. `"observed"`: each data set has the missing values of the
-#'   population model's own sample, cell for cell, as the parametric
-#'   bootstrap of a `missing = "fiml"` fit carries them (the pattern is
-#'   taken as fixed: missing completely at random given the pattern). It
-#'   needs `n = NULL` and analysis models fitted with `missing = "fiml"`.
-#' @param criteria The information criteria that choose among the analysis
-#'   models: any of `"aic"`, `"bic"`, `"sabic"` (the sample-size adjusted
-#'   BIC) and `"icl"` (the integrated completed likelihood, BIC plus twice
-#'   the entropy of the classification; it adds the column `icl` to
+#' @section Reading the result:
+#' Use `as.data.frame()` for parameter recovery tables, [get_candidates()] for
+#' per-replication model fit records, and [get_best()] for model selection
+#' summaries. One row of `as.data.frame()` represents one model and parameter,
+#' with `population`, `average`, `sd`, `se_average`, `se_ratio`, `bias`,
+#' `relative_bias`, `mse`, `coverage`, `power`, `n_estimates`, `n_se`,
+#' `n_tests`, `n_excluded`, and `aligned`. Compare `se_average` to `sd` to
+#' judge standard error accuracy, check `coverage` against `level`, and read
+#' `power` as the share of `n_tests` draws with `p < alpha`.
+#'
+#' `plot()` shows the average estimate of each parameter with one standard
+#' deviation on either side, beside its population value.
+#'
+#' @section Requirements:
+#' Each analysis model must use indicators simulated by the population model,
+#' and all models must share the same indicators. `reps` must be at least `2`.
+#' When `missing_pattern = "observed"`, `n` must be `NULL` and analysis models
+#' must use `missing = "fiml"`. When `n` has several values, `n_classes` must
+#' contain at least two numbers including the population's class count. Staged
+#' fits, sampling designs (`strata`, `fpc`), and fixed parameters under another
+#' class count are refused.
+#'
+#' @section Technical details:
+#' A Monte Carlo study checks how an estimator behaves when the truth is known.
+#' In each replication, `monte_carlo()` simulates a data set from the
+#' population model's coefficients and refits each candidate model to those
+#' same indicators.
+#'
+#' ## Population values and specifications
+#'
+#' The population values come directly from the population model's
+#' coefficients, never re-estimated, including fixed or boundary values. To
+#' test custom values as in Mplus `MODEL POPULATION`, fit the model with
+#' `start` (see [starting_values()]) and `max_iter = 0`; its values serve as
+#' the population while refits use their estimators' default iterations.
+#'
+#' Each analysis model is refitted under its own specification, including
+#' covariance structure, constraints, fixed parameters (held at the fit's
+#' values), sampling weights, centring, and scaling. A model with another
+#' number of classes, a restriction or another covariance structure is studied
+#' by fitting it once and passing it as `analysis`. Every analysis model must
+#' use indicators that the population model simulates, and all of them must use
+#' the same indicators. Staged fits, sampling designs (`strata`, `fpc`), and
+#' fixed parameters under another class count are refused rather than swapped
+#' to another estimator. For a transition model, a dataset with a different `n`
+#' that lacks a design occasion is not refitted, because its transitions would
+#' not be the population's.
+#'
+#' ## Class matching and alignment
+#'
+#' When an analysis model has the same number of classes and group classes as
+#' the population, estimated classes are matched to true classes by exact
+#' maximum agreement (Kuhn, 1955), with one vote per group for group classes. A
+#' match is kept only when it is unique and no class is empty; otherwise the
+#' replication is unmatched and excluded from parameter summaries.
+#'
+#' Renaming classes updates class-specific parameters such as means, variances,
+#' probabilities, and transition logits against staying. Parameters coded
+#' against a reference class (such as membership or initial-state logits
+#' against the last class, regression coefficients, or ordinal locations)
+#' change meaning under renamed classes, so they are excluded from that
+#' replication and counted in `n_excluded`. Models with a different number of
+#' classes or group classes have no population values, so only averages and
+#' spreads are reported.
+#'
+#' ## Starts, failures, and tracking
+#'
+#' Under `starts = "population"`, the analysis model that is the population
+#' model starts once from the population values in each replication, while
+#' other models use random starts. A population model that is a continuous
+#' factor mixture without covariates, a discrete-time transition model without
+#' `random_logits`, or a profile or class model with covariates, direct
+#' effects, a local dependence or ordinal, count or censored indicators does
+#' not take the population values and also uses its own starts. Failed fits,
+#' non-convergence, missing standard errors, boundary estimates, unmatched
+#' classes, failed draws, and empty worker outputs are recorded in
+#' [get_candidates()], with a reason for each replication left out of
+#' something, and a warning reports how many replications were left out. Each
+#' summary uses the replications that have that quantity (`n_estimates`,
+#' `n_tests`).
+#'
+#' ## Mixture regressions and the models of the other engines
+#'
+#' `population` or an `analysis` model can also be one of these fits:
+#'
+#' * a [mixture_regression()] fit: a regression mixture, a growth mixture with
+#'   normal or integrated random effects or with two parts, a survival mixture
+#'   in continuous or discrete time, a joint model of a trajectory and a time
+#'   to an event, or a regression with several outcomes;
+#' * a profile, class, or regression fit with random effects of clusters
+#'   (`random_membership`, a random intercept);
+#' * an [fmm()] fit with categorical indicators, with covariates or factor
+#'   regressions, or with a `cluster`;
+#' * an [lta()] fit in continuous time or with `random_logits`.
+#'
+#' For these models:
+#'
+#' * Refits replace `data` in the original call and evaluate other arguments
+#'   once where `monte_carlo()` is called (so referenced objects must still
+#'   exist with their original values), omitting `seed` so starts draw from the
+#'   replication stream.
+#' * Data sets follow the fitted design with `n = NULL`, except categorical or
+#'   covariate factor mixtures and continuous-time transition models, which
+#'   accept `n` like profile models.
+#' * Parameters are `coef()` entries in `coefficient` on their reported scale
+#'   (such as a log standard deviation or a logit), with `vcov()` standard
+#'   errors, and with normal tests against zero and normal intervals on that
+#'   scale.
+#' * Under `starts = "population"`, the population model uses one start from
+#'   the population values while preserving class order, so classes are seldom
+#'   renamed. If a refit cannot accept those starts (a data set without an
+#'   observation in a category or period the model has a parameter for) or
+#'   fails to converge from them, it falls back to its call's starts.
+#' * When classes are renamed, a coefficient moves with its class only if the
+#'   model defines it for every class (a class's regression coefficients,
+#'   variance, or response or transition logits). Coefficients for only some
+#'   classes (a membership logit, an intercept against the first class) or
+#'   without a class name are excluded from that replication and counted in
+#'   `n_excluded`. Their summaries then cover only the replications whose
+#'   classes kept their numbers. Where classes are numbered by their estimates
+#'   and the population's classes are close on that order (nearly equal sizes),
+#'   those replications are a selection, and the bias shown is not that of all
+#'   replications.
+#' * `lrt` and `missing_pattern = "observed"` are not available.
+#' * Fits with known classes, per-outcome class variables, occasion-specific
+#'   profile counts, cluster classes, random class logits in latent class
+#'   growth models, sampling designs, transformed outcomes, or non-evaluable
+#'   calls are refused.
+#'
+#' ## Several sample sizes
+#'
+#' When `n` has multiple values, `monte_carlo()` runs the study at each sample
+#' size and returns one result for all of them. It requires `n_classes` with at
+#' least two numbers, including the population's class count, and reuses the
+#' same replication streams so each size matches a single-size run under the
+#' same `seed`, whatever the other sizes and their order.
+#'
+#' * `as.data.frame()`: One row per sample size and criterion, with `n`,
+#'   `criterion`, and:
+#'   * `true_classes`: The population's number of classes.
+#'   * `share_k<number>`: One column per candidate, the share of the `n_valid`
+#'     replications in which the criterion chooses that number.
+#'   * `under`, `over`, `correct`: The shares choosing fewer classes than the
+#'     population has, more classes, and its number.
+#'   * `conf_low`, `conf_high`: The Wilson interval of `correct` at `level`,
+#'     which is the Monte Carlo error of the share.
+#'   * `n_correct`, `n_valid`, `n_invalid`: The numbers of replications in
+#'     which the criterion chooses the population's number, in which every
+#'     candidate was valid, and in which a candidate failed or did not
+#'     converge.
+#' * [get_best()]: Same structure as for one study plus `n`, Wilson bounds
+#'   `conf_low` and `conf_high` for `proportion`, and `correct` (whether the
+#'   candidate has the population's number of classes).
+#' * [get_candidates()]: Same columns as for one study plus `n`.
+#' * `summary()`: Same columns as for one study plus `n`.
+#' * The bootstrap likelihood-ratio test is excluded from the criteria because
+#'   it would refit every bootstrap draw in every replication and sample size.
+#'
+#' @param population The fitted model that supplies the data-generating values
+#'   for simulation. It accepts a fitted object from [lpa()], [lca()],
+#'   [multilpa()], [multilca()], [fmm()], [lta()] (see [latents-simulate] for
+#'   what is drawn), or [mixture_regression()] (see Mixture regressions and the
+#'   models of the other engines).
+#' @param n The number of units in each simulated data set, such as rows,
+#'   groups in a multilevel model, or persons in a transition model. The default
+#'   is `NULL`, which uses the population model's own sample size, and centring
+#'   and scaling are reapplied in every refit as in the original fit. Supplying
+#'   several numbers runs a sample-size study of the number of classes (see
+#'   Several sample sizes).
+#' @param reps The number of simulated data sets (replications) to generate and
+#'   refit. The default is `100L`, and the value must be at least `2`.
+#' @param analysis The model specifications refitted to every simulated data
+#'   set. The default is `NULL`, which uses `population`, and you may also pass a
+#'   fitted model or a named list of fitted models covering profile, class,
+#'   factor mixture, transition, or regression mixture models (with or without
+#'   covariates), including the engine models described below.
+#' @param n_classes Numbers of classes for fitting the analysis model (or
+#'   `population` when `analysis` is `NULL`), producing models named `k1`, `k2`,
+#'   and so on. The default is `NULL`, and passing several numbers runs a class
+#'   enumeration study; a transition model requires at least two classes.
+#' @param lrt Names of two analysis models, with the restricted model first,
+#'   for a likelihood-ratio test in every replication. The default is `NULL`. The
+#'   degrees of freedom equal the difference in parameter counts, and the first
+#'   model must be a restriction of the second within the same classes, by the
+#'   nesting rules of [compare_models()] and [bootstrap_lrt()]. Comparisons
+#'   across class counts, whose statistic is not chi-square, are refused.
+#'   Replications where the unrestricted refit has a lower likelihood (a worse
+#'   optimum) or no more parameters than the restricted one produce no test and
+#'   are counted in `lrt_error` ([get_candidates()]) and `n_invalid`
+#'   ([get_best()]).
+#' @param alpha The significance level used for parameter tests and for `lrt`.
+#'   The default is `0.05`.
+#' @param level The confidence level of the intervals whose coverage is
+#'   counted. The default is `0.95`.
+#' @param starts Controls how refits of the analysis model that matches
+#'   `population` are initialized. `"population"` starts that model from the
+#'   population values, while `"random"` gives every model its own random starts.
+#' @param n_starts,max_iter,tol Controls for refitting each analysis model.
+#'   `NULL` keeps each analysis model's own controls, with one start for a model
+#'   that starts from the population values, whereas supplying values overrides
+#'   them for every refit.
+#' @param seed A whole number that makes the simulation reproducible and
+#'   restores the caller's random stream afterwards. The default is `NULL`.
+#' @param cores The number of worker processes used to run replications in
+#'   parallel. The default is `1L`, and the result does not depend on it.
+#' @param missing_pattern Controls whether simulated data sets are complete or
+#'   carry missing values. `"complete"` draws every value, whereas `"observed"`
+#'   copies the missing cells of the population model's own sample, as the
+#'   parametric bootstrap of a `missing = "fiml"` fit does (the pattern is taken
+#'   as fixed: missing completely at random given the pattern). It requires
+#'   `n = NULL` and analysis models fitted with `missing = "fiml"`.
+#' @param criteria The information criteria used to select among analysis
+#'   models. Accepted values are `"aic"`, `"bic"`, `"sabic"` (sample-size
+#'   adjusted BIC), and `"icl"` (integrated completed likelihood, equal to BIC
+#'   plus twice the classification entropy, which adds `icl` to
 #'   [get_candidates()]).
-#' @section Mixture regressions and the models of the other engines:
-#' A population or an analysis model can also be a fit of
-#' [mixture_regression()] (a regression mixture, a growth mixture with normal
-#' or integrated random effects or with two parts, a survival mixture in
-#' continuous or discrete time, a joint model of a trajectory and a time to
-#' an event, a regression with several outcomes), a profile or class model
-#' or a regression with random effects of clusters (`random_membership`, a
-#' random intercept), a factor mixture from [fmm()] with categorical
-#' indicators, with covariates or regressions of the factors, or with a
-#' `cluster`, and a transition model from [lta()] in continuous time or with
-#' `random_logits`. For these models:
-#'   * the refit is the fit's own call with `data` replaced by each data
-#'     set. The other arguments of the call are evaluated once, where
-#'     `monte_carlo()` is called: the objects the call names must still be
-#'     defined there, with the values they had. `seed` is left out, so the
-#'     starts of each refit are drawn from the replication's stream;
-#'   * the data sets are drawn on the fitted design (rows, persons, clusters
-#'     and covariates as fitted), so `n` is `NULL`. A factor mixture with
-#'     categorical indicators or with covariates and a continuous-time
-#'     transition model take `n` as the profile models do;
-#'   * the parameters are the coefficients [coef()] names, in the column
-#'     `coefficient`, on the scale it reports them on (a log standard
-#'     deviation, a logit). Their standard errors are those of [vcov()], and
-#'     their tests against zero and their intervals are normal on that scale;
-#'   * the population model starts from the population values under
-#'     `starts = "population"`, one start per data set, and keeps the order
-#'     of their classes, so a refit's classes are seldom renamed. A refit
-#'     that cannot take them (a data set without an observation in a
-#'     category or a period the model has a parameter for) or whose one
-#'     start does not converge has the starts of its call;
-#'   * when the match renames classes, a coefficient is renamed with its
-#'     class only when the model has the same coefficient for every class (a
-#'     class's regression coefficients, its variance, its response or
-#'     transition logits). A coefficient the model has for some classes only
-#'     (a membership logit, an intercept against the first class) and one
-#'     without a class in its name are left out of that replication and
-#'     counted in `n_excluded`. Its summaries are then those of the
-#'     replications whose classes kept their numbers: where an engine
-#'     numbers its classes by their estimates and the population's classes
-#'     are close on that order (nearly equal sizes), those replications are
-#'     a selection, and the bias of such a coefficient is not that of all
-#'     replications;
-#'   * `lrt` and `missing_pattern = "observed"` are not offered.
+#' @param x,object The result of `monte_carlo()`, or of its `summary()` for the
+#'   methods of the summary.
+#' @param row.names,optional Ignored arguments kept for method compatibility.
+#' @param ... Unused arguments.
+#' @param digits The number of significant digits to print.
+#' @param y Ignored argument kept for method compatibility.
+#' @return
+#' The study, whose results are read with these functions:
 #'
-#' Refused, with `latents_unsupported_simulation`: a fit with known classes,
-#' with a class variable per outcome, with its own number of profiles at each
-#' occasion or with classes of clusters, a latent class growth model with a
-#' random class logit, a fit with a sampling design, a fit whose outcome is
-#' not a column of the data (a transformed outcome), and a fit whose call
-#' cannot be evaluated where `monte_carlo()` is called.
-#' @section Several sample sizes:
-#' With several numbers in `n`, `monte_carlo()` runs the study at each
-#' sample size and returns an object of class `latents_monte_carlo_sizes`.
-#' It needs `n_classes` with at least two numbers, one of them the
-#' population's. Every sample size uses the same replication streams, so
-#' the rows of a sample size are those of the study at that size alone
-#' under the same `seed`, whatever the other sizes and their order. Its
-#' tables:
-#'   * `as.data.frame()`: one row per sample size and criterion: `n`,
-#'     `criterion`, `true_classes` (the population's number of classes),
-#'     one column `share_k<number>` per candidate (the share of the
-#'     `n_valid` replications in which the criterion chooses that number),
-#'     `under` and `over` (the shares choosing fewer and more classes than
-#'     the population has), `correct` (the share choosing the population's
-#'     number), `conf_low` and `conf_high` (the Wilson interval of `correct`
-#'     at `level`: the Monte Carlo error of the share), `n_correct`,
-#'     `n_valid` and `n_invalid` (replications in which a candidate failed
-#'     or did not converge);
-#'   * [get_best()]: one row per sample size, criterion and candidate, as
-#'     for one study, with `n`, the Wilson interval of `proportion`
-#'     (`conf_low`, `conf_high`) and `correct` (whether the candidate has
-#'     the population's number of classes);
-#'   * [get_candidates()]: one row per sample size, replication and
-#'     candidate, as for one study, with `n`;
-#'   * `summary()`: one row per sample size and candidate, as for one
-#'     study, with `n`.
-#'
-#' The bootstrap likelihood-ratio test is not among the criteria: it would
-#' refit every bootstrap draw in every replication at every sample size.
-#' @return An object of class `latents_monte_carlo`. Its tables:
-#'   * `as.data.frame()`: one row per analysis model and parameter: `model`,
-#'     the parameter's label columns (as in [parameter_inference()]; a general
-#'     transition model also has its measurement coefficients, in the block
-#'     `"measurement"`, named in `term` on the scale they are estimated on),
-#'     `population` (the population value; `NA` for a parameter the
-#'     population model does not have, and for every parameter of a model
-#'     that is not `aligned`), `average` (mean estimate), `sd` (standard
-#'     deviation of the estimates), `se_average` (mean standard error),
-#'     `se_ratio` (`se_average / sd`), `bias` (`average - population`),
-#'     `relative_bias` (`bias / population`), `mse` (mean of `(estimate -
-#'     population)^2`), `coverage` (share of the intervals at `level` that
-#'     contain the population value), `power` (share of the `n_tests`
-#'     replications with a test whose `p_value < alpha`; `NA` for a
-#'     parameter that [parameter_inference()] does not test, such as a
-#'     variance or a probability), `n_estimates` (replications with an
-#'     estimate), `n_se` (with a standard error), `n_tests` (with a
-#'     p-value), `n_excluded` (replications the parameter was left out of
-#'     because their classes were renamed and it is coded against a
-#'     reference class) and `aligned` (whether the model has the
-#'     population's classes, so that its replications are matched to them
-#'     and summarised against the population values);
-#'   * [get_candidates()]: one row per replication and analysis model: its
-#'     fit (`log_likelihood`, `n_parameters`, `aic`, `bic`, `sabic`),
-#'     `fitted` (the refit returned a model), `converged`, `boundary`
-#'     (an estimate on a boundary), `inference` (standard errors were
-#'     computed), `aligned` (its classes were matched to the population's;
-#'     `NA` for a model with other classes), `relabelled` (the match renamed
-#'     classes), `valid` (fitted and converged: it enters the criteria),
-#'     `permutation` and `group_permutation` (the true class of each
-#'     estimated class), `error` (why a replication was left out of
-#'     something), `warnings`, and the likelihood-ratio test
-#'     (`lrt_statistic`, `lrt_df`, `lrt_p_value`, `lrt_error`, on the
-#'     unrestricted model's row);
-#'   * [get_best()]: one row per criterion (`aic`, `bic`, `sabic`, `lrt`) and
-#'     analysis model: `chosen` (in how many replications it was chosen),
-#'     `proportion` (of the `n_valid` replications in which every model
-#'     compared was valid, or for `lrt` gave a test) and `n_invalid` (the
-#'     other replications). For `lrt`, the unrestricted model's proportion
-#'     is the power of the test;
-#'   * [get_replication()]: one row per replication, analysis model and
-#'     parameter: the estimate, its standard error, p-value and interval,
-#'     and `aligned`;
-#'   * `summary()`: one row per analysis model: how many of its replications
-#'     were fitted, converged, had standard errors, were on a boundary and
-#'     were matched (`n_fitted`, `n_converged`, `n_inference`, `n_boundary`,
-#'     `n_aligned`), the means and standard deviations of its log likelihood
-#'     and criteria, and its selection rates.
-#'
-#'   Errors: `latents_bad_argument` for an invalid argument, an analysis
-#'   model with an indicator the population model does not simulate, and
-#'   analysis models on different indicators; `latents_not_a_fit` when
-#'   `population` or an analysis model is not a fitted model;
-#'   `latents_unsupported_simulation` for a population [simulate()] cannot
-#'   draw from, an analysis model whose specification cannot be refitted
-#'   and a model of another engine whose classes cannot be matched;
-#'   `latents_bad_nesting` for an `lrt` pair that is not a restriction inside
-#'   the same classes. Warnings: `latents_failed_replicates` when
-#'   replications were left out of a summary; `latents_no_population_values`
-#'   when the population model's coefficients have no parameter table (a
-#'   model with known classes, a random-intercept transition model, an
-#'   additive family), so its values are `NA`.
+#' * `as.data.frame()`: One row per analysis model and parameter, with `model`,
+#'   the parameter label columns from [parameter_inference()] (plus measurement
+#'   coefficients in block `"measurement"` named in `term` on their estimation
+#'   scale for general transition models), and:
+#'   * `population`: The population value. It is `NA` for a parameter the
+#'     population model does not have and for every parameter of a model that
+#'     is not `aligned`.
+#'   * `average`, `sd`: The mean and the standard deviation of the estimates.
+#'   * `se_average`, `se_ratio`: The mean standard error, and
+#'     `se_average / sd`.
+#'   * `bias`, `relative_bias`: `average - population`, and
+#'     `bias / population`.
+#'   * `mse`: The mean of `(estimate - population)^2`.
+#'   * `coverage`: The share of the intervals at `level` that contain the
+#'     population value.
+#'   * `power`: The share of the `n_tests` replications whose p-value is below
+#'     `alpha`. It is `NA` for parameters not tested by
+#'     [parameter_inference()], such as variances or probabilities.
+#'   * `n_estimates`, `n_se`, `n_tests`: The numbers of replications with an
+#'     estimate, with a standard error and with a p-value.
+#'   * `n_excluded`: The replications the parameter was left out of because
+#'     their classes were renamed and it is coded against a reference class.
+#'   * `aligned`: Whether the model has the population's classes, so that its
+#'     replications are matched to them.
+#' * [get_candidates()]: One row per replication and analysis model, with
+#'   `log_likelihood`, `n_parameters`, `aic`, `bic`, `sabic` (and `icl` when
+#'   requested in `criteria`), and:
+#'   * `fitted`, `converged`, `boundary`, `inference`: Whether the refit
+#'     returned a model, whether it converged, whether an estimate is on a
+#'     boundary, and whether standard errors were computed.
+#'   * `aligned`: Whether its classes were matched to the population's. It is
+#'     `NA` for a model with other classes.
+#'   * `relabelled`: Whether the match renamed classes.
+#'   * `valid`: Whether the refit was fitted and converged, so that it enters
+#'     the criteria.
+#'   * `permutation`, `group_permutation`: The true class of each estimated
+#'     class and group class.
+#'   * `error`, `warnings`: Why the replication was left out of something, and
+#'     the warnings of the refit.
+#'   * `lrt_statistic`, `lrt_df`, `lrt_p_value`, `lrt_error`: The
+#'     likelihood-ratio test, on the unrestricted model's row.
+#' * [get_best()]: One row per criterion and analysis model. The criteria are
+#'   those in `criteria`, and `lrt`. `chosen` is the number of replications in
+#'   which the model was chosen. `proportion` is over the `n_valid`
+#'   replications where all compared models are valid, or tested for `lrt`, and
+#'   `n_invalid` counts the other replications. For `lrt`, the unrestricted
+#'   model's proportion is test power.
+#' * [get_replication()]: One row per replication, analysis model, and
+#'   parameter, containing the estimate, standard error, p-value, interval, and
+#'   `aligned`.
+#' * `summary()`: One row per analysis model, reporting `n_fitted`,
+#'   `n_converged`, `n_inference`, `n_boundary`, `n_aligned`, the mean and
+#'   standard deviation of the log likelihood, the means of AIC, BIC and SABIC,
+#'   and the selection rates of these three criteria and of `lrt`.
 #' @references
 #' Kuhn, H. W. (1955). The Hungarian method for the assignment problem. Naval
 #' Research Logistics Quarterly, 2, 83-97. \doi{10.1002/nav.3800020109}
 #'
 #' Muthen, L. K., & Muthen, B. O. (2002). How to use a Monte Carlo study to
-#' decide on sample size and determine power. Structural Equation Modeling,
-#' 9, 599-620. \doi{10.1207/S15328007SEM0904_8}
+#' decide on sample size and determine power. Structural Equation Modeling, 9,
+#' 599-620. \doi{10.1207/S15328007SEM0904_8}
 #'
 #' Muthen, L. K., & Muthen, B. O. (1998-2017). Mplus User's Guide (8th ed.),
 #' chapter 12. Muthen & Muthen.
 #'
-#' Vermunt, J. K., & Magidson, J. (2021). Upgrade Manual for Latent GOLD
-#' Basic, Advanced, Syntax, and Choice Version 6.0. Statistical Innovations.
+#' Vermunt, J. K., & Magidson, J. (2021). Upgrade Manual for Latent GOLD Basic,
+#' Advanced, Syntax, and Choice Version 6.0. Statistical Innovations.
 #'
 #' Biernacki, C., Celeux, G., & Govaert, G. (2000). Assessing a mixture model
 #' for clustering with the integrated completed likelihood. IEEE Transactions
@@ -298,15 +357,16 @@ utils::globalVariables(c("population", "average", "parameter_label", "low", "hig
 #' \doi{10.1109/34.865189}
 #'
 #' Wilson, E. B. (1927). Probable inference, the law of succession, and
-#' statistical inference. Journal of the American Statistical Association,
-#' 22, 209-212. \doi{10.1080/01621459.1927.10502953}
+#' statistical inference. Journal of the American Statistical Association, 22,
+#' 209-212. \doi{10.1080/01621459.1927.10502953}
 #'
 #' Nylund, K. L., Asparouhov, T., & Muthen, B. O. (2007). Deciding on the
 #' number of classes in latent class analysis and growth mixture modeling: A
 #' Monte Carlo simulation study. Structural Equation Modeling, 14, 535-569.
 #' \doi{10.1080/10705510701575396}
-#' @seealso [latents-simulate] for one draw; [bootstrap_lrt()] for the
-#'   bootstrap likelihood-ratio test of a fitted pair.
+#' @seealso
+#' [latents-simulate] for one draw; [bootstrap_lrt()] for the bootstrap
+#' likelihood-ratio test of a fitted pair.
 #' @examples
 #' # A population at given values: two profiles of 40% and 60%, unit
 #' # variances, and means 0 and 1.5.
@@ -1670,9 +1730,6 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
 }
 
 #' @rdname monte_carlo
-#' @param x,object A `latents_monte_carlo` result.
-#' @param row.names,optional Ignored.
-#' @param ... Not used.
 #' @export
 as.data.frame.latents_monte_carlo <- function(x, row.names = NULL, optional = FALSE, ...) {
   stopifnot("`x` must be a `latents_monte_carlo` result" = inherits(x, "latents_monte_carlo"))
@@ -1702,7 +1759,6 @@ as.data.frame.summary_latents_monte_carlo <- function(x, row.names = NULL,
 }
 
 #' @rdname monte_carlo
-#' @param digits Significant digits printed.
 #' @export
 print.summary_latents_monte_carlo <- function(x, digits = NULL, ...) {
   cat("Monte Carlo study: the analysis models across the replications\n\n")
@@ -1747,7 +1803,6 @@ print.latents_monte_carlo <- function(x, digits = 3L, ...) {
 }
 
 #' @rdname monte_carlo
-#' @param y Ignored.
 #' @export
 plot.latents_monte_carlo <- function(x, y, ...) {
   .latents_warn_unused_arguments(

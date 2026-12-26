@@ -7,45 +7,46 @@
 plot_prevalence(x, labels = TRUE, main = NULL, subtitle = NULL)
 }
 \arguments{
-\item{x}{One of:
-\itemize{
-\item a profile or class fit from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}} or
-\code{\link[=multilca]{multilca()}} without membership covariates: the profile
-probabilities within each group class. A fit with one group class
-(or none) is drawn as a single line, the overall profile shares;
-\item a cross-level fit: the share of each profile among the members of
-each group class, as stacked bars;
-\item pooled imputations (\code{\link[=pool_imputations]{pool_imputations()}}): the pooled profile-level
-parameters with their intervals, beside each imputation's. They are
-the profile probabilities within each group class, or the membership
-coefficients of a model with profile covariates.
-}}
+\item{x}{The fitted object to plot. It accepts a profile or class fit from
+\code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}}, or \code{\link[=multilca]{multilca()}} without membership
+covariates, which draws profile probabilities within each group class (or a
+single line of overall shares when there is one group class or none). It
+also accepts a cross-level fit, which draws stacked bars of profile shares
+inside each group class, or pooled imputations from \code{\link[=pool_imputations]{pool_imputations()}},
+which show pooled profile-level parameters and intervals beside each
+imputation's values. These parameters are the profile probabilities within
+each group class, or the membership coefficients of a model with profile
+covariates. A fit with \code{known_class} or with a \code{distribution} other than the
+normal one is not accepted.}
 
-\item{labels}{\code{TRUE} (default) writes each group class's name at the end
-of its line; \code{FALSE} uses a legend instead. For a profile or class
-fit; a cross-level fit or pooled imputations raise
-\code{latents_bad_argument} when it is given.}
+\item{labels}{Controls where group-class names appear on a profile or class
+fit. The default is \code{TRUE}, which writes each group class's name at the end
+of its line, while \code{FALSE} uses a legend instead. Supplying \code{labels} for a
+cross-level fit or pooled imputations is not supported.}
 
-\item{main, subtitle}{Title and subtitle of the plot, each one string;
-\code{NULL} (default) keeps the view's own.}
+\item{main}{Sets the main plot title as a single character string. The
+default is \code{NULL}, which keeps the view's own title.}
+
+\item{subtitle}{Sets the plot subtitle as a single character string. The
+default is \code{NULL}, which keeps the view's own subtitle.}
 }
 \value{
-A ggplot object, which draws the plot when printed. Conditions
-raised:
-\itemize{
-\item \code{latents_nothing_to_plot}: a model with no such view. A fit with
-membership covariates has none because its prevalence varies with
-each unit's covariates; a transition fit from \code{\link[=lta]{lta()}}, a growth
-mixture, a mixture regression and an additive fit have none either.
-The message names the plot functions that apply;
-\item \code{latents_not_a_fit}: \code{x} is not a fitted model.
-}
+A \code{ggplot} object that draws the plot when printed.
 }
 \description{
-\code{plot_prevalence()} plots how common each profile is in each group class: the
-quantity a two-level model adds to a one-level one. There is one line per
-group class, labelled with the class's share of the groups, joining the
-probability of each profile within that class.
+\code{plot_prevalence()} draws how common each latent profile is within each
+group class of a fitted model. This comparison shows what a two-level model
+adds beyond a one-level model. The plot draws one line per group class,
+labelled with that class's share of the groups, connecting the probability
+of each profile inside that class.
+}
+\details{
+Use \code{plot_prevalence()} after fitting a model when you want to see whether
+group classes differ in which profiles they contain. For a model with
+membership covariates, prevalence depends on each unit's covariates, so no
+single prevalence view is drawn. Transition fits from \code{\link[=lta]{lta()}}, growth
+mixture models, mixture regressions, and additive fits also have no
+prevalence view.
 }
 \examples{
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
@@ -56,6 +57,6 @@ plot_prevalence(fit)
 \dontshow{\}) # examplesIf}
 }
 \seealso{
-\code{\link[=plot_sizes]{plot_sizes()}} for the class sizes at each level;
+\code{\link[=plot_sizes]{plot_sizes()}} for the class sizes at each level, and
 \code{get_results(x, "profile_probabilities")} for the table.
 }

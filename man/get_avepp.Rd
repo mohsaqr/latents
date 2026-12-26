@@ -2,48 +2,48 @@
 % Please edit documentation in R/wildcards.R
 \name{get_avepp}
 \alias{get_avepp}
-\title{Get the average posterior probability of every class among the units assigned
-to each class}
+\title{Get the average posterior probability of every class among the units assigned to each class}
 \usage{
 get_avepp(x)
 }
 \arguments{
-\item{x}{One of:
+\item{x}{The object from which to extract average posterior probabilities.
+It accepts three kinds of input:
 \itemize{
-\item a fitted model of any family: from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}},
-\code{\link[=multilca]{multilca()}}, \code{\link[=lta]{lta()}} or \code{\link[=mixture_regression]{mixture_regression()}}. The table is the one
-\code{\link[=diagnostics]{diagnostics()}} computes with its defaults;
-\item an enumeration grid of any kind, from \code{\link[=enumerate_lpa]{enumerate_lpa()}},
-\code{\link[=enumerate_lca]{enumerate_lca()}}, \code{\link[=enumerate_classes]{enumerate_classes()}} or \code{\link[=enumerate_regressions]{enumerate_regressions()}}.
-The tables of the fitted candidates are stacked, with a first column
-\code{candidate} that names the candidate of each row. A candidate whose
-estimation failed has no rows;
-\item the result of \code{\link[=diagnostics]{diagnostics()}}. The table is the one the result holds.
-}}
+\item A fitted model from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}}, \code{\link[=multilca]{multilca()}}, \code{\link[=lta]{lta()}},
+or \code{\link[=mixture_regression]{mixture_regression()}}, returning the table \code{\link[=diagnostics]{diagnostics()}} computes
+with its defaults.
+\item An enumeration grid from \code{\link[=enumerate_lpa]{enumerate_lpa()}}, \code{\link[=enumerate_lca]{enumerate_lca()}},
+\code{\link[=enumerate_classes]{enumerate_classes()}}, or \code{\link[=enumerate_regressions]{enumerate_regressions()}}, stacking candidate
+tables with a leading \code{candidate} column and omitting candidates whose
+estimation failed.
+\item A \code{\link[=diagnostics]{diagnostics()}} result, returning the table stored in that object.
+}
+
+A fit with \code{known_class} or with a \code{distribution} other than the normal one,
+and a grid over distributions, are not accepted.}
 }
 \value{
-A data frame with one row per level, assigned class and class
-(and per candidate for a grid) and the columns:
+A data frame with one row per level, assigned class, and class (plus
+candidate for an enumeration grid):
 \itemize{
-\item \code{level}: \code{"individuals"} or \code{"groups"};
-\item \code{assigned_class}: the class the units are assigned to (their most
-likely class);
-\item \code{class}: the class whose probability is averaged;
-\item \code{n_assigned}: the number of units assigned to \code{assigned_class};
-\item \code{average_posterior}: the mean posterior probability of \code{class} among
-those units.
+\item \code{level}: \code{"individuals"} or \code{"groups"}.
+\item \code{assigned_class}: The class to which the units are assigned (their most
+likely class).
+\item \code{class}: The class whose posterior probability is averaged. In both
+columns \code{0} is the noise component of a fit that has one.
+\item \code{n_assigned}: Number of units assigned to \code{assigned_class}.
+\item \code{average_posterior}: Mean posterior probability of \code{class} among those
+units.
 }
 
-The rows in which \code{assigned_class} equals \code{class} are the diagonal of
-the matrix: values near 1 mean that the class is well separated.
-
-Errors: \code{latents_not_a_fit} when \code{x} is none of these, for example a
-comparison, pooled imputations or a data frame.
+Rows where \code{assigned_class} equals \code{class} form the diagonal of the matrix.
+Values near \code{1} indicate that the class is well separated.
 }
 \description{
 \code{get_avepp()} returns the average posterior probability (AvePP) matrix in
-long form: for the units assigned to each class, their mean posterior
-probability of every class.
+long form. Among the units assigned to each class, it reports their mean
+posterior probability for every class.
 }
 \examples{
 fit <- lpa(faithful, c("eruptions", "waiting"), n_profiles = 2,
@@ -51,6 +51,5 @@ fit <- lpa(faithful, c("eruptions", "waiting"), n_profiles = 2,
 get_avepp(fit)
 }
 \seealso{
-\code{\link[=plot_avepp]{plot_avepp()}} draws the matrix; \code{\link[=get_classification]{get_classification()}},
-\code{\link[=get_entropy]{get_entropy()}}.
+\code{\link[=plot_avepp]{plot_avepp()}} draws the matrix; \code{\link[=get_classification]{get_classification()}}, \code{\link[=get_entropy]{get_entropy()}}.
 }

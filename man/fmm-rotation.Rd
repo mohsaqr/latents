@@ -4,400 +4,344 @@
 \alias{fmm-rotation}
 \alias{fmm_rotation}
 \title{Rotate the factor loadings of an exploratory factor mixture model}
+\value{
+\code{\link[=get_results]{get_results()}} returns these tables for a rotated fit:
+\itemize{
+\item \code{"loadings"}: \code{profile}, \code{indicator}, \code{factor}, \code{loading},
+\code{standard_error}, \code{boundary}, in indicator units.
+\item \code{"factor_correlations"}: \code{profile}, \code{factor}, \code{with}, \code{correlation},
+\code{standard_error}.
+\item \code{"rotation"}: \code{rotation}, \code{type}, \code{standardize}, \code{criterion}, \code{converged},
+\code{identified}, \code{iterations}, \code{n_starts}, \code{n_converged}, \code{n_best},
+\code{n_minima}, \code{n_solutions}.
+}
+
+The tables \code{"standardized"}, \code{"factor_scores"}, and \code{"class_factor_scores"}
+are the same as without a rotation, for the rotated factors. A standardized
+loading is the rotated loading times the standard deviation of its rotated
+factor, divided by the model-implied standard deviation of the indicator.
+The factor's standard deviation is \code{1} in a mixture of factor analysers and
+in the reference profile. In Clark et al. or covariate models it is the
+profile's own.
+
+\code{"factor_means"}, \code{"factor_covariances"}, \code{"factor_regressions"}, and factor
+rows of \code{"r_squared"} give rotated-factor versions for Clark et al. or
+covariate models. For binary, ordinal, or count indicators, \code{"loadings"} is
+on the logit or log-mean scale, and \code{"loadings"}, \code{"factor_means"}, and
+\code{"factor_covariances"} have standard errors and intervals. There,
+\code{"standardized"} divides the loadings by the latent-response standard
+deviation, matching Mplus, and also includes standardized factor means and
+factor correlations. Factor scores reflect the rotated factors.
+
+\code{plot()} draws rotated loadings with intervals where available, while
+\code{coef()}, \code{vcov()}, and \code{\link[=parameter_inference]{parameter_inference()}} keep the unrotated
+estimation parameterization.
+}
 \description{
 The \code{rotation} argument of \code{\link[=fmm]{fmm()}} reports the loadings of an exploratory
-model with two or more factors under a geomin, oblimin, varimax or target
-rotation, with standard errors for the rotated loadings and the factor
-correlations.
-
-An exploratory model lets every indicator load on every factor, and the
-data then determine the loadings only up to a rotation of the factors:
-many sets of loadings give the same likelihood. The form in which the
-model is estimated is chosen for computing, not for reading. A rotation
-picks, among the equivalent sets, the one in which each indicator loads
-on as few factors as possible, which is the one a researcher interprets.
-
-A rotation changes how the same model is written, not the model. The log
-likelihood, the information criteria, the unique variances, the implied
-means and covariances, the profiles and the posterior probabilities are
-those of the unrotated fit, so a rotation gives no evidence for or
-against the number of factors or profiles.
+model with two or more factors under a geomin, oblimin, varimax, or target
+rotation. It also returns standard errors for the rotated loadings and the
+factor correlations. For example, a researcher studying student reading and
+spatial skills can use a rotation to see which tests group together. An
+exploratory model allows every indicator to load on every factor, so the
+data identify the loadings only up to a rotation of the factors. A rotation
+selects, among the equivalent solutions, the one in which each indicator
+loads on as few factors as possible. Rotating changes how the model is
+written, not the model itself, so it gives no evidence for or against the
+number of factors or profiles.
 }
-\section{The form a model is estimated in}{
+\section{When to use it}{
 
-Without \code{rotation}, the loadings are reported in the form in which they
-are estimated.
+Use \code{rotation} when you fit an exploratory factor mixture model with two or
+more factors that have within-profile variance. Unlike a confirmatory model,
+which fixes zero loadings in advance, an exploratory model lets every
+indicator load on every factor. Because many sets of loadings yield the same
+likelihood, rotation picks a readable pattern among equivalent solutions.
 
+In a two-level model with \code{cluster}, the person-level factors are rotated,
+while the single cluster-level factor is not. Exploratory models with
+\code{categorical}, \code{ordinal}, or \code{count} indicators and two or more factors also
+support rotation.
+}
+
+\section{How to ask for it}{
+
+Pass a method name or a list with \code{method} and settings to \code{rotation}, as in
+these calls from the Examples:
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{fit <- fmm(tests, names(tests), n_profiles = 1, n_factors = 2,
+           rotation = "geomin", seed = 1)
+aimed <- fmm(tests, names(tests), n_profiles = 1, n_factors = 2, seed = 1,
+             rotation = list(method = "target", target = zeros,
+                             orthogonal = TRUE))
+}\if{html}{\out{</div>}}
 \itemize{
-\item A mixture of factor analysers (the default structure) has factors of
-variance one and loadings of zero above the diagonal: the first
-indicator loads on the first factor only, the second on the first two,
-and so on. Each factor is signed so that its loadings sum to a positive
-number.
-\item A model of Clark et al. (2013) has one reference indicator per factor
-and estimated factor variances, as in Mplus: with \code{q} factors,
-indicator \code{j} of the first \code{q} loads one on factor \code{j} and zero on the
-other factors, and the factors are correlated.
-\item A model with binary, ordinal or count indicators has one of these two
-forms: uncorrelated factors of variance one and loadings of zero above
-the diagonal with \code{factor_variances = "equal"}, and one reference
-indicator per factor with \code{"varying"}.
+\item \code{method}: Name of the rotation criterion, such as \code{"geomin"}, \code{"oblimin"},
+\code{"varimax"}, or \code{"target"}.
+\item \code{orthogonal}: \code{TRUE} for uncorrelated factors or \code{FALSE} for correlated
+factors.
+\item \code{epsilon}: Small constant that keeps geomin smooth near zero.
+\item \code{gamma}: Oblimin parameter, \code{0} (quartimin) by default.
+\item \code{target}: Matrix of target values (usually \code{0}) and \code{NA} for free entries.
+\item \code{standardize}: Row scaling rule during optimization, such as
+\code{"correlation"}, \code{"kaiser"}, or \code{"none"}.
+\item \code{reference}: Profile index whose rotated factors have variance \code{1} under
+equal loadings and varying factor variances.
+\item \code{n_starts}: Number of starting rotations.
+\item \code{max_iter}: Maximum iterations per start.
+\item \code{tol}: Convergence tolerance on the largest gradient.
+\item \code{seed}: Seed for random starts.
+}
 }
 
-In all of them, the order of \code{vars} decides the form when there are two or more
-factors. The fit does not depend on that order, but the speed of
-estimation of a model of Clark et al. does: when the first \code{q} indicators
-measure the same factor, the factors are nearly collinear and the
-algorithm is very slow, and \code{fmm()} warns. Put an indicator of each
-factor first.
+\section{Reading the result}{
 
-A confirmatory model (\code{n_factors} a list that names the indicators of
-each factor) has no rotation, because its loadings of zero already fix
-the form. \code{\link[=fmm]{fmm()}} describes what a confirmatory model needs to be
-identified.
+Call \code{\link[=get_results]{get_results()}} to inspect the rotated output. The main tables are
+\code{"loadings"}, \code{"factor_correlations"}, and \code{"rotation"}.
+
+One row of \code{"loadings"} gives a rotated loading for one profile, indicator,
+and factor, together with its standard error and boundary flag. One row of
+\code{"factor_correlations"} gives the correlation between two factors in a
+profile, with its standard error. The \code{"rotation"} table summarizes the
+search and convergence for each profile, repeated for profiles that share
+one rotation. In it, \code{criterion} is the value at the minimum, \code{converged}
+says that a minimum was reached, and \code{identified} says that it is the only
+rotation at that minimum.
 }
 
-\section{Criteria}{
+\section{Requirements}{
 
-\code{rotation} takes the name of a method, or a list with the \code{method} and
-its settings. Each method minimizes a criterion of the rotated loadings
-\code{L}, with one row per indicator and one column per factor.
+The model must be exploratory with two or more factors that have
+within-profile variance. Rotation is refused with a message explaining why
+in three cases. One factor leaves nothing to rotate. A confirmatory model,
+where \code{n_factors} is a list naming each factor's indicators, already fixes
+its zero loadings. Latent class factor analysis
+(\code{factor_variances = "zero"}, FMM-1) has no within-profile factor variance
+to set the scale of a rotation.
 
-\itemize{
-\item \code{"geomin"} (oblique by default): the sum over indicators of the
-geometric mean of their squared loadings,
-\verb{sum_i prod_j (L_ij^2 + epsilon)^(1/q)} (Yates, 1987). It is small
-when each indicator has a loading near zero on some factor. It is the
-default rotation of Mplus and suits indicators that load on more than
-one factor. It has local minima; see the section on the search.
-\item \code{"oblimin"} (oblique by default): the products of the squared loadings
-of each indicator on different factors, so that an indicator loading on
-two factors is penalized. With \code{gamma = 0}, the default, this is
-quartimin.
-\item \code{"varimax"} (orthogonal only): minus the variance of the squared
-loadings of each factor (Kaiser, 1958), so that each factor has a few
+All settings are optional except \code{target} for target rotation. There,
+\code{target} is required and must supply enough specified entries for
+identification. In models with \code{factor_regressions}, all factors must share
+the same covariates. Factor-on-factor regressions are not rotated.
+}
+
+\section{Technical details}{
+
+\subsection{The model}{
+
+An exploratory model allows every indicator to load on every factor, and
+many sets of loadings yield the same likelihood. Estimation uses a form that
+is convenient for computing, not for reading. Rotating leaves log
+likelihoods, information criteria, unique variances, implied means and
+covariances, profiles, and posterior probabilities at their unrotated
+values.
+
+Without \code{rotation}, loadings follow the estimation form. A mixture of factor
+analysers (the default) uses factors of variance \code{1} and zero loadings above
+the diagonal, with positive sums of loadings on each factor. The first
+indicator loads on the first factor only, the second on the first two, and
+so on.
+
+A Clark et al. (2013) model uses one reference indicator per factor and
+estimated factor variances, matching Mplus. For \code{q} factors, indicator \code{j}
+of the first \code{q} has loading \code{1} on factor \code{j} and \code{0} on the others, and
+factors correlate. Models with binary, ordinal, or count indicators use
+uncorrelated factors of variance \code{1} with zero loadings above the diagonal
+under \code{factor_variances = "equal"}. Under \code{"varying"}, they use one
+reference indicator per factor.
+
+In all three forms, the order of \code{vars} sets the form when there are two or
+more factors. Fit does not depend on that order, but estimation speed in a
+Clark et al. model does. When the first \code{q} indicators all measure the same
+factor, the factors are nearly collinear, estimation is very slow and
+\code{\link[=fmm]{fmm()}} warns; place an indicator for each factor first.
+
+Each rotation criterion minimizes a function of the rotated loading matrix
+\code{L}, with rows for indicators and columns for factors. An oblique rotation
+lets factors correlate and reports their correlations. Choose an oblique
+rotation unless you have a reason to keep factors uncorrelated, because an
+orthogonal rotation spreads factor correlation over the loadings.
+
+The \code{"geomin"} criterion (oblique by default) minimizes the sum over
+indicators of the geometric mean of squared loadings,
+\verb{sum_i prod_j (L_ij^2 + epsilon)^(1/q)} (Yates, 1987). It is small when each
+indicator has a loading near zero on some factor. It is the default rotation
+of Mplus, suits indicators that load on more than one factor, and often has
+local minima. The \code{"oblimin"} criterion (oblique by default) penalizes
+cross-loadings via products of squared loadings across factors; with
+\code{gamma = 0} (the default), it is quartimin.
+
+The \code{"varimax"} criterion (orthogonal only) minimizes minus the variance of
+squared factor loadings (Kaiser, 1958), pushing each factor toward a few
 large loadings and many small ones. Its criterion has no minimum over
-oblique rotations, so an oblique varimax is refused.
-\item \code{"target"} (oblique by default): the squared distance
-\code{sum((L - B)^2)} between the loadings and the specified entries of a
-target matrix \code{B} (Browne, 2001). Choose it when theory says which
-loadings should be near zero.
-}
+oblique rotations, so oblique varimax is refused. The \code{"target"} criterion
+(oblique by default) minimizes the squared distance \code{sum((L - B)^2)} between
+\code{L} and specified entries of target matrix \code{B} (Browne, 2001). Use it when
+theory specifies which loadings should be near zero.
 
-An oblique rotation lets the factors correlate and reports their
-correlations; an orthogonal rotation keeps them uncorrelated. Choose
-oblique unless there is a reason to hold the factors uncorrelated: when
-the factors do correlate, an orthogonal rotation spreads that correlation
-over the loadings.
-}
+For \code{orthogonal}, the default is \code{FALSE} except for varimax. With equal
+loadings and \code{factor_variances = "varying"}, an orthogonal rotation makes
+factors uncorrelated in the reference profile only. For \code{epsilon}, defaults
+are \code{0.0001} for two factors, \code{0.001} for three, and \code{0.01} for four or
+more, matching Mplus and Latent GOLD.
 
-\section{Settings}{
+For \code{gamma}, the default is \code{0} (quartimin). Values at or below \code{0}
+guarantee a minimum for every loading matrix. Positive values can push
+oblique rotations toward factor correlation \code{1} without a minimum (Jennrich,
+1979), and the rotation is then reported as not converged.
 
-All settings are optional, except \code{target} for a target rotation.
+For \code{target}, the matrix has rows for indicators, in \code{vars} order or named,
+and columns for factors. Entries are usually \code{0}, with \code{NA} for free
+entries. Oblique rotation of \code{q} factors needs at least \code{q * (q - 1)}
+specified entries, and orthogonal rotation needs \code{q * (q - 1) / 2}, on the
+\code{standardize} scale.
 
-\itemize{
-\item \code{orthogonal}: \code{TRUE} for uncorrelated factors, \code{FALSE} for correlated
-ones (the default of every method but varimax).
-\item \code{epsilon}, for geomin: a small constant that keeps the criterion
-smooth at a loading of zero. The default is that of Mplus and Latent
-GOLD: 0.0001 with two factors, 0.001 with three and 0.01 with four or
-more.
-\item \code{gamma}, for oblimin: default 0 (quartimin). With \code{gamma} at or below
-zero the criterion has a minimum for every loading matrix. With a
-positive \code{gamma} an oblique rotation may have none (Jennrich, 1979):
-the factors are driven toward a correlation of one, and the rotation
-is reported as not converged.
-\item \code{target}: a matrix with one row per indicator (in the order of \code{vars},
-or named by them) and one column per factor. Give the value a loading
-should be close to, usually 0, and \code{NA} where it is free. An oblique
-rotation of \code{q} factors needs at least \code{q (q - 1)} specified loadings
-and an orthogonal one \code{q (q - 1) / 2}. The target is on the scale that
-\code{standardize} sets.
-\item \code{standardize}: how each row of loadings is scaled while the criterion
-is minimized, so that an indicator with a large variance does not
-dominate it. The loadings are reported in the units of the indicators
-whichever is chosen.
-\itemize{
-\item \code{"correlation"} (default): each row is divided by the standard
-deviation the model gives the indicator, so that the criterion
-reads standardized loadings. This is \verb{ROWSTANDARDIZATION = CORRELATION} in Mplus. When the loadings are equal across profiles
-and the unique variances are not, the mean of the profiles' unique
-variances is used.
-\item \code{"kaiser"}: each row is divided by the square root of its
-communality, so that every indicator has the same weight (Kaiser's
-normalization, the default of \code{\link[stats:varimax]{stats::varimax()}}).
-\item \code{"none"}: the loadings as they are. This is \verb{ROWSTANDARDIZATION = COVARIANCE} in Mplus and what Latent GOLD rotates.
-}
-\item \code{reference}: the number of the profile whose rotated factors have
-variance one (default 1), for a model with loadings equal across
-profiles and \code{factor_variances = "varying"}. The section on factor
-means, factor variances and covariates explains it. It is refused for a
-model in which the factors of every profile have variance one.
-\item \code{n_starts} (default 30, as in Mplus), \code{max_iter} (default 10000), \code{tol}
-(default \code{1e-5}) and \code{seed} (default the \code{seed} of the fit): the number
-of starting rotations, the largest number of iterations from each, the
-convergence tolerance and the seed of the random starts. The section
-on the search describes them.
-}
-}
+For \code{standardize}, row scaling prevents high-variance indicators from
+dominating during minimization, while reported loadings stay in indicator
+units. Under \code{"correlation"} (default), each row is divided by the
+model-implied indicator standard deviation (Mplus
+\code{ROWSTANDARDIZATION = CORRELATION}). When loadings are equal across profiles
+and unique variances differ, it uses the mean of profile unique variances.
 
-\section{Order and sign of the factors}{
+Under \code{"kaiser"}, each row is divided by the square root of its communality
+(Kaiser normalization), matching \code{stats::varimax()}. Under \code{"none"},
+loadings stay unscaled during minimization (Mplus
+\code{ROWSTANDARDIZATION = COVARIANCE}, matching Latent GOLD).
 
-A criterion does not say which factor is first or which direction is
-positive, so two rules do:
+Rotation requires unit-variance factors, so models with estimated factor
+variances must specify where variance \code{1} holds. For \code{reference}, the
+default is \code{1}, and it is refused when every profile already has
+unit-variance factors. Under varying loadings (FMM-4; Mplus
+\verb{TYPE = MIXTURE EFA}, meaning \code{loadings = "varying"} and
+\code{variance_model = "varying"}), each profile is rotated separately with
+variance \code{1} on its factors. Under equal loadings with
+\code{factor_variances = "equal"} (FMM-2E), one rotation gives variance \code{1} and
+identical correlations across profiles, with differences in
+\code{"factor_means"}.
 
-\itemize{
-\item each factor is signed so that its loadings sum to a positive number;
-\item the factors are ordered by the position of the indicators that load on
-them, so that the factor of the first indicators in \code{vars} comes first.
-The position of a factor is the mean position of the indicators,
-weighted by their squared loadings.
-}
-
-Both rules read the loadings on the scale that \code{standardize} sets, so
-the unit of an indicator decides neither. Near a tie (a sum of loadings
-close to zero, or two factors at the same position) a small change of
-the data can change the sign or the order; this changes the labels of
-the factors, not the solution.
-
-A target rotation keeps the factors in the order of the target's
-columns, and the target signs every factor that has a nonzero entry. A
-factor whose specified targets are all zero is signed by the rule above.
-
-Loadings that vary across profiles are rotated profile by profile, so
-"factor 1" of one profile is matched with "factor 1" of another only by
-these two rules, not by a joint criterion. Loadings equal across profiles
-are rotated once. A rotation stays with its profile when \code{\link[=align_labels]{align_labels()}}
-reorders the profiles.
-}
-
-\section{Factor means, factor variances and covariates}{
-
-A rotation is defined for factors of variance one. A model of Clark et
-al. is estimated with free factor variances, so the rotation also has to
-say in which profile the factors have variance one.
-
-\itemize{
-\item Loadings that vary across profiles (FMM-4, and \verb{TYPE = MIXTURE EFA}
-in Mplus, which is \code{loadings = "varying", variance_model = "varying"}
-here): each profile's loadings are rotated on their own, and the
-rotated factors of every profile have variance one.
-\item Loadings equal across profiles with \code{factor_variances = "equal"}
-(FMM-2E): one rotation. The rotated factors have variance one and the
-same correlations in every profile, and the profiles differ in their
-factor means (table \code{"factor_means"}).
-\item Loadings equal across profiles with \code{factor_variances = "varying"}
-(FMM-2 and FMM-3): one rotation, on the scale of the reference profile
-(\code{reference}, default the first), whose rotated factors have variance
-one. The factor variances and covariances of the other profiles are
-estimates (table \code{"factor_covariances"}), so a factor variance of 1.5
-in the second profile means half as much variance again as in the
+Under equal loadings with \code{factor_variances = "varying"} (FMM-2, FMM-3), one
+rotation sets variance \code{1} in the \code{reference} profile, and other profiles
+estimate variances and covariances in \code{"factor_covariances"}. A variance of
+\code{1.5} in the second profile means half as much variance again as in the
 reference profile. This is the rule of the multiple-group exploratory
 structural equation model of Mplus, whose first group is the reference
-(Asparouhov & Muthen, 2009). Mplus rotates the loadings of that model
-as they are, which is \code{standardize = "none"} here. Latent GOLD rotates
-this model by another criterion (De Roover & Vermunt, 2019), and its
-rotated loadings differ from these in the second decimal.
+(Asparouhov & Muthen, 2009). Mplus rotates these loadings unscaled
+(\code{standardize = "none"}). Latent GOLD uses another criterion (De Roover &
+Vermunt, 2019), and its rotated loadings differ from these in the second
+decimal.
+
+With \code{factor_regressions}, reported regressions are rotated factors on
+covariates (\code{"factor_regressions"}), with residual variances of \code{1} and
+residual correlations in \code{"factor_correlations"}. In Mplus this is
+\verb{f1-f2 BY y1-y6 (*1); f1-f2 ON x1 x2;}. Differing covariates or
+factor-on-factor regressions are not rotated, while \code{direct_effects} and
+\code{profile_covariates} do not depend on rotation. In all the models of these
+three paragraphs, \code{"correlation"} uses the reference profile's model-implied
+indicator standard deviation, given the covariates.
+
+Exploratory models with binary, ordinal, or count indicators rotate with the
+same criteria and settings. Loadings that vary across profiles are rotated
+per profile and equal loadings once, with variance \code{1} in the \code{reference}
+profile under \code{factor_variances = "varying"}. Loadings, factor means, and
+factor covariances shift together so response probabilities, log likelihood,
+and posterior probabilities stay unchanged. Because these indicators lack
+unique variances, \code{"correlation"} scales rows by the latent-response
+standard deviation. For binary or ordinal indicators, that variance adds the
+factor-implied linear-predictor variance to \code{pi^2 / 3} (logistic variance).
+Counts have no extra residual variance, using the variance of the log-mean
+implied by the factors. This is the row standardization of Mplus in
+\verb{TYPE = MIXTURE EFA} with categorical or count indicators.
 }
 
-With \code{factor_regressions}, the regressions reported are those of the
-rotated factors on the covariates (table \code{"factor_regressions"}). The
-variance of one is then the residual variance of a factor given the
-covariates, and \code{"factor_correlations"} holds the residual correlations
-(in Mplus, \verb{f1-f2 BY y1-y6 (*1); f1-f2 ON x1 x2;}). A rotation mixes
-the factors, so every factor has to be regressed on the same covariates;
-a model that regresses the factors on different covariates, or one
-factor on another, is not rotated. \code{direct_effects} and
-\code{profile_covariates} do not depend on the rotation.
+\subsection{Complex samples}{
 
-In these models \code{"correlation"} scales each row by the standard deviation
-the model gives the indicator in the reference profile, given the
-covariates.
+With \code{strata}, \code{fpc}, \code{subpopulation}, or \code{replicate_weights}, rotated
+loadings match the fit, which the design affects only through \code{weights}.
+Standard errors are design-based, applying the delta method to the
+design-based covariance (sandwich or replicate spread), matching Mplus
+\code{TYPE = COMPLEX}.
 }
 
-\section{Binary, ordinal and count indicators}{
+\subsection{Starting values}{
 
-An exploratory model with \code{categorical}, \code{ordinal} or \code{count} indicators
-and two or more factors (\link{fmm-categorical}) is rotated like a model of
-continuous indicators, with the same criteria and settings. The rotation
-changes the loadings, the factor means and the factor covariances
-together, so the probability of every response in every profile stays
-the same, and with it the log likelihood and the posterior probabilities.
-Loadings that vary across profiles are rotated profile by profile, and
-loadings equal across profiles once; with \code{factor_variances = "varying"}
-the rotated factors have variance one in the profile that \code{reference}
-names, as the section on factor means, factor variances and covariates
-explains.
+Gradient projection (Jennrich, 2002; Bernaards & Jennrich, 2005) runs from
+\code{n_starts} starts, combining the estimation form and random starts from
+\code{seed} while restoring the session's RNG stream. The default for \code{n_starts}
+is \code{30}, matching Mplus, and \code{seed} defaults to the fit's \code{seed}.
 
-These indicators have no unique variance, so \code{standardize = "correlation"} scales each row by the standard deviation of the latent
-response behind the indicator. For a binary or ordinal indicator the
-variance of that response is the variance the factors give its linear
-predictor plus \code{pi^2 / 3}, the variance of the logistic distribution. A
-count has no such residual, and its variance is the one the factors give
-the log of its mean.
-This is the row standardization of Mplus in \verb{TYPE = MIXTURE EFA} with
-categorical or count indicators.
+Criteria do not fix factor order or sign, so two rules apply on the
+\code{standardize} scale. Each factor is signed so its loadings sum to a positive
+value. Factors are ordered by the mean position of the indicators, weighted
+by their squared loadings, putting factors tied to earlier \code{vars} indicators
+first.
 
-The table \code{"loadings"} holds the rotated loadings on the scale of the
-model, which is the logit of a response or the log of a count's mean.
-The table \code{"standardized"} holds the same loadings divided by the
-standard deviation of the latent response, which are the loadings Mplus
-prints for these models. It also holds the factor means divided by the standard
-deviations of the factors, and the factor correlations. The factor scores
-are those of the rotated factors.
+Near ties in sums or positions, small data changes can change the signs or
+the order without changing the solution. Target rotation keeps target column
+order, and the target itself signs every factor that has a nonzero entry. A
+factor whose specified targets are all zero is signed by the rule above.
+
+Profile-varying loadings are rotated per profile, matching factors across
+profiles only by these rules. Equal loadings are rotated once, and rotations
+stay with their profiles if \code{\link[=align_labels]{align_labels()}} reorders profiles.
 }
 
-\section{Complex samples}{
+\subsection{Convergence}{
 
-With \code{strata}, \code{fpc}, \code{subpopulation} or \code{replicate_weights}, the
-rotated loadings are those of the fit, which the design does not change
-beyond its \code{weights}. Their standard errors are design-based: the delta
-method of the next section starts from the design-based covariance of
-the model's parameters, which is the sandwich of the design or, with
-replicate weights, the spread of the replicate refits. This corresponds
-to \verb{TYPE = COMPLEX} with an exploratory model in Mplus.
+Each start runs up to \code{max_iter} iterations (default \code{10000}) until the
+largest gradient is within \code{tol} (default \code{1e-5}), which does not depend on
+indicator units. A criterion can have several local minima, and the solution
+reported is the lowest one found.
+
+In \code{"rotation"}, \code{n_converged} counts starts reaching a minimum, and
+\code{n_best} counts starts reaching the lowest minimum. Low \code{n_best} suggests
+raising \code{n_starts}, since a lower minimum may still be missed. \code{n_minima}
+counts the distinct minima found. More than one means that the data support
+more than one simple pattern of loadings, and the others may be checked with
+a target rotation. \code{n_solutions} counts the distinct solutions, beyond order
+and sign, at the lowest minimum.
+
+A rotation can fail to converge within \code{max_iter}, or have no minimum, as
+with positive \code{gamma} in oblimin. It is unidentified when \code{n_solutions} is
+above \code{1} or the criterion has flat directions. In these cases \code{\link[=fmm]{fmm()}} warns
+and reports rotated values without standard errors.
+
+For a rotation that did not converge, raise \code{max_iter} or \code{n_starts}, or
+choose another criterion. For a rotation that is not identified, the one
+reported is only the first in a fixed order; specify more loadings in the
+target, or choose another criterion.
 }
 
-\section{Standard errors}{
+\subsection{Standard errors}{
 
-The rotated loadings and factor correlations are functions of the
-parameters the model is estimated in, so their standard errors follow
-from the covariance of those parameters by the delta method (Jennrich,
-1973; Asparouhov & Muthen, 2009). The covariance is the one \code{vcov_type}
-names: \code{"observed"}, or \code{"robust"}, which corresponds to the MLR
-estimator of Mplus. In a model of Clark et al. or with covariates, the
-rotated factor means, factor variances and covariances, and regressions
-have standard errors in the same way.
+Delta-method standard errors (Jennrich, 1973; Asparouhov & Muthen, 2009)
+propagate \code{vcov_type} (\code{"observed"} or \code{"robust"}, matching Mplus MLR) to
+rotated loadings and correlations. In Clark et al. models, covariate models,
+and models with binary, ordinal, or count indicators, they also propagate to
+factor means, variances, covariances, and regressions.
 
-Some values have no standard error, test or interval, because they are
-not estimates:
+Fixed values have no standard error, test, or interval, including unit
+variances, exact target loadings, zero factor means in the first profile, or
+zero correlations under orthogonal rotation. The same holds for all rotated
+values when the rotation did not converge or is not identified.
 
-\itemize{
-\item a value the rotation sets, such as a factor variance of one, the
-factor means of zero in the reference profile, or a loading that a
-target fixes exactly;
-\item the correlations of an orthogonal rotation, which are zero;
-\item every rotated value, when the rotation did not converge or is not
-identified (see the section on the search).
+Because geomin has a kink at zero, a loading that is exactly zero in the
+population is estimated with a bias that shrinks slowly as the sample grows.
+Its interval covers less often than its level. In one-profile simulations of
+\code{300} to \code{1000} rows, the bias of such loadings was \code{0.01} to \code{0.02} with
+\verb{72\%} to \verb{85\%} coverage for \verb{95\%} intervals, and correlation bias was \code{0.02}
+to \code{0.05}.
+
+The other loadings and the regressions covered \verb{93\%} to \verb{96\%}, and so did
+the zero loadings under oblimin. Mplus computes the same standard errors, so
+this is a property of geomin. Treat near-zero geomin intervals as
+approximate.
+
+With \code{standardize = "kaiser"} and oblique rotation, standard errors differ
+in the third or fourth decimal from Mplus and lavaan. Those programs scale
+the rows by the length of the rotated loadings instead of the communalities
+when they differentiate the criterion. Latent GOLD default standard errors
+use expected information and differ by a few percent.
 }
-
-The delta method assumes that the rotated values change smoothly with
-the data. The geomin criterion has a kink where a loading is zero, so a
-loading that is exactly zero in the population is estimated with a bias
-that shrinks slowly as the sample grows, and its interval covers less
-often than its level. In simulations of one profile with 300 to 1000
-rows, such loadings were biased by 0.01 to 0.02 and their 95 percent
-intervals covered 72 to 85 percent of the time, and the factor
-correlation was biased by 0.02 to 0.05. The other loadings and the
-regressions covered 93 to 96 percent, and under oblimin, whose criterion
-is smooth, the loadings of zero did too. Mplus computes the same standard
-errors, so this is a property of geomin and not of the program: read a
-geomin interval of a loading near zero as approximate.
-
-Two differences from other programs are known. With
-\code{standardize = "kaiser"} and an oblique rotation, the standard errors
-differ in the third or fourth decimal from those of Mplus and lavaan,
-which scale the rows by the length of the rotated loadings instead of the
-communalities when they differentiate the criterion. The default
-standard errors of Latent GOLD come from the expected information, and
-differ from these by a few percent.
-}
-
-\section{The search}{
-
-The criterion is minimized by the gradient projection algorithm
-(Jennrich, 2002; Bernaards & Jennrich, 2005) from \code{n_starts} starting
-rotations: the form the model is estimated in, and random rotations
-drawn with \code{seed}. The random-number stream of the session is restored
-afterwards. \code{tol} is the largest gradient at which a start counts as
-converged; it means the same whatever the units of the indicators.
-
-A criterion can have several local minima, and geomin often does, so the
-solution reported is the lowest minimum found. The table \code{"rotation"}
-shows how far to trust it:
-
-\itemize{
-\item \code{n_converged}: how many starts reached a minimum;
-\item \code{n_best}: how many of them reached the lowest one. When few do, raise
-\code{n_starts}, since a lower minimum may still be missed;
-\item \code{n_minima}: how many different minima were found. More than one means
-that the data support more than one simple pattern of loadings, and
-the others may deserve a look with a target rotation;
-\item \code{n_solutions}: how many rotations that differ by more than the order
-and the signs of the factors reach the lowest minimum.
-}
-
-\code{fmm()} warns in two situations, and in both the rotated values are
-reported without standard errors.
-
-\itemize{
-\item The rotation did not converge: no minimum was reached within
-\code{max_iter} iterations, or the criterion has no minimum (as oblimin
-with a positive \code{gamma} may not). Raise \code{max_iter} or \code{n_starts}, or
-choose another criterion.
-\item The rotation is not identified: the criterion is flat in some
-direction at its minimum, or several rotations reach the same minimum
-(\code{n_solutions} above one), as under a target that leaves two
-orientations equally close. The criterion then does not choose between
-them, and the one reported is only the first in a fixed order. Specify
-more loadings in the target, or choose another criterion.
-}
-}
-
-\section{What a rotated fit reports}{
-
-\code{\link[=get_results]{get_results()}} gives these tables for a rotated fit.
-
-\itemize{
-\item \code{"loadings"}: the rotated loadings, one row per profile, indicator and
-factor (\code{profile}, \code{indicator}, \code{factor}, \code{loading}, \code{standard_error},
-\code{boundary}),
-in the units of the indicators.
-\item \code{"factor_correlations"}: one row per profile and pair of factors
-(\code{profile}, \code{factor}, \code{with}, \code{correlation}, \code{standard_error}).
-\item \code{"rotation"}: one row per profile; profiles that share one rotation
-repeat it. \code{rotation}, \code{type} and \code{standardize}
-repeat the request, \code{criterion} is the value at the minimum,
-\code{converged} says that a minimum was reached and \code{identified} that it is
-the only rotation at that minimum; \code{iterations}, \code{n_starts},
-\code{n_converged}, \code{n_best}, \code{n_minima} and \code{n_solutions} describe the
-search.
-\item \code{"standardized"}, \code{"factor_scores"} and \code{"class_factor_scores"}: as
-without a rotation, for the rotated factors. A standardized loading is
-the rotated loading times the standard deviation of its rotated factor
-in the profile, divided by the standard deviation the model gives the
-indicator. The factor's standard deviation is one in a mixture of
-factor analysers and in the reference profile; in a model of Clark et
-al. or with covariates it is the profile's own.
-\item \code{"factor_means"}, \code{"factor_covariances"}, \code{"factor_regressions"} and
-the factors' rows of \code{"r_squared"}, for a model of Clark et al. or with
-covariates: as without a rotation, for the rotated factors.
-\item For a model with binary, ordinal or count indicators: \code{"loadings"},
-\code{"factor_means"} and \code{"factor_covariances"} with standard errors and
-intervals, \code{"factor_scores"}, and \code{"standardized"}, which the section
-on these indicators describes.
-}
-
-\code{\link[=plot]{plot()}} draws the rotated loadings, with intervals where they have
-standard errors. \code{\link[=coef]{coef()}}, \code{\link[=vcov]{vcov()}} and \code{\link[=parameter_inference]{parameter_inference()}} keep the
-parameters the model is estimated in, which a rotation does not change.
-}
-
-\section{Models that are not rotated}{
-
-\code{rotation} needs an exploratory model with two or more factors whose
-factors have variance. It is refused, with a message that says why, for:
-
-\itemize{
-\item one factor, which has nothing to rotate;
-\item a confirmatory model, whose form is already fixed;
-\item latent class factor analysis (\code{factor_variances = "zero"}, FMM-1),
-whose factors have no variance within a profile to set the scale of a
-rotation.
-}
-
-In a two-level model (\code{cluster}) the factors of the person are rotated, and
-the factor of the cluster, a single factor, is not (\link{fmm-two-level}).
 }
 
 \examples{
@@ -448,13 +392,13 @@ Bernaards, C. A., & Jennrich, R. I. (2005). Gradient projection algorithms
 and software for arbitrary rotation criteria in factor analysis.
 \emph{Educational and Psychological Measurement, 65}, 676-696.
 
-Browne, M. W. (2001). An overview of analytic rotation in exploratory
-factor analysis. \emph{Multivariate Behavioral Research, 36}, 111-150.
+Browne, M. W. (2001). An overview of analytic rotation in exploratory factor
+analysis. \emph{Multivariate Behavioral Research, 36}, 111-150.
 
 Clark, S. L., Muthen, B., Kaprio, J., D'Onofrio, B. M., Viken, R., & Rose,
-R. J. (2013). Models and strategies for factor mixture analysis: An
-example concerning the structure underlying psychological disorders.
-\emph{Structural Equation Modeling, 20}, 681-703.
+R. J. (2013). Models and strategies for factor mixture analysis: An example
+concerning the structure underlying psychological disorders. \emph{Structural
+Equation Modeling, 20}, 681-703.
 
 De Roover, K., & Vermunt, J. K. (2019). On the exploratory road to
 unraveling factor loading non-invariance: A new multigroup rotation
@@ -469,13 +413,13 @@ rotation. \emph{Psychometrika, 44}, 173-177.
 Jennrich, R. I. (2002). A simple general method for oblique rotation.
 \emph{Psychometrika, 67}, 7-19.
 
-Kaiser, H. F. (1958). The varimax criterion for analytic rotation in
-factor analysis. \emph{Psychometrika, 23}, 187-200.
+Kaiser, H. F. (1958). The varimax criterion for analytic rotation in factor
+analysis. \emph{Psychometrika, 23}, 187-200.
 
-Yates, A. (1987). \emph{Multivariate exploratory data analysis: A perspective
-on exploratory factor analysis}. State University of New York Press.
+Yates, A. (1987). \emph{Multivariate exploratory data analysis: A perspective on
+exploratory factor analysis}. State University of New York Press.
 }
 \seealso{
-\code{\link[=fmm]{fmm()}} to fit the model; \code{\link[=get_results]{get_results()}} for the tables of a
-rotated fit; \code{\link[=align_labels]{align_labels()}} to reorder the profiles.
+\code{\link[=fmm]{fmm()}} to fit the model; \code{\link[=get_results]{get_results()}} for the tables of a rotated fit;
+\code{\link[=align_labels]{align_labels()}} to reorder the profiles.
 }

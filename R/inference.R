@@ -820,278 +820,270 @@
   jacobian
 }
 
-#' Compute standard errors, confidence intervals and tests for the estimates of
-#' a fitted model
+#' Compute standard errors, confidence intervals and tests for the estimates of a fitted model
 #'
 #' @description
-#' `parameter_inference()` returns the sampling uncertainty of a fitted model's
-#' estimates: indicator means, response probabilities, membership coefficients
-#' or transition probabilities, according to the family. It gives one row per
-#' parameter with the estimate, its standard error, a confidence interval and,
-#' where a test against zero is meaningful, a z test. Wald inference inverts an
-#' estimated information matrix for the covariance of the estimates; bootstrap
-#' inference resamples the independent units, refits, and reads standard errors
-#' and percentile intervals off the replicates.
+#' `parameter_inference()` computes standard errors, confidence intervals, and
+#' z tests for the estimates of a fitted latent-variable model. Researchers use
+#' it to quantify sampling uncertainty for indicator means, response
+#' probabilities, membership coefficients, or transition probabilities. The
+#' function returns one row per parameter with the estimate, its standard
+#' error, a confidence interval, and a test against zero where that test is
+#' meaningful.
 #'
-#' Wald tests are omitted where a test against zero makes no sense
-#' (probabilities, variances, count means), or a coordinate has zero estimated
-#' variance; bootstrap results carry no
-#' p-values. Inference is conditional on the specified model, including its
-#' number of classes, and does not account for having selected that model
-#' among candidates.
+#' Wald inference inverts an estimated information matrix to obtain the
+#' covariance of the estimates. Bootstrap inference resamples the independent
+#' units, refits the model, and reads standard errors and percentile intervals
+#' from the replicates. Wald tests are omitted when a test against zero is not
+#' meaningful (for probabilities, variances, or count means) or when a
+#' coordinate has zero estimated variance. Bootstrap results include no
+#' p-values. All inference is conditional on the specified model, including its
+#' number of classes, and does not account for having selected that model among
+#' candidates.
 #'
-#' @param x A converged fit. Accepted:
-#'   * a profile or class fit from [lpa()], [lca()], [multilpa()] or
-#'     [multilca()], with or without membership covariates (a covariate fit
-#'     has the Wald method only);
-#'   * a transition fit from [lta()];
-#'   * a group-class family fit (`multilpa(family = "additive")`,
-#'     `"dispersion"` or `"additive_dispersion"`), with the Wald method
-#'     only;
-#'   * a growth mixture ([mixture_regression()] with `random`).
+#' @details
+#' ## Choosing a method and covariance estimator
 #'
-#'   Not accepted: a mixture regression without `random`
-#'   (`latents_bad_argument`; its inference is in
-#'   `get_results(x, "coefficients")`, `confint()` and `vcov()`), a
-#'   cross-level fit (`latents_unsupported_inference`) and a fit with a
-#'   noise component (`latents_unsupported_noise`). An unconverged fit
-#'   (`latents_no_converge`) or one with a parameter at a bound
-#'   (`latents_boundary_fit`) is refused; `boundary` can hold one kind of
-#'   bound. A fit made with `prior` has no Wald inference, only the
-#'   bootstrap.
-#' @param data Optional data frame the model was fitted to. When omitted it
-#'   is rebuilt from what the fit stores; when supplied it is checked against
-#'   the stored indicators and identifiers, and data that do not reproduce
-#'   the fit raise `latents_bad_inference_data`. The bootstrap of a
-#'   transition fit needs it.
-#' @param level Confidence level (default 0.95).
-#' @param step Finite-difference step for the derivative of the analytic
-#'   score (default `1e-4`). Not used by the bootstrap.
-#' @param vcov_type Covariance estimator for the Wald method:
-#'   * `"observed"` (default): the inverse of the observed information,
-#'     which relies on the model being correct within groups. A growth
-#'     mixture defaults to the type it was fitted with instead;
-#'   * `"robust"`: the sandwich over the independent units (groups), with
-#'     the `G / (G - 1)` small-sample factor. It relaxes the within-group
-#'     model, not the independence of groups;
-#'   * `"opg"`: the inverse of the outer product of the group scores;
-#'   * `"expected"`: the inverse of the expected information, in closed form
-#'     over the response patterns; a plain [lca()] fit only.
+#' The default `method = "wald"` gives normal-theory standard errors,
+#' intervals, and tests. Switch to `method = "bootstrap"` when you want
+#' empirical percentile intervals from resampled units, such as for a fit made
+#' with `prior` or a general transition fit at a boundary. Use
+#' `method = "jackknife"` only for plain [lpa()] or [lca()] fits; it computes
+#' delete-one jackknife standard errors and forms intervals and tests from them
+#' as the Wald method does.
 #'
-#'   `"robust"` and `"opg"` need more groups than parameters
-#'   (`latents_too_few_groups` otherwise). A fit with sampling weights
-#'   defaults to `"robust"` and refuses the other two
-#'   (`latents_unsupported_weights`), as does a fit with person centring or
-#'   scaling (`latents_unsupported_inference`) and a fit with `strata` or
-#'   `fpc` ([multilpa()]; `latents_bad_argument`), whose sandwich is taken
-#'   within strata. See *Centred and scaled fits*. Not used by the bootstrap.
-#' @param adjust Multiplicity correction of `p_value`, giving `p_adjusted`,
-#'   taken over the tests the table reports:
-#'   * `"none"` (default): no correction (`p_adjusted` equals `p_value`);
-#'   * `"holm"`, `"hochberg"`, `"hommel"`, `"bonferroni"`: control the
-#'     family-wise error rate;
-#'   * `"BH"` (or its alias `"fdr"`): Benjamini-Hochberg, controls the
-#'     false discovery rate;
-#'   * `"BY"`: Benjamini-Yekutieli, controls the false discovery rate under
-#'     any dependence.
+#' Wald and bootstrap cover all fourteen covariance structures, except that
+#' homogeneous transition fits support Wald inference under `EEI`, `VVI`,
+#' `EEE`, and `VVV` only. Bootstrap is not available for covariate fits,
+#' group-class family fits, multilevel growth mixtures, fits with
+#' `known_class`, `strata` or `fpc`, factor mixtures with covariates,
+#' categorical indicators or two levels, or fits with held measurement blocks
+#' other than a [fit_staged()] result whose measurement came from the same
+#' indicator observations.
 #'
-#'   These are the methods of [stats::p.adjust()].
-#' @param method How the uncertainty is estimated:
-#'   * `"wald"` (default): standard errors from the covariance chosen by
-#'     `vcov_type`, with normal-theory intervals and z tests;
-#'   * `"bootstrap"`: the groups (persons of a transition fit or a growth
-#'     mixture) are resampled with replacement `iter` times, the model is
-#'     refitted to each resample within the same structure, and each
-#'     replicate's labels are realigned to the original. A refit starts from
-#'     the fit's estimates (one start, as Latent GOLD and mclust start a
-#'     bootstrap replicate) where the model can be started from estimates,
-#'     and from its own `n_starts` starts otherwise or when that start does
-#'     not converge. The standard error
-#'     is the standard deviation of the replicates and the interval their
-#'     percentile interval; there are no tests;
-#'   * `"jackknife"`: each unit is deleted in turn and the estimate solved
-#'     again from the fitted one; the standard error is the delete-one
-#'     jackknife's, with the Wald method's intervals and tests. A plain
-#'     [lpa()] or [lca()] fit only (`latents_bad_argument` otherwise).
+#' For `vcov_type`, the available estimators are:
 #'
-#'   Wald and bootstrap are available for all fourteen covariance structures, except that
-#'   a homogeneous transition fit has Wald inference under EEI, VVI, EEE and
-#'   VVV only. The bootstrap is not available
-#'   (`latents_unsupported_inference`) for a covariate fit, a group-class
-#'   family fit, a multilevel growth mixture, or a fit with held measurement
-#'   blocks other than a [fit_staged()] result whose measurement was
-#'   estimated from the same indicator observations. A separately supplied
-#'   measurement from other data, or without stored data to establish its
-#'   origin, cannot be resampled by this bootstrap.
-#' @param iter Number of bootstrap resamples (default 199, at least 2). A 95%
-#'   percentile interval is more stable with 999 or more.
-#' @param n_starts,max_iter,tol Passed to each bootstrap refit. The defaults
-#'   shown are [multilpa()]'s; a transition fit uses [lta()]'s (`max_iter =
-#'   5000`, `tol = 1e-10`). A refit started from the fit's estimates has that
-#'   one start; `n_starts` is used by the refits that are not.
-#' @param seed Optional integer seed for the resampling; when given, the
-#'   caller's random-number state is restored on exit. The Wald method uses
-#'   no random numbers.
-#' @param boundary What the Wald method does with categorical response
-#'   probabilities at their lower bound (at or below `min_probability`, or
-#'   1e-6 if that is larger), where the information is singular:
-#'   * `"error"` (default): the fit is refused (`latents_boundary_fit`);
-#'   * `"fix"`: they are held at the bound and every other parameter is
-#'     reported conditional on them, as Mplus does. The held probabilities
-#'     are left out of the table and named in the `fixed_at_bound`
-#'     attribute; a covariate fit keeps their rows with `NA` standard
-#'     errors.
+#' * `"observed"` (default): The inverse of the observed information, which
+#'   assumes the model is correct within groups. A growth mixture defaults to
+#'   the covariance type used when fitting it.
+#' * `"robust"`: The sandwich estimator over independent units (groups),
+#'   including the `G / (G - 1)` small-sample factor. It relaxes the
+#'   within-group model assumption, not independence across groups.
+#' * `"opg"`: The inverse of the outer product of the group scores.
+#' * `"expected"`: The inverse of the expected information in closed form over
+#'   response patterns, available for plain [lca()] fits only.
 #'
-#'   Under `"fix"` a homogeneous transition fit ([lta()] with its default
-#'   transitions and measurement) holds its response, initial and
-#'   transition probabilities on the bound the same way, and a growth
-#'   mixture reports the parameters off the bound. A general transition
-#'   fit (covariates, occasion-specific transitions or measurement, second
-#'   order, stayers, ordinal or count indicators) holds nothing and is
-#'   refused under either value; `method = "bootstrap"` is the alternative
-#'   there. A variance at `min_variance`, a zero mixing probability and a
-#'   count parameter on its bound are refused under either value.
+#' Both `"robust"` and `"opg"` require more groups than parameters. Fits with
+#' sampling weights, person centring or scaling, `strata`, or `fpc` default to
+#' `"robust"` and reject the other estimators. With `strata`, the sandwich is
+#' taken within strata.
 #'
-#' @return A `data.frame` with one row per reported parameter. Estimates
-#'   are on the natural scale (means, variances, probabilities, logit
-#'   coefficients). The estimate columns are the same in every table:
-#'   `estimate`, `standard_error`, `statistic` (the estimate over its
-#'   standard error), `p_value` (two-sided, normal), `p_adjusted`,
-#'   `conf_low` and `conf_high`. The columns that identify a parameter
-#'   depend on the family:
-#'   * a profile, class or covariate fit, and a homogeneous transition fit:
-#'     `level` (`"measurement"`, `"profile"` or `"group"`), `outcome` (the
-#'     profile or group class the row is about), `term` (the indicator of
-#'     a measurement parameter, `indicator:category` for a response
-#'     probability and `indicator:indicator` for a covariance; the
-#'     covariate of a membership coefficient; the group class a profile
-#'     share is within; `NA` for a group-class share) and `parameter`
-#'     (`"mean"`, `"variance"`, `"covariance"`, `"response"`,
-#'     `"probability"`, `"coefficient"`, and for a transition fit
-#'     `"initial_probability"` and `"transition_probability"`);
-#'   * a group-class family fit: `level` (`"between"`, `"within"` or
-#'     `"group_class"`), `group_class` (`"shared"` for a quantity every
-#'     group class shares), `indicator` and `parameter` (`"mean"`,
-#'     `"variance"` or `"weight"`, the group-class share);
-#'   * a general transition fit and a growth mixture: see *Transition fits*
-#'     and *Growth mixtures*.
+#' ## Centred and scaled fits
 #'
-#'   A parameter whose
-#'   null value sits on the edge of its space (a variance, a covariance
-#'   diagonal, a probability, a count mean or dispersion) has `NA` test
-#'   columns but an interval. Wald intervals for probabilities are formed on
-#'   the logit scale and for variances, count means and dispersions on the
-#'   log scale, then back-transformed; every other interval is the estimate
-#'   plus or minus `z` standard errors. `confint()` returns the same
-#'   intervals. All class probabilities are reported, including the
-#'   reference category.
+#' Under `centering = "grand"` or `scaling = "grand"`, the sample means and
+#' standard deviations used to transform indicators are treated as estimated
+#' jointly with the model. Their variability enters every covariance type, so a
+#' centred mean receives the standard error of the difference from the sample
+#' mean rather than the mean itself.
 #'
-#'   A fit made with `fixed` reports only the parameters it estimated;
-#'   standard errors are conditional on the held measurement and do not
-#'   include its uncertainty. For a [fit_staged()] result the bootstrap
-#'   refits both stages, so that uncertainty is propagated. A fit made with
-#'   `constraints` ([lca()]) leaves out the probabilities they fix or
-#'   determine, named in the `fixed_by_constraints` attribute.
+#' Under `"person"` transformations, observations within a unit become
+#' dependent, so only the sandwich estimator that aggregates scores at the unit
+#' level applies. A remaining score exceeding `1%` of a standard error triggers
+#' a warning on profile and covariate fits; refit with a tighter `tol` before
+#' interpreting Wald results.
 #'
-#'   With `method = "bootstrap"` the table has the same columns and the
-#'   additional class `latents_bootstrap`: `estimate` is the fitted value,
-#'   `standard_error` the standard deviation of the replicates,
-#'   `conf_low`/`conf_high` the percentile interval, the test columns `NA`.
-#'   `as.data.frame(x, what = "replicates")` returns the replicates (one row
-#'   per kept resample and parameter: `replicate`, the identifying columns
-#'   and `estimate`) and `plot(x)` draws each estimate with
-#'   its interval; `n_valid` (the number of resamples kept) and `messages`
-#'   (why a resample was dropped) are attributes, as are, one per kept
-#'   resample, `replicate_start` (`"estimates"` for a refit started from the
-#'   fit's estimates, `"starts"` for one with its own starts) and
-#'   `replicate_agreement` (the mean overlap of the refit's posterior class
-#'   probabilities of the resampled units with the fit's, `NA` where the
-#'   model keeps none by row), and `replicates_far`, the resamples whose
-#'   agreement is under 0.7.
+#' ## Covariate fits
 #'
-#'   For the Wald method on a profile or class fit, the attributes hold
-#'   `covariance` (returned by `vcov()`), `fixed_at_bound`, `adjust` and the
-#'   fit diagnostics (`hessian`, `gradient`, `condition_ratio` and others);
-#'   under `"robust"` or `"opg"` also `group_scores` and
-#'   `scaling_correction`, the MLR factor used by scaled likelihood-ratio
-#'   tests. The other families store fewer attributes.
+#' The table covers every free parameter across the measurement model, profile
+#' logits, and group-class logits. `outcome` names the profile or group class
+#' predicted by a coefficient or owning a measurement parameter, and
+#' `parameter` is `"mean"`, `"variance"`, `"covariance"`, `"response"`, or
+#' `"coefficient"`. Categorical indicators contribute one `"response"` row per
+#' profile and category, named `indicator:category`, without a test.
 #'
-#' @section Centred and scaled fits:
-#' Under `centering = "grand"` or `scaling = "grand"` the sample means and
-#' standard deviations the indicators were transformed with are treated as
-#' estimated jointly with the model, and their variability enters every
-#' covariance type: a centred mean has the standard error of the difference
-#' from the sample mean, not of the mean itself. Under `"person"`
-#' transformations the observations within a unit become dependent, so only
-#' the sandwich estimator, which aggregates scores at the unit level, applies.
-#' A remaining score corresponding to more than one percent of a standard
-#' error triggers a warning on both profile and covariate fits; refit with a
-#' tighter `tol` before interpreting their Wald results.
+#' Membership coefficients are log odds relative to the last profile and the
+#' last group class. Separation or an empty class can drive a coefficient to a
+#' boundary and invalidate its Wald test; fits with a membership logit above
+#' `20` (a slope per standard deviation of its covariate, or the intercept at
+#' covariate means) are refused. Only the Wald method is available for
+#' covariate fits.
 #'
-#' @section Covariate fits:
-#' The table covers every free parameter at all three levels: the
-#' measurement model, the profile logits and the group-class logits.
-#' `outcome` is the profile or group class a coefficient predicts (or the
-#' profile a measurement parameter belongs to) and `parameter` is `"mean"`,
-#' `"variance"`, `"covariance"`, `"response"` or `"coefficient"`. A
-#' categorical indicator contributes one `"response"` row per profile and
-#' category, named `indicator:category`, with no test. Membership
-#' coefficients are log odds against the last profile and the last group
-#' class. A coefficient driven to the boundary by separation or an empty
-#' class has no valid Wald test: a fit with a membership logit above 20 (a
-#' slope per standard deviation of its covariate, the intercept at the
-#' covariates' means) is refused, and the fit itself warns when it happens.
-#' Only the Wald method is available for a covariate fit.
+#' ## Transition fits
 #'
-#' @section Transition fits:
-#' For an [lta()] fit the table covers the measurement model, the group-class
-#' probabilities, each group class's initial distribution (`parameter =
-#' "initial_probability"`, `outcome` the profile, `term` the group class) and
-#' its transition matrix (`"transition_probability"`, `outcome` the profile
-#' moved to, `term` `group_class_h:profile_j` for the class and the profile
-#' moved from). `"robust"` clusters on the sequences. The bootstrap resamples
-#' sequences and matches each replicate's profiles and group classes to the
-#' original's; it needs `data`. A transition row with no information (a
-#' profile no unit occupies before its last occasion) is refused.
+#' For [lta()] fits, the table covers the measurement model, group-class
+#' probabilities, initial distributions (`parameter = "initial_probability"`,
+#' `outcome` as the profile, `term` as the group class), and transition
+#' matrices (`"transition_probability"`, `outcome` as the destination profile,
+#' `term` as `group_class_h:profile_j`, the group class and the profile moved
+#' from). `"robust"` clusters on sequences, and bootstrap requires `data` to
+#' resample sequences and match profiles and group classes. Transition rows
+#' with no information (profiles no unit occupies before its last occasion) are
+#' refused.
 #'
-#' For a general transition fit (covariate, occasion-varying or second-order
-#' transitions) the table has one row per transition, initial and
-#' second-order logit: `block`, `group_class`, `from`, `to`, `term`, the
-#' estimate columns, `estimated` and, for a second-order fit, `previous`.
-#' `estimated` is `FALSE` for a logit the likelihood does not identify (see
-#' *Occasions without data* under [lta()]); such a row has `NA` standard
-#' error and test. The bootstrap rebases the initial logits when the
-#' reference profile moves. Under `boundary = "fix"` a homogeneous transition
-#' fit holds the probabilities on their bound and leaves their rows out (named
-#' in `fixed_at_bound`); a general one, a variance on its bound and an empty
-#' group class are refused under either value. The bootstrap refits each
-#' resample and reports percentile intervals for a fit on its bound.
+#' For general transition fits (covariates, occasion-specific transitions or
+#' measurement, second-order transitions, stayers, or ordinal or count
+#' indicators), the table has one row per transition, initial, and second-order
+#' logit, and per group-class logit with `group_covariates`. Its columns are
+#' `block`, `group_class`, `from`, `to`, `term`, the estimate columns,
+#' `estimated`, and (for second-order fits) `previous`. Logits the likelihood
+#' does not identify have `estimated = FALSE` and `NA` standard error and test.
+#' Bootstrap rebases initial logits when the reference profile moves. Under
+#' `boundary = "fix"`, homogeneous transition fits hold boundary probabilities
+#' out of the table and record them in `fixed_at_bound`; general transition
+#' fits with an estimate on a bound, variances at a bound, and empty group
+#' classes are refused under either setting. Bootstrap refits each resample and
+#' reports percentile intervals for fits on a bound.
 #'
-#' @section Growth mixtures:
-#' For a growth mixture ([mixture_regression()] with `random`) the table has
-#' one row per natural parameter: `block` (`"coefficient"`, `"membership"`,
-#' `"group_membership"` for a multilevel growth mixture, `"residual_sd"`,
-#' `"random_variance"`, `"random_sd"`, `"random_correlation"`, `"share"`),
-#' `class` (`"all"` for a quantity shared by every class), `term` and the
-#' estimate columns. Intervals of standard deviations and variances are
-#' formed on the log scale, of correlations on the Fisher scale and of shares
-#' on the logit scale; only coefficients and logits are tested. The bootstrap
-#' resamples persons and matches each replicate's classes to the original by
-#' the posterior memberships of the original persons; it is unavailable for
-#' a multilevel growth mixture. A degenerate random-effect covariance, a
-#' residual standard deviation at its floor or a residual process on its
-#' bound is refused under `boundary = "error"`; under `"fix"` those rows
-#' have no standard error, test or interval. Weak class separation can make
-#' Wald intervals inaccurate; the bootstrap is the alternative.
+#' ## Growth mixtures
 #'
-#' @section Conditions:
-#' Every refusal and warning is a classed condition; [latents-conditions]
-#' lists them. Bootstrap resamples that fail or do not converge are dropped
-#' with a warning saying how many; fewer than two usable resamples is an
-#' error. Replicates that classify their units unlike the fit (a switch of
-#' labels, another maximum) are counted in a `latents_bootstrap_far` warning
-#' and stay in the standard errors and intervals.
+#' For growth mixtures ([mixture_regression()] with `random`), the table
+#' contains one row per natural parameter with columns `block`
+#' (`"coefficient"`, `"membership"`, `"group_membership"` for multilevel growth
+#' mixtures, `"residual_sd"`, `"random_variance"`, `"random_sd"`,
+#' `"random_correlation"`, `"share"`, `"residual_process"` for correlated
+#' residuals), `class` (`"all"` for shared quantities), `term`, and the
+#' estimate columns. Intervals for standard deviations, variances, and the
+#' residual process use the log scale, correlations use the Fisher scale, and
+#' shares use the logit scale; only coefficients and logits receive tests.
 #'
+#' Bootstrap resamples persons and matches classes to the original fit using
+#' posterior memberships of the original persons; it is unavailable for
+#' multilevel growth mixtures. Under `boundary = "error"`, degenerate
+#' random-effect covariances, floor residual standard deviations, or boundary
+#' residual processes are refused; under `boundary = "fix"`, those rows omit
+#' standard error, test, and interval. Weak class separation can make Wald
+#' intervals inaccurate, so use the bootstrap as an alternative.
+#'
+#' ## Boundaries and resampling conditions
+#'
+#' Under `boundary = "fix"`, a homogeneous transition fit holds boundary
+#' response, initial, and transition probabilities like categorical response
+#' probabilities, and a growth mixture reports parameters off the bound.
+#' Covariate fits keep fixed rows with `NA` standard errors. Variances at
+#' `min_variance`, zero mixing probabilities, and count parameters on a bound
+#' are refused under either setting. A factor mixture is the exception: its
+#' variances at the bound are held there under either setting.
+#'
+#' Bootstrap resamples that fail or do not converge are dropped with a warning
+#' reporting the count; fewer than two usable resamples stops execution.
+#' Replicates that classify units differently from the original fit (label
+#' switching or another mode) are counted in a warning while remaining in the
+#' standard errors and intervals.
+#'
+#' @param x A converged fit. Accepted fits are profile or class fits from
+#'   [lpa()], [lca()], [multilpa()], or [multilca()] (with or without membership
+#'   covariates; covariate fits and fits with `known_class` support the Wald
+#'   method only), transition fits from [lta()], group-class family fits from
+#'   [multilpa()] with `family` set to `"additive"`, `"dispersion"`, or
+#'   `"additive_dispersion"` (Wald method only), factor mixtures from [fmm()],
+#'   and growth mixtures from [mixture_regression()] with `random` and a normal
+#'   outcome. Mixture regressions without `random` are not accepted; use
+#'   `get_results(x, "coefficients")`, `confint()`, and `vcov()` for those.
+#'   [lpa()] fits with a `distribution` other than the normal, cross-level fits,
+#'   fits with a noise component, and unconverged fits are not accepted. The Wald
+#'   method also refuses a fit with a parameter at a bound, unless `boundary` can
+#'   hold it. A fit made with `prior` supports the bootstrap only, not Wald
+#'   inference.
+#' @param data An optional data frame containing the data used to fit the
+#'   model. When omitted, the function rebuilds it from what the fit stores. When
+#'   supplied, the function checks it against the stored indicators and
+#'   identifiers, and the bootstrap of a transition fit requires it.
+#' @param level The confidence level for intervals, defaulting to `0.95`.
+#'   Changing `level` widens or narrows the reported intervals.
+#' @param step The finite-difference step size for the derivative of the
+#'   analytic score, defaulting to `1e-4`. Changing it alters numerical
+#'   derivatives in Wald calculations and is not used by the bootstrap.
+#' @param vcov_type The covariance estimator used by the Wald method. Changing
+#'   it switches between `"observed"` (default), `"robust"`, `"opg"`, and
+#'   `"expected"`, subject to the model and weight rules in Details.
+#' @param adjust The multiplicity correction applied to `p_value` to produce
+#'   `p_adjusted` across the reported tests. The default is `"none"`, which
+#'   leaves `p_adjusted` equal to `p_value`. The other choices are family-wise
+#'   error methods (`"holm"`, `"hochberg"`, `"hommel"`, `"bonferroni"`), and
+#'   false-discovery-rate methods (`"BH"` or `"fdr"`, and `"BY"`, which holds
+#'   under any dependence), following `stats::p.adjust()`.
+#' @param method The uncertainty method, defaulting to `"wald"`. Changing it
+#'   switches to `"bootstrap"` (resampling the groups, or the persons of a
+#'   transition fit or growth mixture, with replacement, refitting the same
+#'   model, and realigning each replicate's labels to the original) or
+#'   `"jackknife"` (delete-one resampling for plain [lpa()] or [lca()] fits).
+#' @param iter The number of bootstrap resamples, defaulting to `199L` (at
+#'   least `2`). A `95%` percentile interval is more stable with `999` or more
+#'   resamples.
+#' @param n_starts The number of starting values passed to each bootstrap refit
+#'   when the refit cannot start from the fit's estimates or that start does not
+#'   converge, defaulting to `10L`. A refit started from the fit's estimates uses
+#'   that single start instead.
+#' @param max_iter The maximum number of iterations passed to each bootstrap
+#'   refit, defaulting to `1000L`. A transition fit uses [lta()]'s default of
+#'   `max_iter = 5000`.
+#' @param tol The convergence tolerance passed to each bootstrap refit,
+#'   defaulting to `1e-8`. A transition fit uses [lta()]'s default of
+#'   `tol = 1e-10`.
+#' @param seed An optional integer seed for bootstrap resampling, defaulting to
+#'   `NULL`. When supplied, the caller's random-number state is restored on exit;
+#'   Wald inference uses no random numbers.
+#' @param boundary How Wald inference handles categorical response
+#'   probabilities at or below the lower bound (`min_probability`, or `1e-6` if
+#'   larger). The default `"error"` refuses the fit. Changing it to `"fix"` holds
+#'   those probabilities at the bound and reports remaining parameters
+#'   conditional on them; the held probabilities are left out of the table and
+#'   named in the `fixed_at_bound` attribute.
+#' @return
+#' A `data.frame` with one row per reported parameter, with estimates on the
+#' natural scale (means, variances, probabilities, logit coefficients). Every
+#' table includes `estimate`, `standard_error`, `statistic` (estimate divided
+#' by standard error), `p_value` (two-sided normal), `p_adjusted`, `conf_low`,
+#' and `conf_high`.
+#'
+#' Identifying columns depend on the model family:
+#'
+#' * Profile, class, covariate, and homogeneous transition fits: `level`
+#'   (`"measurement"`, `"profile"`, or `"group"`), `outcome` (profile or group
+#'   class), `term` (indicator, `indicator:category`, `indicator:indicator`,
+#'   covariate, or group class for profile shares; `NA` for group-class
+#'   shares), and `parameter` (`"mean"`, `"variance"`, `"covariance"`,
+#'   `"response"`, `"probability"`, `"coefficient"`, plus
+#'   `"initial_probability"` and `"transition_probability"` for transition
+#'   fits).
+#' * Group-class family fits: `level` (`"between"`, `"within"`, or
+#'   `"group_class"`), `group_class` (`"shared"` when shared across group
+#'   classes), `indicator`, and `parameter` (`"mean"`, `"variance"`, or
+#'   `"weight"`).
+#' * General transition fits and growth mixtures: See Transition fits and
+#'   Growth mixtures in Details.
+#'
+#' Parameters whose null value lies on a boundary (variances, covariance
+#' diagonals, probabilities, count means, or dispersions) have `NA` test
+#' columns but keep their interval. Wald intervals for probabilities use the
+#' logit scale, and those for variances, count means, and dispersions use the
+#' log scale before back-transformation; all other Wald intervals are
+#' `estimate +/- z * standard_error`, matching `confint()`. All class
+#' probabilities are reported, including the reference category.
+#'
+#' Fits with `fixed` report only estimated parameters conditional on held
+#' measurement, and their standard errors do not include its uncertainty. For
+#' [fit_staged()], the bootstrap refits both stages to propagate uncertainty.
+#' Fits with `constraints` in [lca()] omit probabilities fixed or determined by
+#' constraints, listed in `fixed_by_constraints`.
+#'
+#' With `method = "bootstrap"`, the table has the same columns: `estimate` is
+#' the fitted value, `standard_error` is the replicate standard deviation,
+#' `conf_low` and `conf_high` are percentile bounds, and test columns are `NA`.
+#' `as.data.frame(x, what = "replicates")` returns replicates (`replicate`,
+#' identifying columns, and `estimate`), and `plot(x)` plots estimates with
+#' intervals. Attributes include `n_valid` (the number of resamples kept),
+#' `messages` (why a resample was dropped), per-replicate `replicate_start`
+#' (`"estimates"` or `"starts"`) and `replicate_agreement` (mean overlap of the
+#' refit's posterior class probabilities with the fit's, or `NA` where the
+#' model keeps none by row), and `replicates_far` (resamples with agreement
+#' below `0.7`).
+#'
+#' For Wald inference on profile or class fits, attributes include `covariance`
+#' (returned by `vcov()`), `fixed_at_bound`, `adjust`, and fit diagnostics
+#' (`hessian`, `gradient`, `condition_ratio`, and others); `"robust"` and
+#' `"opg"` also store `group_scores` and `scaling_correction`, the factor used
+#' by scaled likelihood-ratio tests. Other families store fewer attributes.
 #' @examples
 #' set.seed(42)
 #' example_data <- data.frame(

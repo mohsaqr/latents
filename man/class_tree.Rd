@@ -2,8 +2,7 @@
 % Please edit documentation in R/class-tree.R
 \name{class_tree}
 \alias{class_tree}
-\title{Fit a latent class tree that splits the sample into two classes, and each
-class again, for as long as a split improves the fit}
+\title{Fit a latent class tree that splits the sample into two classes, and each class again, for as long as a split improves the fit}
 \usage{
 class_tree(
   data,
@@ -16,92 +15,119 @@ class_tree(
 )
 }
 \arguments{
-\item{data}{A data frame with one row per unit.}
+\item{data}{A data frame containing one row per unit. The function reads
+indicator and optional weight columns from this object. Changing it changes
+the sample and variables analysed.}
 
-\item{vars}{Character vector naming the indicator columns of \code{data}.}
+\item{vars}{A character vector naming the indicator columns in \code{data}. It
+has no default and must identify the observed variables used to form the
+classes. Changing it changes which indicators define each split.}
 
-\item{type}{\code{"lca"} for categorical indicators, fitted with \code{\link[=lca]{lca()}}, or
-\code{"lpa"} for continuous indicators, fitted with \code{\link[=lpa]{lpa()}}.}
+\item{type}{The measurement model used at every split, with \code{"lca"} as the
+default for categorical indicators and \code{"lpa"} for continuous indicators.
+Switching between them routes node fits to \code{\link[=lca]{lca()}} or \code{\link[=lpa]{lpa()}}.}
 
 \item{criterion}{The information criterion that decides whether a split is
-kept: \code{"bic"} (default), \code{"aic"} or \code{"aic3"}.}
+kept, defaulting to \code{"bic"}. Accepted values are \code{"bic"}, \code{"aic"}, and
+\code{"aic3"}. Choosing a stricter penalty can leave fewer splits in the tree.}
 
-\item{max_depth}{The largest depth of a node, a single positive whole
-number. The root has depth 0, so a tree has at most \code{2^max_depth} leaves.}
+\item{max_depth}{The maximum depth of any node in the tree, defaulting to
+\code{3L}. It must be a single positive whole number, with the root at depth \code{0},
+so a tree has at most \code{2^max_depth} leaves. Raising it allows deeper
+branches and more splits.}
 
-\item{weights}{\code{NULL}, or the name of a numeric column of \code{data} holding a
-sampling weight per unit. The weights are scaled to sum to the number of
-units of positive weight, as in \code{\link[=lca]{lca()}} and \code{\link[=lpa]{lpa()}}.}
+\item{weights}{Either \code{NULL} (the default) or the name of a numeric column
+in \code{data} holding sampling weights per unit. When supplied, weights are
+scaled to sum to the number of units with positive weight, as in \code{\link[=lca]{lca()}} and
+\code{\link[=lpa]{lpa()}}. Changing it alters how units contribute to node sizes and fits.}
 
-\item{...}{Further arguments passed on to \code{\link[=lca]{lca()}} or \code{\link[=lpa]{lpa()}} for every fit
-of the tree, for example \code{n_starts} or, for \code{"lpa"}, \code{model}.}
+\item{...}{Additional arguments forwarded to \code{\link[=lca]{lca()}} or \code{\link[=lpa]{lpa()}} for every
+fit in the tree. There is no fixed default because arguments are optional.
+Passing options such as \code{n_starts} or, for \code{"lpa"}, \code{model} changes the
+estimation settings of each node fit. Arguments that set the numbers of
+classes or group classes, \code{id}, \code{known_class}, \code{invariance}, and
+\code{constraints} are not accepted.}
 }
 \value{
-An object of class \code{latents_class_tree}. Printing it shows the tree.
-\code{as.data.frame(x)} gives one row per node with the columns:
+The function returns a class tree object. Printing it displays the tree
+structure.
+
+Calling \code{as.data.frame(x)} returns one row per node with these columns:
 \itemize{
-\item \code{node}: the number of the node. The root is 1 and the children of
-node \code{k} are \code{2k} and \code{2k + 1}, the larger child first;
-\item \code{parent}: the number of the parent node, \code{NA} for the root;
-\item \code{depth}: the depth of the node, 0 for the root;
-\item \code{size}: the sum of the node weights;
-\item \code{share}: \code{size} as a share of the size of the root;
-\item \code{log_likelihood_without}, \code{log_likelihood_with}: the weighted log
-likelihood of the node's one-class and two-class models;
-\item \code{parameters_without}, \code{parameters_with}: their numbers of free
-parameters;
-\item \code{criterion_without}, \code{criterion_with}: the criterion without and with
-the split;
-\item \code{converged}: whether both models of the node converged;
-\item \code{kept}: whether the split was kept;
-\item \code{leaf}: whether the node is a leaf.
+\item \code{node}: Node number, where \code{1} is the root and children of \code{k} are \verb{2k}
+and \verb{2k + 1} with the larger child first.
+\item \code{parent}: Parent node number, or \code{NA} for the root.
+\item \code{depth}: Depth of the node, starting at \code{0} for the root.
+\item \code{size}: Sum of node weights.
+\item \code{share}: Node \code{size} divided by the root size.
+\item \code{log_likelihood_without}: Weighted log likelihood of the one-class model
+at the node.
+\item \code{log_likelihood_with}: Weighted log likelihood of the two-class model at
+the node.
+\item \code{parameters_without}: Number of free parameters in the one-class model.
+\item \code{parameters_with}: Number of free parameters in the two-class model.
+\item \code{criterion_without}: Criterion value without the split.
+\item \code{criterion_with}: Criterion value with the split.
+\item \code{converged}: Whether both models at the node converged.
+\item \code{kept}: Whether the split was kept.
+\item \code{leaf}: Whether the node is a leaf.
 }
-The models of a node at \code{max_depth} are not fitted, and their columns are
-\code{NA}.
 
-\code{as.data.frame(x, what = "posteriors")} gives one row per unit and leaf with
-the columns \code{row} (the row of \code{data}), \code{leaf} (the node number), \code{posterior}
-and \code{modal} (whether the leaf is the unit's most probable one).
-\code{as.data.frame(x, what = "parameters")} gives the class-specific parameters
-of every kept split, one row per child node and indicator: \code{parent} (the
-node that was split), \code{node} (the child), \code{indicator} and, for \code{"lca"},
-\code{category}, \code{probability} and \code{threshold}, for \code{"lpa"}, \code{mean}, \code{variance}
-and \code{standard_deviation}.
+Nodes at \code{max_depth} are not split further, so their model columns are \code{NA}.
+When the models of a node below the root cannot be fitted, that node becomes
+a leaf with a warning, and its model columns are \code{NA} too.
 
-Errors: \code{latents_bad_argument} for an invalid \code{type}, \code{criterion},
-\code{max_depth} or \code{vars}; \code{latents_bad_weights} for invalid \code{weights}.
-Warnings: \code{latents_class_tree_node} when the models of a node below the
-root could not be fitted, in which case that node is a leaf.
+Calling \code{as.data.frame(x, what = "posteriors")} returns one row per unit and
+leaf with columns \code{row} (the row of \code{data}), \code{leaf} (the node number),
+\code{posterior}, and \code{modal} (whether the leaf is most probable for that unit).
+Calling \code{as.data.frame(x, what = "parameters")} returns class-specific
+parameters for every kept split, with one row per child node and indicator,
+and per category for \code{"lca"}: \code{parent} (the node that was split), \code{node}
+(the child), \code{indicator}, and either \code{category}, \code{probability}, and
+\code{threshold} (for \code{"lca"}) or \code{mean}, \code{variance}, and \code{standard_deviation}
+(for \code{"lpa"}).
 }
 \description{
 \code{class_tree()} fits a latent class tree model (van den Bergh, Schmittmann
-and Vermunt 2017). The tree starts from the whole sample as one class. A
-node is split by fitting a two-class model on the data weighted by each
-unit's posterior probability of belonging to that node. The split is kept
-when the two-class model has a lower information criterion than the
-one-class model of the same node; otherwise the node is a leaf. The two
-classes of a kept split become nodes of their own and are split in the same
-way, down to \code{max_depth}.
+and Vermunt 2017) that splits a sample into two classes and repeats the
+split on each resulting class while fit improves.
 
-The classes of a tree are nested: every class at one depth is the union of
-its two children. An ordinary model with the same number of classes, from
-\code{\link[=lca]{lca()}} or \code{\link[=lpa]{lpa()}}, has no such structure, and usually a higher log
-likelihood.
+The algorithm starts with the full sample as one root class. At each node,
+it compares a one-class fit against a two-class fit, both weighted by each
+unit's posterior probability of belonging to that node. If the two-class
+model has a lower information criterion, the split stays and both child
+classes become new nodes, up to \code{max_depth}. Otherwise the node becomes a
+leaf.
+
+Because each class at one depth is the union of its two children, the
+resulting classes are nested. An ordinary model with the same number of
+classes from \code{\link[=lca]{lca()}} or \code{\link[=lpa]{lpa()}} does not enforce that hierarchy and usually
+achieves a higher log likelihood.
 }
 \details{
-The weight of a unit in a node is its weight in the parent node times its
-posterior probability of the class that became the node; in the root it is
-one, or the unit's sampling weight. A unit whose weight in a node is zero is
-absent from that node's fits. The size of a node is the sum of its weights.
-The criterion of a node's model is \code{-2 * log likelihood + penalty * parameters}, with the log likelihood weighted by the node weights and the
-penalty \code{log(size)} for \code{"bic"}, 2 for \code{"aic"} and 3 for \code{"aic3"}.
+\subsection{Node weights and split criteria}{
 
-A unit's posterior probability of a leaf is the product of the posterior
-probabilities of the classes on the path from the root to that leaf, so the
-leaf posteriors of a unit sum to one.
+A unit's weight in a node equals its weight in the parent node multiplied by
+its posterior probability of the class that formed that node. At the root,
+the weight is \code{1} when \code{weights} is \code{NULL}, or the unit's sampling weight
+otherwise. A unit with zero weight in a node does not enter that node's
+fits. Node size is the sum of its weights.
 
-The fits use random starting values: call \code{set.seed()} first for a
-reproducible tree.
+Each split compares \verb{-2 * log likelihood + penalty * parameters} using the
+weighted log likelihood. The penalty is \code{log(size)} for \code{"bic"}, \code{2} for
+\code{"aic"}, and \code{3} for \code{"aic3"}.
+}
+
+\subsection{Leaf posteriors and starting values}{
+
+A unit's posterior probability for a leaf is the product of the posterior
+probabilities along the path from the root to that leaf. Across all leaves,
+a unit's posteriors sum to \code{1}. A unit with a sampling weight of zero has
+\code{NA} posteriors.
+
+Node fits rely on random starting values, so call \code{set.seed()} beforehand to
+reproduce a tree.
+}
 }
 \examples{
 \donttest{
@@ -130,6 +156,7 @@ trees. \emph{Structural Equation Modeling}, 25(3), 331-342.
 \doi{10.1080/10705511.2017.1389610}
 }
 \seealso{
-\code{\link[=lca]{lca()}}, \code{\link[=lpa]{lpa()}}; \code{\link[=get_tree]{get_tree()}} for how the classes of ordinary
-models with different numbers of classes flow into each other.
+\code{\link[=lca]{lca()}} and \code{\link[=lpa]{lpa()}} fit flat latent class and latent profile models.
+\code{\link[=get_tree]{get_tree()}} shows how classes from ordinary models with different class
+counts relate to one another.
 }

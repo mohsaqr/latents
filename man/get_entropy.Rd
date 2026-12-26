@@ -2,51 +2,47 @@
 % Please edit documentation in R/wildcards.R
 \name{get_entropy}
 \alias{get_entropy}
-\title{Get the relative entropy, from 0 to 1, of how sharply a model separates its
-classes}
+\title{Get the relative entropy, from 0 to 1, of how sharply a model separates its classes}
 \usage{
 get_entropy(x)
 }
 \arguments{
-\item{x}{One of:
-\itemize{
-\item a fitted model of any family: from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}},
-\code{\link[=multilca]{multilca()}}, \code{\link[=lta]{lta()}} or \code{\link[=mixture_regression]{mixture_regression()}}. The table is the one
-\code{\link[=diagnostics]{diagnostics()}} computes with its defaults;
-\item an enumeration grid of any kind, from \code{\link[=enumerate_lpa]{enumerate_lpa()}},
-\code{\link[=enumerate_lca]{enumerate_lca()}}, \code{\link[=enumerate_classes]{enumerate_classes()}} or \code{\link[=enumerate_regressions]{enumerate_regressions()}}.
-The tables of the fitted candidates are stacked, with a first column
-\code{candidate} that names the candidate of each row. A candidate whose
-estimation failed has no rows;
-\item the result of \code{\link[=diagnostics]{diagnostics()}}. The table is the one the result holds.
-}}
+\item{x}{A fitted model, an enumeration grid, or the result of
+\code{\link[=diagnostics]{diagnostics()}}. Accepted model fits come from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}},
+\code{\link[=multilpa]{multilpa()}}, \code{\link[=multilca]{multilca()}}, \code{\link[=lta]{lta()}}, or \code{\link[=mixture_regression]{mixture_regression()}}, and the
+table is the one \code{\link[=diagnostics]{diagnostics()}} computes with its defaults. Accepted grids
+come from \code{\link[=enumerate_lpa]{enumerate_lpa()}}, \code{\link[=enumerate_lca]{enumerate_lca()}}, \code{\link[=enumerate_classes]{enumerate_classes()}}, or
+\code{\link[=enumerate_regressions]{enumerate_regressions()}}, where the tables of fitted candidates are stacked
+with a first column \code{candidate} naming each row's candidate, and a candidate
+whose estimation failed has no rows. A \code{\link[=diagnostics]{diagnostics()}} result returns the
+table it already holds. A fit with \code{known_class} or with a \code{distribution}
+other than the normal one, and a grid over distributions, are not accepted.}
 }
 \value{
-A data frame with one row per classification level (per
-candidate and level for a grid) and the columns:
+A data frame with one row per classification level, and per candidate and
+level for a grid:
 \itemize{
-\item \code{level}: \code{"individuals"} (the cases sorted into profiles or classes)
-or \code{"groups"} (the groups sorted into group classes);
-\item \code{n_classes}: the number of classes at that level;
-\item \code{n_units}: the number of classified units;
-\item \code{entropy_sum}: the sum of the units' entropies;
-\item \code{relative_entropy}: one minus the mean entropy of a unit divided by
-its largest possible value, the logarithm of \code{n_classes}. \code{NA} for a
-level with one class.
+\item \code{level}: \code{"individuals"} (the cases sorted into profiles or classes) or
+\code{"groups"} (the groups sorted into group classes).
+\item \code{n_classes}: the number of classes at that level, with the noise component
+counted as one.
+\item \code{n_units}: the number of classified units.
+\item \code{entropy_sum}: the sum of the units' entropies.
+\item \code{relative_entropy}: one minus the mean entropy of a unit divided by its
+largest possible value, the logarithm of \code{n_classes}, or \code{NA} for a level
+with one class.
 }
 
-A profile, class or transition fit always has both rows; without group
-classes its \code{"groups"} row has one class and \code{NA}. A fit of another
-family has a row for each level it classifies.
-
-Errors: \code{latents_not_a_fit} when \code{x} is none of these, for example a
-comparison, pooled imputations or a data frame.
+A profile or class fit, and a transition fit with one first-order transition
+matrix for all occasions, always has both rows, and without group classes
+its \code{"groups"} row has one class and \code{NA}. Any other fit has a row for each
+level it classifies.
 }
 \description{
-\code{get_entropy()} returns one number per classification level that says how
-sharply the model separates its classes: the relative entropy, from 0 (every
-unit is equally likely to be in every class) to 1 (every unit belongs to one
-class with certainty).
+\code{get_entropy()} returns one number per classification level that shows how
+sharply a model separates its classes. That number is the relative entropy,
+running from \code{0} (every unit is equally likely to be in every class) to \code{1}
+(every unit belongs to one class with certainty).
 }
 \examples{
 fit <- lpa(faithful, c("eruptions", "waiting"), n_profiles = 2,
@@ -54,6 +50,6 @@ fit <- lpa(faithful, c("eruptions", "waiting"), n_profiles = 2,
 get_entropy(fit)
 }
 \seealso{
-\code{\link[=plot_entropy]{plot_entropy()}} draws the entropy of each unit;
-\code{\link[=get_classification]{get_classification()}}, \code{\link[=get_avepp]{get_avepp()}}.
+\code{\link[=plot_entropy]{plot_entropy()}} draws the entropy of each unit. \code{\link[=get_classification]{get_classification()}},
+\code{\link[=get_avepp]{get_avepp()}}.
 }

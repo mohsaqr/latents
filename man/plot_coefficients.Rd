@@ -2,55 +2,55 @@
 % Please edit documentation in R/wildcards.R
 \name{plot_coefficients}
 \alias{plot_coefficients}
-\title{Plot the regression coefficients of each class of a mixture regression, with
-95\% confidence intervals}
+\title{Plot mixture regression coefficients}
 \usage{
 plot_coefficients(x, main = NULL, subtitle = NULL)
 }
 \arguments{
-\item{x}{A fit from \code{\link[=mixture_regression]{mixture_regression()}} of any kind, growth mixtures
-included, or a \code{\link[=diagnostics]{diagnostics()}} result, which is drawn from the fit it
-checked.}
+\item{x}{Supplies the model output to draw, accepting a fit from
+\code{\link[=mixture_regression]{mixture_regression()}} (including growth mixtures) or a \code{\link[=diagnostics]{diagnostics()}}
+result computed from that fit. Profile, class, transition, additive and
+cross-level fits and enumeration grids have no such plot.}
 
-\item{main, subtitle}{Title and subtitle of the plot. \code{NULL} (default)
-keeps the view's own text.}
+\item{main}{Sets the main plot title. The default \code{NULL} keeps the view's
+own title text, and supplying a string replaces it.}
+
+\item{subtitle}{Sets the plot subtitle. The default \code{NULL} keeps the view's
+own subtitle text, and supplying a string replaces it.}
 }
 \value{
-A ggplot object.
-
-Errors:
-\itemize{
-\item \code{latents_nothing_to_plot} when the package returned \code{x} but this
-function has no plot of it: a profile, class, transition, additive or
-cross-level fit, or an enumeration grid. For an object of the wrong
-kind, the message names the plot functions that apply to it;
-\item \code{latents_not_a_fit} when \code{x} is not a fit, grid or other result of the
-package, for example a data frame;
-\item \code{latents_missing_package} when ggplot2 is not installed.
-}
+A \code{ggplot2} plot object.
 }
 \description{
-\code{plot_coefficients()} plots the regression coefficients of each class of a
-model fitted with \code{\link[=mixture_regression]{mixture_regression()}}, each with its 95\% confidence
-interval.
+\code{plot_coefficients()} plots the regression coefficients for each class of a
+model fitted with \code{\link[=mixture_regression]{mixture_regression()}}, together with each coefficient's
+95\% confidence interval. It helps researchers compare class-specific slopes
+and intercepts visually across a fitted mixture model.
 }
 \details{
-\strong{Classes of persons} (a growth mixture, or a fit with
-\code{class_level = "group"}). There is one panel per term of the model, each
-with its own x-axis. The rows of a panel are the classes, and a row
-\verb{Shared by all classes} holds a term that is common to them. A point is
-the estimate and the horizontal bar its interval; each class has its own
-colour and marker. The estimate, the interval and the Wald p-value are
-printed beside each row, and a dashed line marks zero.
+How the layout is organized depends on whether the model defines classes of
+persons or classes of observations.
+\subsection{Classes of persons}{
 
-\strong{Classes of observations} (any other mixture regression). There is one
-panel. The rows are the terms of the model; within a term the classes
-are drawn one under the other, each with its own colour and marker. A
-point is the estimate and the horizontal line its interval, and a dotted
-line marks zero.
+For a growth mixture or a fit with \code{class_level = "group"}, the plot creates
+one panel per model term, each with its own horizontal axis. Within a panel,
+rows represent classes, and a row \verb{Shared by all classes} holds any term
+common to them. Points show estimates, horizontal bars show confidence
+intervals, and each class uses its own colour and marker. Printed text
+beside each row shows the estimate, interval, and Wald p-value, with a
+dashed line at zero.
+}
 
-\code{plot(x, what = "coefficients", level = )} draws the same view with
-another confidence level.
+\subsection{Classes of observations}{
+
+For other mixture regressions, the plot uses a single panel whose rows are
+the model terms. Within each term, classes appear stacked one under another,
+each with its own colour and marker. Points show estimates, horizontal lines
+show intervals, and a dotted line marks zero.
+
+\code{plot(x, what = "coefficients", level = )} draws the same view with another
+confidence level.
+}
 }
 \examples{
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
@@ -61,6 +61,6 @@ plot_coefficients(fit)
 \dontshow{\}) # examplesIf}
 }
 \seealso{
-\code{\link[=plot_trajectories]{plot_trajectories()}} for the curves the coefficients give;
-\code{\link[=get_results]{get_results()}} for the coefficients as a table.
+\code{\link[=plot_trajectories]{plot_trajectories()}} shows the curves implied by the coefficients, and
+\code{\link[=get_results]{get_results()}} returns the coefficients as a table.
 }

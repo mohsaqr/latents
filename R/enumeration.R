@@ -1,204 +1,188 @@
 utils::globalVariables("statistic")
 
-#' Fit models with different numbers of classes and collect their criteria and
-#' diagnostics for comparison
+#' Fit models with different numbers of classes and collect their criteria and diagnostics for comparison
 #'
 #' @description
-#' `enumerate_classes()` fits every candidate in a grid of class counts
-#' (and, for continuous indicators, covariance structures) and collects
-#' their information criteria, classification quality and estimation
-#' diagnostics in one object. It covers latent profile, latent class and
-#' latent transition models, single-level or two-level, and the additive,
-#' dispersion and additive-dispersion families of [multilpa()]. The fitted
-#' candidates stay in the result (see *Value*).
+#' `enumerate_classes()` fits every candidate in a grid of class counts and
+#' collects their information criteria, classification quality, and estimation
+#' diagnostics in one object. For continuous indicators, the grid can also
+#' cross covariance structures.
 #'
-#' Information criteria summarise relative support; entropy and average
-#' posteriors describe classification certainty within each candidate.
-#' Neither picks a solution: also check that the best likelihood was
-#' replicated across starts, that no estimate sits at a bound, and that an
-#' added class brings interpretable differences in the response patterns.
-#' More profiles can stand in for covariances a diagonal structure cannot
-#' hold, so compare class counts alongside plausible structures. The grid
-#' is the analyst's: when every criterion is lowest at its edge, extend it.
+#' The function covers latent profile, latent class, and latent transition
+#' models, both single-level and two-level. It also covers the additive,
+#' dispersion, and additive-dispersion families of [multilpa()]. The fitted
+#' candidates stay inside the returned object for later inspection.
 #'
-#' @param data A data frame with one row per observation: the indicators,
-#'   the group identifier and, when used, the occasion column and
+#' Information criteria summarize relative support across models, while entropy
+#' and average posterior probabilities describe classification certainty inside
+#' each candidate. None of these numbers picks a solution on its own.
+#' Researchers should also check that the best likelihood was replicated across
+#' starts, that no estimate sits at a bound, and that an added class brings
+#' interpretable differences in response patterns. More profiles can stand in
+#' for covariances that a diagonal structure cannot hold, so compare class
+#' counts alongside plausible structures. Extend the grid whenever every
+#' criterion is lowest at an edge.
+#'
+#' @details
+#' For covariance structure codes, the three letters represent volume, shape,
+#' and orientation across profiles, each equal (`E`) or varying (`V`). `I`
+#' denotes a spherical shape or no within-profile covariances; [multilpa()]
+#' documents these structures in full.
+#'
+#' When `cv` is supplied, the candidate table gains four columns:
+#'
+#' * `cv_log_likelihood`: Sum of held-out log likelihoods across folds (higher
+#'   is better).
+#' * `cv_mean`: Mean held-out log likelihood per unit.
+#' * `cv_se`: Standard deviation of per-unit fold means divided by the square
+#'   root of the number of folds.
+#' * `cv_folds_converged`: Number of training fits that converged.
+#'
+#' When every candidate fails for the same data or argument reason, that error
+#' is raised directly instead of leaving only failed rows. Candidate warnings
+#' are raised once the grid finishes. If a converged candidate fitted from two
+#' or more starts reaches its best log likelihood from only one start, a
+#' message names it once per grid.
+#'
+#' @param data A data frame with one row per observation, containing the
+#'   indicators, the group identifier, and, when used, the occasion column and
 #'   covariates. Use the same rows and scale for every candidate.
-#' @param vars Names of the indicator columns.
-#' @param id The column identifying the groups the rows are nested in.
-#'   `NULL` enumerates single-level models, with a message; [enumerate_lpa()]
-#'   and [enumerate_lca()] do that directly.
-#' @param n_profiles Profile (class) counts to try (default `1:4`; `2:4` for
-#'   transition models, which need at least two profiles).
-#' @param n_group_classes Group-class counts to try (default `1:3`; default
-#'   `1` with `time`, and only `1` with `id = NULL`). Every count is crossed
-#'   with every value of `n_profiles`. A candidate with one profile and more
-#'   than one group class is not identified: it is recorded as failed, with
-#'   the reason in the `error` column.
-#' @param model The covariance structures of the continuous indicators to
-#'   fit at every combination of class counts:
-#'   * `"basic"` (default for profile models): four structures. `"EEI"`: the
-#'     profiles share their variances and the indicators are uncorrelated
-#'     within a profile. `"VVI"`: each profile has its own variances, still
-#'     uncorrelated. `"EEE"`: the profiles share one covariance matrix.
-#'     `"VVV"`: each profile has its own covariance matrix.
-#'   * `"all"`: all fourteen structures of mclust.
-#'   * One or more of the codes `"EII"`, `"VII"`, `"EEI"`, `"VEI"`, `"EVI"`,
-#'     `"VVI"`, `"EEE"`, `"VEE"`, `"EVE"`, `"VVE"`, `"EEV"`, `"VEV"`,
-#'     `"EVV"`, `"VVV"`: those structures only. The three letters are the
-#'     volume, shape and orientation, each equal (`E`) or varying (`V`)
-#'     across profiles, with `I` for a spherical shape or no covariances;
-#'     [multilpa()] explains them.
-#'   * `NULL`: no structure is crossed, and every candidate has the
-#'     structure [multilpa()] fits by default (`"VVI"`). This is the default
-#'     with `time`.
-#'
-#'   With `time`, only codes and `NULL` are accepted (`"basic"` and `"all"`
-#'   are not). With one continuous indicator, codes that coincide are fitted
-#'   once. With no continuous indicator there is no structure to cross, and
-#'   an explicit `model` is an error. Giving `variance_model`,
-#'   `covariance_model`, `volume`, `shape` or `orientation` in `...` sets
-#'   one structure for every candidate; `model` must then be left out.
-#' @param seed Optional integer seed, reproducing the starting values for
+#' @param vars Names of the indicator columns as a character vector.
+#' @param id The column identifying the groups that rows are nested in. Passing
+#'   `NULL` enumerates single-level models with a message; [enumerate_lpa()] and
+#'   [enumerate_lca()] fit those directly.
+#' @param n_profiles Profile or class counts to try. The default is `1:4`,
+#'   except for transition models, where the default is `2:4` because transition
+#'   models need at least two profiles.
+#' @param n_group_classes Group-class counts to try, crossed with every value
+#'   of `n_profiles`. The default is `1:3`, `1` with `time`, and only `1` when
+#'   `id = NULL`. A candidate with one profile and more than one group class is
+#'   not identified and is recorded as failed, with the reason in the `error`
+#'   column.
+#' @param model Covariance structures for continuous indicators to fit at every
+#'   combination of class counts. The default is `"basic"` for profile models and
+#'   `NULL` with `time`, which fits the structure [multilpa()] uses by default
+#'   (`"VVI"`). Passing `variance_model`, `covariance_model`, `volume`, `shape`,
+#'   or `orientation` in `...` sets one structure for every candidate, so `model`
+#'   must then be omitted.
+#'   * `"basic"`: Four structures: `"EEI"` (shared variances and uncorrelated
+#'     indicators within a profile), `"VVI"` (profile-specific variances, still
+#'     uncorrelated), `"EEE"` (shared covariance matrix), and `"VVV"`
+#'     (profile-specific covariance matrices).
+#'   * `"all"`: All fourteen structures of mclust.
+#'   * Structure codes: One or more of `"EII"`, `"VII"`, `"EEI"`, `"VEI"`,
+#'     `"EVI"`, `"VVI"`, `"EEE"`, `"VEE"`, `"EVE"`, `"VVE"`, `"EEV"`, `"VEV"`,
+#'     `"EVV"`, and `"VVV"`. With `time`, only codes and `NULL` are accepted.
+#'     With one continuous indicator, codes that coincide are fitted once.
+#'   * `NULL`: No structure is crossed, and every candidate keeps the default
+#'     structure. With no continuous indicator, an explicit `model` is rejected.
+#' @param seed Optional integer seed that reproduces the starting values for
 #'   the same data and controls.
-#' @param family Which model family to enumerate:
-#'   * `"profiles"` (default): the profile model, over `n_profiles`,
-#'     `n_group_classes` and `model`;
-#'   * one or more of `"additive"`, `"dispersion"` and
-#'     `"additive_dispersion"`: those group-class families of [multilpa()],
-#'     over `family`, `n_group_classes` and `between_variance`. They need
-#'     `id`, refuse `n_profiles`, `model` and `time`, and return a
-#'     `latents_family_enumeration`.
+#' @param family Which model family to enumerate. The default is `"profiles"`,
+#'   which crosses `n_profiles`, `n_group_classes`, and `model`. Group-class
+#'   families (`"additive"`, `"dispersion"`, `"additive_dispersion"`) enumerate
+#'   over `family`, `n_group_classes`, and `between_variance`; they require `id`
+#'   and cannot be combined with `n_profiles`, `model`, or `time`. The
+#'   cross-level families of [multilpa()] are not enumerated.
+#' @param between_variance Restrictions on between-group variances for the
+#'   group-class families only. The default `c("varying", "equal")` fits both
+#'   `"varying"` (each group class has its own between-group variances) and
+#'   `"equal"` (all group classes share them). The dispersion family uses
+#'   `"equal"` only, and passing `between_variance` with `family = "profiles"` is
+#'   rejected.
+#' @param time Name of the occasion column for enumerating latent transition
+#'   models ([lta()]) over `n_profiles` and `n_group_classes`. All other [lta()]
+#'   arguments in `...` stay fixed, and `model`, when supplied, crosses
+#'   structures. The default `NULL` enumerates profile or class models, and
+#'   `time` works only with `family = "profiles"`.
+#' @param ... Further arguments passed to [multilpa()], or to [lta()] when
+#'   `time` is set, applied to every candidate. Common choices are `n_starts`,
+#'   `max_iter`, `missing` (`"error"` or `"fiml"`), `categorical`, `centering`,
+#'   `scaling`, `drop_empty`, and `boundary` (`"allow"` or `"exclude"`).
+#'   Group-class families accept only `n_starts`, `max_iter`, `tol`, and
+#'   `min_variance`. With `local_dependence` between continuous indicators, only
+#'   the structures `"EEI"` and `"VVI"` are crossed. Unrecognized names,
+#'   `estimator`, `replicate_weights`, `replicate_scale`, `random_membership`,
+#'   `integration_points`, and `random_logits` are rejected.
+#' @param cores Maximum number of parallel workers, defaulting to `1` for
+#'   serial execution. With `seed`, parallel and serial runs return the same
+#'   result. On Windows, and on macOS with Apple's Accelerate BLAS, each worker
+#'   is a separate R process, so memory use grows with `cores`. On Linux a
+#'   session that holds much memory gets separate processes too, and no more
+#'   workers than the memory left allows.
+#' @param type Explicit model kind to fit. The default `NULL` infers the kind
+#'   from `time` and the indicators in `categorical`, `ordinal`, and `count`.
+#'   `"lpa"` requires continuous indicators and `time = NULL`; `"lca"` treats
+#'   indicators as categorical (including numeric codes, keeping `ordinal` or
+#'   `count` distributions and adding `categorical`); `"lta"` requires `time` and
+#'   reads `categorical` as [lta()] does, without making numeric indicators
+#'   categorical. Explicit types require `family = "profiles"`.
+#' @param verbose Logical flag controlling progress messages at candidate
+#'   preparation, start screening, fitting, and completion. The default is `TRUE`
+#'   when `cores > 1` and `FALSE` otherwise; group-class families do not report
+#'   progress this way.
+#' @param cv Number of cross-validation folds (`2` or more) for profile and
+#'   class grids, or `NULL` (default) for no cross-validation. Units (rows, or
+#'   groups of `id` in two-level grids) are split from `seed`, each candidate is
+#'   refitted on training folds on one core, and held-out log likelihoods are
+#'   evaluated marginally over classes. Setting `cv` equal to the unit count
+#'   gives leave-one-out validation, and `cv` is unavailable with `weights`,
+#'   `strata`, `fpc`, `time`, membership covariates, or non-profile families.
+#' @return
+#' An enumeration grid keeping every fitted candidate. The print header names
+#' the resolved type (LPA, LCA, LTA, mixed, or family).
 #'
-#'   The cross-level families of [multilpa()] are not enumerated.
-#' @param between_variance For the group-class families only, the
-#'   restrictions on the between-group variances to cross:
-#'   * `"varying"`: each group class has its own between-group variances;
-#'   * `"equal"`: all group classes share them.
+#' [get_candidates()] (and `as.data.frame()`) returns one row per candidate,
+#' named like `"profiles3_groups2"`, `"profiles3_groups2_VVI"` when structures
+#' are crossed, `"classes3_groups2"` when every indicator is categorical,
+#' `"profiles3"` on single-level grids, or `"additive_groups2"` on family
+#' grids. [get_candidates()] leaves out columns that are empty in every row,
+#' and `as.data.frame()` keeps them.
 #'
-#'   The default, `c("varying", "equal")`, fits both. The dispersion family
-#'   is fitted with `"equal"` only. Giving the argument with
-#'   `family = "profiles"` is an error.
-#' @param time The occasion column. Enumerates latent transition models
-#'   ([lta()]) over `n_profiles` and `n_group_classes`, every other `lta()`
-#'   argument in `...` held fixed; `model`, when given, crosses structures.
-#'   Profile family only; returns a `latents_transition_enumeration`.
-#'   `NULL` (default) enumerates profile or class models.
-#' @param ... Further arguments of [multilpa()], or of [lta()] with `time`,
-#'   used for every candidate: typically `n_starts`, `max_iter`, `missing`
-#'   (`"error"` or `"fiml"`), `categorical`, `centering`, `scaling`,
-#'   `drop_empty` and `boundary` (`"allow"` or `"exclude"`). The group-class
-#'   families take only `n_starts`, `max_iter`, `tol` and `min_variance`. A
-#'   name that is not an argument of the fitting function is refused.
-#' @param cores Maximum number of parallel workers (default 1, serial). With
-#'   `seed`, parallel and serial runs give the same result. On Windows, and
-#'   on macOS with Apple's Accelerate BLAS, each worker is a separate R
-#'   process, so memory grows with `cores`. On Linux a session that holds
-#'   much memory gets separate processes too, and no more workers than the
-#'   memory left allows.
-#' @param type The kind of model, stated explicitly:
-#'   * `NULL` (default): read from the other arguments. `time` gives
-#'     transition models; otherwise the indicators named in `categorical`,
-#'     `ordinal` and `count` decide between profile, class and mixed models;
-#'   * `"lpa"`: latent profile models. Every indicator is continuous;
-#'     `categorical`, `ordinal` and `count` are refused;
-#'   * `"lca"`: latent class models. Every indicator is categorical, numeric
-#'     codes included, as [multilca()] does (indicators in `ordinal` or
-#'     `count` keep those distributions, and `categorical` adds to the set);
-#'   * `"lta"`: latent transition models. Needs `time`, and reads the
-#'     measurement from `categorical`, as [lta()] does, without making
-#'     numeric indicators categorical.
+#' * `n_profiles`, `n_group_classes`, `model`, `log_likelihood`,
+#'   `n_parameters`: Grid coordinates, covariance structure (or `NA` when a
+#'   fitted model has no continuous indicators), log likelihood, and parameter
+#'   count.
+#' * Information criteria: `aic`, `kic`, `aic3`, `bic`, `sabic`, `caic`, `awe`,
+#'   `icl`, and `clc` (lower is better). On profile or class grids, criteria
+#'   after `aic3` have `_groups` (group count as sample size) and `_individual`
+#'   (row count) columns; transition and family grids report `aic`, `bic`, and
+#'   `bic_individual`.
+#' * `profile_entropy`, `group_entropy`: Relative entropies between `0` and `1`
+#'   (higher means clearer classification); transition and family grids use
+#'   `entropy`.
+#' * `avepp_min`, `avepp_max`, `avepp_mean`, `avepp_below`: Smallest, largest,
+#'   and mean average posterior probability of the assigned class across
+#'   profiles (with `avepp_below` counting classes below `0.8`), plus
+#'   `group_avepp_*` equivalents on profile or class grids.
+#' * `converged`, `boundary`, `n_best_replicated`: Convergence indicator,
+#'   active boundary flag, and number of starts reaching the best log
+#'   likelihood.
+#' * `min_standardized_eigenvalue`, `min_gaussian_mass`: On profile or class
+#'   grids, the smallest eigenvalue of any profile's covariance matrix relative
+#'   to the variances in the data, and the smallest posterior mass of any
+#'   profile.
+#' * `error`, `warnings`: Failure reason for non-fitted candidates (with `NA`
+#'   values elsewhere in the row), and the warnings of each candidate.
 #'
-#'   `"lpa"` and `"lca"` need `time = NULL`, and an explicit type needs
-#'   `family = "profiles"`.
-#' @param verbose `TRUE` reports progress with one message each when the
-#'   candidates are prepared, when starts are screened, when they are fitted
-#'   and when the grid is done; `FALSE` is silent. The default is `TRUE` when
-#'   `cores > 1` and `FALSE` otherwise. Not reported for the group-class
-#'   families.
-#' @param cv `NULL` (default, no cross-validation) or a number of folds, 2
-#'   or more, for profile and class grids. The units (rows; groups of `id`
-#'   in a two-level grid) are split into `cv` folds from `seed`; every
-#'   candidate is refitted on all folds but one and the log likelihood of
-#'   the held-out units is evaluated under those estimates, marginal over
-#'   the classes. The candidates table gains `cv_log_likelihood` (the sum
-#'   over folds, higher is better), `cv_mean` (per unit), `cv_se` (the
-#'   standard deviation of the per-unit means of the folds over the square root
-#'   of the number of folds) and `cv_folds_converged` (the number of
-#'   converged training fits). `cv` equal to the number of units is
-#'   leave-one-out. The refits run on one core. Not available with
-#'   `weights`, `strata` or `fpc`.
+#' Other functions read the grid:
 #'
-#' @return An enumeration grid that keeps every fitted candidate. Its class
-#'   depends on what was enumerated:
-#'   * `multilpa_enumeration`: profile, class or mixed models (the default);
-#'   * `latents_transition_enumeration`: transition models (with `time`);
-#'   * `latents_family_enumeration`: group-class families (with `family`).
+#' * [get_best()] gives the best candidate per criterion.
+#' * [get_tree()] and [plot_tree()] show how classes split.
+#' * [get_entropy()], [get_avepp()], and [get_classification()] give the
+#'   classification tables of every candidate.
+#' * [plot_criteria()] draws the criteria.
+#' * [get_candidate()] returns one fitted candidate, and [compare_models()]
+#'   compares candidates by name. A family grid is compared in its own
+#'   candidates table.
+#' * [get_deltas()] and [get_knees()] are available on a profile or class grid.
+#' * `summary()` prints one screen of the evidence on a profile or class grid,
+#'   and is the candidates table on a transition or family grid.
 #'
-#'   The print header names the resolved type (LPA, LCA, LTA, mixed or
-#'   family).
-#'
-#'   On every grid, [get_candidates()] (also [as.data.frame()]) gives one
-#'   row per candidate, named like `"profiles3_groups2"`: with the structure
-#'   appended, as in `"profiles3_groups2_VVI"`, when several are crossed;
-#'   with `classes` for `profiles` when every indicator is categorical;
-#'   without the `groups` part on a single-level grid (`"profiles3"`); and
-#'   by family on a family grid (`"additive_groups2"`). Its columns:
-#'   * `n_profiles`, `n_group_classes`, `model`, `log_likelihood` and
-#'     `n_parameters`;
-#'   * the information criteria `aic`, `kic`, `aic3`, `bic`, `sabic`, `caic`,
-#'     `awe`, `icl` and `clc`. On a profile or class grid each except `aic`,
-#'     `kic` and `aic3` has two columns: `_groups` uses the number of groups as the
-#'     sample size and `_individual` the number of rows. Lower is better.
-#'     A transition or family grid has `aic`, `bic` (groups) and
-#'     `bic_individual`;
-#'   * `profile_entropy` and `group_entropy` (`entropy` on a transition or
-#'     family grid): relative entropy between 0 and 1, higher meaning
-#'     clearer classification;
-#'   * on a profile or class grid, the average posterior probability of the
-#'     assigned class (`avepp_min`, `avepp_max`, `avepp_mean`, and
-#'     `avepp_below`, the number of classes under 0.8), with the same for
-#'     group classes as `group_avepp_*`;
-#'   * `converged`, `boundary` (an estimate at its bound) and
-#'     `n_best_replicated` (the number of starts that reached the best log
-#'     likelihood);
-#'   * `error`: why a candidate could not be fitted. Such a candidate keeps
-#'     its row, with `NA` values. A transition or family grid also has
-#'     `warnings`, the warnings of each candidate.
-#'
-#'   Columns empty in every row are left out. The other accessors:
-#'   [get_best()] gives the best candidate per criterion; [get_tree()] and
-#'   [plot_tree()] how classes split; [get_entropy()], [get_avepp()] and
-#'   [get_classification()] the classification tables of every candidate;
-#'   [plot_criteria()] the criteria; [get_candidate()] one fitted candidate;
-#'   [compare_models()] candidates by name (a family grid is compared in its
-#'   own candidates table). A profile or class grid also has [get_deltas()]
-#'   and [get_knees()], and a `summary()` that prints one screen of the
-#'   evidence; a transition or family grid's `summary()` is its candidates
-#'   table. No candidate is selected automatically.
-#'
-#' @section Conditions:
-#' `latents_bad_argument` for an argument value or combination that is not
-#' accepted: a `type` that conflicts with `time`, `family` or the
-#' measurement arguments; `model` given with another structure argument,
-#' with no continuous indicator, or naming an unknown structure;
-#' `n_profiles` or `model` with a group-class family; `between_variance`
-#' with the profile family; more than one group class with `id = NULL`; a
-#' name in `...` that the fitting function does not have.
-#' `latents_bad_transition` for a transition grid with fewer than two
-#' profiles. A candidate that fails for a reason of its own stays in the
-#' grid with its `error`. When every candidate fails for the same reason in
-#' the data or the arguments (a column that does not exist, for example),
-#' that error is raised instead: `latents_bad_data`,
-#' `latents_bad_categorical`, `latents_missing_data`, `latents_bad_weights`
-#' or `latents_bad_argument`. The candidates' warnings are raised once the
-#' grid is fitted. When a converged candidate fitted from two or more
-#' starts reached its best log likelihood from one of them only, a
-#' `latents_single_start` message names it once per grid.
-#' [latents-conditions] lists every condition.
-#'
-#' @seealso [get_candidate()], [bootstrap_lrt()] to test one class count
-#'   against the next, [enumerate_regressions()] for mixture regressions.
+#' No candidate is selected automatically.
+#' @seealso
+#' [get_candidate()], [bootstrap_lrt()] to test one class count against the
+#' next, [enumerate_regressions()] for mixture regressions.
 #' @examples
 #' # Course sessions nested in students: numbers of session profiles and of
 #' # student classes.
@@ -1678,133 +1662,99 @@ as.data.frame.summary_multilpa_enumeration <- function(x, row.names = NULL, opti
   invisible(NULL)
 }
 
-#' Test whether a model with one more class improves on a nested model, with a
-#' parametric bootstrap likelihood ratio
+#' Test whether a model with one more class improves on a nested model, with a parametric bootstrap likelihood ratio
 #'
 #' @description
-#' `bootstrap_lrt()` tests whether a more flexible model improves on a
-#' simpler one nested in it, typically one more profile or group class. The
-#' statistic is twice the difference in maximised log likelihoods; its null
-#' distribution is simulated by generating data from the fitted null model
-#' and refitting both models to each data set, since the chi-squared
-#' approximation does not hold when the number of mixture components
-#' changes. A small p-value is
-#' evidence against the null in favour of this alternative; it does not say
-#' the alternative has the right number of classes.
+#' `bootstrap_lrt()` tests whether a more flexible model improves on a nested
+#' simpler model, typically by adding one profile or group class. The test
+#' statistic is twice the difference in maximized log likelihoods. Because the
+#' chi-squared approximation fails when mixture component counts change, the
+#' function simulates the null distribution from the fitted null model and
+#' refits both models to each dataset. A small p-value argues against the null
+#' in favor of the alternative, without proving that the alternative has the
+#' true class count.
 #'
-#' @param null_model A converged fit under the null: a profile or class
-#'   model with or without membership covariates, an [lta()] fit, or a
-#'   group-class family fit from [multilpa()]. See *Supported comparisons*.
-#' @param alternative_model A converged, more flexible model fitted to the
-#'   same data, in which `null_model` is nested.
-#' @param data The data frame both models were fitted to. Required for
-#'   transition models, whose simulations keep the observed groups,
-#'   occasions and covariates. For the other models `NULL` (default) uses
-#'   the data stored in the fits; a supplied data frame is checked against
-#'   them.
-#' @param iter Number of simulated data sets (default 199; at least 2). More
-#'   replicates reduce the Monte Carlo error of the p-value but do not cure
-#'   estimation problems. Both models are refitted to every data set, so the
-#'   run time grows with `iter` times the cost of the two fits.
-#' @param n_starts,max_iter,tol Controls for each simulated refit; `NULL`
-#'   (default) keeps each model's own controls and search strategy. A
-#'   supplied value applies to both models. The null model's refit starts
-#'   from the values that generated the sample (one start, as Mplus refits
-#'   the smaller model) where the model can be started from estimates and
-#'   that start converges; `n_starts` is used otherwise and for the
-#'   alternative.
-#' @param seed Optional integer seed. The caller's random-number state is
-#'   restored on exit.
+#' @details
+#' ## Supported comparisons
 #'
-#' @return An object of class `multilpa_bootstrap_lrt`, for every kind of
-#'   model compared. Printing it shows the two models, the observed
-#'   statistic and the p-value. Its tables:
-#'   * `as.data.frame(result)`: the one-row test summary, with the class
-#'     counts of both models, `statistic` (twice the difference in log
-#'     likelihoods), `p_value`, `monte_carlo_se`, `iter`, `n_valid` and
-#'     `n_invalid` (the replicates used and left out) and `fixed` (the
-#'     measurement blocks held in every refit);
-#'   * `get_results(result, "replicates")`: one row per simulated data set,
-#'     with its `statistic`, whether it is `valid`, whether a refit was at a
-#'     bound, how many starts of each refit replicated its best likelihood,
-#'     and any warning or error;
-#'   * `summary(result)`: both tables.
+#' Both models must be of the same kind: profile or class models, transition
+#' models, or group-class family fits. Profile and class models must differ by
+#' exactly one profile or one group class, match on observations, grouping,
+#' covariance structure, direct effects, centering, scaling, missing-data
+#' handling, and `drop_empty`, and omit person centering or scaling. Neither
+#' may have a variance at its bound. Grand centering repeats in each refit.
+#' Covariate models must share covariates and slope specifications (allowing a
+#' one-group-class null against an alternative that adds group covariates or
+#' group-class-specific slopes), hold covariates fixed during simulation, and
+#' have converged logits in both original fits.
 #'
-#'   `plot(result)` draws the simulated distribution with the observed
-#'   statistic.
+#' Transition models may differ in class counts or restrictions on measurement,
+#' transitions, Markov order, or covariate effects while matching indicators,
+#' grouping, occasions, and measurement distributions. Group-class family fits
+#' may differ in group-class counts or mean and variance restrictions, with the
+#' alternative less restricted. Profile or class fits with `fixed`, including
+#' [fit_staged()] results, retain held blocks in every replicate (conditional
+#' on that measurement solution), whereas covariate fits re-estimate held
+#' blocks. Fits with a prior, sampling weights, `strata`, `fpc`, a noise
+#' component, or known classes are refused.
 #'
-#' @section Conditions:
-#' Errors, raised before anything is simulated: `latents_bad_argument` for
-#' two models of different kinds, an invalid `iter`, `n_starts`, `max_iter`
-#' or `tol`, or transition models without `data`; `latents_bad_nesting` for
-#' profile or class models that do not differ by exactly one profile or one
-#' group class; `latents_incomparable_models` for models that differ in
-#' their observations, grouping, covariance structure, direct effects,
-#' centring, scaling, missing-data handling or `drop_empty`; `latents_no_converge` for an
-#' original model that did not converge or has a variance at its bound;
-#' `latents_reversed_likelihood` when the alternative has the lower log
-#' likelihood; `latents_bad_inference_data` for `data` that are not the
-#' rows the models were fitted to; `latents_unsupported_weights`,
-#' `latents_unsupported_prior`, `latents_unsupported_noise` and
-#' `latents_unsupported_bootstrap` for fits with sampling weights, a prior,
-#' a noise component, or person centring or scaling; `latents_bad_argument`
-#' for fits with `strata` or `fpc`.
+#' ## Calculation
 #'
-#' A `latents_failed_replicates` warning says how many replicates were
-#' invalid and left out; see *Calculation*.
+#' The p-value is `(1 + b) / (V + 1)`, where `b` is the number of valid
+#' simulated statistics at least as large as the observed statistic and `V` is
+#' the number of valid replicates. Replicates are excluded when a refit fails
+#' or does not converge, or when the alternative's likelihood falls below the
+#' null's beyond numerical tolerance. They are counted with a warning; if fewer
+#' than half of the requested replicates are valid, `p_value` is `NA`.
+#' Excluding them conditions the reference distribution on successful
+#' estimation, so report the invalid share and check likelihood replication
+#' across starts. For covariate models, a refit counts as converged when its
+#' likelihood settles even if membership logits still move, and
+#' `logits_settled` records whether logits also converged.
 #'
-#' @section Supported comparisons:
-#' Both models must be of one kind: profile or class models, transition
-#' models, or group-class family fits. Profile and class models, with or
-#' without membership covariates, must differ by exactly one profile
-#' (class) or exactly one group class, and share their observations, group
-#' layout, covariance structure, centring and scaling, missing-data
-#' handling and `drop_empty`. `centering = "grand"` is repeated in each
-#' refit; person-centred or person-scaled fits are refused, because the
-#' model gives the group means removed by those transformations no
-#' distribution. Covariate models must share their covariates and slope
-#' specification (a one-group-class null may be compared with an
-#' alternative that adds group covariates or group-class-specific slopes);
-#' covariates are held at their observed values when simulating, and both
-#' originals must be fully converged, logits included.
+#' Fits with `missing = "fiml"` are supported when both models use it and each
+#' simulated dataset preserves the original missingness pattern. This
+#' calibration holds only when missingness is independent of indicators and
+#' classes given fixed covariates, not under MAR depending on observed
+#' indicators or under MNAR.
 #'
-#' Transition models may differ in class counts or in restrictions on
-#' measurement, transitions, Markov order or covariate effects, with
-#' compatible indicators, grouping, occasion layout and measurement
-#' distributions. Group-class family fits may differ in the number of group
-#' classes or in restrictions on the means and variance components, the
-#' alternative being the less restricted one. A profile or class fit with
-#' `fixed` (including a [fit_staged()] result) keeps the same held blocks in
-#' every replicate, so the p-value is conditional on that measurement
-#' solution; a covariate fit's held blocks are re-estimated in each
-#' replicate. Fits with a prior, sampling weights, `strata` or `fpc`, or a
-#' noise component are refused.
+#' @param null_model A converged fit under the null hypothesis: a profile or
+#'   class model (with or without membership covariates), a transition fit from
+#'   [lta()], or a group-class family fit from [multilpa()].
+#' @param alternative_model A converged, more flexible fit on the same data in
+#'   which `null_model` is nested.
+#' @param data Data frame used to fit both models. Required for transition
+#'   models (whose simulations retain observed groups, occasions, and
+#'   covariates); for other models, `NULL` (default) uses stored data and a
+#'   supplied data frame is checked against the fits.
+#' @param iter Number of simulated datasets to refit (default `199L`, at least
+#'   `2`). More replicates lower Monte Carlo error of the p-value without fixing
+#'   estimation problems, and runtime scales with `iter` times the cost of both
+#'   refits.
+#' @param n_starts,max_iter,tol Optimization controls for each simulated refit.
+#'   `NULL` (default) keeps each model's own controls and search strategy; a
+#'   supplied value applies to both models, while the null refit starts from the
+#'   generating estimates (one start) when supported and converged, falling back
+#'   to `n_starts` and using `n_starts` for the alternative.
+#' @param seed Optional integer seed for simulation and refitting; the caller's
+#'   random-number state is restored on exit.
+#' @return
+#' One object, of the same form for every kind of model compared. Printing
+#' shows both models, the observed statistic, and the p-value, while
+#' `summary()` prints both tables and `plot()` draws the simulated distribution
+#' with the observed statistic.
 #'
-#' @section Calculation:
-#' The p-value is `(1 + b) / (V + 1)`, with `b` the number of valid
-#' simulated statistics at least as large as the observed one and `V` the
-#' number of valid replicates. A replicate is invalid when a refit fails or
-#' does not converge, or when the alternative's likelihood falls below the
-#' null's beyond numerical tolerance; such replicates are left out with a
-#' warning, and the p-value is `NA` when fewer than half of the requested
-#' replicates are valid. Leaving them out conditions the reference
-#' distribution on successful estimation. Report the invalid share, and look at whether the
-#' refits replicated their likelihoods across starts. For covariate models
-#' a refit counts as converged when its likelihood has converged even if a
-#' membership logit is still moving, as happens with an empty or separated
-#' class in the alternative; `logits_settled` records whether the logits
-#' converged too.
-#'
-#' Fits with `missing = "fiml"` are supported when both models use it; each
-#' simulated data set keeps the original missing-value pattern. That is
-#' calibrated only when missingness is independent of the indicators and
-#' the classes given any fixed covariates: a fixed pattern does not
-#' reproduce an MAR mechanism that depends on observed indicators, nor an
-#' MNAR one, so valid FIML estimation does not by itself make this test
-#' valid.
-#'
-#' @seealso [enumerate_classes()] for fitting the candidates;
-#'   [compare_models()] for information-criterion comparisons.
+#' * `as.data.frame(result)`: One-row summary with class counts of both models,
+#'   `statistic`, `p_value`, `monte_carlo_se`, `iter`, `n_valid`, `n_invalid`,
+#'   `fixed` (measurement blocks held in every refit), and `null_family` and
+#'   `alternative_family` (the kind of each model).
+#' * `get_results(result, "replicates")`: One row per simulated dataset with
+#'   `statistic`, `valid`, boundary status, how many starts of each refit
+#'   reached its best likelihood (`NA` for transition and covariate models),
+#'   and any warning or error.
+#' @seealso
+#' [enumerate_classes()] for fitting the candidates; [compare_models()] for
+#' information-criterion comparisons.
 #' @examples
 #' indicators <- c("eruptions", "waiting")
 #' smaller <- lpa(faithful, indicators, n_profiles = 1, n_starts = 2, seed = 1)

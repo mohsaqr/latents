@@ -4,167 +4,245 @@
 
 #' Mixtures of survival regressions
 #'
-#' `mixture_regression()` with a survival `family` fits a latent class model
-#' of a time to an event with right censoring: classes of persons whose
-#' survival times follow different regressions. The outcome is written
-#' `Surv(time, event)` in `formula`, the event indicator 1 (or `TRUE`) for an
-#' event and 0 (or `FALSE`) for a right-censored time; the call is read by
-#' latents, so the survival package is not needed.
+#' @description
+#' This model groups people into latent classes whose times to an event follow
+#' different regressions when some observations are right-censored. You fit it
+#' by calling [mixture_regression()] with a survival `family`. In `formula`,
+#' you write the outcome as `Surv(time, event)`, where `event` is `1` or `TRUE`
+#' for an event and `0` or `FALSE` for a right-censored time. For example, a
+#' researcher can study whether students fall into distinct groups in how
+#' quickly they graduate from a program after a coaching intervention.
 #'
-#' Class membership follows a multinomial logit in the `membership`
-#' covariates, class 1 the reference. Within class \eqn{k}:
-#' \describe{
-#'   \item{`"weibull"`, `"exponential"`, `"lognormal"`, `"loglogistic"`}{An
-#'     accelerated failure time model, \eqn{\log T = x'\beta_k + \sigma_k
-#'     \epsilon}{log T = x' beta_k + sigma_k e}, with \eqn{\epsilon}{e}
-#'     standard extreme-value (Weibull; \eqn{\sigma = 1} for the
-#'     exponential), normal or logistic: the parametrization of
-#'     `survival::survreg()`. `variance = "equal"` shares the scale
-#'     \eqn{\sigma} between the classes. A coefficient is a difference in
-#'     log time; `get_results(fit, "time_ratios")` exponentiates it, and for
-#'     the Weibull and exponential families, whose hazards are proportional,
-#'     `"hazard_ratios"` gives \eqn{\exp(-\beta / \sigma)}{exp(-beta / sigma)}
-#'     with a delta-method interval. `"scales"` has \eqn{\sigma_k}{sigma_k}
-#'     and the shape \eqn{1 / \sigma_k}{1 / sigma_k}.}
-#'   \item{`"cox"`}{The hazard \eqn{h_k(t \mid x) = h_0(t) \exp(\alpha_k +
-#'     x'\beta_k)}{h_k(t | x) = h0(t) exp(alpha_k + x' beta_k)}, with
-#'     \eqn{\alpha_1 = 0}{alpha_1 = 0} and a non-parametric baseline hazard
-#'     shared by the classes: its cumulative hazard is a step function with a
-#'     jump at every distinct event time (Breslow), as in Mplus (`SURVIVAL`
-#'     with a non-parametric baseline, User's Guide example 7.30) and Latent
-#'     GOLD (`cox`). Coefficients are log hazard ratios; a class's
-#'     `(Intercept)` is its log hazard against class 1 at equal predictors.
-#'     `"baseline"` has the jumps. A baseline of its own for every class is
-#'     not offered: with the survival time as the only outcome, that
-#'     likelihood is maximized by giving each event time's jump to one class.}
-#'   \item{`"piecewise_exponential"`}{The same proportional hazards with a
-#'     parametric baseline that is constant between the cut points given in
-#'     `breaks`: \eqn{h_0(t) = h_j}{h0(t) = h_j} for \eqn{a_{j-1} < t \le
-#'     a_j}{a_(j-1) < t <= a_j}, the first interval starting at zero and the
-#'     last one open-ended (Friedman, 1982), as Mplus's `SURVIVAL = t (...)`
-#'     with `BASEHAZARD = ON` and Latent GOLD's `exponential upper = (...)`.
-#'     The hazards of the intervals are shared by the classes and counted
-#'     among the parameters (`coef()` has their logs, `log_baseline:1`, ...);
-#'     `"baseline"` has one row per interval. Without `breaks` the baseline is
-#'     one constant, the exponential model in its hazard metric. Every
-#'     interval must hold an event (`latents_bad_data` otherwise). Being
-#'     parametric, the model is identified without predictors.}
-#'   \item{`"discrete_survival"`}{The discrete-time model of Muthen and Masyn
-#'     (2005): the time is the number of the period (1, 2, ...) of the event
-#'     or the censoring, and the hazard of period \eqn{j} is \eqn{\mathrm{logit}\,
-#'     h_{kj}(x) = \tau_{kj} + x'\beta_k}{logit h_kj(x) = tau_kj + x' beta_k},
-#'     a free logit per class and period (terms `period1`, `period2`, ...).
-#'     The fit builds the person-period rows itself (Mplus's `DATA SURVIVAL`)
-#'     and is the binomial mixture regression of those rows with one class
-#'     per person, so every table of that model applies; `"hazards"` and
-#'     `"survival"` add each class's hazard and survival function per period.
-#'     Name the predictors in `common` for effects shared by the classes
-#'     (Mplus example 8.16). `constraints` fixes hazard logits and effects
-#'     ([latents-constraints]): a class with every period logit fixed at -15
-#'     and its effects at 0 is the long-term-survivor class of Muthen and
-#'     Masyn (2005), whose members never have the event.}
-#' }
-#' A predictor named in `common` has one coefficient for all classes. In
-#' `formula`, `.` stands for every column but those of `Surv()`, and
-#' `offset()` is honoured, in `formula` and in `membership` (where it is
-#' added to the logit of every class against the first). Classes are
-#' numbered by decreasing size, as in the other families.
-#' `get_results(fit, "survival", times = )` gives each class's survival
-#' function at the predictors' means (and the mean offset), with an interval
-#' taken on the log cumulative hazard, and `plot(fit)` draws it, a Cox curve
-#' as the step function it is; `plot(fit, what = "coefficients")`,
-#' [plot_trajectories()] and [plot_coefficients()] apply. `predict(fit,
-#' newdata, type = )` returns the most likely `"class"` or the `"posterior"`
-#' probabilities of rows with a time and an event indicator, or, with
-#' `times`, the `"survival"` probabilities of persons with the rows'
-#' predictors (over the classes and in each). For a discrete-time fit,
-#' `times` chooses the periods of the `"hazards"` and `"survival"` tables.
+#' @section Arguments of mixture_regression() for these models:
+#' This page documents survival families for [mixture_regression()]. See that
+#' help page for the full argument list and defaults.
 #'
-#' @section Estimation:
-#' The fit is computed with every predictor centred and scaled (the estimates
-#' and their covariance are carried back exactly), so it does not depend on
-#' the origin or the unit of a predictor. EM from several starts (`n_starts`
-#' random ones and, under `search = "informed"`, one that splits the rows on
-#' the residuals of the one-class regression): every start runs 50
-#' iterations, the three best run on until the log likelihood changes by
-#' less than `tol` per row and are finished by a quasi-Newton search on the
-#' log likelihood with its exact gradient. A start has converged when that
-#' search stopped by its own rule and no coordinate of the score, per row and
-#' in the standardized coordinates, exceeds 1e-5; `select_start =
-#' "converged"` puts the starts whose EM had already stopped among the three,
-#' and completes the others when none of the three converges. In the Cox
-#' model the M-step maximizes the weighted partial likelihood and updates the
-#' baseline by the weighted Breslow estimator (profile-likelihood EM). A
-#' start in which a class empties, or the scale of a class falls under
-#' `sqrt(min_variance)` times the standard deviation of the log event times
-#' (the likelihood is unbounded there), is set aside, whether EM or the
-#' quasi-Newton search reached that point.
-#' The log likelihood of a Cox fit is that of the step-function baseline, in
-#' which each event contributes its jump; Mplus reports the same likelihood
-#' with the jump divided by the time since the previous distinct observed
-#' time, a constant of the data. The baseline jumps are not counted in
-#' `n_parameters` or the information criteria (as in Mplus and Latent GOLD).
+#' * `formula`: Specifies the survival outcome `Surv(time, event)` and
+#'   predictors. The symbol `.` stands for every column in `data` except those
+#'   inside `Surv()`. The `offset()` term is supported, except by the
+#'   discrete-time family.
+#' * `membership`: Supplies covariates for class membership in a multinomial
+#'   logit model, with class 1 as the reference. An `offset()` term is added to
+#'   the logit of every class relative to class 1, except in the discrete-time
+#'   family, which does not use it.
+#' * `common`: Names predictors whose effects are shared across all classes
+#'   rather than estimated separately for each class.
+#' * `family`: Selects the survival model: `"weibull"`, `"exponential"`,
+#'   `"lognormal"`, `"loglogistic"`, `"cox"`, `"piecewise_exponential"`, or
+#'   `"discrete_survival"`.
+#' * `variance`: For the `"weibull"`, `"lognormal"`, and `"loglogistic"`
+#'   families, `"varying"` (the default) gives each class its own scale. The
+#'   `"equal"` setting shares the scale across classes.
+#' * `breaks`: Supplies cut points for the `"piecewise_exponential"` baseline
+#'   hazard.
 #'
-#' @section Standard errors:
-#' `vcov_type = "observed"` (default) inverts the observed information, the
-#' negative Jacobian of the exact score. For the Cox model the information
-#' includes the baseline jumps, and the covariance of the coefficients is
-#' the corresponding block of its inverse; with one class this is the
-#' covariance of the partial likelihood. `"robust"` is the sandwich with the
-#' rows' scores (it needs more rows than structural parameters; the baseline
-#' jumps are not counted); `"opg"` is available for the parametric families.
+#' @section When to use it:
+#' Use this model when your data record time to an event or right-censoring and
+#' you suspect unobserved subgroups have different timing patterns. A standard
+#' survival regression assumes one shared regression equation for everyone. A
+#' latent class survival model lets each class have its own regression, and it
+#' also supports discrete time periods via `"discrete_survival"`.
 #'
-#' @section Boundary fits:
-#' A warning of class `latents_boundary_fit` names the coefficients that are
-#' not an interior maximum: those of a class without an event of its own
-#' (fewer than one, weighting the events by their posterior probabilities),
-#' and a slope that runs off with a flat likelihood (separation; in the Cox
-#' model a monotone likelihood, every event at one end of a predictor); in
-#' discrete time, the logit of a period whose hazard is estimated at zero or
-#' one. They are reported where the search stopped, without standard error,
-#' interval or test, and the other parameters' errors are those of the model
-#' with them held; `fit` has the column `boundary`.
+#' @section How to ask for it:
+#' You switch on a survival mixture by passing a survival `family` to
+#' [mixture_regression()], as in this example call:
 #'
-#' @section Identification:
-#' A mixture of survival regressions is identified through the parametric
-#' form of the classes or through the predictors. A Cox or discrete-time
-#' mixture without any predictor or membership covariate is refused
-#' (`latents_not_identified`): a non-parametric baseline, or a free hazard
-#' per period, fits any survival curve with one class. With predictors these
-#' models are identified but often weakly: check the starts table, and
-#' expect wide intervals where classes overlap.
+#' ```
+#' fit <- mixture_regression(Surv(months, ended) ~ dose, data = followed,
+#'                           n_classes = 2, family = "weibull",
+#'                           n_starts = 2, seed = 1)
+#' ```
 #'
-#' @section Not supported:
+#' The options are described under Arguments.
+#'
+#' @section Reading the result:
+#' Call [get_results()] to inspect the main tables. The `"coefficients"` table
+#' has one row per class and term, with `estimate`, `std_error`, `statistic`,
+#' `p_value`, `conf_low`, and `conf_high`. The `"survival"` table has one row
+#' per class and time, with `survival`, `conf_low`, `conf_high`, and
+#' `cumulative_hazard`.
+#'
+#' Other tables are `"scales"`, `"hazard_ratios"`, `"time_ratios"`,
+#' `"baseline"`, `"classes"`, `"membership"`, `"fit"`, `"assignments"`, and
+#' `"starts"`. In `"baseline"`, one row is an event time for `"cox"` and an
+#' interval for `"piecewise_exponential"`. A `"discrete_survival"` fit has the
+#' tables of a [mixture_regression()] fit, and `"hazards"` and `"survival"`
+#' with one row per class and period.
+#'
+#' A coefficient in `"weibull"`, `"exponential"`, `"lognormal"`, and
+#' `"loglogistic"` is a difference in log time. In `"cox"`, coefficients are
+#' log hazard ratios, and a class `(Intercept)` is its log hazard relative to
+#' class 1 at equal predictors.
+#'
+#' @section Requirements:
+#' The package reads `Surv(time, event)` directly, so you do not need the
+#' survival package installed. Every variable in the call must exist in `data`.
+#' Times must be positive and finite.
+#'
+#' In `"cox"` fits, predictors cannot alias the baseline hazard, such as a
+#' constant or `0 +` with a factor. For `"piecewise_exponential"`, every
+#' interval in `breaks` must contain an event. A single-period discrete-time
+#' mixture is not identified beyond one class.
+#'
+#' @section Technical details:
+#' ## The model
+#'
+#' Class membership follows a multinomial logit model in the `membership`
+#' covariates, with class 1 as the reference. Classes are numbered in order of
+#' decreasing size. A fit with a nonzero `membership` offset keeps the order of
+#' its start.
+#'
+#' The `"weibull"`, `"exponential"`, `"lognormal"`, and `"loglogistic"`
+#' families are accelerated failure time models using the parametrization of
+#' `survival::survreg()`. Each follows `log T = x' beta_k + sigma_k e`, where
+#' `e` is standard extreme-value for Weibull, normal for lognormal, or logistic
+#' for loglogistic. For the exponential family, `sigma` is fixed at `1`, and
+#' there is no `"scales"` table. Setting `variance = "equal"` shares `sigma`
+#' across classes.
+#'
+#' Each coefficient is a difference in log time.
+#' `get_results(fit, "time_ratios")` exponentiates coefficients. For the
+#' proportional-hazards families, `"weibull"` and `"exponential"`,
+#' `"hazard_ratios"` returns `exp(-beta / sigma)` with a delta-method interval.
+#' `"scales"` reports `sigma_k` and, for Weibull and loglogistic, the shape
+#' `1 / sigma_k`.
+#'
+#' The `"cox"` family is a proportional hazards model with
+#' `h_k(t | x) = h0(t) exp(alpha_k + x' beta_k)`, `alpha_1 = 0`, and a shared
+#' non-parametric baseline hazard. Its cumulative hazard is a step function
+#' with a jump at each distinct event time (Breslow), matching Mplus
+#' (`SURVIVAL` with a non-parametric baseline, User's Guide example 7.30) and
+#' `cox` in Latent GOLD. Coefficients are log hazard ratios, and `"baseline"`
+#' returns the jumps.
+#'
+#' Separate class baselines are not offered: with the survival time as the only
+#' outcome, maximizing that likelihood gives each event time's jump to one
+#' class.
+#'
+#' The Cox log likelihood uses the step-function baseline. Mplus divides each
+#' jump by the time since the previous distinct observed time, which changes
+#' the log likelihood only by a constant of the data. Baseline jumps are
+#' excluded from `n_parameters` and information criteria, as in Mplus and
+#' Latent GOLD.
+#'
+#' The `"piecewise_exponential"` family is a proportional hazards model with a
+#' parametric baseline hazard that is constant between cut points in `breaks`.
+#' It uses `h0(t) = h_j` for `a_(j-1) < t <= a_j`, starting at zero and leaving
+#' the last interval open-ended (Friedman, 1982). This matches
+#' `SURVIVAL = t (...)` with `BASEHAZARD = ON` in Mplus and
+#' `exponential upper = (...)` in Latent GOLD. Interval hazards are shared
+#' across classes and counted among the parameters. `coef()` holds their logs
+#' (`log_baseline:1`, and so on), and `"baseline"` returns one row per
+#' interval. Without `breaks`, the baseline is one constant, matching the
+#' exponential model in hazard form. The piecewise exponential model is
+#' identified without predictors.
+#'
+#' The `"discrete_survival"` family is the discrete-time model of Muthen and
+#' Masyn (2005), where time is the period (`1, 2, ...`) of the event or
+#' censoring. Period `j` hazard follows `logit h_kj(x) = tau_kj + x' beta_k`
+#' with free logits per class and period (`period1`, `period2`, and so on).
+#'
+#' The fit builds person-period rows automatically (like Mplus `DATA SURVIVAL`)
+#' as a binomial mixture regression with one class per person, so its tables
+#' apply. `"hazards"` and `"survival"` add class hazard and survival functions
+#' by period. Predictors in `common` have shared effects (Mplus example 8.16).
+#' `constraints` fixes hazard logits and effects (see [latents-constraints]).
+#' `constraints` are supported by the discrete-time family only. Fixing period
+#' logits at `-15` and effects at `0` for one class gives the
+#' long-term-survivor class of Muthen and Masyn (2005), whose members never
+#' have the event.
+#'
+#' ## Working with fits and predictions
+#'
+#' Predictors in `common` estimate one coefficient across all classes.
+#' `get_results(fit, "survival", times = )` returns each class's survival
+#' function at predictor and offset means, with an interval on the log
+#' cumulative hazard. `plot(fit)` draws survival curves, including Cox step
+#' functions. `plot(fit, what = "coefficients")`, [plot_trajectories()], and
+#' [plot_coefficients()] also apply. `predict(fit, newdata, type = )` returns
+#' the most likely `"class"` or the `"posterior"` probabilities of rows with a
+#' time and an event indicator. With `type = "survival"` and `times`, it
+#' returns the survival probabilities of persons with the rows' predictors,
+#' over the classes and within each class.
+#'
+#' For discrete-time fits, `predict()` is that of the binomial regression of
+#' person-period rows, and `times` selects periods for `"hazards"` and
+#' `"survival"`.
+#'
+#' ## Unsupported features
+#'
 #' Sampling `weights`, `id` and `class_level` (several times per unit),
-#' `random`, `known_class`, `constraints`, delayed entry and interval
-#' censoring are refused with `latents_bad_argument`; a time that is not
-#' positive and finite, a Cox predictor aliased with the baseline hazard (a
-#' constant, or `0 +` with a factor) and a variable that `data` does not
-#' have with `latents_bad_data`. A discrete-time mixture with a single
-#' period is not identified beyond one class.
+#' `random`, `known_class`, delayed entry, and interval censoring are not
+#' supported.
 #'
-#' @return A fit of class `latents_survival_mixture` (for the discrete-time
-#'   family, `latents_discrete_survival`, which is also a
-#'   `latents_mixture_regression`). [get_results()] returns its tables, each
-#'   a data frame: `"coefficients"` (one row per class and term: `estimate`,
-#'   `std_error`, `statistic`, `p_value`, `conf_low`, `conf_high`),
-#'   `"scales"`, `"hazard_ratios"`, `"time_ratios"`, `"survival"` (one row
-#'   per class and time: `survival`, `conf_low`, `conf_high`,
-#'   `cumulative_hazard`), `"baseline"` (Cox: one row per event time;
-#'   piecewise exponential: one row per interval),
-#'   `"classes"`, `"membership"`, `"fit"`, `"assignments"` and `"starts"`.
-#'   `print()`, `summary()`, `plot()`, `predict()`, `as.data.frame()`,
-#'   `coef()`, `vcov()`, `confint()`, `logLik()`, `nobs()` and
-#'   [label_profiles()] apply.
+#' ## Starting values
 #'
+#' The discrete-time family is estimated as a binomial mixture regression. This
+#' section and the first part of the next describe the other families.
+#'
+#' Predictors are centered and scaled during estimation, then estimates and
+#' covariances are mapped back to the original scale so the fit does not depend
+#' on the origin or the unit of a predictor. Expectation-maximization (EM)
+#' alternates between assigning class weights and updating parameters. It runs
+#' from `n_starts` random starts. It adds one start splitting rows on one-class
+#' regression residuals when `search = "informed"`.
+#'
+#' Starts are set aside where a class empties or the scale drops below
+#' `sqrt(min_variance)` times the standard deviation of log event times, where
+#' the likelihood is unbounded.
+#'
+#' ## Convergence
+#'
+#' Each start runs up to 50 iterations. The three best starts continue until
+#' the log-likelihood change per row is below `tol`, then finish with
+#' quasi-Newton optimization using the exact gradient. Convergence requires the
+#' quasi-Newton stopping rule and no standardized score coordinate per row
+#' above `1e-5`. `select_start = "converged"` prioritizes starts that already
+#' stopped in EM, and finishes others if none of the three converges.
+#'
+#' In Cox fits, the M-step maximizes weighted partial likelihood and updates
+#' the baseline via the weighted Breslow estimator.
+#'
+#' ## Boundary fits
+#'
+#' Non-interior solutions trigger a boundary warning and, for continuous-time
+#' families, appear in the `boundary` column of `"fit"`. This covers classes
+#' with weighted event counts below one, slopes that run off with a flat
+#' likelihood under separation (in Cox models, every event at one end of a
+#' predictor), and discrete-time period hazards estimated at zero or one.
+#' Boundary terms are reported where the search stopped without standard
+#' errors, intervals, or tests. Other parameters use standard errors from
+#' holding those terms fixed.
+#'
+#' ## Identification
+#'
+#' Identification relies on parametric forms or covariates. Cox and
+#' discrete-time mixtures without predictors or membership covariates are not
+#' identified and are refused: a non-parametric baseline, or a free hazard per
+#' period, fits any survival curve with one class. With covariates,
+#' identification can still be weak, so inspect the starts table and expect
+#' wide intervals where classes overlap.
+#'
+#' ## Standard errors
+#'
+#' `vcov_type = "observed"` (the default) inverts the observed information
+#' matrix. In Cox fits, this matrix includes the baseline jumps, and with one
+#' class the coefficient covariance equals that of the partial likelihood.
+#' `"robust"` uses the sandwich estimator from row scores and requires more
+#' rows than structural parameters, excluding baseline jumps. `"opg"` is
+#' available for parametric families.
+#'
+#' @return
+#' The fitted mixture. Standard methods apply: `print()`, `summary()`,
+#' `plot()`, `predict()`, `as.data.frame()`, `coef()`, `vcov()`, `confint()`,
+#' `logLik()`, `nobs()`, and [label_profiles()].
 #' @references
-#' Asparouhov, T., Masyn, K., & Muthen, B. (2006). Continuous time survival
-#' in latent variable models. Proceedings of the Joint Statistical Meeting,
-#' ASA Section on Biometrics, 180-187.
+#' Asparouhov, T., Masyn, K., & Muthen, B. (2006). Continuous time survival in
+#' latent variable models. Proceedings of the Joint Statistical Meeting, ASA
+#' Section on Biometrics, 180-187.
 #'
-#' Breslow, N. E. (1972). Contribution to the discussion of the paper by
-#' D. R. Cox. Journal of the Royal Statistical Society, Series B, 34,
-#' 216-217.
+#' Breslow, N. E. (1972). Contribution to the discussion of the paper by D. R.
+#' Cox. Journal of the Royal Statistical Society, Series B, 34, 216-217.
 #'
 #' Friedman, M. (1982). Piecewise exponential models for survival data with
 #' covariates. The Annals of Statistics, 10(1), 101-113.
@@ -174,8 +252,8 @@
 #'
 #' Muthen, B., & Masyn, K. (2005). Discrete-time survival mixture analysis.
 #' Journal of Educational and Behavioral Statistics, 30(1), 27-58.
-#'
-#' @seealso [mixture_regression()] for the arguments.
+#' @seealso
+#' [mixture_regression()] for the arguments.
 #' @examples
 #' \donttest{
 #' set.seed(1)

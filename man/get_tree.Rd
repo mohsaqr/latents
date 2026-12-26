@@ -2,41 +2,40 @@
 % Please edit documentation in R/wildcards.R
 \name{get_tree}
 \alias{get_tree}
-\title{Get how the classes of each candidate split into the classes of the next, as
-a table}
+\title{Get how the classes of each candidate split into the classes of the next, as a table}
 \usage{
 get_tree(x)
 }
 \arguments{
-\item{x}{An enumeration grid of any kind, from \code{\link[=enumerate_lpa]{enumerate_lpa()}},
-\code{\link[=enumerate_lca]{enumerate_lca()}}, \code{\link[=enumerate_classes]{enumerate_classes()}} or \code{\link[=enumerate_regressions]{enumerate_regressions()}}.}
+\item{x}{An enumeration grid from \code{\link[=enumerate_lpa]{enumerate_lpa()}}, \code{\link[=enumerate_lca]{enumerate_lca()}},
+\code{\link[=enumerate_classes]{enumerate_classes()}}, or \code{\link[=enumerate_regressions]{enumerate_regressions()}}. It needs at least two
+candidates that can form a tree. A grid over distributions is not accepted.}
 }
 \value{
-A data frame with one row per flow, that is, per pair of a class
-of one candidate and a class of the next, and the columns:
+A data frame with one row per flow between a class of one candidate and a
+class of the next, with these columns:
 \itemize{
-\item \code{tree}: the name of the tree. A grid can hold several trees, for
-example one per covariance structure;
-\item \code{level}: \code{"individuals"} when the cases are divided into profiles or
-classes, \code{"groups"} when the groups are divided into group classes;
-\item \code{from_candidate}, \code{from_class}, \code{from_share}: the smaller candidate,
-one of its classes and that class's share of the units;
-\item \code{to_candidate}, \code{to_class}, \code{to_share}: the same for the next
-candidate;
-\item \code{mass}: the share of all units that goes from \code{from_class} to
-\code{to_class};
-\item \code{share_of_from}: \code{mass} as a share of \code{from_class};
-\item \code{share_of_to}: \code{mass} as a share of \code{to_class}.
+\item \code{tree}: Name of the tree, since a grid can hold several trees such as one
+per covariance structure.
+\item \code{level}: \code{"individuals"} when cases split into profiles or classes, or
+\code{"groups"} when groups split into group classes, which is the case for a
+grid of group-class families.
+\item \code{from_candidate}: Name of the smaller candidate.
+\item \code{from_class}: Class label in the smaller candidate.
+\item \code{from_share}: Share of all units in \code{from_class}.
+\item \code{to_candidate}: Name of the next, larger candidate.
+\item \code{to_class}: Class label in the next candidate.
+\item \code{to_share}: Share of all units in \code{to_class}.
+\item \code{mass}: Share of all units that goes from \code{from_class} to \code{to_class}.
+\item \code{share_of_from}: \code{mass} expressed as a share of \code{from_class}.
+\item \code{share_of_to}: \code{mass} expressed as a share of \code{to_class}.
 }
-
-Errors: \code{latents_no_tree} when the grid has fewer than two candidates
-that can form a tree; \code{latents_not_a_fit} when \code{x} is not an
-enumeration grid.
 }
 \description{
-\code{get_tree()} returns the flows that \code{\link[=plot_tree]{plot_tree()}} plots, as a table: for each
-pair of consecutive candidates of a tree, how much of each class of the
-smaller candidate goes to each class of the larger one.
+\code{get_tree()} returns the class-splitting flows plotted by \code{\link[=plot_tree]{plot_tree()}} as a
+table. For each pair of consecutive candidates in a tree, it shows how much
+of each class in the smaller candidate moves into each class in the larger
+candidate.
 }
 \examples{
 grid <- enumerate_lpa(faithful, c("eruptions", "waiting"),

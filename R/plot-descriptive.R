@@ -175,48 +175,51 @@ utils::globalVariables(c("base", "top", "lower", "upper", "middle", "variable",
 
 #' Plot how each variable's spread divides between and within groups
 #'
-#' `plot_icc()` plots, for each variable, the standard deviation of the group
-#' means and the standard deviation of the values around their own group's
-#' mean, joined by a bar, and labels each variable with its intraclass
-#' correlation.
+#' @description
+#' `plot_icc()` draws a dot-and-bar summary of how each variable's spread
+#' divides between and within groups, and labels each row with its intraclass
+#' correlation. It helps researchers check whether groups have enough
+#' between-group variation to support multilevel profile modeling.
 #'
 #' @details
-#' One row per variable, ordered by the intraclass correlation, the highest at
-#' the top. The circle is the standard deviation between groups, the triangle
-#' the standard deviation within groups; the two also differ in colour. The
-#' label on the right is the intraclass correlation, the share of the
-#' variance that lies between groups. Every number is the one
-#' [descriptives()] reports for the same data, which also documents how each
-#' is estimated; missing values are left out variable by variable.
+#' The chart places one variable per row, ordered from the highest intraclass
+#' correlation at the top. A circle marks the between-group standard deviation
+#' (of the group means), a triangle marks the within-group standard deviation
+#' (of the values around their own group's mean), and a bar joins them. The two
+#' use different colors. The label on the right shows the intraclass
+#' correlation, which is the share of variance between groups.
 #'
-#' A multilevel profile analysis needs variance between groups: an ICC(1)
-#' near zero leaves the groups nothing to differ in.
+#' All values match [descriptives()] for the same data, including its
+#' estimation rules, and missing values are omitted variable by variable. Each
+#' variable needs at least two groups and values that vary. When a
+#' [descriptives()] result was computed with `by`, the plot shows one panel per
+#' stratum, with the variables ordered by their average intraclass correlation.
+#' A multilevel profile analysis needs between-group variance, and an ICC(1)
+#' near zero means that the groups hardly differ in the mean of that variable.
+#' They can still differ in other variables or in how common each profile is.
+#' The estimate can be slightly negative, which also means no difference
+#' between groups.
 #'
-#' @param x A data frame, with `vars` and `id` naming its columns; a
-#'   two-level profile fit that [descriptives()] accepts (from [multilpa()] or
-#'   [lta()]), which is drawn on its own indicators and groups; or a
-#'   [descriptives()] result computed with `id`, which is drawn as it stands
-#'   (one panel per stratum when it was computed with `by`).
-#' @param vars For a data frame: the numeric columns to draw; `NULL`
-#'   (default) draws every numeric column except `id`.
-#' @param id For a data frame: the column that identifies the groups.
-#' @param main,subtitle Title and subtitle of the plot. `NULL` (default)
-#'   keeps the plot's own text.
-#' @return A ggplot object.
-#'
-#'   Errors: `latents_bad_argument` for a data frame without `id`, or a fit
-#'   given `vars` or `id`; `latents_bad_data` for a column `x` does not have,
-#'   a non-numeric column, or a variable with no observed value;
-#'   `latents_nothing_to_plot` for a single-level fit or one without
-#'   continuous indicators; `latents_not_a_fit` for any other object;
-#'   `latents_missing_package` when ggplot2 is not installed.
+#' @param x The data or summary to plot. Supply a data frame with `vars` and
+#'   `id`, a two-level profile fit accepted by [descriptives()] (from
+#'   [multilpa()] or [lta()]), or a [descriptives()] result computed with `id`. A
+#'   fit is drawn on its own continuous indicators and groups, so `vars` and `id`
+#'   are given with a data frame only.
+#' @param vars Numeric columns to plot when `x` is a data frame. The default
+#'   `NULL` uses every numeric column except `id`.
+#' @param id Column name identifying groups, required when `x` is a data frame.
+#' @param main,subtitle Title and subtitle text for the plot. The default
+#'   `NULL` keeps the plot's own labels.
+#' @return
+#' A ggplot object.
 #' @references
 #' Bliese, P. D. (2000). Within-group agreement, non-independence, and
-#' reliability: Implications for data aggregation and analysis. In K. J.
-#' Klein & S. W. J. Kozlowski (Eds.), *Multilevel theory, research, and
-#' methods in organizations* (pp. 349-381). Jossey-Bass.
-#' @seealso [descriptives()] for the same numbers as a table;
-#'   [plot_group_means()] and [plot_raincloud()].
+#' reliability: Implications for data aggregation and analysis. In K. J. Klein
+#' & S. W. J. Kozlowski (Eds.), _Multilevel theory, research, and methods in
+#' organizations_ (pp. 349-381). Jossey-Bass.
+#' @seealso
+#' [descriptives()] for the same numbers as a table; [plot_group_means()] and
+#' [plot_raincloud()].
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
 #' plot_icc(course_engagement, vars = c("browse", "lectures", "forum_read"),
 #'          id = "student")
@@ -301,68 +304,75 @@ plot_icc <- function(x, vars = NULL, id = NULL, main = NULL, subtitle = NULL) {
                                                        colour = "grey15"))
 }
 
-#' Plot each group's mean of each variable, ranked, with its spread and the
-#' distribution of the group means
+#' Plot each group's mean of each variable, ranked, with its spread and the distribution of the group means
 #'
-#' `plot_group_means()` plots, in one panel per variable, every group's mean
-#' as a point, the groups ranked up the vertical axis from the lowest mean to
-#' the highest, with a line over the middle 80% of the group's values, from
-#' its 10th to its 90th percentile. Below the groups sits the density of the
-#' group means.
+#' @description
+#' `plot_group_means()` draws one panel per variable to show how groups compare
+#' on their average values and spread. Each group appears as a point at its
+#' mean, ordered from lowest to highest up the vertical axis. A horizontal line
+#' spans the group's middle 80% of values, and a density curve below the groups
+#' shows how the group means are distributed.
 #'
 #' @details
-#' The panel separates the two parts of a variable's spread. Each group's line
-#' is its spread around its own mean: the variation within groups. The
-#' density along the bottom is the distribution of the group means: the
-#' variation between groups. A narrow density under long lines is a variable
-#' that differs little between groups; a wide density under short lines
-#' differs mostly between them.
+#' Each panel separates within-group spread from between-group differences. The
+#' horizontal line for a group shows its spread around its own mean, while the
+#' density curve at the bottom shows how the group means vary. A narrow density
+#' beneath long lines indicates little difference between groups, whereas a
+#' wide density beneath short lines indicates mostly between-group differences.
 #'
-#' Two vertical lines mark two means, which differ when the groups have
-#' different numbers of values. The orange dashed line, which also crosses the
-#' density, is the mean of the group means, each group counted once: the
-#' centre of the between-group distribution. The grey line is the grand
-#' mean, the mean of all the values, each value counted once, which is the
-#' group means weighted by their sizes. Both values are printed in the panel,
-#' in their lines' colours and named in words; `mean_labels` chooses where,
-#' and `digits` how many decimals.
+#' Two vertical reference lines highlight two overall averages, which diverge
+#' when groups have unequal sizes. An orange dashed line, which also crosses
+#' the density, marks the mean of the group means so each group counts once. A
+#' grey line marks the grand mean across all values so each observation counts
+#' once, matching the group means weighted by group size. Both values appear in
+#' text colored to match their lines and named in words, placed by
+#' `mean_labels` and rounded by `digits`.
 #'
-#' The line is a percentile range, not a standard deviation either side of
-#' the mean, so it stays within the observed values and shows their skew: on
-#' ratings piled up at zero it runs from the floor into the tail, where a
-#' standard deviation would run below zero.
+#' Each group's line runs from the 10th to the 90th percentile rather than plus
+#' or minus one standard deviation. Percentile bounds stay inside the observed
+#' range and reveal skewness, such as ratings piled at zero extending upward
+#' into a tail.
 #'
-#' The density is a Gaussian kernel density of the group means
-#' ([stats::bw.nrd0()] bandwidth), reflected at the smallest and largest
-#' observed value (Silverman, 1986) so that means piled up at a bound peak
-#' there; it is drawn over the range of the group means.
+#' The density curve is a Gaussian kernel estimate of the group means using the
+#' `stats::bw.nrd0()` bandwidth. It is reflected at the minimum and maximum
+#' observed values (Silverman, 1986) so that means piled up at a bound peak
+#' there, and it spans the range of the group means.
 #'
-#' A group's mean and percentiles use its observed values of the variable; a
-#' group with one value has no line, and a group with none is left out of
-#' that panel. The density needs at least two distinct group means and is
-#' left out of a panel that has fewer.
+#' Calculations use each group's observed values for that variable. A group
+#' with one value has no line, and a group with no observed values is omitted
+#' from that panel. The density curve requires at least two distinct group
+#' means and is omitted when fewer are present.
 #'
-#' @param x A data frame, with `vars` and `id` naming its columns, or a
-#'   two-level profile fit that [descriptives()] accepts (from [multilpa()] or
-#'   [lta()]), which is drawn on its own indicators and groups.
-#' @inheritParams plot_icc
-#' @param mean_labels Where the two means are printed: `"corner"` (default)
-#'   writes both in each panel's top-left corner, `"line"` beside their own
-#'   lines at the top of the panel, `"title"` in the panel title, `"below"`
-#'   under the density where the lines end, and `"none"` leaves them out.
-#' @param digits Decimal places of the printed means. `NULL` (default)
-#'   chooses them per variable from its standard deviation, three significant
-#'   digits of it: one decimal for ratings on 0 to 100.
-#' @return A ggplot object.
-#'
-#'   Errors: as [plot_icc()], except that a variable needs only one group;
-#'   `latents_bad_argument` for a `mean_labels` or `digits` it cannot use.
+#' @param x Supplies the data to plot, either as a data frame or as a two-level
+#'   profile fit accepted by [descriptives()] (from [multilpa()] or [lta()]).
+#'   When `x` is a fit object, the function uses its continuous indicators and
+#'   groups, and `vars` and `id` are left out. When `x` is a data frame, `vars`
+#'   and `id` identify the columns to use.
+#' @param vars Names the numeric columns to plot when `x` is a data frame. The
+#'   default `NULL` selects every numeric column except `id`.
+#' @param id Names the column that identifies groups when `x` is a data frame.
+#' @param main Sets the overall plot title. The default `NULL` keeps the
+#'   function's own title.
+#' @param subtitle Sets the overall plot subtitle. The default `NULL` keeps the
+#'   function's own subtitle.
+#' @param mean_labels Chooses where the two overall means are printed in each
+#'   panel. The default `"corner"` places both in the top-left corner, `"line"`
+#'   places them beside their lines at the top, `"title"` puts them in the panel
+#'   title, `"below"` puts them under the density where the lines end, and
+#'   `"none"` omits them.
+#' @param digits Sets how many decimal places are printed for the two means.
+#'   The default `NULL` picks decimal places per variable from three significant
+#'   digits of its standard deviation, which gives one decimal place for 0 to 100
+#'   ratings.
+#' @return
+#' A ggplot object.
 #' @references
-#' Silverman, B. W. (1986). *Density estimation for statistics and data
-#' analysis*. Chapman and Hall.
-#' @seealso [plot_icc()] for the same spread summarised by variable;
-#'   [plot_group_series()] for the groups' values in order;
-#'   [descriptives()] for the numbers.
+#' Silverman, B. W. (1986). _Density estimation for statistics and data
+#' analysis_. Chapman and Hall.
+#' @seealso
+#' [plot_icc()] for the same spread summarised by variable;
+#' [plot_group_series()] for the groups' values in order; [descriptives()] for
+#' the numbers.
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
 #' plot_group_means(course_engagement, vars = c("browse", "lectures"),
 #'                  id = "student")
@@ -487,8 +497,6 @@ plot_group_means <- function(x, vars = NULL, id = NULL, main = NULL,
 }
 
 #' @rdname descriptives
-#' @param main,subtitle Title and subtitle of the plot. `NULL` (default)
-#'   keeps the plot's own text.
 #' @export
 plot.latents_descriptives <- function(x, main = NULL, subtitle = NULL, ...) {
   .latents_warn_unused_arguments(list(...), "plot()", "It takes `main` and `subtitle`.")
@@ -613,55 +621,67 @@ plot.latents_descriptives <- function(x, main = NULL, subtitle = NULL, ...) {
   data.frame(x = d$x, y = 3 * d$y)
 }
 
-#' Plot every group's series of values as a moving average, with the values
-#' and the group means as dots in the margins
+#' Plot every group's series of values as a moving average
 #'
-#' `plot_group_series()` draws, for each variable in its own panel, every
-#' group's values in order as one line, smoothed by a moving average, with
-#' one dot per value in the left margin and one dot per group, at its mean,
-#' in the right margin.
+#' @description
+#' `plot_group_series()` draws each group's values in order as a smoothed line,
+#' with marginal dot displays that separate overall variation from group-level
+#' means. Researchers use it to inspect longitudinal trajectories across many
+#' groups without losing track of where each group sits relative to the rest.
+#' Each variable appears in its own panel, with one dot per value in the left
+#' margin and one dot per group at its mean in the right margin.
 #'
 #' @details
-#' Each line is the centred moving average of one group's values, taken in
-#' their order; the window shrinks at the two ends of a series. A line's
-#' colour is where its group's mean stands among the group means of that
-#' variable, from blue (lowest) through green to orange (highest), and the
-#' lines are lighter the more groups there are. A panel ends at the occasion
-#' where 95% of the groups have ended; the margins hold all the values.
+#' Each group's line is a centred moving average computed over its non-missing,
+#' finite values in order. At the start and end of a series, the window shrinks
+#' so the line still covers the full span. Line colour encodes a group's rank
+#' among group means on that variable, running from blue (lowest) through green
+#' to orange (highest). Line opacity decreases as group count grows
+#' (`min(0.6, max(0.05, 25 / n_groups))`), keeping dense overlays legible.
 #'
-#' The left margin has one dot per value, in its group's colour, spread
-#' sideways in the shape of the values' density; it holds the variation
-#' within and between groups. The right margin has one dot per group at its
-#' mean, stacked over 50 bins of the value axis; it holds the variation
-#' between groups alone.
+#' A **representative set** groups series by their rank on the variable's mean
+#' and averages their smoothed lines at each occasion. A representative line
+#' stops at any occasion where fewer than `max(3, 0.2 * n_groups / sets)`
+#' groups remain, and the overall `"mean"` line stops where fewer than
+#' `max(3, 0.2 * n_groups)` groups have values.
 #'
-#' Each panel has its own value axis and its variable's name inside it.
-#' Without `time`, a group's values are taken in the order of its rows.
+#' Each panel ends at the 95th percentile of group end occasions, so a few
+#' unusually long series are clipped on the lines while the margins retain all
+#' values. The left margin places one dot per value inside the density outline,
+#' showing within- and between-group spread. The right margin stacks one dot
+#' per group at its mean across `50` bins, showing between-group spread alone.
+#' Each panel uses its own vertical scale with the variable label placed inside
+#' the top of the panel.
 #'
-#' @param x A data frame, with `vars` and `id` naming its columns, or a
-#'   two-level profile fit that [descriptives()] accepts (from [multilpa()] or
-#'   [lta()]), which is drawn on its own indicators and groups.
-#' @inheritParams plot_icc
+#' @param x The input data frame or fitted two-level profile model. Supply a
+#'   data frame together with `vars` and `id`, or pass a fit accepted by
+#'   [descriptives()] from [multilpa()] or [lta()] to plot its indicators and
+#'   groups.
+#' @param vars The numeric columns to plot when `x` is a data frame. The
+#'   default `NULL` selects every numeric column except `id`.
+#' @param id The column in `x` that identifies the groups when `x` is a data
+#'   frame.
 #' @param time Optional name of a numeric column that orders each group's
-#'   values and places them on the x-axis. `NULL` (the default) uses the
-#'   order of each group's rows, numbered from one. A fitted model is always
-#'   drawn in row order.
-#' @param smooth Number of values in the centred moving average: an odd whole
-#'   number (default 7). `1` draws the values themselves.
-#' @param representative The representative lines of each variable: a number
-#'   of sets (default `0`, none), `"mean"` or `"mean_sd"`. With a
-#'   number, the groups are split by their mean into that many sets of equal
-#'   size, and each set's bold line is the average of its groups' lines at
-#'   each occasion. `"mean"` draws the mean of all the values at each
-#'   occasion; `"mean_sd"` adds a dashed line one standard deviation either
-#'   side, kept within the range of the values. A line stops where fewer than
-#'   a fifth of its groups (or fewer than three) have a value.
-#' @return A ggplot object.
-#'
-#'   Errors: as [plot_icc()]; `latents_bad_argument` for a `time` column that
-#'   is missing or not numeric, for `smooth` that is not an odd whole
-#'   number, or for `representative` that is none of these.
-#' @seealso [plot_group_means()] for every group's mean and spread, ranked.
+#'   values and sets the horizontal axis. The default `NULL` uses the order of
+#'   each group's rows, numbered from `1`, and a fitted model always uses row
+#'   order.
+#' @param smooth Number of values in the centred moving average, given as an
+#'   odd whole number of `1` or more. The default is `7`; setting `1` plots the
+#'   raw values without smoothing.
+#' @param representative Summary lines overlaid on each panel. The default `0`
+#'   draws none; a whole number from `1` to `8` splits groups by their mean into
+#'   that many equal-sized sets and draws the average line of each set; `"mean"`
+#'   draws the overall mean at each occasion; `"mean_sd"` adds dashed lines one
+#'   standard deviation above and below that mean, clamped to the observed value
+#'   range.
+#' @param main Optional plot title. The default `NULL` keeps the plot's
+#'   built-in title.
+#' @param subtitle Optional plot subtitle. The default `NULL` keeps the plot's
+#'   built-in subtitle.
+#' @return
+#' A ggplot object.
+#' @seealso
+#' [plot_group_means()] for every group's mean and spread, ranked.
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
 #' plot_group_series(course_engagement, vars = c("browse", "lectures"),
 #'                   id = "student")

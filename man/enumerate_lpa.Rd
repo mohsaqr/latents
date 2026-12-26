@@ -2,8 +2,7 @@
 % Please edit documentation in R/lpa.R
 \name{enumerate_lpa}
 \alias{enumerate_lpa}
-\title{Fit latent profile models with different numbers of profiles and covariance
-structures, and compare them}
+\title{Fit latent profile models with different numbers of profiles and covariance structures, and compare them}
 \usage{
 enumerate_lpa(
   data,
@@ -16,118 +15,122 @@ enumerate_lpa(
 )
 }
 \arguments{
-\item{data}{A data frame with one row per observation.}
+\item{data}{A data frame containing one row per observation. There is no
+default. Changing it switches the dataset analysed by every candidate model.}
 
-\item{vars}{Names of the indicator columns.}
+\item{vars}{Names of the indicator columns in \code{data}. There is no default.
+Changing it selects which observed variables define the profiles.}
 
-\item{n_profiles}{Numbers of profiles to compare, specified as positive
-integers. Default \code{1:4}.}
+\item{n_profiles}{Numbers of profiles to compare, given as positive
+integers. The default is \code{1:4}. Changing it expands or narrows the grid of
+candidate profile counts.}
 
-\item{model}{The covariance structures to fit at every number of
-profiles; each structure with each number of profiles is one candidate.
+\item{model}{Covariance structures to cross with every value in
+\code{n_profiles}, forming one candidate per pair. The default is \code{"basic"},
+which fits \code{"EEI"} (shared variances, uncorrelated indicators), \code{"VVI"}
+(profile-specific variances, uncorrelated indicators), \code{"EEE"} (shared
+covariance matrix), and \code{"VVV"} (profile-specific covariance matrices).
+Other options are:
 \itemize{
-\item \code{"basic"} (default): four structures. \code{"EEI"}: the profiles share
-their variances and the indicators are uncorrelated within a profile.
-\code{"VVI"}: each profile has its own variances, still uncorrelated.
-\code{"EEE"}: the profiles share one covariance matrix. \code{"VVV"}: each
-profile has its own covariance matrix.
-\item \code{"all"}: all fourteen structures of mclust.
-\item One or more of the codes \code{"EII"}, \code{"VII"}, \code{"EEI"}, \code{"VEI"}, \code{"EVI"},
-\code{"VVI"}, \code{"EEE"}, \code{"VEE"}, \code{"EVE"}, \code{"VVE"}, \code{"EEV"}, \code{"VEV"},
-\code{"EVV"}, \code{"VVV"}: those structures only. \code{\link[=multilpa]{multilpa()}} explains the
-three letters.
-\item \code{NULL}: no structures are crossed, and every candidate has the
-structure \code{\link[=multilpa]{multilpa()}} fits by default (\code{"VVI"}).
-}
+\item \code{"all"}: Fits all fourteen covariance structures of mclust.
+\item One or more structure codes from \code{"EII"}, \code{"VII"}, \code{"EEI"}, \code{"VEI"},
+\code{"EVI"}, \code{"VVI"}, \code{"EEE"}, \code{"VEE"}, \code{"EVE"}, \code{"VVE"}, \code{"EEV"}, \code{"VEV"},
+\code{"EVV"}, and \code{"VVV"}: Fits only those specified structures.
+\item \code{NULL}: Does not cross structures and uses the default \code{"VVI"} structure
+for every candidate. You can also pass \code{variance_model},
+\code{covariance_model}, \code{volume}, \code{shape}, or \code{orientation} in \code{...} to set
+one structure for all candidates, in which case \code{model} must be omitted.
+}}
 
-Giving \code{variance_model}, \code{covariance_model}, \code{volume}, \code{shape} or
-\code{orientation} in \code{...} sets one structure for every candidate; \code{model}
-must then be left out.}
-
-\item{...}{Further arguments for \code{\link[=multilpa]{multilpa()}}, used for every candidate,
-such as \code{missing} (\code{"error"} or \code{"fiml"}), \code{n_starts}, \code{seed},
-\code{boundary} (\code{"allow"} or \code{"exclude"}) and \code{categorical}. \code{id} and
-\code{n_group_classes} are not accepted. \code{cv}, a number of folds, adds the
-cross-validated log likelihood of every candidate, as in
+\item{...}{Additional arguments forwarded to every candidate fit, such as
+\code{missing} (\code{"error"} or \code{"fiml"}), \code{n_starts}, \code{seed}, \code{boundary} (\code{"allow"}
+or \code{"exclude"}), and \code{categorical}. The arguments \code{id}, \code{n_group_classes},
+and \code{known_class} are not accepted. \code{cv}, a number of folds, adds
+cross-validated log likelihoods for each candidate, as in
 \code{\link[=enumerate_classes]{enumerate_classes()}}.}
 
-\item{defaults}{As in \code{\link[=lpa]{lpa()}}, for every candidate: \code{"latents"} (default),
-or \code{"mplus"}. Under \code{"mplus"} every candidate has equal
-variances unless \code{model} (or a structure in \code{...}) is given; each
-candidate records the preset.}
+\item{defaults}{Preset rule for normal-distribution runs, choosing
+\code{"latents"} (default) or \code{"mplus"}. Under \code{"mplus"}, candidates use equal
+variances unless \code{model} or a structure argument in \code{...} is supplied, and
+each candidate records the preset. It cannot be supplied when \code{distribution}
+is not \code{"normal"}.}
 
-\item{distribution}{The distributions of the indicators within a profile
-to cross with the numbers of profiles and the structures: one or more of
-\code{"normal"} (default), \code{"t"}, \code{"skew_normal"} and \code{"skew_t"}, as in
-\code{\link[=lpa]{lpa()}}. With \code{"normal"} alone the grid is the one described above. Any
-other value gives a grid over distributions: a skewed or heavy-tailed
-scale is fitted by normal profiles as several profiles (Bauer and Curran
-2003), and the grid shows whether the number of profiles the criteria
-prefer is still preferred when a profile may be skewed or heavy-tailed.
-Such a grid fits the structures \code{"EEI"}, \code{"VVI"}, \code{"EEE"} and \code{"VVV"}
-(\code{model = "basic"} is all four, \code{NULL} is \code{"VVI"}), needs complete data,
-and takes \code{n_starts}, \code{max_iter}, \code{tol}, \code{seed}, \code{df}, \code{min_variance}
-and \code{boundary} in \code{...}, as \code{\link[=lpa]{lpa()}} does for those distributions; a
-candidate that ended on a bound has \code{boundary} \code{TRUE} in the table of
-candidates.}
+\item{distribution}{Within-profile indicator distributions to cross with
+\code{n_profiles} and \code{model}, chosen from \code{"normal"} (default), \code{"t"},
+\code{"skew_normal"}, and \code{"skew_t"}. Using \code{"normal"} alone keeps the standard
+grid above, whereas including any other distribution builds a distributional
+comparison grid.}
 }
 \value{
-An object of class \code{multilpa_enumeration}, as \code{\link[=enumerate_classes]{enumerate_classes()}}
-returns. \code{\link[=get_candidates]{get_candidates()}} (also \code{\link[=as.data.frame]{as.data.frame()}}) gives one row per
-candidate with its log likelihood, information criteria, entropy,
-convergence and replication; \code{\link[=get_best]{get_best()}} and \code{\link[=summary]{summary()}} the candidate
-with the lowest value of each criterion; \code{\link[=plot]{plot()}} the criteria against
-the number of profiles; and \code{\link[=get_candidate]{get_candidate()}} one fitted candidate, a
-\code{multilpa} fit. A candidate that could not be fitted keeps its row,
-with \code{NA} values.
+For \code{"normal"} runs, returns an enumeration object whose candidate table is
+available through \code{\link[=get_candidates]{get_candidates()}} or \code{as.data.frame()}. Each row lists
+log likelihood, information criteria, entropy, convergence, and replication,
+with \code{NA} values for candidates that could not be fitted. \code{\link[=get_best]{get_best()}} and
+\code{summary()} return the lowest-scoring candidate per criterion, \code{plot()}
+plots criteria against \code{n_profiles}, and \code{\link[=get_candidate]{get_candidate()}} extracts one
+fitted candidate.
 
-A grid over distributions has the class
-\code{latents_distribution_enumeration}. Every candidate is the fit \code{\link[=lpa]{lpa()}}
-returns for its number of profiles, structure and distribution.
-\code{\link[=get_candidates]{get_candidates()}} (also \code{\link[=as.data.frame]{as.data.frame()}}) has one row per candidate:
-\code{candidate} (its name, such as \code{"profiles2_VVI_skew_t"}), \code{n_profiles},
-\code{distribution}, \code{model}, \code{log_likelihood}, \code{n_parameters}, \code{aic}, \code{bic}
-and \code{sabic} (computed from the number of rows in one way for every
-distribution), \code{entropy}, \code{smallest_profile} (the smallest profile
-share), \code{min_df} (the smallest degrees of freedom of a t or skew-t
-candidate), \code{converged}, \code{n_best_replicated} and \code{error}. \code{\link[=get_best]{get_best()}}
-(also \code{\link[=summary]{summary()}}) has one row per criterion and scope: \code{criterion},
-\code{among} (\code{"all"}, or a distribution: the candidate that criterion
-prefers among the candidates of that distribution), \code{candidate},
-\code{n_profiles}, \code{distribution}, \code{model}, \code{value} and \code{unfinished_below}. The
-choice is among the converged candidates; a candidate that ran out of
-iterations has criteria above their final values, and \code{unfinished_below}
-names the lowest one that is below the chosen value all the same (the
-chosen candidate is then not the best of its scope; raise \code{max_iter}),
-\code{NA} when there is none. \code{\link[=plot]{plot()}} draws BIC
-against the number of profiles, a line per distribution, and
-\code{\link[=get_candidate]{get_candidate()}} returns one fit by its name.
+For grids over distributions, returns an enumeration object in which every
+candidate is the fit \code{\link[=lpa]{lpa()}} returns for its number of profiles, structure,
+and distribution. Candidate tables from \code{\link[=get_candidates]{get_candidates()}} or
+\code{as.data.frame()} include these columns:
+\itemize{
+\item \code{candidate}: Candidate label, such as \code{"profiles2_VVI_skew_t"}.
+\item \code{n_profiles}: Number of profiles in the candidate.
+\item \code{distribution}: Within-profile distribution name.
+\item \code{model}: Covariance structure code.
+\item \code{log_likelihood}: Fitted log likelihood.
+\item \code{n_parameters}: Number of estimated parameters.
+\item \code{aic}, \code{bic}, \code{sabic}: Information criteria computed from row count in one
+way across distributions.
+\item \code{entropy}: Classification entropy.
+\item \code{smallest_profile}: Smallest profile mixing proportion.
+\item \code{min_df}: Smallest degrees of freedom for a \code{t} or \code{skew_t} candidate.
+\item \code{converged}: Convergence indicator.
+\item \code{boundary}: Whether the candidate ended on a parameter bound.
+\item \code{n_best_replicated}: Number of starts reaching the best log likelihood.
+\item \code{error}: Error message if fitting failed.
+}
+
+\code{\link[=get_best]{get_best()}} and \code{summary()} return one row per criterion and scope with
+columns \code{criterion}, \code{among} (\code{"all"} or a single distribution),
+\code{candidate}, \code{n_profiles}, \code{distribution}, \code{model}, \code{value}, and
+\code{unfinished_below}. Selection runs over converged candidates, while
+\code{unfinished_below} names the lowest unconverged candidate that is below the
+chosen value (or \code{NA} if none), signalling that \code{max_iter} should be raised.
+\code{plot()} draws \code{bic} against \code{n_profiles} with one line per distribution and
+one panel per structure, and \code{\link[=get_candidate]{get_candidate()}} returns one fit by name.
 }
 \description{
-\code{enumerate_lpa()} fits latent profile models with different numbers of
-profiles and specified covariance structures. It brings together evidence
-about fit, classification, and estimation stability to support selection
-of the number of profiles and their covariance specification. Each fitted
-candidate remains available for detailed examination.
+\code{enumerate_lpa()} fits latent profile models across several numbers of
+profiles and covariance structures, then compares the candidates. It helps
+researchers select a profile count and covariance specification by gathering
+fit, classification, and stability evidence in one place. Each fitted
+candidate remains available for later inspection.
 }
 \details{
-This is the single-level interface to \code{\link[=enumerate_classes]{enumerate_classes()}}.
-For observations nested in groups, use \code{\link[=enumerate_classes]{enumerate_classes()}} with the
-grouping column as \code{id}, which also varies the number of group classes.
-}
-\section{Conditions}{
+Use \code{enumerate_lpa()} for single-level data when you want to compare
+candidate profile counts and covariance structures before choosing one
+model. For observations nested within groups, use \code{\link[=enumerate_classes]{enumerate_classes()}} with
+the grouping column supplied as \code{id}, which also varies the number of group
+classes.
 
-\code{latents_bad_argument} when \code{id}, \code{n_group_classes} or \code{known_class}
-is passed, when \code{model} names an unknown structure, and when \code{model} is given together
-with \code{variance_model}, \code{covariance_model}, \code{volume}, \code{shape} or
-\code{orientation}. A \code{latents_single_start} message names the candidates
-whose best log likelihood was reached from one start only.
-\code{latents_unsupported_distribution} (also \code{latents_bad_argument}) when a
-grid over distributions is given a structure, an argument or \code{defaults}
-that the non-normal fits do not take; \code{latents_bad_argument} for an
-unknown \code{distribution}.
+When \code{distribution} includes any value other than \code{"normal"}, the function
+fits a grid over distributions. Skewed or heavy-tailed indicators can appear
+as multiple normal profiles (Bauer and Curran, 2003), so comparing
+distributions checks whether the preferred profile count holds.
+\itemize{
+\item Candidate structures in a distributional grid: \code{"EEI"}, \code{"VVI"}, \code{"EEE"},
+and \code{"VVV"} (\code{"basic"} covers all four, and \code{NULL} uses \code{"VVI"}).
+\item Data and arguments in a distributional grid: Requires complete data and
+accepts \code{n_starts}, \code{max_iter}, \code{tol}, \code{seed}, \code{df}, \code{min_variance},
+\code{boundary}, \code{variance_model}, and \code{covariance_model} in \code{...}.
+\code{min_variance} reaches only the candidates with a non-normal distribution,
+and \code{df} only the t and skew-t candidates.
+\item Boundary indicator: A candidate ending on a parameter bound records \code{TRUE}
+in the \code{boundary} column of the candidate table.
 }
-
+}
 \examples{
 models <- enumerate_lpa(srl, c("cognitive_strategies", "intrinsic_value",
                                "self_efficacy", "self_regulation",
@@ -144,12 +147,11 @@ checked <- enumerate_lpa(skewed, "score", n_profiles = 1:2, model = "VVI",
 get_best(checked)
 }
 \references{
-Bauer, D. J., & Curran, P. J. (2003). Distributional
-assumptions of growth mixture models: Implications for overextraction of
-latent trajectory classes. \emph{Psychological Methods, 8}(3), 338-363.
+Bauer, D. J., & Curran, P. J. (2003). Distributional assumptions of growth
+mixture models: Implications for overextraction of latent trajectory
+classes. \emph{Psychological Methods, 8}(3), 338-363.
 }
 \seealso{
-\code{\link[=lpa]{lpa()}} to fit one model; \code{\link[=enumerate_lca]{enumerate_lca()}} for categorical
-indicators; \code{\link[=bootstrap_lrt]{bootstrap_lrt()}} to test one number of profiles against
-another.
+\code{\link[=lpa]{lpa()}} to fit one model; \code{\link[=enumerate_lca]{enumerate_lca()}} for categorical indicators;
+\code{\link[=bootstrap_lrt]{bootstrap_lrt()}} to test one number of profiles against another.
 }

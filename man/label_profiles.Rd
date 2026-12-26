@@ -3,93 +3,85 @@
 \name{label_profiles}
 \alias{label_profiles}
 \alias{label_groups}
-\title{Name the profiles or the group classes of a fitted model, and give them
-colours}
+\title{Name the profiles or the group classes of a fitted model, and give them colours}
 \usage{
 label_profiles(x, labels = NULL, colours = NULL)
 
 label_groups(x, labels = NULL, colours = NULL)
 }
 \arguments{
-\item{x}{A fitted model of this package: from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}},
-\code{\link[=multilpa]{multilpa()}}, \code{\link[=multilca]{multilca()}}, \code{\link[=lta]{lta()}}, \code{\link[=mixture_regression]{mixture_regression()}} or a growth
-mixture.}
+\item{x}{A fitted model from this package, such as \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}},
+\code{\link[=multilpa]{multilpa()}}, \code{\link[=multilca]{multilca()}}, \code{\link[=lta]{lta()}}, \code{\link[=mixture_regression]{mixture_regression()}}, or a growth
+mixture. An additive model has no profiles to name, and a single-level model
+has no group classes to name. \code{\link[=label_groups]{label_groups()}} does not accept a model with
+known classes.}
 
-\item{labels}{A character vector with one name per profile (per group
-class for \code{label_groups()}), in the order of their numbers, or named by
-the numbers. The names must differ from each other. \code{NULL} (default)
-keeps the current names, to set \code{colours} alone.}
+\item{labels}{A character vector with one name per profile or group class,
+ordered by their numbers or named by those numbers. The default is \code{NULL},
+which keeps the existing names so you can update \code{colours} on its own.
+Supplying names changes how labels appear in outputs, and names must be
+distinct, not empty, and not formatted as numbers or \code{profile_1}. The words
+\code{"noise"}, \code{"stayers"}, \code{"common"}, \code{"all"}, \code{"shared"}, and \code{"overall"} are
+reserved.}
 
-\item{colours}{A character vector with one colour per profile (per group
-class), in the same order or named in the same way: any colour
-\code{\link[grDevices:col2rgb]{grDevices::col2rgb()}} reads. \code{NULL} (default) keeps the current
-colours.}
+\item{colours}{A character vector with one colour per profile or group
+class, accepted by \code{grDevices::col2rgb()} and ordered or named in the same
+way as \code{labels}. The default is \code{NULL}, which keeps the current colours.
+Setting \code{colours} assigns a fixed colour to each profile or group class
+across plots. At least one of \code{labels} and \code{colours} must be given.}
 }
 \value{
-\code{x}, with the names and colours stored in it. Its class and its
-estimates are unchanged.
-
-Conditions raised, all of class \code{latents_bad_argument}: \code{x} is not a
-fitted model; the model has no profiles (an additive model) or no group
-classes (a single-level model); \code{labels} or \code{colours} has the wrong
-length, a missing, empty or repeated value, names that are not the
-numbers 1 to the number of profiles, a name that reads as a number or
-as \code{profile_1}, or a colour that R does not know; both are \code{NULL}; a fit
-with known classes given to \code{label_groups()}, or fitted with
-\code{invariance = "none"}.
+The function returns \code{x} with the requested names and colours stored inside
+it. The object class and the fitted estimates stay unchanged.
 }
 \description{
-A fitted model numbers its latent categories: \code{profile} 1, 2, ... (called
-classes in a latent class, regression or growth model) and, in a two-level
-model, \code{group_class} 1, 2, .... \code{label_profiles()} gives the profiles
-names and \code{label_groups()} gives the group classes names. Every table,
-printed summary and plot of the returned fit then shows the names in place
-of the numbers, and each plot draws a profile in the colour given to it.
-
-The names are for display. The fit itself is unchanged: the same
-estimates, the same order of the profiles, the same numbers behind the
-names.
+\code{label_profiles()} gives names to the profiles of a fitted model (called
+classes in a latent class, regression, or growth model), and
+\code{\link[=label_groups]{label_groups()}} gives names to the group classes of a two-level model. Both
+functions also attach display colours so that tables, printed summaries, and
+plots show names and colours instead of raw numbers. The underlying fit, its
+estimates, and the order of its latent categories do not change.
 }
 \details{
-Which number is which profile is read from the unlabelled fit, for example
-from \code{get_results(x)} or \code{plot_profiles(x)}. \code{labels} is then given in
-that order, or as a named vector whose names are the numbers, which does
-not depend on the order it is written in:
-\code{c("2" = "Engaged", "1" = "Disengaged")}. The names \code{profile_2}, \code{class_2}
-and \code{group_class_2} are read as the number 2.
-
-On a labelled fit:
+Check the unlabelled fit first, for example with \code{get_results(x)} or
+\code{plot_profiles(x)}, to see which number matches each profile. You can supply
+\code{labels} in numeric order or as a named vector such as
+\code{c("2" = "Engaged", "1" = "Disengaged")}. The names \code{profile_2}, \code{class_2},
+and \code{group_class_2} are also read as \code{2}.
+\subsection{Output changes}{
 \itemize{
-\item a column that identifies a profile or a group class (\code{profile},
-\code{group_class}, \code{class}, \code{assigned_class}, \code{true_class}, \code{from}, \code{to},
-...) holds the names, as character. Where such a column held integers
-it is character on a labelled fit, so a comparison such as
-\code{profile == 1} is written \code{profile == "Engaged"};
-\item a name such as \code{profile_2} or \code{group_class_1} inside the \code{outcome},
-\code{term} or \code{reference} of a coefficient table is replaced by the name;
-\item a column of one profile is headed by its name: \code{posterior_profile_1}
-becomes \code{posterior_Engaged};
-\item \code{coef()}, \code{vcov()} and \code{confint()} keep the numbered parameter names
-(\code{profile_1}), which are identifiers; printing the fit lists which
-number has which name;
-\item a noise component, which the tables number 0, reads \code{"noise"};
-\item a level that was not labelled keeps its numbers.
+\item Columns that identify a profile or group class (such as \code{profile},
+\code{group_class}, \code{class}, \code{assigned_class}, \code{true_class}, \code{from}, \code{to})
+store the assigned names as character strings.
+\item Comparisons that used integers on an unlabelled fit become character
+comparisons, such as \code{profile == "Engaged"}.
+\item Coefficient tables replace \code{profile_2} or \code{group_class_1} inside
+\code{outcome}, \code{term}, or \code{reference} with the assigned name.
+\item Profile-specific columns change their headers, so \code{posterior_profile_1}
+becomes \code{posterior_Engaged}.
+\item Parameter identifiers returned by \code{coef()}, \code{vcov()}, and \code{confint()} stay
+numbered, such as \code{profile_1}, while printing the fit lists the mapping.
+\item A noise component numbered \code{0} reads \code{"noise"}.
+\item Any unlabelled level keeps its numeric label.
+}
 }
 
-Without \code{colours}, plots choose colours as they do for an unlabelled fit,
-from the Okabe-Ito palette by size of the profile. With \code{colours}, a
-profile has its colour in every plot whatever its size.
+\subsection{Colours and updates}{
 
-\code{\link[=align_labels]{align_labels()}} reorders the names with the profiles. \code{summary()} and
-\code{\link[=diagnostics]{diagnostics()}} of a labelled fit are labelled. A new fit (from
-\code{update()}, an enumeration or a bootstrap) is not: the numbering of a new
-fit is its own.
+Without \code{colours}, plots select colours from the Okabe-Ito palette according
+to profile size. With \code{colours}, each profile keeps its chosen colour in
+every plot regardless of size.
 
-A fit with known classes (\code{lpa()} or \code{lca()} with \code{known_class}) names its
-profiles in every known class at once, since they are the same profiles
-there; its known classes keep the values of their column as names. Under
-\code{invariance = "none"} each known class is a mixture of its own, numbered on
-its own, so its profiles are not named.
+\code{\link[=align_labels]{align_labels()}} reorders the stored names to match reordered profiles.
+\code{summary()} and \code{\link[=diagnostics]{diagnostics()}} reflect stored labels on a labelled fit. New
+fits from \code{update()}, enumeration, or bootstrap do not inherit labels
+because their numbering is independent.
+
+For a model with \code{known_class} in \code{\link[=lpa]{lpa()}} or \code{\link[=lca]{lca()}}, naming profiles
+applies to every known class at once, and known classes keep their column
+values as names. Under \code{invariance = "none"}, each known class is a separate
+mixture with its own numbering, so its profiles are not named.
+}
 }
 \examples{
 set.seed(1)
@@ -100,4 +92,8 @@ get_results(fit)
 named <- label_profiles(fit, c("Low", "High"),
                         colours = c("#D55E00", "#009E73"))
 get_results(named)
+}
+\seealso{
+\code{\link[=get_results]{get_results()}}, \code{\link[=plot_profiles]{plot_profiles()}}, \code{\link[=align_labels]{align_labels()}}, \code{summary()},
+\code{\link[=diagnostics]{diagnostics()}}
 }
