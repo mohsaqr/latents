@@ -364,7 +364,7 @@ that their authors have already presented and defended.
 
 The simulab package (Saqr and López-Pernas 2026b) generates data from latent class, latent profile,
 two-level, hidden Markov, regression mixture and growth mixture models with
-known parameters. Each simulation design is replicated between 10 and 100
+known parameters. Each simulation design is replicated between 100 and 1,000
 times with fixed random seeds. latents is fitted to every replicate, and the
 estimates are compared with the generating values.
 
