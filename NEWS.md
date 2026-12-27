@@ -1,3 +1,17 @@
+# latents 1.8.26
+
+Fixed
+
+* `mixture_regression()` with `class_level = "observation"` and `random` or
+  `random_membership`, and `multilpa()` and `multilca()` with
+  `random_membership = TRUE`, go on with 31 and then 61 integration points
+  (31 at most with two random effects) where the default 15 do not settle the
+  log likelihood. A fit that settled with 15 points is unchanged, and so is a
+  fit with `integration_points`. The convergence warning names
+  `integration_points` first.
+
+These options are not in the CRAN release 1.1.9.
+
 # latents 1.8.16
 
 New

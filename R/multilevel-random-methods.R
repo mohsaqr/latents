@@ -48,7 +48,9 @@
 #'   must stay `1` when using cluster covariates of the random effect or
 #'   trajectory models with `random_membership = TRUE`.
 #' * `integration_points`: Sets the number of quadrature nodes per random
-#'   effect, from `3` to `100`, with default `15`.
+#'   effect, from `3` to `100`. Without it the fit uses `15`, and goes on with
+#'   `31` and then `61` where fewer do not settle the log likelihood (`31` at
+#'   most with two random effects).
 #' * `n_starts`: Sets the number of starting values for the baseline model and
 #'   the perturbed starts.
 #' * `select_start`: Chooses `"likelihood"` (default) for the highest log

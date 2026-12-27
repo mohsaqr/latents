@@ -216,12 +216,66 @@
   found
 }
 
+#' Assemble the fit, with more quadrature points where the default is too few
+#'
+#' Without `integration_points` the rule has 15 points per random effect.
+#' Where that is too coarse (a finer rule moves the log likelihood, or the
+#' search does not settle because the coarse rule is not smooth), the search
+#' goes on from its estimates with 31 points and, for one random effect, 61.
+#' A fit that settled with 15 points is returned as it is.
+#' @param spec The specification.
+#' @param found Result of `.mlr_search()`.
+#' @param settings The fit's settings.
+#' @return The result of `.mlr_assemble()`; its warnings are those of the
+#'   rule the fit is reported with.
+#' @noRd
+.mlr_refined <- function(spec, found, settings) {
+  threshold <- .gi_gain_tolerance(settings$tol, spec$n_units)
+  attempt <- function(spec, found) {
+    raised <- list()
+    fit <- withCallingHandlers(
+      .mlr_assemble(spec, found, threshold),
+      warning = function(condition) {
+        raised <<- c(raised, list(condition))
+        invokeRestart("muffleWarning")
+      })
+    list(fit = fit, raised = raised, found = found, settled = isTRUE(fit$converged) &&
+           abs(fit$quadrature_change) <= .gi_quadrature_tolerance())
+  }
+  run <- attempt(spec, found)
+  finer <- if (isTRUE(settings$refine) && spec$n_random > 0L) {
+    if (spec$n_random == 1L) c(31L, 61L) else 31L
+  }
+  for (points in finer) {
+    if (run$settled) break
+    spec$integration_points <- points
+    spec$rule <- .agh_rule(points, spec$n_random)
+    again <- tryCatch(
+      .mlr_search(spec, list(theta = list(run$found$theta), kind = "estimates"),
+                  settings$tol, settings$max_iter, settings$select_start),
+      latents_no_converge = function(condition) NULL)
+    if (is.null(again)) break
+    # The table of starts stays that of the search; the last row is this step.
+    table <- run$found$starts
+    table$selected <- FALSE
+    again$starts$start <- max(table$start) + 1L
+    again$starts$kind <- sprintf("%d points", points)
+    again$starts <- rbind(table, again$starts)
+    again[c("n_best_replicated", "passed_over")] <-
+      run$found[c("n_best_replicated", "passed_over")]
+    run <- attempt(spec, again)
+  }
+  invisible(lapply(run$raised, warning))
+  run$fit
+}
+
 #' Run the search of a cluster random-effect mixture and finish the fit
 #' @param spec The specification.
 #' @param base Packed vector of the model without random effects.
 #' @param spread Starting standard deviations of the random effects.
-#' @param settings A list with `n_starts`, `max_iter`, `tol`, `seed` and
-#'   `select_start`.
+#' @param settings A list with `n_starts`, `max_iter`, `tol`, `seed`,
+#'   `select_start`, `integration_points` and `refine` (whether the number of
+#'   points is the fit's own choice).
 #' @param baseline A list with the `log_likelihood` and `n_parameters` of the
 #'   model without random effects and `theta`, its estimates in this model's
 #'   coordinates (the random effects' standard deviations zero).
@@ -241,12 +295,13 @@
     starts <- .mlr_starts(spec, base, spread, settings$n_starts, alternatives)
     .mlr_search(spec, starts, settings$tol, settings$max_iter, settings$select_start)
   })
-  fit <- .mlr_assemble(spec, found, .gi_gain_tolerance(settings$tol, spec$n_units))
+  fit <- .mlr_refined(spec, found, settings)
   spec <- fit$spec
+  settings$integration_points <- spec$integration_points
   if (!fit$converged) {
     warning(warningCondition(sprintf(paste(
       "The fit did not converge: a Newton step would still gain %.3g in log",
-      "likelihood%s. Raise `max_iter` or `n_starts`."), fit$gain,
+      "likelihood%s. Raise `integration_points`, `max_iter` or `n_starts`."), fit$gain,
       if (fit$modes_unconverged > 0L) sprintf(
         ", and the integrand's mode was not found in %d clusters",
         fit$modes_unconverged) else ""),
@@ -369,6 +424,7 @@
     spec, base, spread = rep(1, n_classes - 1L),
     settings = list(n_starts = as.integer(n_starts), max_iter = as.integer(max_iter),
                     tol = tol, seed = seed, integration_points = points,
+                    refine = is.null(integration_points),
                     select_start = select_start),
     baseline = list(log_likelihood = baseline$log_likelihood,
                     n_parameters = baseline$n_parameters,
@@ -518,6 +574,7 @@
     spec, base, spread = rep(1, n_classes - 1L),
     settings = list(n_starts = as.integer(n_starts), max_iter = as.integer(max_iter),
                     tol = tol, seed = seed, integration_points = points,
+                    refine = is.null(integration_points),
                     select_start = select_start),
     baseline = list(log_likelihood = baseline$log_likelihood,
                     n_parameters = baseline$n_parameters,
@@ -655,6 +712,7 @@
     spec, base, spread, alternatives = alternatives,
     settings = list(n_starts = as.integer(n_starts), max_iter = as.integer(max_iter),
                     tol = tol, seed = seed, integration_points = points,
+                    refine = is.null(integration_points),
                     select_start = select_start),
     baseline = list(log_likelihood = baseline$log_likelihood,
                     n_parameters = baseline$n_parameters,

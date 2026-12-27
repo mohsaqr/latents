@@ -58,7 +58,9 @@ occasions inside clusters for a two-level latent class growth model.
 must stay \code{1} when using cluster covariates of the random effect or
 trajectory models with \code{random_membership = TRUE}.
 \item \code{integration_points}: Sets the number of quadrature nodes per random
-effect, from \code{3} to \code{100}, with default \code{15}.
+effect, from \code{3} to \code{100}. Without it the fit uses \code{15}, and goes on with
+\code{31} and then \code{61} where fewer do not settle the log likelihood (\code{31} at
+most with two random effects).
 \item \code{n_starts}: Sets the number of starting values for the baseline model and
 the perturbed starts.
 \item \code{select_start}: Chooses \code{"likelihood"} (default) for the highest log

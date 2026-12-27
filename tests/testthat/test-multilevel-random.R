@@ -323,3 +323,30 @@ test_that("the caller's random-number state is restored", {
                               random = "intercept", n_starts = 1, seed = 5)
   expect_identical(coef(fit), coef(again))
 })
+
+test_that("a fit the default quadrature does not settle goes on with more points", {
+  skip_on_cran()
+  # A regression mixture with a random intercept whose clusters' integrands
+  # have more than one mode; 15 points move its log likelihood by 0.1.
+  set.seed(3017)
+  cluster <- rep(1:100, each = 10)
+  invisible(stats::rnorm(100))
+  class <- 1L + (stats::runif(1000) < stats::plogis(0.2))
+  x <- stats::rnorm(1000)
+  data <- data.frame(clus = cluster, x = x,
+                     y = c(0, 3)[class] + c(1, -0.5)[class] * x +
+                       0.8 * stats::rnorm(100)[cluster] + stats::rnorm(1000))
+  fit <- function(...) suppressMessages(mixture_regression(
+    y ~ x, data, n_classes = 2, id = "clus", random = "intercept", n_starts = 2,
+    seed = 1, ...))
+  expect_warning(expect_warning(coarse <- fit(integration_points = 15),
+                                class = "latents_quadrature_inaccurate"),
+                 "Raise `integration_points`", class = "latents_no_converge")
+  expect_false(coarse$converged)
+  expect_no_warning(settled <- fit())
+  expect_true(settled$converged)
+  expect_gt(get_results(settled, "fit")$integration_points, 15)
+  finest <- fit(integration_points = 61)
+  expect_equal(as.numeric(logLik(settled)), as.numeric(logLik(finest)), tolerance = 1e-5)
+  expect_equal(coef(settled), coef(finest), tolerance = 1e-2)
+})
