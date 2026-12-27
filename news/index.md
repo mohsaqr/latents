@@ -239,7 +239,7 @@
   (with `test = "lrt"` across nested invariance levels) take the fits.
   See `?known-classes-mixture`. Verified against Mplus 9.1.1 (User’s
   Guide ex8.8 and simulated designs), Latent GOLD 6.1 and
-  [`lcmm::hlme()`](https://cecileproust-lima.github.io/lcmm/reference/hlme.html).
+  `lcmm::hlme()`.
 - [`lta()`](https://pak.dynasite.org/latents/reference/lta.md) gains
   `known_class =`: initial and transition probabilities free in every
   known class, the measurement model shared (User’s Guide ex8.13).

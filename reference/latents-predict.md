@@ -128,8 +128,7 @@ predict(object, newdata = NULL, type = c("class", "posterior", "density"), ...)
 
   - `"random_effects"`: the predicted random effects, one row per person
     and class with its posterior probability; their posterior-weighted
-    mean is
-    [`lcmm::predictRE()`](https://cecileproust-lima.github.io/lcmm/reference/predictRE.html).
+    mean is `lcmm::predictRE()`.
 
   The last four use the outcomes, which `newdata` must then contain.
 

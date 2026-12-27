@@ -132,9 +132,9 @@ estimate.
 get_results(ri, "starts")
 #>   start log_likelihood converged iterations n_nodes error selected
 #> 1     1         -16306      TRUE        168     121  <NA>     TRUE
-#> 2     2         -16306      TRUE        200     121  <NA>    FALSE
-#> 3     3         -16306      TRUE        168     121  <NA>    FALSE
-#> 4     4         -16306      TRUE        167     121  <NA>    FALSE
+#> 2     2         -16306      TRUE        198     121  <NA>    FALSE
+#> 3     3         -16306      TRUE        169     121  <NA>    FALSE
+#> 4     4         -16306      TRUE        168     121  <NA>    FALSE
 ```
 
 All four starts converge to the same log likelihood. The `"fit"` table
@@ -147,7 +147,7 @@ get_results(ri, "fit")
 #>   n_profiles log_likelihood n_parameters   aic   bic bic_individual n_groups n_observations
 #> 1          2         -16306           23 32657 32717          32792      100           2582
 #>   n_occasions converged boundary n_best_replicated n_nodes quadrature_error max_score
-#> 1          51      TRUE    FALSE                 4     121         1.71e-07   6.5e-11
+#> 1          51      TRUE    FALSE                 4     121         1.71e-07   1.2e-10
 #>   lta_log_likelihood lta_n_parameters lta_converged
 #> 1             -17231               19          TRUE
 ```

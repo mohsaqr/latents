@@ -267,9 +267,9 @@ read before any estimate.</p>
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/get_results.html">get_results</a></span><span class="op">(</span><span class="va">ri</span>, <span class="st">"starts"</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   start log_likelihood converged iterations n_nodes error selected</span></span>
 <span><span class="co">#&gt; 1     1         -16306      TRUE        168     121  &lt;NA&gt;     TRUE</span></span>
-<span><span class="co">#&gt; 2     2         -16306      TRUE        200     121  &lt;NA&gt;    FALSE</span></span>
-<span><span class="co">#&gt; 3     3         -16306      TRUE        168     121  &lt;NA&gt;    FALSE</span></span>
-<span><span class="co">#&gt; 4     4         -16306      TRUE        167     121  &lt;NA&gt;    FALSE</span></span></code></pre></div>
+<span><span class="co">#&gt; 2     2         -16306      TRUE        198     121  &lt;NA&gt;    FALSE</span></span>
+<span><span class="co">#&gt; 3     3         -16306      TRUE        169     121  &lt;NA&gt;    FALSE</span></span>
+<span><span class="co">#&gt; 4     4         -16306      TRUE        168     121  &lt;NA&gt;    FALSE</span></span></code></pre></div>
 <p>All four starts converge to the same log likelihood. The
 <code>"fit"</code> table adds the accuracy of the numerical integration
 and the fit of the model without the intercept.</p>
@@ -278,7 +278,7 @@ and the fit of the model without the intercept.</p>
 <span><span class="co">#&gt;   n_profiles log_likelihood n_parameters   aic   bic bic_individual n_groups n_observations</span></span>
 <span><span class="co">#&gt; 1          2         -16306           23 32657 32717          32792      100           2582</span></span>
 <span><span class="co">#&gt;   n_occasions converged boundary n_best_replicated n_nodes quadrature_error max_score</span></span>
-<span><span class="co">#&gt; 1          51      TRUE    FALSE                 4     121         1.71e-07   6.5e-11</span></span>
+<span><span class="co">#&gt; 1          51      TRUE    FALSE                 4     121         1.71e-07   1.2e-10</span></span>
 <span><span class="co">#&gt;   lta_log_likelihood lta_n_parameters lta_converged</span></span>
 <span><span class="co">#&gt; 1             -17231               19          TRUE</span></span></code></pre></div>
 <p>The integral used 121 nodes, and doubling them would move the log

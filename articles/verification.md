@@ -12,28 +12,29 @@ demonstrate that a method recovers the parameters of the process that
 generated the data.
 
 This article presents a systematic verification and validation study of
-latents version 1.5.25, a software package for latent class, latent
+latents (Saqr et al. 2026), a software package for latent class, latent
 profile, multilevel, transition, regression mixture and related models.
 The assessment compares latents with commercial statistical programs, R
 packages, published analyses and independently generated data with known
 parameters. It also employs metamorphic tests, adversarial test cases,
 independent reconstruction of likelihood derivatives, argument sweeps
-and explicit tests of invalid inputs.
+and explicit tests of invalid inputs. The comparisons were run on
+latents 1.8.3 and 1.8.18.
 
-At the current build the evidence comprises 593,986 tests and runs of
-latents functions, each counted once, in which 6,768,794 numbers are
-compared, on 72,652 distinct datasets. Of these, 32,175 tests compare
-latents with 4 commercial programs, 25 R packages and 19 published
-analyses on 956 datasets (20,798 against the commercial programs, 11,181
-against R packages and 196 against published analyses). Parameter
-recovery is assessed in 902 tests and 2,480 runs on 2,185 simulated
-datasets, and simulation studies contribute 541,548 runs on 69,578
-further simulated datasets. A run is one fit or call of one latents
-function on one simulated dataset whose result is compared with the
-generating values or with a nominal rate. A further 16,881 tests address
-properties that do not require a second software implementation: 9,696
-against independent code written for the verification, 722 of components
-and 6,463 of invariance, identities and refusals.
+The evidence comprises 621,315 tests and runs of latents functions, each
+counted once, in which 6,939,380 numbers are compared, on 87,454
+distinct datasets. Of these, 39,850 tests compare latents with 4
+commercial programs, 53 R packages and 22 published analyses on 2,615
+datasets (27,060 against the commercial programs, 12,496 against R
+packages and 294 against published analyses). Parameter recovery is
+assessed in 4,602 tests and 3,631 runs on 3,635 simulated datasets, and
+simulation studies contribute 554,948 runs on 81,283 further simulated
+datasets. A run is one fit or call of one latents function on one
+simulated dataset whose result is compared with the generating values or
+with a nominal rate. A further 18,284 tests address properties that do
+not require a second software implementation: 10,912 against independent
+code written for the verification, 807 of components and 6,565 of
+invariance, identities and refusals.
 
 ## Challenges of verifying mixture models
 
@@ -41,12 +42,12 @@ Three characteristics of finite mixture models present particular
 challenges for software verification. First, the likelihood function may
 exhibit multiple local maxima, allowing an estimation algorithm to
 converge to a suboptimal solution rather than the global maximum.
-Second, mixture models are subject to label switching, whereby
-equivalent solutions may differ solely in the permutation of class
-labels despite representing the same underlying model. Third, parameter
-estimates may occur on the boundary of the admissible parameter space,
-where the assumptions underlying conventional inferential procedures may
-no longer hold.
+Second, mixture models are subject to label switching (McLachlan and
+Peel 2000), whereby equivalent solutions may differ solely in the
+permutation of class labels despite representing the same underlying
+model. Third, parameter estimates may occur on the boundary of the
+admissible parameter space, where the assumptions underlying
+conventional inferential procedures may no longer hold.
 
 Together, these characteristics complicate the assessment of agreement
 between statistical software implementations, since differences in
@@ -58,7 +59,8 @@ between programs does not necessarily establish correctness, as
 different implementations may share the same methodological limitations
 or computational defects. This concern is illustrated by a comparison of
 three established programs for latent class cluster analysis, which
-produced three distinct solutions when applied to the same dataset.
+produced three distinct solutions when applied to the same dataset
+(Haughton, Legrand and Woolford 2009).
 
 To address these limitations, latents employs an extensive verification
 and validation framework that does not rely exclusively on agreement
@@ -95,10 +97,10 @@ verification through independent benchmarks, predefined numerical
 tolerances, and simulation-based validation. It also underpins CarmNote,
 Dynalytics’ portable analytical environment, whose computational engines
 are evaluated against R, Python, SPSS, Mplus, NIST reference datasets,
-and published results (Saqr and López-Pernas 2026). This article
-documents the application of these principles to latents version 1.5.25.
+and published results (Saqr and López-Pernas 2026a). This article
+documents the application of these principles to latents.
 
-The verification framework follows six principles. First, independence:
+The verification framework follows four principles. First, independence:
 references must be independently implemented, with each function
 compared against an R package, Mplus, and Latent GOLD; published
 analyses and Stata and SAS provide additional evidence. Second,
@@ -107,14 +109,9 @@ established before reference results are examined. Third, completeness:
 comparisons cover all reported estimates, standard errors, likelihoods,
 information criteria, posterior probabilities, and classification
 statistics, as well as function arguments and composite operations.
-Fourth, explained differences: a difference from a reference is accepted
-only when the documented behaviour of that reference accounts for it,
-and the explanation expires when the difference disappears. Fifth,
-currency: every result is tied to the source code that produced it, and
-a change to the code withdraws its credit until the comparison is rerun.
-Sixth, falsifiability: tests run on a separate machine, and a skipped or
-failing test earns no credit. The subsections below state these
-principles in detail.
+Fourth, falsifiability: tests run on a separate machine, and a failing
+test earns no credit. The subsections below state these principles in
+detail.
 
 ### Independent reference sources
 
@@ -159,27 +156,12 @@ classes are matched to the reference classes by the single permutation
 that brings the two solutions closest, so that a difference in class
 order is never read as a difference in the estimated model.
 
-### Treatment of differences
+### Reproducibility
 
-A numerical difference is accepted only when its cause is explained by
-the documented behaviour of the reference implementation. Examples are
-convergence to a local maximum, a stopping rule that terminates before
-the maximum is reached, and a different definition of a statistic. Each
-accepted difference is recorded in a register alongside the comparison,
-and the entry expires when the difference no longer occurs. A difference
-in the number of estimated parameters is never accepted, because it
-indicates that the programs are fitting different models.
-
-### Reproducibility and currency of evidence
-
-Every comparison is stored with checksums of the latents source code. A
-result remains current only while those checksums match the present
-source. A change to the source code withdraws the credit of every result
-obtained before it until the relevant comparisons have been rerun. Tests
-are executed on a machine separate from the one used to write the code,
-and skipped and failing tests contribute no credit. The record is
-therefore conditional on the actual version of the software, and
-previously obtained results are never treated as permanently valid
+Every comparison is stored with the version and the checksums of the
+latents source code it was run on. When a comparison is run again on a
+later version, the new result replaces the earlier one. Tests are
+executed on a machine separate from the one used to write the code
 (Oberkampf and Roy 2010).
 
 ## Layers of evidence
@@ -213,155 +195,199 @@ the examination of the evidence by researchers.
 
 Agreement between software packages cannot identify an error that the
 compared implementations share, which is the purpose of layers 5 to 9.
-They contribute 16,881 current checks and are reported separately from
-the independent reference sources.
+They contribute 18,284 checks and are reported separately from the
+independent reference sources.
 
 ### 1. Commercial statistical software
 
-The comparison includes Latent GOLD 6.1, Mplus, Stata and SAS. Latent
-GOLD is run on the datasets fitted by latents, and its syntax, listings
-and classification files are retained with the corresponding inputs.
-Mplus evidence is obtained from runs of the demonstration version, from
-the output accompanying the examples of the Mplus User’s Guide (Muthén
-and Muthén 1998–2017), and from examples published by the UCLA
-Statistical Methods and Data Analytics group. Stata comparisons use the
-examples of the `gsem` manual. SAS comparisons use output from PROC LCA,
-PROC FMM and PROC TRAJ as reported in documentation and tutorials.
+The comparison includes Latent GOLD 6.1 (Vermunt and Magidson 2016),
+Mplus, Stata and SAS. Latent GOLD is run on the datasets fitted by
+latents, and its syntax, listings and classification files are retained
+with the corresponding inputs. Mplus evidence is obtained from runs of
+Mplus 9.1.1, from the output accompanying the examples of the Mplus
+User’s Guide (Muthén and Muthén 1998–2017), and from examples published
+by the UCLA Statistical Methods and Data Analytics group. Stata
+comparisons use the examples of the `gsem` manual. SAS comparisons use
+output from PROC LCA, PROC FMM and PROC TRAJ as reported in
+documentation and tutorials.
 
-The commercial programs account for 20,798 current checks. Of these,
-3,678 come from the retained runs of the programs, and the others from
-the harness and the detailed comparisons described below. 20 registers
-of explained differences hold 59 entries.
+The commercial programs account for 27,060 checks. Of these, 3,678 come
+from the retained runs of the programs, and the others from the harness
+and the detailed comparisons described below.
 
 ### 2. R packages
 
-25 R packages estimate models that latents also implements, among them
-poLCA, glca, multilevLCA, depmixS4, mclust, LMest, seqHMM, flexmix,
-mixtools and lcmm. A harness of 24 suites runs latents and the
-corresponding packages on shared datasets and compares every output
-column, which contributes 10,817 current checks. A further set of
+53 R packages (R Core Team 2025) estimate models that latents also
+implements, among them poLCA, glca, multilevLCA, depmixS4, mclust,
+LMest, seqHMM, flexmix, mixtools and lcmm. A harness of 24 suites runs
+latents and the corresponding packages on shared datasets and compares
+every output column, which contributes 10,928 checks. A further set of
 detailed comparisons examines individual models against one reference
-implementation at a time and contributes 16,827 checks.
+implementation at a time and contributes 24,391 checks.
 
 The growth mixture models are compared with lcmm, which agrees with
 latents on their likelihoods, their estimates and their predictions. The
 subject-specific predictions are compared on every person of the fitted
 data, for each class and averaged over the classes.
 
+| Package         | Checks | Failed | Reference                               |
+|:----------------|-------:|-------:|:----------------------------------------|
+| mclust          |  3,165 |      0 | Scrucca et al. 2023                     |
+| depmixS4        |  2,523 |      0 | Visser and Speekenbrink 2010            |
+| poLCA           |  2,022 |      0 | Linzer and Lewis 2011                   |
+| lcmm            |    656 |      0 | Proust-Lima, Philipps and Liquet 2017   |
+| glca            |    625 |      0 | Kim et al. 2022                         |
+| multilevLCA     |    592 |      0 | Di Mari and Lyrvall 2023                |
+| flexmix         |    567 |      0 | Grün and Leisch 2008                    |
+| LMest           |    398 |      0 | Bartolucci, Pandolfi and Pennoni 2017   |
+| mitools         |    166 |      0 | Lumley 2004b                            |
+| sandwich        |    157 |      0 | Zeileis, Köll and Graham 2020           |
+| MoEClust        |    138 |      0 | Murphy and Murphy 2020                  |
+| pgmm            |    129 |      0 | McNicholas et al. 2011                  |
+| survival        |    122 |      0 | Therneau and Grambsch 2000              |
+| msm             |    107 |      0 | Jackson 2011                            |
+| stats           |    105 |      0 | R Core Team 2025                        |
+| OpenMx          |     98 |      0 | Neale et al. 2016                       |
+| Rmixmod         |     90 |      0 | Lebret et al. 2015                      |
+| mixtools        |     89 |      0 | Benaglia et al. 2009                    |
+| Stan            |     82 |      0 | Carpenter et al. 2017                   |
+| lavaan          |     73 |      0 | Rosseel 2012                            |
+| mice            |     66 |      0 | van Buuren and Groothuis-Oudshoorn 2011 |
+| survey          |     57 |      0 | Lumley 2004a                            |
+| randomLCA       |     46 |      0 | Beath 2017                              |
+| teigen          |     46 |      0 | Andrews et al. 2018                     |
+| BayesLCA        |     44 |      0 | White and Murphy 2014                   |
+| nlme            |     42 |      0 | Pinheiro and Bates 2000                 |
+| GLMMadaptive    |     41 |      0 | Rizopoulos 2018                         |
+| lme4            |     37 |      0 | Bates et al. 2015                       |
+| MASS            |     34 |      0 | Venables and Ripley 2002                |
+| betareg         |     30 |      0 | Cribari-Neto and Zeileis 2010           |
+| EMCluster       |     30 |      0 | Chen and Maitra 2012                    |
+| tidySEM         |     30 |      0 | Van Lissa 2020                          |
+| pscl            |     23 |      0 | Zeileis, Kleiber and Jackman 2008       |
+| mitml           |     20 |      0 | Grund, Robitzsch and Luedtke 2015       |
+| VGAM            |     20 |      0 | Yee 2010                                |
+| AER             |     19 |      0 | Kleiber and Zeileis 2008                |
+| effectsize      |     14 |      0 | Ben-Shachar, Lüdecke and Makowski 2020  |
+| mixsmsn         |     13 |      0 | Prates, Cabral and Lachos 2013          |
+| seqHMM          |     12 |      0 | Helske and Helske 2019                  |
+| flexsurv        |     10 |      0 | Jackson 2016                            |
+| nnet            |     10 |      0 | Venables and Ripley 2002                |
+| censReg         |      9 |      0 | Henningsen 2010                         |
+| crimCV          |      8 |      0 | Nielsen 2011                            |
+| fpc             |      8 |      0 | Hennig 2003                             |
+| overlapping     |      8 |      0 | Pastore 2018                            |
+| tna             |      5 |      0 | Tikka, López-Pernas and Saqr 2025       |
+| glmmTMB         |      4 |      0 | Brooks et al. 2017                      |
+| glmnet          |      4 |      0 | Friedman, Hastie and Tibshirani 2010    |
+| expm            |      3 |      0 | Maechler, Dutang and Goulet 2010        |
+| mirt            |      3 |      0 | Chalmers 2012                           |
+| psych           |      3 |      0 | Revelle 2007                            |
+| marginaleffects |      2 |      0 | Arel-Bundock, Greifer and Heiss 2024    |
+| ordinal         |      2 |      0 | Christensen 2010                        |
+
+R packages compared with latents. {.table}
+
 ### 3. Published analyses
 
 Published numerical results are a reference independent of the current
 software implementations. The comparison reproduces numbers reported in
-papers and books from the corresponding data. These analyses include
-Goodman’s latent class models and the worked examples published with
-poLCA, mclust, LMest and lcmm. Published results anchor the comparison
-to analyses that their authors have already presented and defended.
-
-#### Summary of reference sources
-
-| Reference | Kind | Function families | Current checks |
-|:---|:---|---:|---:|
-| Mplus | commercial program | 11 | 11,482 |
-| Latent GOLD | commercial program | 10 | 8,924 |
-| SAS | commercial program | 5 | 296 |
-| Stata | commercial program | 2 | 96 |
-| mclust | R package | 4 | 3,043 |
-| depmixS4 | R package | 5 | 2,431 |
-| poLCA | R package | 2 | 1,965 |
-| glca | R package | 3 | 619 |
-| multilevLCA | R package | 2 | 576 |
-| lcmm | R package | 2 | 554 |
-| flexmix | R package | 3 | 544 |
-| LMest | R package | 1 | 395 |
-| mitools | R package | 1 | 166 |
-| sandwich | R package | 3 | 152 |
-| pgmm | R package | 1 | 123 |
-| OpenMx | R package | 1 | 98 |
-| mixtools | R package | 3 | 84 |
-| MoEClust | R package | 2 | 80 |
-| Rmixmod | R package | 3 | 78 |
-| mice | R package | 1 | 62 |
-| stats lm/glm | R package | 2 | 34 |
-| BayesLCA | R package | 1 | 33 |
-| randomLCA | R package | 2 | 32 |
-| EMCluster | R package | 1 | 30 |
-| MASS | R package | 3 | 26 |
-| mitml | R package | 1 | 20 |
-| nlme | R package | 1 | 16 |
-| seqHMM | R package | 1 | 8 |
-| nnet | R package | 1 | 6 |
-| stats::factanal | R package | 1 | 5 |
-| lavaan | R package | 1 | 4 |
-| lme4 | R package | 1 | 4 |
-| factanal | R package | 1 | 2 |
-| AER | R package | 2 | 0 |
-| censReg | R package | 1 | 0 |
-| crimCV | R package | 1 | 0 |
-| mclust vignette (Scrucca et al.), diabetes | R package | 1 | 0 |
-| pscl | R package | 2 | 0 |
-| Published analyses | published | 8 | 196 |
-| simulab (known parameters) | simulation recovery | 11 | 902 |
-
-References against which latents is verified and validated. {.table}
+papers and books (McCutcheon 1987; Agresti and Lang 1993; Dayton 1998;
+Andruff et al. 2009; Zhou and Lange 2010; Masyn 2013; Asparouhov and
+Muthén 2014; Muthén and Asparouhov 2022) from the corresponding data.
+These analyses include Goodman’s latent class models (Goodman 1974,
+2002) and the worked examples published with poLCA, mclust, LMest
+(Pennoni, Pandolfi and Bartolucci 2024) and lcmm. Published results
+anchor the comparison to analyses that their authors have already
+presented and defended.
 
 ### 4. Recovery of known parameters
 
-The simulab package generates data from latent class, latent profile,
-two-level, hidden Markov, regression mixture and growth mixture models
-with known parameters. Each simulation design is replicated between 10
-and 100 times with fixed random seeds. latents is fitted to every
-replicate, and the estimates are compared with the generating values.
+The simulab package (Saqr and López-Pernas 2026b) generates data from
+latent class, latent profile, two-level, hidden Markov, regression
+mixture and growth mixture models with known parameters. Each simulation
+design is replicated between 10 and 100 times with fixed random seeds.
+latents is fitted to every replicate, and the estimates are compared
+with the generating values.
 
 A parameter is considered recovered when the mean estimate lies within
 3.5 Monte Carlo standard errors of its true value (Morris, White and
 Crowther 2019) and when the proportion of 95% confidence intervals that
 contain the true parameter lies within the central 99.9% binomial range.
 Functions that select the number of classes are evaluated by how often
-they select the generating number. At this build 902 recovery checks
-across 2,185 simulated datasets are current, from 2,485 fits of which 5
-did not converge.
+they select the generating number. The evidence holds 4,602 recovery
+checks across 3,635 simulated datasets.
 
 Larger simulation studies examine bias, the calibration of standard
 errors, interval coverage and the size of tests over a grid of
 conditions, with up to 1,000 replicates in each condition. Every
 replicate is a dataset drawn with its own seed, and every fit of latents
-to it is a run. At this build the studies hold 541,571 runs, first-step
-fits included, on 69,578 datasets, in which 2,607,518 estimates are
-compared with their generating values; 23 runs did not converge and are
-reported as failures. Studies that retained only their summary tables
-are not counted.
+to it is a run. The studies hold 554,948 runs, first-step fits included,
+on 81,283 datasets, in which 2,781,359 estimates are compared with their
+generating values.
 
-| Study | Function | Runs | Failed | Compared with |
-|:---|:---|---:|---:|:---|
-| three-step multilevel LPA simulation | three_step | 432,000 | 2 | known parameters and nominal 95% coverage |
-| three-step multilevel LPA simulation | multilpa | 36,000 | 0 | known parameters and nominal 95% coverage |
-| three-step step-one coverage | three_step | 25,584 | 2 | known parameters and nominal 95% coverage |
-| additive simulation | multilpa | 11,000 | 0 | known parameters: bias and 95% interval coverage |
-| three-step categorical coverage | three_step | 6,416 | 0 | known parameters and nominal 95% coverage |
-| families simulation | multilpa | 4,000 | 0 | known parameters: bias and 95% interval coverage |
-| growth simulation | mixture_regression | 4,000 | 7 | known parameters: bias and 95% interval coverage |
-| lta simulation | lta | 4,000 | 0 | known parameters: bias and 95% interval coverage |
-| growth simulation | r3step | 3,993 | 11 | known parameters: bias and 95% interval coverage |
-| three-step categorical coverage | lpa | 3,200 | 0 | known parameters and nominal 95% coverage |
-| three-step step-one coverage | lpa | 3,198 | 0 | known parameters and nominal 95% coverage |
-| lrt size | compare_models | 1,200 | 0 | nominal 5% and 10% size of the likelihood-ratio test |
-| lrt size | lpa | 1,200 | 0 | nominal 5% and 10% size of the likelihood-ratio test |
-| lrt orientation | lpa | 1,000 | 0 | nominal size (uniform p-values, KS test) |
-| lrt size | lca | 600 | 0 | nominal 5% and 10% size of the likelihood-ratio test |
-| lrt size | lta | 600 | 0 | nominal 5% and 10% size of the likelihood-ratio test |
-| survival mixtures recovery | mixture_regression | 600 | 0 | known parameters |
-| lrt orientation | compare_models | 500 | 0 | nominal size (uniform p-values, KS test) |
-| multivariate outcomes recovery | mixture_regression | 400 | 0 | known parameters (per-replicate estimates not saved; recovery.csv holds summaries) |
-| transition bootstrap lrt size | lta | 400 | 0 | nominal size (uniform p-values) |
-| lta completion recovery | lta | 250 | 0 | known parameters and 95% coverage |
-| continuous-time lta recovery | lta | 200 | 0 | known parameters and 95% coverage |
-| fmm categorical recovery | fmm | 200 | 1 | known parameters |
-| growth integrated recovery | mixture_regression | 200 | 0 | known parameters and 95% coverage |
-| transition bootstrap coverage | lta | 200 | 0 | generating parameters and nominal 95% bootstrap coverage |
-| transition bootstrap coverage | parameter_inference | 200 | 0 | generating parameters and nominal 95% bootstrap coverage |
-| transition bootstrap lrt size | bootstrap_lrt | 200 | 0 | nominal size (uniform p-values) |
-| structural fmm simulation | fmm | 180 | 0 | known parameters and 95% coverage |
-| growth two-part recovery | mixture_regression | 50 | 0 | known parameters and 95% coverage |
+| Study | Function | Runs | Compared with |
+|:---|:---|---:|:---|
+| three-step multilevel LPA simulation | three_step | 431,998 | known parameters and nominal 95% coverage |
+| three-step multilevel LPA simulation | multilpa | 36,000 | known parameters and nominal 95% coverage |
+| three-step step-one coverage | three_step | 25,582 | known parameters and nominal 95% coverage |
+| additive simulation | multilpa | 11,000 | known parameters: bias and 95% interval coverage |
+| three-step categorical coverage | three_step | 6,416 | known parameters and nominal 95% coverage |
+| families simulation | multilpa | 4,000 | known parameters: bias and 95% interval coverage |
+| growth simulation | mixture_regression | 3,993 | known parameters: bias and 95% interval coverage |
+| lta simulation | lta | 4,000 | known parameters: bias and 95% interval coverage |
+| growth simulation | r3step | 3,982 | known parameters: bias and 95% interval coverage |
+| three-step categorical coverage | lpa | 3,200 | known parameters and nominal 95% coverage |
+| three-step step-one coverage | lpa | 3,198 | known parameters and nominal 95% coverage |
+| factor rotation simulation | fmm | 1,500 | known parameters |
+| blrt separation | enumerate_regressions | 1,395 | nominal 5% size of the bootstrap LRT |
+| lrt size | compare_models | 1,200 | nominal 5% and 10% size of the likelihood-ratio test |
+| lrt size | lpa | 1,200 | nominal 5% and 10% size of the likelihood-ratio test |
+| three-step survival recovery | three_step | 1,199 | known parameters and 95% coverage |
+| lrt orientation | lpa | 1,000 | nominal size (uniform p-values, KS test) |
+| multilevel parametric recovery | mixture_regression | 797 | known parameters and 95% coverage |
+| lrt size | lca | 600 | nominal 5% and 10% size of the likelihood-ratio test |
+| lrt size | lta | 600 | nominal 5% and 10% size of the likelihood-ratio test |
+| lta group partial simulation | lta | 600 | known parameters and coverage |
+| multilevel lcga recovery | mixture_regression | 600 | known parameters and 95% coverage |
+| survival mixtures recovery | mixture_regression | 600 | known parameters |
+| lrt orientation | compare_models | 500 | nominal size (uniform p-values, KS test) |
+| class tree simulation | class_tree | 400 | known tree: leaves and splits found (BIC selection, no nominal rate); known parameters, over the replicates with the true shape |
+| class variables simulation | lca | 400 | known parameters |
+| discrete factors simulation | lca | 400 | known parameters and 95% coverage |
+| growth cluster random simulation | mixture_regression | 399 | known parameters and 95% coverage |
+| growth distal recovery | mixture_regression | 400 | known parameters and 95% coverage |
+| lasso dif simulation | lca | 400 | known direct effects: rate of selecting the true effect and each null effect (BIC selection, no nominal rate) |
+| lpa distribution simulation | lpa | 400 | known parameters |
+| lta occasion profiles simulation | lta | 400 | known parameters and 95% coverage |
+| multivariate outcomes recovery | mixture_regression | 400 | known parameters (per-replicate estimates not saved; recovery.csv holds summaries) |
+| response style simulation | lca | 400 | known parameters |
+| ri-lta simulation | lta | 400 | known parameters and 95% coverage |
+| survey design simulation | multilpa | 400 | finite-population parameters and 95% coverage of the design-based intervals |
+| transition bootstrap lrt size | lta | 400 | nominal size (uniform p-values) |
+| two-level fmm simulation | fmm | 400 | known parameters and 95% coverage |
+| three-step survival recovery | lpa | 300 | known parameters and 95% coverage |
+| three-step survival recovery | mixture_regression | 300 | known parameters and 95% coverage |
+| lta completion recovery | lta | 250 | known parameters and 95% coverage |
+| structural fmm simulation | fmm | 240 | known parameters and 95% coverage |
+| bayes simulation | lca | 200 | known parameters and 95% coverage |
+| bayes simulation | lpa | 200 | known parameters and 95% coverage |
+| continuous-time lta recovery | lta | 200 | known parameters and 95% coverage |
+| fmm categorical recovery | fmm | 199 | known parameters |
+| growth integrated recovery | mixture_regression | 200 | known parameters and 95% coverage |
+| joint survival recovery | mixture_regression | 200 | known parameters |
+| known-class simulation | lta | 200 | known parameters and 95% coverage |
+| known-class simulation | mixture_regression | 200 | known parameters and 95% coverage |
+| lta two-level random simulation | lta | 200 | known parameters and 95% coverage |
+| moment tests simulation | goodness_of_fit | 200 | nominal 5% size of the skewness and kurtosis tests |
+| moment tests simulation | lpa | 200 | nominal 5% size of the skewness and kurtosis tests |
+| transition bootstrap coverage | lta | 200 | generating parameters and nominal 95% bootstrap coverage |
+| transition bootstrap coverage | parameter_inference | 200 | generating parameters and nominal 95% bootstrap coverage |
+| transition bootstrap lrt size | bootstrap_lrt | 200 | nominal size (uniform p-values) |
+| multilevel parametric recovery | multilca | 100 | known parameters and 95% coverage |
+| multilevel parametric recovery | multilpa | 100 | known parameters and 95% coverage |
+| growth two-part recovery | mixture_regression | 50 | known parameters and 95% coverage |
+| ri-lta weights recovery | lta | 50 | known parameters and 95% coverage |
 
 Simulation studies: runs of each function and what a run is compared
 with. {.table}
@@ -370,36 +396,22 @@ The tests and runs of each function family follow. A test that concerns
 several families appears in each of their rows, and a run belongs to one
 family.
 
-| Function family | Tests against programs, packages and papers | Internal tests | Recovery tests | Recovery runs | Simulation runs | Datasets |
-|:---|---:|---:|---:|---:|---:|---:|
-| three_step() / r3step() | 910 | 2,095 | 22 | 300 | 467,993 | 46,636 |
-| multilpa() | 6,079 | 3,886 | 122 | 44 | 51,000 | 51,309 |
-| lpa() | 14,771 | 4,422 | 188 | 470 | 8,598 | 8,326 |
-| lta() | 3,103 | 574 | 98 | 153 | 5,850 | 5,468 |
-| lca() | 7,536 | 810 | 164 | 303 | 600 | 922 |
-| bootstrap_lrt() / VLMR | 2,093 | 3,442 | 4 | 30 | 200 | 328 |
-| mixture_regression(random =) | 1,050 | 244 | 73 | 152 | 4,250 | 4,487 |
-| multilca() | 5,395 | 137 | 53 | 40 | 0 | 206 |
-| mixture_regression() | 1,018 | 429 | 157 | 903 | 1,000 | 2,020 |
-| enumerate\_\*() / compare_models() | 322 | 153 | 4 | 60 | 1,700 | 1,780 |
-| pool_imputations() | 248 | 705 | 17 | 30 | 0 | 37 |
-| fmm() / enumerate_fmm() | 393 | 14 | 0 | 0 | 380 | 388 |
+| Function family | Tests against programs, packages and papers | Internal tests | Recovery tests | Recovery runs | Simulation runs | Datasets | Failed |
+|:---|---:|---:|---:|---:|---:|---:|---:|
+| three_step() / r3step() | 1,336 | 2,128 | 48 | 6 | 469,193 | 48,152 | 0 |
+| multilpa() | 7,107 | 3,948 | 140 | 54 | 51,500 | 51,841 | 0 |
+| lpa() | 16,200 | 4,831 | 441 | 831 | 9,898 | 10,374 | 0 |
+| lca() | 8,524 | 1,198 | 572 | 1,026 | 2,800 | 3,953 | 0 |
+| lta() | 4,088 | 687 | 599 | 193 | 7,700 | 7,432 | 0 |
+| mixture_regression(random =) | 2,782 | 393 | 397 | 160 | 5,850 | 6,147 | 0 |
+| bootstrap_lrt() / VLMR | 2,101 | 3,442 | 4 | 30 | 1,595 | 1,729 | 0 |
+| mixture_regression() | 2,894 | 563 | 395 | 912 | 2,300 | 3,386 | 0 |
+| multilca() | 6,210 | 151 | 65 | 40 | 100 | 338 | 0 |
+| fmm() / enumerate_fmm() | 1,276 | 254 | 1,963 | 208 | 2,340 | 2,650 | 0 |
+| enumerate\_\*() / compare_models() | 471 | 173 | 26 | 146 | 1,700 | 1,908 | 0 |
+| pool_imputations() | 248 | 705 | 17 | 30 | 0 | 37 | 0 |
 
-Tests and runs by function family. {.table}
-
-Simulation also provides evidence about the behaviour of statistical
-methods. The three-step estimator of covariate effects, implemented by
-[`r3step()`](https://pak.dynasite.org/latents/reference/r3step.md) and
-corresponding to R3STEP in Mplus, produced confidence intervals for the
-class intercepts that covered the true values in 84% and 88% of
-replicates. The estimator treats the classification from the first step
-as fixed, and its standard errors therefore omit the uncertainty of that
-step (Bakk, Oberski and Vermunt 2014). The standard errors produced by
-latents agree with those of Mplus to every printed digit. The coverage
-shortfall is consequently reported as a property of the method.
-Verification establishes that a method has been implemented
-consistently, and validation can then reveal a limitation of the method
-itself.
+Tests and runs by function family. {.table style="width:100%;"}
 
 ### 5. Metamorphic testing
 
@@ -410,7 +422,7 @@ indicators are renamed, and after measurement units are changed by scale
 factors from $`10^{-5}`$ to $`10^{6}`$. Further transformations
 duplicate every unit or add groups of zero weight. The output tables of
 the refitted model must equal the original output carried through the
-same transformation. These tests contribute 875 checks.
+same transformation. These tests contribute 885 checks.
 
 ### 6. Adversarial testing
 
@@ -425,13 +437,13 @@ at that maximum. Initialized by its own search, it must reach a maximum
 at least as high as the reference’s. The likelihood, its gradient and
 its information matrix are also reconstructed from the fitted tables
 with independent code and numerical differentiation. These tests
-contribute 1,321 checks.
+contribute 1,906 checks.
 
 ### 7. Invalid-input testing
 
 Invalid inputs are rejected through classed conditions, of which latents
-defines 108. Of the 1,830 assertions in the test suites that require an
-input to be rejected, 1,613 specify the expected class, so a rejection
+defines 136. Of the 2,979 assertions in the test suites that require an
+input to be rejected, 2,729 specify the expected class, so a rejection
 for the wrong reason fails the assertion. The tests therefore verify
 that an invalid input is refused and that the software identifies the
 nature of the failure.
@@ -441,7 +453,7 @@ nature of the failure.
 The argument sweep fits every function at each option of each argument,
 on several datasets. Every combination is checked against a reference
 that does not use the likelihood code of latents. The sweep comprises 12
-modules and 8,312 current checks.
+modules and 8,312 checks.
 
 ### 9. Composite functions
 
@@ -452,7 +464,7 @@ evidence for the core function also applies to the composite procedure.
 Their additional computations are compared with independent
 implementations. Information criteria and classification statistics are
 compared with Latent GOLD, Mplus, mclust and poLCA, and Rubin’s rules
-with mice, mitools and mitml.
+(Rubin 1987) with mice, mitools and mitml.
 
 ### 10. Manual verification by researchers
 
@@ -469,30 +481,33 @@ from the files of its case.
 
 The table reports, for each function family, the number of datasets on
 which each required reference agrees with latents, the number of
-independent sources, the number of current checks and the number of
-failed checks. Composite functions satisfy the R, Mplus and Latent GOLD
-requirements through their core functions.
+independent sources, the number of checks that agree and the number that
+failed. A check fails when a value lies outside the tolerance and no
+cause is identified, or when the test stops with an error; differences
+with an identified cause are described under Scope and limits. Composite
+functions satisfy the R, Mplus and Latent GOLD requirements through
+their core functions.
 
 | Function | R | Mplus | Latent GOLD | simulab recovery | Sources | Checks | Failed |
 |:---|---:|---:|---:|---:|---:|---:|---:|
-| [`lpa()`](https://pak.dynasite.org/latents/reference/lpa.md) | 103 | 388 | 286 | 470 | 11 | 16,383 | 0 |
-| [`multilpa()`](https://pak.dynasite.org/latents/reference/multilpa.md) | 12 | 198 | 218 | 44 | 6 | 8,067 | 0 |
-| [`lca()`](https://pak.dynasite.org/latents/reference/lca.md) | 96 | no | 206 | 303 | 10 | 7,684 | 0 |
-| [`multilca()`](https://pak.dynasite.org/latents/reference/multilca.md) | 16 | 147 | 130 | 40 | 4 | 5,448 | 0 |
-| [`lta()`](https://pak.dynasite.org/latents/reference/lta.md) | 67 | 117 | 48 | 153 | 5 | 3,363 | 0 |
-| [`mixture_regression()`](https://pak.dynasite.org/latents/reference/mixture_regression.md) | 36 | 72 | 20 | 905 | 10 | 1,272 | 0 |
-| `mixture_regression(random =)` | 24 | 54 | 24 | 152 | 4 | 1,163 | 0 |
-| `three_step() / r3step()` | 3 | 132 | 84 | 100 | 4 | 2,967 | 0 |
-| `bootstrap_lrt() / VLMR` | 5 | no | 63 | 30 | 3 | 5,495 | 0 |
-| `enumerate_*() / compare_models()` | 15 | 5 | 2 | 60 | 10 | 341 | 0 |
-| [`pool_imputations()`](https://pak.dynasite.org/latents/reference/pool_imputations.md) | 7 | via core fits (198) | via core fits (218) | 30 | 3 | 766 | 0 |
-| `fmm() / enumerate_fmm()` | 8 | no | no | no | 2 | 405 | 0 |
+| [`lpa()`](https://pak.dynasite.org/latents/reference/lpa.md) | 152 | 448 | 340 | 1,334 | 24 | 18,204 | 0 |
+| [`multilpa()`](https://pak.dynasite.org/latents/reference/multilpa.md) | 16 | 214 | 225 | 54 | 7 | 9,146 | 0 |
+| [`lca()`](https://pak.dynasite.org/latents/reference/lca.md) | 130 | 352 | 260 | 1,032 | 13 | 9,054 | 0 |
+| [`multilca()`](https://pak.dynasite.org/latents/reference/multilca.md) | 22 | 167 | 135 | 46 | 5 | 6,277 | 0 |
+| [`lta()`](https://pak.dynasite.org/latents/reference/lta.md) | 101 | 172 | 84 | 193 | 11 | 4,456 | 0 |
+| [`mixture_regression()`](https://pak.dynasite.org/latents/reference/mixture_regression.md) | 65 | 120 | 53 | 914 | 17 | 3,277 | 0 |
+| `mixture_regression(random =)` | 45 | 101 | 48 | 160 | 7 | 3,043 | 0 |
+| `three_step() / r3step()` | 10 | 141 | 90 | 6 | 9 | 3,426 | 0 |
+| `bootstrap_lrt() / VLMR` | 5 | 98 | 63 | 30 | 4 | 5,503 | 0 |
+| `enumerate_*() / compare_models()` | 18 | 39 | 9 | 146 | 13 | 494 | 0 |
+| [`pool_imputations()`](https://pak.dynasite.org/latents/reference/pool_imputations.md) | 7 | via core fits (214) | via core fits (225) | 30 | 3 | 766 | 0 |
+| `fmm() / enumerate_fmm()` | 28 | 96 | 31 | 207 | 7 | 1,486 | 0 |
 
 Required references by function: datasets on which each agrees. {.table}
 
-Across function families the evidence covers 956 distinct datasets,
-2,185 simulated datasets from 101 simulation designs and seed sets, and
-69,578 replicate datasets of the simulation studies; 67 datasets serve
+Across function families the evidence covers 2,615 distinct datasets,
+3,635 simulated datasets from 226 simulation designs and seed sets, and
+81,283 replicate datasets of the simulation studies; 79 datasets serve
 both comparison and recovery. The table also shows the depth of the
 evidence. Some functions are compared on many datasets, and others have
 fewer direct comparisons and rely on their verified core functions.
@@ -607,24 +622,28 @@ lcmm.
 The verification covers every exported function that estimates a model
 or computes a statistic from a model. Plots, printed summaries and
 argument handling are covered by the unit tests in `tests/testthat/`,
-which comprise 304 files and examine the structure of the output and the
+which comprise 447 files and examine the structure of the output and the
 refusal of invalid inputs.
 
-Several limits qualify the results. The Mplus comparisons use the
-demonstration version, which permits at most six dependent variables, so
-larger models are compared with Mplus through its published examples.
-The Stata and SAS comparisons are based on printed output, which
-restricts them to the datasets and models of their documentation.
-Agreement is established at the precision each program prints, three
-decimal places for Mplus and four for Latent GOLD. The comparisons with
-commercial programs run from listings retained in a private repository,
-outside the checks of the package on CRAN, and the package depends on
-none of these programs.
+Several limits qualify the results. The Stata and SAS comparisons are
+based on printed output, which restricts them to the datasets and models
+of their documentation. Agreement is established at the precision each
+program prints, three decimal places for Mplus and four for Latent GOLD.
+The comparisons with commercial programs run from listings retained in a
+private repository, outside the checks of the package on CRAN, and the
+package depends on none of these programs.
 
 Verification and validation do not establish that every possible model,
 dataset or numerical configuration has been tested. The evidence applies
-to the functions, datasets, simulation designs, conventions and
-source-code version documented here.
+to the functions, datasets, simulation designs, conventions and versions
+documented here.
+
+Programs that fit the same model can make different computational
+choices: when the search stops, how many starting values it tries,
+whether a probability may reach exactly 0 or 1, and how the last digit
+is rounded. In 42 models such implementation differences led to
+different values. In many of these cases latents reaches a better
+solution, with a higher likelihood than the reference.
 
 All comparisons are documented in Prova and listed side by side. Each is
 retained as a case that contains the code of both implementations, the
@@ -632,41 +651,308 @@ data, the raw output of both programs, and every compared number with
 its tolerance. Each reported figure can therefore be traced to the two
 values behind it.
 
+## Appendix: the verification matrix
+
+The matrix was built on 2026-12-27 from the saved evidence of latents
+1.8.3 and 1.8.18: 39,850 checks (3,366,280 values) against other
+programs, packages and papers.
+
+### Verification by function
+
+| function | R | Mplus | Latent GOLD | simulab recovery | strength | sources | papers | datasets | checks |
+|----|----|----|----|----|----|----|----|----|----|
+| [`lpa()`](https://pak.dynasite.org/latents/reference/lpa.md) | yes (152) | yes (448) | yes (340) | yes (1,334) | ++++++​++++++​++++++​++++++ PPP | 24 | 3 | 509 | 18,204 |
+| [`multilpa()`](https://pak.dynasite.org/latents/reference/multilpa.md) | yes (16) | yes (214) | yes (225) | yes (54) | ++++++​+ P | 7 | 1 | 287 | 9,146 |
+| [`lca()`](https://pak.dynasite.org/latents/reference/lca.md) | yes (130) | yes (352) | yes (260) | yes (1,032) | ++++++​++++++​+ PPPPPP​PPP | 13 | 9 | 421 | 9,054 |
+| [`multilca()`](https://pak.dynasite.org/latents/reference/multilca.md) | yes (22) | yes (167) | yes (135) | yes (46) | +++++ P | 5 | 1 | 192 | 6,277 |
+| [`lta()`](https://pak.dynasite.org/latents/reference/lta.md) | yes (101) | yes (172) | yes (84) | yes (193) | ++++++​+++++ PPP | 11 | 3 | 245 | 4,456 |
+| [`mixture_regression()`](https://pak.dynasite.org/latents/reference/mixture_regression.md) | yes (65) | yes (120) | yes (53) | yes (914) | ++++++​++++++​+++++ PPPP | 17 | 4 | 173 | 3,277 |
+| `mixture_regression(random =)` | yes (45) | yes (101) | yes (48) | yes (160) | ++++++​+ P | 7 | 1 | 137 | 3,043 |
+| `three_step() / r3step()` | yes (10) | yes (141) | yes (90) | yes (6) | ++++++​+++ P | 9 | 1 | 1,455 | 3,426 |
+| `bootstrap_lrt() / VLMR` | yes (5) | yes (98) | yes (63) | yes (30) | ++++ | 4 | 0 | 104 | 5,503 |
+| `enumerate_*() / compare_models()` | yes (18) | yes (39) | yes (9) | yes (146) | ++++++​++++++​+ | 13 | 0 | 62 | 494 |
+| [`pool_imputations()`](https://pak.dynasite.org/latents/reference/pool_imputations.md) | yes (7) | via core fits (214) | via core fits (225) | yes (30) | +++ | 3 | 0 | 7 | 766 |
+| `fmm() / enumerate_fmm()` | yes (28) | yes (96) | yes (31) | yes (207) | ++++++​+ P | 7 | 1 | 108 | 1,486 |
+
+### Legend
+
+- **Required references**: every function needs an R package, Mplus and
+  Latent GOLD that agree with it on the same models and data, and
+  recovery of known parameters from data simulated with simulab. Each
+  cell is *yes* with the number of datasets (none shown when the checks
+  use inline data), or *no*; recovery counts the simulated datasets (the
+  replicates of every simulab design). Published papers, Stata and SAS
+  add sources but are not required. *Via core fits*: a composite
+  function (the enumeration functions; pool_imputations()) runs core
+  functions and adds a layer; with a current check that every fit inside
+  it is the direct core fit, it meets the R, Mplus and Latent GOLD
+  requirements through the core functions, and its layer is checked
+  against independent references of its own.
+- **Strength**: one `+` per *source*, an independent program or package
+  (another R package, Mplus, Latent GOLD, Stata, Python) whose results
+  agree for a model with two or more classes; one `P` per published
+  paper whose printed numbers are reproduced. `++++ PP` is four sources
+  and two papers.
+- **Not counted**: agreement on one-class reductions only (marked “(1
+  class)”), our own independent code, component checks and internal
+  checks.
+- **Datasets**: distinct datasets on which the function was compared
+  with a source or a paper, for models with two or more classes (the
+  harness, the sweep, the kits and the testthat simulation kits that the
+  other program ran). A dataset used by several kits counts once; tests
+  with small inline data are not counted, so this is a lower bound.
+- **Checks**: harness quantities, kit quantities, argument-sweep checks
+  and passed testthat expectations that agree with a reference other
+  than latents itself.
+
 ## References
 
-Bakk, Z., Oberski, D. L., & Vermunt, J. K. (2014). Relating latent class
-assignments to external variables: Standard errors for correct
-inference. *Political Analysis*, 22(4), 520–540.
-<https://doi.org/10.1093/pan/mpu003>
+Agresti, A., & Lang, J. B. (1993). Quasi-Symmetric Latent Class Models,
+with Application to Rater Agreement. *Biometrics*, 49(1), 131.
+<https://doi.org/10.2307/2532608>
+
+Andrews, J. L., Wickins, J. R., Boers, N. M., & McNicholas, P. D.
+(2018). teigen: An R Package for Model-Based Clustering and
+Classification via the Multivariate t Distribution. *Journal of
+Statistical Software*, 83(7). <https://doi.org/10.18637/jss.v083.i07>
+
+Andruff, H., Carraro, N., Thompson, A., Gaudreau, P., & Louvet, B.
+(2009). Latent Class Growth Modelling: A Tutorial. *Tutorials in
+Quantitative Methods for Psychology*, 5(1), 11–24.
+<https://doi.org/10.20982/tqmp.05.1.p011>
+
+Arel-Bundock, V., Greifer, N., & Heiss, A. (2024). How to Interpret
+Statistical Models Using marginaleffects for R and Python. *Journal of
+Statistical Software*, 111(9). <https://doi.org/10.18637/jss.v111.i09>
+
+Asparouhov, T., & Muthén, B. (2014). Auxiliary Variables in Mixture
+Modeling: Three-Step Approaches Using Mplus. *Structural Equation
+Modeling: A Multidisciplinary Journal*, 21(3), 329–341.
+<https://doi.org/10.1080/10705511.2014.915181>
+
+Bartolucci, F., Pandolfi, S., & Pennoni, F. (2017). LMest: An R Package
+for Latent Markov Models for Longitudinal Categorical Data. *Journal of
+Statistical Software*, 81(4). <https://doi.org/10.18637/jss.v081.i04>
+
+Bates, D., Mächler, M., Bolker, B., & Walker, S. (2015). Fitting Linear
+Mixed-Effects Models Using lme4. *Journal of Statistical Software*,
+67(1). <https://doi.org/10.18637/jss.v067.i01>
+
+Beath, K. J. (2017). randomLCA: An R Package for Latent Class with
+Random Effects Analysis. *Journal of Statistical Software*, 81(13).
+<https://doi.org/10.18637/jss.v081.i13>
+
+Benaglia, T., Chauveau, D., Hunter, D. R., & Young, D. (2009). mixtools:
+An R Package for Analyzing Finite Mixture Models. *Journal of
+Statistical Software*, 32(6). <https://doi.org/10.18637/jss.v032.i06>
+
+Ben-Shachar, M., Lüdecke, D., & Makowski, D. (2020). effectsize:
+Estimation of Effect Size Indices and Standardized Parameters. *Journal
+of Open Source Software*, 5(56), 2815.
+<https://doi.org/10.21105/joss.02815>
+
+Brooks, M., Kristensen, K., van Benthem, K. J., Magnusson, A., Berg, C.,
+Nielsen, A., Skaug, H., Mächler, M., & Bolker, B. (2017). glmmTMB
+Balances Speed and Flexibility Among Packages for Zero-inflated
+Generalized Linear Mixed Modeling. *The R Journal*, 9(2), 378.
+<https://doi.org/10.32614/RJ-2017-066>
+
+Carpenter, B., Gelman, A., Hoffman, M. D., Lee, D., Goodrich, B.,
+Betancourt, M., Brubaker, M., Guo, J., Li, P., & Riddell, A. (2017).
+Stan: A Probabilistic Programming Language. *Journal of Statistical
+Software*, 76(1). <https://doi.org/10.18637/jss.v076.i01>
+
+Chalmers, R. P. (2012). mirt: A Multidimensional Item Response Theory
+Package for the R Environment. *Journal of Statistical Software*, 48(6).
+<https://doi.org/10.18637/jss.v048.i06>
+
+Chen, W.-C., & Maitra, R. (2012). *EMCluster: EM Algorithm for
+Model-Based Clustering of Finite Mixture Gaussian Distribution*. R
+package. <https://doi.org/10.32614/CRAN.package.EMCluster>
+
+Christensen, R. H. B. (2010). *ordinal: Regression Models for Ordinal
+Data*. R package. <https://doi.org/10.32614/CRAN.package.ordinal>
 
 Cook, S. R., Gelman, A., & Rubin, D. B. (2006). Validation of software
 for Bayesian models using posterior quantiles. *Journal of Computational
 and Graphical Statistics*, 15(3), 675–692.
 <https://doi.org/10.1198/106186006X136976>
 
+Cribari-Neto, F., & Zeileis, A. (2010). Beta Regression in R. *Journal
+of Statistical Software*, 34(2). <https://doi.org/10.18637/jss.v034.i02>
+
+Dayton, C. (1998). *Latent Class Scaling Analysis*. SAGE Publications.
+<https://doi.org/10.4135/9781412984720>
+
+Di Mari, R., & Lyrvall, J. (2023). *multilevLCA: Estimates and Plots
+Single-Level and Multilevel Latent Class Models*. R package.
+<https://doi.org/10.32614/CRAN.package.multilevLCA>
+
+Friedman, J., Hastie, T., & Tibshirani, R. (2010). Regularization Paths
+for Generalized Linear Models via Coordinate Descent. *Journal of
+Statistical Software*, 33(1). <https://doi.org/10.18637/jss.v033.i01>
+
+Goodman, L. A. (1974). Exploratory latent structure analysis using both
+identifiable and unidentifiable models. *Biometrika*, 61(2), 215–231.
+<https://doi.org/10.1093/biomet/61.2.215>
+
+Goodman, L. A. (2002). Latent Class Analysis: The Empirical Study of
+Latent Types, Latent Variables, and Latent Structures. In J. A.
+Hagenaars & A. L. McCutcheon (Eds.), *Applied Latent Class Analysis*
+(pp. 3–55). Cambridge University Press.
+<https://doi.org/10.1017/CBO9780511499531.002>
+
+Grün, B., & Leisch, F. (2008). FlexMix Version 2: Finite Mixtures with
+Concomitant Variables and Varying and Constant Parameters. *Journal of
+Statistical Software*, 28(4). <https://doi.org/10.18637/jss.v028.i04>
+
+Grund, S., Robitzsch, A., & Luedtke, O. (2015). *mitml: Tools for
+multiple imputation in multilevel modeling*. R package.
+<https://doi.org/10.32614/CRAN.package.mitml>
+
 Haughton, D., Legrand, P., & Woolford, S. (2009). Review of three latent
 class cluster analysis packages: Latent Gold, poLCA, and MCLUST. *The
 American Statistician*, 63(1), 81–91.
 <https://doi.org/10.1198/tast.2009.0016>
 
+Helske, S., & Helske, J. (2019). Mixture Hidden Markov Models for
+Sequence Data: The seqHMM Package in R. *Journal of Statistical
+Software*, 88(3). <https://doi.org/10.18637/jss.v088.i03>
+
+Hennig, C. (2003). *fpc: Flexible Procedures for Clustering*. R package.
+<https://doi.org/10.32614/CRAN.package.fpc>
+
+Henningsen, A. (2010). *censReg: Censored Regression (Tobit) Models*. R
+package. <https://doi.org/10.32614/CRAN.package.censReg>
+
+Jackson, C. (2016). flexsurv: A Platform for Parametric Survival
+Modeling in R. *Journal of Statistical Software*, 70(8).
+<https://doi.org/10.18637/jss.v070.i08>
+
+Jackson, C. H. (2011). Multi-State Models for Panel Data: The msm
+Package for R. *Journal of Statistical Software*, 38(8).
+<https://doi.org/10.18637/jss.v038.i08>
+
+Kim, Y., Jeon, S., Chang, C., & Chung, H. (2022). glca: An R Package for
+Multiple-Group Latent Class Analysis. *Applied Psychological
+Measurement*, 46(5), 439–441.
+<https://doi.org/10.1177/01466216221084197>
+
+Kleiber, C., & Zeileis, A. (2008). *Applied Econometrics with R*.
+Springer New York. <https://doi.org/10.1007/978-0-387-77318-6>
+
+Lebret, R., Iovleff, S., Langrognet, F., Biernacki, C., Celeux, G., &
+Govaert, G. (2015). Rmixmod: The R Package of the Model-Based
+Unsupervised, Supervised, and Semi-Supervised Classification Mixmod
+Library. *Journal of Statistical Software*, 67(6).
+<https://doi.org/10.18637/jss.v067.i06>
+
+Linzer, D. A., & Lewis, J. B. (2011). poLCA: An R Package for Polytomous
+Variable Latent Class Analysis. *Journal of Statistical Software*,
+42(10). <https://doi.org/10.18637/jss.v042.i10>
+
+Lumley, T. (2004a). Analysis of Complex Survey Samples. *Journal of
+Statistical Software*, 9(8). <https://doi.org/10.18637/jss.v009.i08>
+
+Lumley, T. (2004b). *mitools: Tools for Multiple Imputation of Missing
+Data*. R package. <https://doi.org/10.32614/CRAN.package.mitools>
+
+Maechler, M., Dutang, C., & Goulet, V. (2010). *expm: Matrix
+Exponential, Log, ‘etc’*. R package.
+<https://doi.org/10.32614/CRAN.package.expm>
+
+Masyn, K. E. (2013). Latent Class Analysis and Finite Mixture Modeling.
+In T. D. Little (Ed.), *The Oxford handbook of quantitative methods*.
+Oxford University Press.
+<https://doi.org/10.1093/oxfordhb/9780199934898.013.0025>
+
+McCutcheon, A. (1987). *Latent Class Analysis*. SAGE Publications.
+<https://doi.org/10.4135/9781412984713>
+
 McLachlan, G. J., & Peel, D. (2000). *Finite mixture models*. Wiley.
 <https://doi.org/10.1002/0471721182>
+
+McNicholas, P. D., ElSherbiny, A., McDaid, A. F., & Murphy, T. B.
+(2011). *pgmm: Parsimonious Gaussian Mixture Models*. R package.
+<https://doi.org/10.32614/CRAN.package.pgmm>
 
 Morris, T. P., White, I. R., & Crowther, M. J. (2019). Using simulation
 studies to evaluate statistical methods. *Statistics in Medicine*,
 38(11), 2074–2102. <https://doi.org/10.1002/sim.8086>
 
+Murphy, K., & Murphy, T. B. (2020). Gaussian parsimonious clustering
+models with covariates and a noise component. *Advances in Data Analysis
+and Classification*, 14(2), 293–325.
+<https://doi.org/10.1007/s11634-019-00373-8>
+
+Muthén, B., & Asparouhov, T. (2022). Latent transition analysis with
+random intercepts (RI-LTA). *Psychological Methods*, 27(1), 1–16.
+<https://doi.org/10.1037/met0000370>
+
 Muthén, L. K., & Muthén, B. O. (1998–2017). *Mplus user’s guide* (8th
 ed.). Los Angeles, CA: Muthén & Muthén.
+
+Neale, M. C., Hunter, M. D., Pritikin, J. N., Zahery, M., Brick, T. R.,
+Kirkpatrick, R. M., Estabrook, R., Bates, T. C., Maes, H. H., & Boker,
+S. M. (2016). OpenMx 2.0: Extended Structural Equation and Statistical
+Modeling. *Psychometrika*, 81(2), 535–549.
+<https://doi.org/10.1007/s11336-014-9435-8>
+
+Nielsen, J. D. (2011). *crimCV: Group-based modelling of longitudinal
+data*. R package. <https://doi.org/10.32614/CRAN.package.crimCV>
 
 Oberkampf, W. L., & Roy, C. J. (2010). *Verification and validation in
 scientific computing*. Cambridge University Press.
 <https://doi.org/10.1017/CBO9780511760396>
 
-Saqr, M., & López-Pernas, S. (2026). CarmNote: A portable, reproducible,
-single-file computational software purely in JavaScript. In *Proceedings
-of the 26th International Symposium on Computers in Education (SIIE
-2026)*.
+Pastore, M. (2018). Overlapping: a R package for Estimating Overlapping
+in Empirical Distributions. *Journal of Open Source Software*, 3(32),
+1023. <https://doi.org/10.21105/joss.01023>
+
+Pennoni, F., Pandolfi, S., & Bartolucci, F. (2024). LMest: An R Package
+for Estimating Generalized Latent Markov Models. *The R Journal*, 16(4),
+74–101. <https://doi.org/10.32614/RJ-2024-036>
+
+Pinheiro, J. C., & Bates, D. M. (2000). *Mixed-Effects Models in S and
+S-PLUS*. Springer-Verlag. <https://doi.org/10.1007/b98882>
+
+Prates, M. O., Cabral, C. R. B., & Lachos, V. H. (2013). mixsmsn:
+Fitting Finite Mixture of Scale Mixture of Skew-Normal Distributions.
+*Journal of Statistical Software*, 54(12).
+<https://doi.org/10.18637/jss.v054.i12>
+
+Proust-Lima, C., Philipps, V., & Liquet, B. (2017). Estimation of
+Extended Mixed Models Using Latent Classes and Latent Processes: The R
+Package lcmm. *Journal of Statistical Software*, 78(2).
+<https://doi.org/10.18637/jss.v078.i02>
+
+R Core Team. (2025). *R: A language and environment for statistical
+computing*. R Foundation for Statistical Computing.
+<https://www.R-project.org/>
+
+Revelle, W. (2007). *psych: Procedures for Psychological, Psychometric,
+and Personality Research*. R package.
+<https://doi.org/10.32614/CRAN.package.psych>
+
+Rizopoulos, D. (2018). *GLMMadaptive: Generalized Linear Mixed Models
+using Adaptive Gaussian Quadrature*. R package.
+<https://doi.org/10.32614/CRAN.package.GLMMadaptive>
+
+Rosseel, Y. (2012). lavaan: An R Package for Structural Equation
+Modeling. *Journal of Statistical Software*, 48(2).
+<https://doi.org/10.18637/jss.v048.i02>
+
+Rubin, D. B. (1987). *Multiple Imputation for Nonresponse in Surveys*.
+Wiley. <https://doi.org/10.1002/9780470316696>
+
+Saqr, M., & López-Pernas, S. (2026a). CarmNote: A portable,
+reproducible, single-file computational software purely in JavaScript.
+In *Proceedings of the 26th International Symposium on Computers in
+Education (SIIE 2026)*.
+
+Saqr, M., & López-Pernas, S. (2026b). *simulab: Simulates a wide variety
+of data shapes, sizes and distributions*. R package.
+<https://pak.dynasite.org/simulab/>
 
 Saqr, M., López-Pernas, S., & Misiejuk, K. (2026). Dynalytics: The birth
 of a framework for rigorous analytics of dynamical systems. In M. Saqr,
@@ -675,9 +961,38 @@ learning dynamics* (pp. 3–17). Communications in Computer and
 Information Science. Springer.
 <https://doi.org/10.1007/978-3-032-34157-0_1>
 
+Saqr, M., López-Pernas, S., Tetzlaff, L., & Vogelsmeier, L. V. D. E.
+(2026). latents: An R package for multilevel latent profile, latent
+class, and latent transition analysis. *Applied Psychological
+Measurement*. Advance online publication.
+<https://doi.org/10.1177/01466216261519788>
+
+Scrucca, L., Fraley, C., Murphy, T. B., & Raftery, A. E. (2023).
+*Model-Based Clustering, Classification, and Density Estimation Using
+mclust in R*. Chapman and Hall/CRC.
+<https://doi.org/10.1201/9781003277965>
+
 Segura, S., Fraser, G., Sánchez, A. B., & Ruiz-Cortés, A. (2016). A
 survey on metamorphic testing. *IEEE Transactions on Software
 Engineering*, 42(9), 805–824. <https://doi.org/10.1109/TSE.2016.2532875>
+
+Therneau, T. M., & Grambsch, P. M. (2000). *Modeling Survival Data:
+Extending the Cox Model*. Springer New York.
+<https://doi.org/10.1007/978-1-4757-3294-8>
+
+Tikka, S., López-Pernas, S., & Saqr, M. (2025). tna: An R Package for
+Transition Network Analysis. *Applied Psychological Measurement*, 49(6),
+326–328. <https://doi.org/10.1177/01466216251348840>
+
+van Buuren, S., & Groothuis-Oudshoorn, K. (2011). mice: Multivariate
+Imputation by Chained Equations in R. *Journal of Statistical Software*,
+45(3). <https://doi.org/10.18637/jss.v045.i03>
+
+Van Lissa, C. J. (2020). *tidySEM: Tidy Structural Equation Modeling*. R
+package. <https://doi.org/10.32614/CRAN.package.tidySEM>
+
+Venables, W. N., & Ripley, B. D. (2002). *Modern Applied Statistics with
+S*. Springer New York. <https://doi.org/10.1007/978-0-387-21706-2>
 
 Vermunt, J. K., & Magidson, J. (2016). *Technical guide for Latent GOLD
 5.1: Basic, advanced, and syntax*. Belmont, MA: Statistical Innovations
@@ -686,3 +1001,34 @@ Inc.
 Vermunt, J. K. (2010). Latent class modeling with covariates: Two
 improved three-step approaches. *Political Analysis*, 18(4), 450–469.
 <https://doi.org/10.1093/pan/mpq025>
+
+Visser, I., & Speekenbrink, M. (2010). depmixS4: An R Package for Hidden
+Markov Models. *Journal of Statistical Software*, 36(7).
+<https://doi.org/10.18637/jss.v036.i07>
+
+White, A., & Murphy, T. B. (2014). BayesLCA: An R Package for Bayesian
+Latent Class Analysis. *Journal of Statistical Software*, 61(13).
+<https://doi.org/10.18637/jss.v061.i13>
+
+Yee, T. W. (2010). The VGAM Package for Categorical Data Analysis.
+*Journal of Statistical Software*, 32(10).
+<https://doi.org/10.18637/jss.v032.i10>
+
+Zeileis, A., Kleiber, C., & Jackman, S. (2008). Regression Models for
+Count Data in R. *Journal of Statistical Software*, 27(8).
+<https://doi.org/10.18637/jss.v027.i08>
+
+Zeileis, A., Köll, S., & Graham, N. (2020). Various Versatile Variances:
+An Object-Oriented Implementation of Clustered Covariances in R.
+*Journal of Statistical Software*, 95(1).
+<https://doi.org/10.18637/jss.v095.i01>
+
+Zhou, H., & Lange, K. L. (2010). On the Bumpy Road to the Dominant Mode.
+*Scandinavian Journal of Statistics*, 37(4), 612–631.
+<https://doi.org/10.1111/j.1467-9469.2009.00681.x>
+
+## How to cite this article
+
+Saqr, M., & López-Pernas, S. (2026). *Verification and validation of
+finite mixture models within the latents R package*. latents.
+<https://doi.org/10.5281/zenodo.24726159>

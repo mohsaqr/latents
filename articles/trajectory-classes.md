@@ -358,14 +358,14 @@ get_results(band_fit, "coefficients")
 #> Class    Term                   Estimate             95% CI      p  Odds ratio
 #> -------  ---------------------  --------  -----------------  -----  ----------
 #> Class 1  Threshold low|middle      1.105  [  0.659,  1.550]  <.001            
-#> Class 1  Threshold middle|high     3.393  [  2.773,  4.013]  <.001            
+#> Class 1  Threshold middle|high     3.393  [  2.772,  4.013]  <.001            
 #> Class 1  Threshold high|top        5.845  [  5.070,  6.620]  <.001            
 #> Class 1  wave                      1.167  [  1.011,  1.324]  <.001        3.21
 #> Class 2  Threshold low|middle     -2.115  [ -2.484, -1.745]  <.001            
 #> Class 2  Threshold middle|high     0.100  [ -0.205,  0.404]   .521            
 #> Class 2  Threshold high|top        2.912  [  2.195,  3.630]  <.001            
 #> Class 2  wave                     -0.822  [ -0.951, -0.692]  <.001        0.44
-#> Class 3  Threshold low|middle     -6.299  [-14.510,  1.912]   .133            
+#> Class 3  Threshold low|middle     -6.299  [-14.514,  1.916]   .133            
 #> Class 3  Threshold middle|high    -1.541  [ -2.112, -0.969]  <.001            
 #> Class 3  Threshold high|top        0.801  [  0.399,  1.203]  <.001            
 #> Class 3  wave                      0.241  [  0.136,  0.346]  <.001        1.27

@@ -67,5 +67,5 @@ fit <- lpa(iris, c("Sepal.Length", "Sepal.Width", "Petal.Length"),
            n_profiles = 2, seed = 1)
 polished <- polish(fit)
 logLik(polished) - logLik(fit)
-#> 'log Lik.' -5.684342e-14 (df=13)
+#> 'log Lik.' 0 (df=13)
 ```

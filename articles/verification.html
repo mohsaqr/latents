@@ -22,6 +22,7 @@
 <meta name="citation_publisher" content="latents">
 <meta name="citation_pdf_url" content="https://pak.dynasite.org/latents/pdf/verification.pdf">
 <meta name="citation_abstract_html_url" content="https://pak.dynasite.org/latents/articles/verification.html">
+<meta name="citation_doi" content="10.5281/zenodo.24726159">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -126,27 +127,28 @@ establish computational correctness, nor can a successful fit
 demonstrate that a method recovers the parameters of the process that
 generated the data.</p>
 <p>This article presents a systematic verification and validation study
-of latents version 1.5.25, a software package for latent class, latent
-profile, multilevel, transition, regression mixture and related models.
-The assessment compares latents with commercial statistical programs, R
-packages, published analyses and independently generated data with known
-parameters. It also employs metamorphic tests, adversarial test cases,
-independent reconstruction of likelihood derivatives, argument sweeps
-and explicit tests of invalid inputs.</p>
-<p>At the current build the evidence comprises 593,986 tests and runs of
-latents functions, each counted once, in which 6,768,794 numbers are
-compared, on 72,652 distinct datasets. Of these, 32,175 tests compare
-latents with 4 commercial programs, 25 R packages and 19 published
-analyses on 956 datasets (20,798 against the commercial programs, 11,181
-against R packages and 196 against published analyses). Parameter
-recovery is assessed in 902 tests and 2,480 runs on 2,185 simulated
-datasets, and simulation studies contribute 541,548 runs on 69,578
-further simulated datasets. A run is one fit or call of one latents
-function on one simulated dataset whose result is compared with the
-generating values or with a nominal rate. A further 16,881 tests address
-properties that do not require a second software implementation: 9,696
-against independent code written for the verification, 722 of components
-and 6,463 of invariance, identities and refusals.</p>
+of latents (Saqr et al. 2026), a software package for latent class,
+latent profile, multilevel, transition, regression mixture and related
+models. The assessment compares latents with commercial statistical
+programs, R packages, published analyses and independently generated
+data with known parameters. It also employs metamorphic tests,
+adversarial test cases, independent reconstruction of likelihood
+derivatives, argument sweeps and explicit tests of invalid inputs. The
+comparisons were run on latents 1.8.3 and 1.8.18.</p>
+<p>The evidence comprises 621,315 tests and runs of latents functions,
+each counted once, in which 6,939,380 numbers are compared, on 87,454
+distinct datasets. Of these, 39,850 tests compare latents with 4
+commercial programs, 53 R packages and 22 published analyses on 2,615
+datasets (27,060 against the commercial programs, 12,496 against R
+packages and 294 against published analyses). Parameter recovery is
+assessed in 4,602 tests and 3,631 runs on 3,635 simulated datasets, and
+simulation studies contribute 554,948 runs on 81,283 further simulated
+datasets. A run is one fit or call of one latents function on one
+simulated dataset whose result is compared with the generating values or
+with a nominal rate. A further 18,284 tests address properties that do
+not require a second software implementation: 10,912 against independent
+code written for the verification, 807 of components and 6,565 of
+invariance, identities and refusals.</p>
 <div class="section level2">
 <h2 id="challenges-of-verifying-mixture-models">Challenges of verifying mixture models<a class="anchor" aria-label="anchor" href="#challenges-of-verifying-mixture-models"></a>
 </h2>
@@ -154,12 +156,12 @@ and 6,463 of invariance, identities and refusals.</p>
 challenges for software verification. First, the likelihood function may
 exhibit multiple local maxima, allowing an estimation algorithm to
 converge to a suboptimal solution rather than the global maximum.
-Second, mixture models are subject to label switching, whereby
-equivalent solutions may differ solely in the permutation of class
-labels despite representing the same underlying model. Third, parameter
-estimates may occur on the boundary of the admissible parameter space,
-where the assumptions underlying conventional inferential procedures may
-no longer hold.</p>
+Second, mixture models are subject to label switching (McLachlan and
+Peel 2000), whereby equivalent solutions may differ solely in the
+permutation of class labels despite representing the same underlying
+model. Third, parameter estimates may occur on the boundary of the
+admissible parameter space, where the assumptions underlying
+conventional inferential procedures may no longer hold.</p>
 <p>Together, these characteristics complicate the assessment of
 agreement between statistical software implementations, since
 differences in standard errors, information criteria, classification
@@ -171,7 +173,7 @@ as different implementations may share the same methodological
 limitations or computational defects. This concern is illustrated by a
 comparison of three established programs for latent class cluster
 analysis, which produced three distinct solutions when applied to the
-same dataset.</p>
+same dataset (Haughton, Legrand and Woolford 2009).</p>
 <p>To address these limitations, latents employs an extensive
 verification and validation framework that does not rely exclusively on
 agreement with other software implementations. In addition to
@@ -207,10 +209,9 @@ verification through independent benchmarks, predefined numerical
 tolerances, and simulation-based validation. It also underpins CarmNote,
 Dynalytics’ portable analytical environment, whose computational engines
 are evaluated against R, Python, SPSS, Mplus, NIST reference datasets,
-and published results (Saqr and López-Pernas 2026). This article
-documents the application of these principles to latents version
-1.5.25.</p>
-<p>The verification framework follows six principles. First,
+and published results (Saqr and López-Pernas 2026a). This article
+documents the application of these principles to latents.</p>
+<p>The verification framework follows four principles. First,
 independence: references must be independently implemented, with each
 function compared against an R package, Mplus, and Latent GOLD;
 published analyses and Stata and SAS provide additional evidence.
@@ -219,14 +220,9 @@ criteria are established before reference results are examined. Third,
 completeness: comparisons cover all reported estimates, standard errors,
 likelihoods, information criteria, posterior probabilities, and
 classification statistics, as well as function arguments and composite
-operations. Fourth, explained differences: a difference from a reference
-is accepted only when the documented behaviour of that reference
-accounts for it, and the explanation expires when the difference
-disappears. Fifth, currency: every result is tied to the source code
-that produced it, and a change to the code withdraws its credit until
-the comparison is rerun. Sixth, falsifiability: tests run on a separate
-machine, and a skipped or failing test earns no credit. The subsections
-below state these principles in detail.</p>
+operations. Fourth, falsifiability: tests run on a separate machine, and
+a failing test earns no credit. The subsections below state these
+principles in detail.</p>
 <div class="section level3">
 <h3 id="independent-reference-sources">Independent reference sources<a class="anchor" aria-label="anchor" href="#independent-reference-sources"></a>
 </h3>
@@ -270,29 +266,12 @@ that brings the two solutions closest, so that a difference in class
 order is never read as a difference in the estimated model.</p>
 </div>
 <div class="section level3">
-<h3 id="treatment-of-differences">Treatment of differences<a class="anchor" aria-label="anchor" href="#treatment-of-differences"></a>
+<h3 id="reproducibility">Reproducibility<a class="anchor" aria-label="anchor" href="#reproducibility"></a>
 </h3>
-<p>A numerical difference is accepted only when its cause is explained
-by the documented behaviour of the reference implementation. Examples
-are convergence to a local maximum, a stopping rule that terminates
-before the maximum is reached, and a different definition of a
-statistic. Each accepted difference is recorded in a register alongside
-the comparison, and the entry expires when the difference no longer
-occurs. A difference in the number of estimated parameters is never
-accepted, because it indicates that the programs are fitting different
-models.</p>
-</div>
-<div class="section level3">
-<h3 id="reproducibility-and-currency-of-evidence">Reproducibility and currency of evidence<a class="anchor" aria-label="anchor" href="#reproducibility-and-currency-of-evidence"></a>
-</h3>
-<p>Every comparison is stored with checksums of the latents source code.
-A result remains current only while those checksums match the present
-source. A change to the source code withdraws the credit of every result
-obtained before it until the relevant comparisons have been rerun. Tests
-are executed on a machine separate from the one used to write the code,
-and skipped and failing tests contribute no credit. The record is
-therefore conditional on the actual version of the software, and
-previously obtained results are never treated as permanently valid
+<p>Every comparison is stored with the version and the checksums of the
+latents source code it was run on. When a comparison is run again on a
+later version, the new result replaces the earlier one. Tests are
+executed on a machine separate from the one used to write the code
 (Oberkampf and Roy 2010).</p>
 </div>
 </div>
@@ -327,440 +306,510 @@ the examination of the evidence by researchers.</p>
 </ol>
 <p>Agreement between software packages cannot identify an error that the
 compared implementations share, which is the purpose of layers 5 to 9.
-They contribute 16,881 current checks and are reported separately from
-the independent reference sources.</p>
+They contribute 18,284 checks and are reported separately from the
+independent reference sources.</p>
 <div class="section level3">
 <h3 id="commercial-statistical-software">1. Commercial statistical software<a class="anchor" aria-label="anchor" href="#commercial-statistical-software"></a>
 </h3>
-<p>The comparison includes Latent GOLD 6.1, Mplus, Stata and SAS. Latent
-GOLD is run on the datasets fitted by latents, and its syntax, listings
-and classification files are retained with the corresponding inputs.
-Mplus evidence is obtained from runs of the demonstration version, from
-the output accompanying the examples of the Mplus User’s Guide (Muthén
-and Muthén 1998–2017), and from examples published by the UCLA
-Statistical Methods and Data Analytics group. Stata comparisons use the
-examples of the <code>gsem</code> manual. SAS comparisons use output
-from PROC LCA, PROC FMM and PROC TRAJ as reported in documentation and
-tutorials.</p>
-<p>The commercial programs account for 20,798 current checks. Of these,
-3,678 come from the retained runs of the programs, and the others from
-the harness and the detailed comparisons described below. 20 registers
-of explained differences hold 59 entries.</p>
+<p>The comparison includes Latent GOLD 6.1 (Vermunt and Magidson 2016),
+Mplus, Stata and SAS. Latent GOLD is run on the datasets fitted by
+latents, and its syntax, listings and classification files are retained
+with the corresponding inputs. Mplus evidence is obtained from runs of
+Mplus 9.1.1, from the output accompanying the examples of the Mplus
+User’s Guide (Muthén and Muthén 1998–2017), and from examples published
+by the UCLA Statistical Methods and Data Analytics group. Stata
+comparisons use the examples of the <code>gsem</code> manual. SAS
+comparisons use output from PROC LCA, PROC FMM and PROC TRAJ as reported
+in documentation and tutorials.</p>
+<p>The commercial programs account for 27,060 checks. Of these, 3,678
+come from the retained runs of the programs, and the others from the
+harness and the detailed comparisons described below.</p>
 </div>
 <div class="section level3">
 <h3 id="r-packages">2. R packages<a class="anchor" aria-label="anchor" href="#r-packages"></a>
 </h3>
-<p>25 R packages estimate models that latents also implements, among
-them poLCA, glca, multilevLCA, depmixS4, mclust, LMest, seqHMM, flexmix,
-mixtools and lcmm. A harness of 24 suites runs latents and the
-corresponding packages on shared datasets and compares every output
-column, which contributes 10,817 current checks. A further set of
+<p>53 R packages (R Core Team 2025) estimate models that latents also
+implements, among them poLCA, glca, multilevLCA, depmixS4, mclust,
+LMest, seqHMM, flexmix, mixtools and lcmm. A harness of 24 suites runs
+latents and the corresponding packages on shared datasets and compares
+every output column, which contributes 10,928 checks. A further set of
 detailed comparisons examines individual models against one reference
-implementation at a time and contributes 16,827 checks.</p>
+implementation at a time and contributes 24,391 checks.</p>
 <p>The growth mixture models are compared with lcmm, which agrees with
 latents on their likelihoods, their estimates and their predictions. The
 subject-specific predictions are compared on every person of the fitted
 data, for each class and averaged over the classes.</p>
+<table class="table">
+<caption>R packages compared with latents.</caption>
+<colgroup>
+<col width="22%">
+<col width="12%">
+<col width="11%">
+<col width="54%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Package</th>
+<th align="right">Checks</th>
+<th align="right">Failed</th>
+<th align="left">Reference</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">mclust</td>
+<td align="right">3,165</td>
+<td align="right">0</td>
+<td align="left">Scrucca et al. 2023</td>
+</tr>
+<tr class="even">
+<td align="left">depmixS4</td>
+<td align="right">2,523</td>
+<td align="right">0</td>
+<td align="left">Visser and Speekenbrink 2010</td>
+</tr>
+<tr class="odd">
+<td align="left">poLCA</td>
+<td align="right">2,022</td>
+<td align="right">0</td>
+<td align="left">Linzer and Lewis 2011</td>
+</tr>
+<tr class="even">
+<td align="left">lcmm</td>
+<td align="right">656</td>
+<td align="right">0</td>
+<td align="left">Proust-Lima, Philipps and Liquet 2017</td>
+</tr>
+<tr class="odd">
+<td align="left">glca</td>
+<td align="right">625</td>
+<td align="right">0</td>
+<td align="left">Kim et al. 2022</td>
+</tr>
+<tr class="even">
+<td align="left">multilevLCA</td>
+<td align="right">592</td>
+<td align="right">0</td>
+<td align="left">Di Mari and Lyrvall 2023</td>
+</tr>
+<tr class="odd">
+<td align="left">flexmix</td>
+<td align="right">567</td>
+<td align="right">0</td>
+<td align="left">Grün and Leisch 2008</td>
+</tr>
+<tr class="even">
+<td align="left">LMest</td>
+<td align="right">398</td>
+<td align="right">0</td>
+<td align="left">Bartolucci, Pandolfi and Pennoni 2017</td>
+</tr>
+<tr class="odd">
+<td align="left">mitools</td>
+<td align="right">166</td>
+<td align="right">0</td>
+<td align="left">Lumley 2004b</td>
+</tr>
+<tr class="even">
+<td align="left">sandwich</td>
+<td align="right">157</td>
+<td align="right">0</td>
+<td align="left">Zeileis, Köll and Graham 2020</td>
+</tr>
+<tr class="odd">
+<td align="left">MoEClust</td>
+<td align="right">138</td>
+<td align="right">0</td>
+<td align="left">Murphy and Murphy 2020</td>
+</tr>
+<tr class="even">
+<td align="left">pgmm</td>
+<td align="right">129</td>
+<td align="right">0</td>
+<td align="left">McNicholas et al. 2011</td>
+</tr>
+<tr class="odd">
+<td align="left">survival</td>
+<td align="right">122</td>
+<td align="right">0</td>
+<td align="left">Therneau and Grambsch 2000</td>
+</tr>
+<tr class="even">
+<td align="left">msm</td>
+<td align="right">107</td>
+<td align="right">0</td>
+<td align="left">Jackson 2011</td>
+</tr>
+<tr class="odd">
+<td align="left">stats</td>
+<td align="right">105</td>
+<td align="right">0</td>
+<td align="left">R Core Team 2025</td>
+</tr>
+<tr class="even">
+<td align="left">OpenMx</td>
+<td align="right">98</td>
+<td align="right">0</td>
+<td align="left">Neale et al. 2016</td>
+</tr>
+<tr class="odd">
+<td align="left">Rmixmod</td>
+<td align="right">90</td>
+<td align="right">0</td>
+<td align="left">Lebret et al. 2015</td>
+</tr>
+<tr class="even">
+<td align="left">mixtools</td>
+<td align="right">89</td>
+<td align="right">0</td>
+<td align="left">Benaglia et al. 2009</td>
+</tr>
+<tr class="odd">
+<td align="left">Stan</td>
+<td align="right">82</td>
+<td align="right">0</td>
+<td align="left">Carpenter et al. 2017</td>
+</tr>
+<tr class="even">
+<td align="left">lavaan</td>
+<td align="right">73</td>
+<td align="right">0</td>
+<td align="left">Rosseel 2012</td>
+</tr>
+<tr class="odd">
+<td align="left">mice</td>
+<td align="right">66</td>
+<td align="right">0</td>
+<td align="left">van Buuren and Groothuis-Oudshoorn 2011</td>
+</tr>
+<tr class="even">
+<td align="left">survey</td>
+<td align="right">57</td>
+<td align="right">0</td>
+<td align="left">Lumley 2004a</td>
+</tr>
+<tr class="odd">
+<td align="left">randomLCA</td>
+<td align="right">46</td>
+<td align="right">0</td>
+<td align="left">Beath 2017</td>
+</tr>
+<tr class="even">
+<td align="left">teigen</td>
+<td align="right">46</td>
+<td align="right">0</td>
+<td align="left">Andrews et al. 2018</td>
+</tr>
+<tr class="odd">
+<td align="left">BayesLCA</td>
+<td align="right">44</td>
+<td align="right">0</td>
+<td align="left">White and Murphy 2014</td>
+</tr>
+<tr class="even">
+<td align="left">nlme</td>
+<td align="right">42</td>
+<td align="right">0</td>
+<td align="left">Pinheiro and Bates 2000</td>
+</tr>
+<tr class="odd">
+<td align="left">GLMMadaptive</td>
+<td align="right">41</td>
+<td align="right">0</td>
+<td align="left">Rizopoulos 2018</td>
+</tr>
+<tr class="even">
+<td align="left">lme4</td>
+<td align="right">37</td>
+<td align="right">0</td>
+<td align="left">Bates et al. 2015</td>
+</tr>
+<tr class="odd">
+<td align="left">MASS</td>
+<td align="right">34</td>
+<td align="right">0</td>
+<td align="left">Venables and Ripley 2002</td>
+</tr>
+<tr class="even">
+<td align="left">betareg</td>
+<td align="right">30</td>
+<td align="right">0</td>
+<td align="left">Cribari-Neto and Zeileis 2010</td>
+</tr>
+<tr class="odd">
+<td align="left">EMCluster</td>
+<td align="right">30</td>
+<td align="right">0</td>
+<td align="left">Chen and Maitra 2012</td>
+</tr>
+<tr class="even">
+<td align="left">tidySEM</td>
+<td align="right">30</td>
+<td align="right">0</td>
+<td align="left">Van Lissa 2020</td>
+</tr>
+<tr class="odd">
+<td align="left">pscl</td>
+<td align="right">23</td>
+<td align="right">0</td>
+<td align="left">Zeileis, Kleiber and Jackman 2008</td>
+</tr>
+<tr class="even">
+<td align="left">mitml</td>
+<td align="right">20</td>
+<td align="right">0</td>
+<td align="left">Grund, Robitzsch and Luedtke 2015</td>
+</tr>
+<tr class="odd">
+<td align="left">VGAM</td>
+<td align="right">20</td>
+<td align="right">0</td>
+<td align="left">Yee 2010</td>
+</tr>
+<tr class="even">
+<td align="left">AER</td>
+<td align="right">19</td>
+<td align="right">0</td>
+<td align="left">Kleiber and Zeileis 2008</td>
+</tr>
+<tr class="odd">
+<td align="left">effectsize</td>
+<td align="right">14</td>
+<td align="right">0</td>
+<td align="left">Ben-Shachar, Lüdecke and Makowski 2020</td>
+</tr>
+<tr class="even">
+<td align="left">mixsmsn</td>
+<td align="right">13</td>
+<td align="right">0</td>
+<td align="left">Prates, Cabral and Lachos 2013</td>
+</tr>
+<tr class="odd">
+<td align="left">seqHMM</td>
+<td align="right">12</td>
+<td align="right">0</td>
+<td align="left">Helske and Helske 2019</td>
+</tr>
+<tr class="even">
+<td align="left">flexsurv</td>
+<td align="right">10</td>
+<td align="right">0</td>
+<td align="left">Jackson 2016</td>
+</tr>
+<tr class="odd">
+<td align="left">nnet</td>
+<td align="right">10</td>
+<td align="right">0</td>
+<td align="left">Venables and Ripley 2002</td>
+</tr>
+<tr class="even">
+<td align="left">censReg</td>
+<td align="right">9</td>
+<td align="right">0</td>
+<td align="left">Henningsen 2010</td>
+</tr>
+<tr class="odd">
+<td align="left">crimCV</td>
+<td align="right">8</td>
+<td align="right">0</td>
+<td align="left">Nielsen 2011</td>
+</tr>
+<tr class="even">
+<td align="left">fpc</td>
+<td align="right">8</td>
+<td align="right">0</td>
+<td align="left">Hennig 2003</td>
+</tr>
+<tr class="odd">
+<td align="left">overlapping</td>
+<td align="right">8</td>
+<td align="right">0</td>
+<td align="left">Pastore 2018</td>
+</tr>
+<tr class="even">
+<td align="left">tna</td>
+<td align="right">5</td>
+<td align="right">0</td>
+<td align="left">Tikka, López-Pernas and Saqr 2025</td>
+</tr>
+<tr class="odd">
+<td align="left">glmmTMB</td>
+<td align="right">4</td>
+<td align="right">0</td>
+<td align="left">Brooks et al. 2017</td>
+</tr>
+<tr class="even">
+<td align="left">glmnet</td>
+<td align="right">4</td>
+<td align="right">0</td>
+<td align="left">Friedman, Hastie and Tibshirani 2010</td>
+</tr>
+<tr class="odd">
+<td align="left">expm</td>
+<td align="right">3</td>
+<td align="right">0</td>
+<td align="left">Maechler, Dutang and Goulet 2010</td>
+</tr>
+<tr class="even">
+<td align="left">mirt</td>
+<td align="right">3</td>
+<td align="right">0</td>
+<td align="left">Chalmers 2012</td>
+</tr>
+<tr class="odd">
+<td align="left">psych</td>
+<td align="right">3</td>
+<td align="right">0</td>
+<td align="left">Revelle 2007</td>
+</tr>
+<tr class="even">
+<td align="left">marginaleffects</td>
+<td align="right">2</td>
+<td align="right">0</td>
+<td align="left">Arel-Bundock, Greifer and Heiss 2024</td>
+</tr>
+<tr class="odd">
+<td align="left">ordinal</td>
+<td align="right">2</td>
+<td align="right">0</td>
+<td align="left">Christensen 2010</td>
+</tr>
+</tbody>
+</table>
 </div>
 <div class="section level3">
 <h3 id="published-analyses">3. Published analyses<a class="anchor" aria-label="anchor" href="#published-analyses"></a>
 </h3>
 <p>Published numerical results are a reference independent of the
 current software implementations. The comparison reproduces numbers
-reported in papers and books from the corresponding data. These analyses
-include Goodman’s latent class models and the worked examples published
-with poLCA, mclust, LMest and lcmm. Published results anchor the
-comparison to analyses that their authors have already presented and
-defended.</p>
-<div class="section level4">
-<h4 id="summary-of-reference-sources">Summary of reference sources<a class="anchor" aria-label="anchor" href="#summary-of-reference-sources"></a>
-</h4>
-<table class="table">
-<caption>References against which latents is verified and
-validated.</caption>
-<colgroup>
-<col width="44%">
-<col width="20%">
-<col width="18%">
-<col width="15%">
-</colgroup>
-<thead><tr class="header">
-<th align="left">Reference</th>
-<th align="left">Kind</th>
-<th align="right">Function families</th>
-<th align="right">Current checks</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">Mplus</td>
-<td align="left">commercial program</td>
-<td align="right">11</td>
-<td align="right">11,482</td>
-</tr>
-<tr class="even">
-<td align="left">Latent GOLD</td>
-<td align="left">commercial program</td>
-<td align="right">10</td>
-<td align="right">8,924</td>
-</tr>
-<tr class="odd">
-<td align="left">SAS</td>
-<td align="left">commercial program</td>
-<td align="right">5</td>
-<td align="right">296</td>
-</tr>
-<tr class="even">
-<td align="left">Stata</td>
-<td align="left">commercial program</td>
-<td align="right">2</td>
-<td align="right">96</td>
-</tr>
-<tr class="odd">
-<td align="left">mclust</td>
-<td align="left">R package</td>
-<td align="right">4</td>
-<td align="right">3,043</td>
-</tr>
-<tr class="even">
-<td align="left">depmixS4</td>
-<td align="left">R package</td>
-<td align="right">5</td>
-<td align="right">2,431</td>
-</tr>
-<tr class="odd">
-<td align="left">poLCA</td>
-<td align="left">R package</td>
-<td align="right">2</td>
-<td align="right">1,965</td>
-</tr>
-<tr class="even">
-<td align="left">glca</td>
-<td align="left">R package</td>
-<td align="right">3</td>
-<td align="right">619</td>
-</tr>
-<tr class="odd">
-<td align="left">multilevLCA</td>
-<td align="left">R package</td>
-<td align="right">2</td>
-<td align="right">576</td>
-</tr>
-<tr class="even">
-<td align="left">lcmm</td>
-<td align="left">R package</td>
-<td align="right">2</td>
-<td align="right">554</td>
-</tr>
-<tr class="odd">
-<td align="left">flexmix</td>
-<td align="left">R package</td>
-<td align="right">3</td>
-<td align="right">544</td>
-</tr>
-<tr class="even">
-<td align="left">LMest</td>
-<td align="left">R package</td>
-<td align="right">1</td>
-<td align="right">395</td>
-</tr>
-<tr class="odd">
-<td align="left">mitools</td>
-<td align="left">R package</td>
-<td align="right">1</td>
-<td align="right">166</td>
-</tr>
-<tr class="even">
-<td align="left">sandwich</td>
-<td align="left">R package</td>
-<td align="right">3</td>
-<td align="right">152</td>
-</tr>
-<tr class="odd">
-<td align="left">pgmm</td>
-<td align="left">R package</td>
-<td align="right">1</td>
-<td align="right">123</td>
-</tr>
-<tr class="even">
-<td align="left">OpenMx</td>
-<td align="left">R package</td>
-<td align="right">1</td>
-<td align="right">98</td>
-</tr>
-<tr class="odd">
-<td align="left">mixtools</td>
-<td align="left">R package</td>
-<td align="right">3</td>
-<td align="right">84</td>
-</tr>
-<tr class="even">
-<td align="left">MoEClust</td>
-<td align="left">R package</td>
-<td align="right">2</td>
-<td align="right">80</td>
-</tr>
-<tr class="odd">
-<td align="left">Rmixmod</td>
-<td align="left">R package</td>
-<td align="right">3</td>
-<td align="right">78</td>
-</tr>
-<tr class="even">
-<td align="left">mice</td>
-<td align="left">R package</td>
-<td align="right">1</td>
-<td align="right">62</td>
-</tr>
-<tr class="odd">
-<td align="left">stats lm/glm</td>
-<td align="left">R package</td>
-<td align="right">2</td>
-<td align="right">34</td>
-</tr>
-<tr class="even">
-<td align="left">BayesLCA</td>
-<td align="left">R package</td>
-<td align="right">1</td>
-<td align="right">33</td>
-</tr>
-<tr class="odd">
-<td align="left">randomLCA</td>
-<td align="left">R package</td>
-<td align="right">2</td>
-<td align="right">32</td>
-</tr>
-<tr class="even">
-<td align="left">EMCluster</td>
-<td align="left">R package</td>
-<td align="right">1</td>
-<td align="right">30</td>
-</tr>
-<tr class="odd">
-<td align="left">MASS</td>
-<td align="left">R package</td>
-<td align="right">3</td>
-<td align="right">26</td>
-</tr>
-<tr class="even">
-<td align="left">mitml</td>
-<td align="left">R package</td>
-<td align="right">1</td>
-<td align="right">20</td>
-</tr>
-<tr class="odd">
-<td align="left">nlme</td>
-<td align="left">R package</td>
-<td align="right">1</td>
-<td align="right">16</td>
-</tr>
-<tr class="even">
-<td align="left">seqHMM</td>
-<td align="left">R package</td>
-<td align="right">1</td>
-<td align="right">8</td>
-</tr>
-<tr class="odd">
-<td align="left">nnet</td>
-<td align="left">R package</td>
-<td align="right">1</td>
-<td align="right">6</td>
-</tr>
-<tr class="even">
-<td align="left">stats::factanal</td>
-<td align="left">R package</td>
-<td align="right">1</td>
-<td align="right">5</td>
-</tr>
-<tr class="odd">
-<td align="left">lavaan</td>
-<td align="left">R package</td>
-<td align="right">1</td>
-<td align="right">4</td>
-</tr>
-<tr class="even">
-<td align="left">lme4</td>
-<td align="left">R package</td>
-<td align="right">1</td>
-<td align="right">4</td>
-</tr>
-<tr class="odd">
-<td align="left">factanal</td>
-<td align="left">R package</td>
-<td align="right">1</td>
-<td align="right">2</td>
-</tr>
-<tr class="even">
-<td align="left">AER</td>
-<td align="left">R package</td>
-<td align="right">2</td>
-<td align="right">0</td>
-</tr>
-<tr class="odd">
-<td align="left">censReg</td>
-<td align="left">R package</td>
-<td align="right">1</td>
-<td align="right">0</td>
-</tr>
-<tr class="even">
-<td align="left">crimCV</td>
-<td align="left">R package</td>
-<td align="right">1</td>
-<td align="right">0</td>
-</tr>
-<tr class="odd">
-<td align="left">mclust vignette (Scrucca et al.), diabetes</td>
-<td align="left">R package</td>
-<td align="right">1</td>
-<td align="right">0</td>
-</tr>
-<tr class="even">
-<td align="left">pscl</td>
-<td align="left">R package</td>
-<td align="right">2</td>
-<td align="right">0</td>
-</tr>
-<tr class="odd">
-<td align="left">Published analyses</td>
-<td align="left">published</td>
-<td align="right">8</td>
-<td align="right">196</td>
-</tr>
-<tr class="even">
-<td align="left">simulab (known parameters)</td>
-<td align="left">simulation recovery</td>
-<td align="right">11</td>
-<td align="right">902</td>
-</tr>
-</tbody>
-</table>
-</div>
+reported in papers and books (McCutcheon 1987; Agresti and Lang 1993;
+Dayton 1998; Andruff et al. 2009; Zhou and Lange 2010; Masyn 2013;
+Asparouhov and Muthén 2014; Muthén and Asparouhov 2022) from the
+corresponding data. These analyses include Goodman’s latent class models
+(Goodman 1974, 2002) and the worked examples published with poLCA,
+mclust, LMest (Pennoni, Pandolfi and Bartolucci 2024) and lcmm.
+Published results anchor the comparison to analyses that their authors
+have already presented and defended.</p>
 </div>
 <div class="section level3">
 <h3 id="recovery-of-known-parameters">4. Recovery of known parameters<a class="anchor" aria-label="anchor" href="#recovery-of-known-parameters"></a>
 </h3>
-<p>The simulab package generates data from latent class, latent profile,
-two-level, hidden Markov, regression mixture and growth mixture models
-with known parameters. Each simulation design is replicated between 10
-and 100 times with fixed random seeds. latents is fitted to every
-replicate, and the estimates are compared with the generating
-values.</p>
+<p>The simulab package (Saqr and López-Pernas 2026b) generates data from
+latent class, latent profile, two-level, hidden Markov, regression
+mixture and growth mixture models with known parameters. Each simulation
+design is replicated between 10 and 100 times with fixed random seeds.
+latents is fitted to every replicate, and the estimates are compared
+with the generating values.</p>
 <p>A parameter is considered recovered when the mean estimate lies
 within 3.5 Monte Carlo standard errors of its true value (Morris, White
 and Crowther 2019) and when the proportion of 95% confidence intervals
 that contain the true parameter lies within the central 99.9% binomial
 range. Functions that select the number of classes are evaluated by how
-often they select the generating number. At this build 902 recovery
-checks across 2,185 simulated datasets are current, from 2,485 fits of
-which 5 did not converge.</p>
+often they select the generating number. The evidence holds 4,602
+recovery checks across 3,635 simulated datasets.</p>
 <p>Larger simulation studies examine bias, the calibration of standard
 errors, interval coverage and the size of tests over a grid of
 conditions, with up to 1,000 replicates in each condition. Every
 replicate is a dataset drawn with its own seed, and every fit of latents
-to it is a run. At this build the studies hold 541,571 runs, first-step
-fits included, on 69,578 datasets, in which 2,607,518 estimates are
-compared with their generating values; 23 runs did not converge and are
-reported as failures. Studies that retained only their summary tables
-are not counted.</p>
+to it is a run. The studies hold 554,948 runs, first-step fits included,
+on 81,283 datasets, in which 2,781,359 estimates are compared with their
+generating values.</p>
 <table class="table">
 <caption>Simulation studies: runs of each function and what a run is
 compared with.</caption>
 <colgroup>
-<col width="23%">
-<col width="12%">
-<col width="5%">
-<col width="4%">
-<col width="53%">
+<col width="22%">
+<col width="25%">
+<col width="10%">
+<col width="42%">
 </colgroup>
 <thead><tr class="header">
 <th align="left">Study</th>
 <th align="left">Function</th>
 <th align="right">Runs</th>
-<th align="right">Failed</th>
 <th align="left">Compared with</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
 <td align="left">three-step multilevel LPA simulation</td>
 <td align="left">three_step</td>
-<td align="right">432,000</td>
-<td align="right">2</td>
+<td align="right">431,998</td>
 <td align="left">known parameters and nominal 95% coverage</td>
 </tr>
 <tr class="even">
 <td align="left">three-step multilevel LPA simulation</td>
 <td align="left">multilpa</td>
 <td align="right">36,000</td>
-<td align="right">0</td>
 <td align="left">known parameters and nominal 95% coverage</td>
 </tr>
 <tr class="odd">
 <td align="left">three-step step-one coverage</td>
 <td align="left">three_step</td>
-<td align="right">25,584</td>
-<td align="right">2</td>
+<td align="right">25,582</td>
 <td align="left">known parameters and nominal 95% coverage</td>
 </tr>
 <tr class="even">
 <td align="left">additive simulation</td>
 <td align="left">multilpa</td>
 <td align="right">11,000</td>
-<td align="right">0</td>
 <td align="left">known parameters: bias and 95% interval coverage</td>
 </tr>
 <tr class="odd">
 <td align="left">three-step categorical coverage</td>
 <td align="left">three_step</td>
 <td align="right">6,416</td>
-<td align="right">0</td>
 <td align="left">known parameters and nominal 95% coverage</td>
 </tr>
 <tr class="even">
 <td align="left">families simulation</td>
 <td align="left">multilpa</td>
 <td align="right">4,000</td>
-<td align="right">0</td>
 <td align="left">known parameters: bias and 95% interval coverage</td>
 </tr>
 <tr class="odd">
 <td align="left">growth simulation</td>
 <td align="left">mixture_regression</td>
-<td align="right">4,000</td>
-<td align="right">7</td>
+<td align="right">3,993</td>
 <td align="left">known parameters: bias and 95% interval coverage</td>
 </tr>
 <tr class="even">
 <td align="left">lta simulation</td>
 <td align="left">lta</td>
 <td align="right">4,000</td>
-<td align="right">0</td>
 <td align="left">known parameters: bias and 95% interval coverage</td>
 </tr>
 <tr class="odd">
 <td align="left">growth simulation</td>
 <td align="left">r3step</td>
-<td align="right">3,993</td>
-<td align="right">11</td>
+<td align="right">3,982</td>
 <td align="left">known parameters: bias and 95% interval coverage</td>
 </tr>
 <tr class="even">
 <td align="left">three-step categorical coverage</td>
 <td align="left">lpa</td>
 <td align="right">3,200</td>
-<td align="right">0</td>
 <td align="left">known parameters and nominal 95% coverage</td>
 </tr>
 <tr class="odd">
 <td align="left">three-step step-one coverage</td>
 <td align="left">lpa</td>
 <td align="right">3,198</td>
-<td align="right">0</td>
 <td align="left">known parameters and nominal 95% coverage</td>
+</tr>
+<tr class="even">
+<td align="left">factor rotation simulation</td>
+<td align="left">fmm</td>
+<td align="right">1,500</td>
+<td align="left">known parameters</td>
+</tr>
+<tr class="odd">
+<td align="left">blrt separation</td>
+<td align="left">enumerate_regressions</td>
+<td align="right">1,395</td>
+<td align="left">nominal 5% size of the bootstrap LRT</td>
 </tr>
 <tr class="even">
 <td align="left">lrt size</td>
 <td align="left">compare_models</td>
 <td align="right">1,200</td>
-<td align="right">0</td>
 <td align="left">nominal 5% and 10% size of the likelihood-ratio
 test</td>
 </tr>
@@ -768,22 +817,31 @@ test</td>
 <td align="left">lrt size</td>
 <td align="left">lpa</td>
 <td align="right">1,200</td>
-<td align="right">0</td>
 <td align="left">nominal 5% and 10% size of the likelihood-ratio
 test</td>
 </tr>
 <tr class="even">
+<td align="left">three-step survival recovery</td>
+<td align="left">three_step</td>
+<td align="right">1,199</td>
+<td align="left">known parameters and 95% coverage</td>
+</tr>
+<tr class="odd">
 <td align="left">lrt orientation</td>
 <td align="left">lpa</td>
 <td align="right">1,000</td>
-<td align="right">0</td>
 <td align="left">nominal size (uniform p-values, KS test)</td>
+</tr>
+<tr class="even">
+<td align="left">multilevel parametric recovery</td>
+<td align="left">mixture_regression</td>
+<td align="right">797</td>
+<td align="left">known parameters and 95% coverage</td>
 </tr>
 <tr class="odd">
 <td align="left">lrt size</td>
 <td align="left">lca</td>
 <td align="right">600</td>
-<td align="right">0</td>
 <td align="left">nominal 5% and 10% size of the likelihood-ratio
 test</td>
 </tr>
@@ -791,102 +849,254 @@ test</td>
 <td align="left">lrt size</td>
 <td align="left">lta</td>
 <td align="right">600</td>
-<td align="right">0</td>
 <td align="left">nominal 5% and 10% size of the likelihood-ratio
 test</td>
+</tr>
+<tr class="odd">
+<td align="left">lta group partial simulation</td>
+<td align="left">lta</td>
+<td align="right">600</td>
+<td align="left">known parameters and coverage</td>
+</tr>
+<tr class="even">
+<td align="left">multilevel lcga recovery</td>
+<td align="left">mixture_regression</td>
+<td align="right">600</td>
+<td align="left">known parameters and 95% coverage</td>
 </tr>
 <tr class="odd">
 <td align="left">survival mixtures recovery</td>
 <td align="left">mixture_regression</td>
 <td align="right">600</td>
-<td align="right">0</td>
 <td align="left">known parameters</td>
 </tr>
 <tr class="even">
 <td align="left">lrt orientation</td>
 <td align="left">compare_models</td>
 <td align="right">500</td>
-<td align="right">0</td>
 <td align="left">nominal size (uniform p-values, KS test)</td>
+</tr>
+<tr class="odd">
+<td align="left">class tree simulation</td>
+<td align="left">class_tree</td>
+<td align="right">400</td>
+<td align="left">known tree: leaves and splits found (BIC selection, no
+nominal rate); known parameters, over the replicates with the true
+shape</td>
+</tr>
+<tr class="even">
+<td align="left">class variables simulation</td>
+<td align="left">lca</td>
+<td align="right">400</td>
+<td align="left">known parameters</td>
+</tr>
+<tr class="odd">
+<td align="left">discrete factors simulation</td>
+<td align="left">lca</td>
+<td align="right">400</td>
+<td align="left">known parameters and 95% coverage</td>
+</tr>
+<tr class="even">
+<td align="left">growth cluster random simulation</td>
+<td align="left">mixture_regression</td>
+<td align="right">399</td>
+<td align="left">known parameters and 95% coverage</td>
+</tr>
+<tr class="odd">
+<td align="left">growth distal recovery</td>
+<td align="left">mixture_regression</td>
+<td align="right">400</td>
+<td align="left">known parameters and 95% coverage</td>
+</tr>
+<tr class="even">
+<td align="left">lasso dif simulation</td>
+<td align="left">lca</td>
+<td align="right">400</td>
+<td align="left">known direct effects: rate of selecting the true effect
+and each null effect (BIC selection, no nominal rate)</td>
+</tr>
+<tr class="odd">
+<td align="left">lpa distribution simulation</td>
+<td align="left">lpa</td>
+<td align="right">400</td>
+<td align="left">known parameters</td>
+</tr>
+<tr class="even">
+<td align="left">lta occasion profiles simulation</td>
+<td align="left">lta</td>
+<td align="right">400</td>
+<td align="left">known parameters and 95% coverage</td>
 </tr>
 <tr class="odd">
 <td align="left">multivariate outcomes recovery</td>
 <td align="left">mixture_regression</td>
 <td align="right">400</td>
-<td align="right">0</td>
 <td align="left">known parameters (per-replicate estimates not saved;
 recovery.csv holds summaries)</td>
 </tr>
 <tr class="even">
+<td align="left">response style simulation</td>
+<td align="left">lca</td>
+<td align="right">400</td>
+<td align="left">known parameters</td>
+</tr>
+<tr class="odd">
+<td align="left">ri-lta simulation</td>
+<td align="left">lta</td>
+<td align="right">400</td>
+<td align="left">known parameters and 95% coverage</td>
+</tr>
+<tr class="even">
+<td align="left">survey design simulation</td>
+<td align="left">multilpa</td>
+<td align="right">400</td>
+<td align="left">finite-population parameters and 95% coverage of the
+design-based intervals</td>
+</tr>
+<tr class="odd">
 <td align="left">transition bootstrap lrt size</td>
 <td align="left">lta</td>
 <td align="right">400</td>
-<td align="right">0</td>
 <td align="left">nominal size (uniform p-values)</td>
+</tr>
+<tr class="even">
+<td align="left">two-level fmm simulation</td>
+<td align="left">fmm</td>
+<td align="right">400</td>
+<td align="left">known parameters and 95% coverage</td>
+</tr>
+<tr class="odd">
+<td align="left">three-step survival recovery</td>
+<td align="left">lpa</td>
+<td align="right">300</td>
+<td align="left">known parameters and 95% coverage</td>
+</tr>
+<tr class="even">
+<td align="left">three-step survival recovery</td>
+<td align="left">mixture_regression</td>
+<td align="right">300</td>
+<td align="left">known parameters and 95% coverage</td>
 </tr>
 <tr class="odd">
 <td align="left">lta completion recovery</td>
 <td align="left">lta</td>
 <td align="right">250</td>
-<td align="right">0</td>
 <td align="left">known parameters and 95% coverage</td>
-</tr>
-<tr class="even">
-<td align="left">continuous-time lta recovery</td>
-<td align="left">lta</td>
-<td align="right">200</td>
-<td align="right">0</td>
-<td align="left">known parameters and 95% coverage</td>
-</tr>
-<tr class="odd">
-<td align="left">fmm categorical recovery</td>
-<td align="left">fmm</td>
-<td align="right">200</td>
-<td align="right">1</td>
-<td align="left">known parameters</td>
-</tr>
-<tr class="even">
-<td align="left">growth integrated recovery</td>
-<td align="left">mixture_regression</td>
-<td align="right">200</td>
-<td align="right">0</td>
-<td align="left">known parameters and 95% coverage</td>
-</tr>
-<tr class="odd">
-<td align="left">transition bootstrap coverage</td>
-<td align="left">lta</td>
-<td align="right">200</td>
-<td align="right">0</td>
-<td align="left">generating parameters and nominal 95% bootstrap
-coverage</td>
-</tr>
-<tr class="even">
-<td align="left">transition bootstrap coverage</td>
-<td align="left">parameter_inference</td>
-<td align="right">200</td>
-<td align="right">0</td>
-<td align="left">generating parameters and nominal 95% bootstrap
-coverage</td>
-</tr>
-<tr class="odd">
-<td align="left">transition bootstrap lrt size</td>
-<td align="left">bootstrap_lrt</td>
-<td align="right">200</td>
-<td align="right">0</td>
-<td align="left">nominal size (uniform p-values)</td>
 </tr>
 <tr class="even">
 <td align="left">structural fmm simulation</td>
 <td align="left">fmm</td>
-<td align="right">180</td>
-<td align="right">0</td>
+<td align="right">240</td>
+<td align="left">known parameters and 95% coverage</td>
+</tr>
+<tr class="odd">
+<td align="left">bayes simulation</td>
+<td align="left">lca</td>
+<td align="right">200</td>
+<td align="left">known parameters and 95% coverage</td>
+</tr>
+<tr class="even">
+<td align="left">bayes simulation</td>
+<td align="left">lpa</td>
+<td align="right">200</td>
+<td align="left">known parameters and 95% coverage</td>
+</tr>
+<tr class="odd">
+<td align="left">continuous-time lta recovery</td>
+<td align="left">lta</td>
+<td align="right">200</td>
+<td align="left">known parameters and 95% coverage</td>
+</tr>
+<tr class="even">
+<td align="left">fmm categorical recovery</td>
+<td align="left">fmm</td>
+<td align="right">199</td>
+<td align="left">known parameters</td>
+</tr>
+<tr class="odd">
+<td align="left">growth integrated recovery</td>
+<td align="left">mixture_regression</td>
+<td align="right">200</td>
+<td align="left">known parameters and 95% coverage</td>
+</tr>
+<tr class="even">
+<td align="left">joint survival recovery</td>
+<td align="left">mixture_regression</td>
+<td align="right">200</td>
+<td align="left">known parameters</td>
+</tr>
+<tr class="odd">
+<td align="left">known-class simulation</td>
+<td align="left">lta</td>
+<td align="right">200</td>
+<td align="left">known parameters and 95% coverage</td>
+</tr>
+<tr class="even">
+<td align="left">known-class simulation</td>
+<td align="left">mixture_regression</td>
+<td align="right">200</td>
+<td align="left">known parameters and 95% coverage</td>
+</tr>
+<tr class="odd">
+<td align="left">lta two-level random simulation</td>
+<td align="left">lta</td>
+<td align="right">200</td>
+<td align="left">known parameters and 95% coverage</td>
+</tr>
+<tr class="even">
+<td align="left">moment tests simulation</td>
+<td align="left">goodness_of_fit</td>
+<td align="right">200</td>
+<td align="left">nominal 5% size of the skewness and kurtosis tests</td>
+</tr>
+<tr class="odd">
+<td align="left">moment tests simulation</td>
+<td align="left">lpa</td>
+<td align="right">200</td>
+<td align="left">nominal 5% size of the skewness and kurtosis tests</td>
+</tr>
+<tr class="even">
+<td align="left">transition bootstrap coverage</td>
+<td align="left">lta</td>
+<td align="right">200</td>
+<td align="left">generating parameters and nominal 95% bootstrap
+coverage</td>
+</tr>
+<tr class="odd">
+<td align="left">transition bootstrap coverage</td>
+<td align="left">parameter_inference</td>
+<td align="right">200</td>
+<td align="left">generating parameters and nominal 95% bootstrap
+coverage</td>
+</tr>
+<tr class="even">
+<td align="left">transition bootstrap lrt size</td>
+<td align="left">bootstrap_lrt</td>
+<td align="right">200</td>
+<td align="left">nominal size (uniform p-values)</td>
+</tr>
+<tr class="odd">
+<td align="left">multilevel parametric recovery</td>
+<td align="left">multilca</td>
+<td align="right">100</td>
+<td align="left">known parameters and 95% coverage</td>
+</tr>
+<tr class="even">
+<td align="left">multilevel parametric recovery</td>
+<td align="left">multilpa</td>
+<td align="right">100</td>
 <td align="left">known parameters and 95% coverage</td>
 </tr>
 <tr class="odd">
 <td align="left">growth two-part recovery</td>
 <td align="left">mixture_regression</td>
 <td align="right">50</td>
-<td align="right">0</td>
+<td align="left">known parameters and 95% coverage</td>
+</tr>
+<tr class="even">
+<td align="left">ri-lta weights recovery</td>
+<td align="left">lta</td>
+<td align="right">50</td>
 <td align="left">known parameters and 95% coverage</td>
 </tr>
 </tbody>
@@ -894,16 +1104,17 @@ coverage</td>
 <p>The tests and runs of each function family follow. A test that
 concerns several families appears in each of their rows, and a run
 belongs to one family.</p>
-<table class="table">
+<table style="width:100%;" class="table">
 <caption>Tests and runs by function family.</caption>
 <colgroup>
-<col width="22%">
-<col width="30%">
+<col width="24%">
+<col width="16%">
 <col width="10%">
 <col width="10%">
+<col width="10%">
+<col width="11%">
 <col width="9%">
-<col width="10%">
-<col width="6%">
+<col width="8%">
 </colgroup>
 <thead><tr class="header">
 <th align="left">Function family</th>
@@ -913,99 +1124,120 @@ belongs to one family.</p>
 <th align="right">Recovery runs</th>
 <th align="right">Simulation runs</th>
 <th align="right">Datasets</th>
+<th align="right">Failed</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
 <td align="left">three_step() / r3step()</td>
-<td align="right">910</td>
-<td align="right">2,095</td>
-<td align="right">22</td>
-<td align="right">300</td>
-<td align="right">467,993</td>
-<td align="right">46,636</td>
+<td align="right">1,336</td>
+<td align="right">2,128</td>
+<td align="right">48</td>
+<td align="right">6</td>
+<td align="right">469,193</td>
+<td align="right">48,152</td>
+<td align="right">0</td>
 </tr>
 <tr class="even">
 <td align="left">multilpa()</td>
-<td align="right">6,079</td>
-<td align="right">3,886</td>
-<td align="right">122</td>
-<td align="right">44</td>
-<td align="right">51,000</td>
-<td align="right">51,309</td>
+<td align="right">7,107</td>
+<td align="right">3,948</td>
+<td align="right">140</td>
+<td align="right">54</td>
+<td align="right">51,500</td>
+<td align="right">51,841</td>
+<td align="right">0</td>
 </tr>
 <tr class="odd">
 <td align="left">lpa()</td>
-<td align="right">14,771</td>
-<td align="right">4,422</td>
-<td align="right">188</td>
-<td align="right">470</td>
-<td align="right">8,598</td>
-<td align="right">8,326</td>
+<td align="right">16,200</td>
+<td align="right">4,831</td>
+<td align="right">441</td>
+<td align="right">831</td>
+<td align="right">9,898</td>
+<td align="right">10,374</td>
+<td align="right">0</td>
 </tr>
 <tr class="even">
-<td align="left">lta()</td>
-<td align="right">3,103</td>
-<td align="right">574</td>
-<td align="right">98</td>
-<td align="right">153</td>
-<td align="right">5,850</td>
-<td align="right">5,468</td>
+<td align="left">lca()</td>
+<td align="right">8,524</td>
+<td align="right">1,198</td>
+<td align="right">572</td>
+<td align="right">1,026</td>
+<td align="right">2,800</td>
+<td align="right">3,953</td>
+<td align="right">0</td>
 </tr>
 <tr class="odd">
-<td align="left">lca()</td>
-<td align="right">7,536</td>
-<td align="right">810</td>
-<td align="right">164</td>
-<td align="right">303</td>
-<td align="right">600</td>
-<td align="right">922</td>
+<td align="left">lta()</td>
+<td align="right">4,088</td>
+<td align="right">687</td>
+<td align="right">599</td>
+<td align="right">193</td>
+<td align="right">7,700</td>
+<td align="right">7,432</td>
+<td align="right">0</td>
 </tr>
 <tr class="even">
+<td align="left">mixture_regression(random =)</td>
+<td align="right">2,782</td>
+<td align="right">393</td>
+<td align="right">397</td>
+<td align="right">160</td>
+<td align="right">5,850</td>
+<td align="right">6,147</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
 <td align="left">bootstrap_lrt() / VLMR</td>
-<td align="right">2,093</td>
+<td align="right">2,101</td>
 <td align="right">3,442</td>
 <td align="right">4</td>
 <td align="right">30</td>
-<td align="right">200</td>
-<td align="right">328</td>
-</tr>
-<tr class="odd">
-<td align="left">mixture_regression(random =)</td>
-<td align="right">1,050</td>
-<td align="right">244</td>
-<td align="right">73</td>
-<td align="right">152</td>
-<td align="right">4,250</td>
-<td align="right">4,487</td>
-</tr>
-<tr class="even">
-<td align="left">multilca()</td>
-<td align="right">5,395</td>
-<td align="right">137</td>
-<td align="right">53</td>
-<td align="right">40</td>
+<td align="right">1,595</td>
+<td align="right">1,729</td>
 <td align="right">0</td>
-<td align="right">206</td>
-</tr>
-<tr class="odd">
-<td align="left">mixture_regression()</td>
-<td align="right">1,018</td>
-<td align="right">429</td>
-<td align="right">157</td>
-<td align="right">903</td>
-<td align="right">1,000</td>
-<td align="right">2,020</td>
 </tr>
 <tr class="even">
-<td align="left">enumerate_*() / compare_models()</td>
-<td align="right">322</td>
-<td align="right">153</td>
-<td align="right">4</td>
-<td align="right">60</td>
-<td align="right">1,700</td>
-<td align="right">1,780</td>
+<td align="left">mixture_regression()</td>
+<td align="right">2,894</td>
+<td align="right">563</td>
+<td align="right">395</td>
+<td align="right">912</td>
+<td align="right">2,300</td>
+<td align="right">3,386</td>
+<td align="right">0</td>
 </tr>
 <tr class="odd">
+<td align="left">multilca()</td>
+<td align="right">6,210</td>
+<td align="right">151</td>
+<td align="right">65</td>
+<td align="right">40</td>
+<td align="right">100</td>
+<td align="right">338</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">fmm() / enumerate_fmm()</td>
+<td align="right">1,276</td>
+<td align="right">254</td>
+<td align="right">1,963</td>
+<td align="right">208</td>
+<td align="right">2,340</td>
+<td align="right">2,650</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">enumerate_*() / compare_models()</td>
+<td align="right">471</td>
+<td align="right">173</td>
+<td align="right">26</td>
+<td align="right">146</td>
+<td align="right">1,700</td>
+<td align="right">1,908</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
 <td align="left">pool_imputations()</td>
 <td align="right">248</td>
 <td align="right">705</td>
@@ -1013,30 +1245,10 @@ belongs to one family.</p>
 <td align="right">30</td>
 <td align="right">0</td>
 <td align="right">37</td>
-</tr>
-<tr class="even">
-<td align="left">fmm() / enumerate_fmm()</td>
-<td align="right">393</td>
-<td align="right">14</td>
 <td align="right">0</td>
-<td align="right">0</td>
-<td align="right">380</td>
-<td align="right">388</td>
 </tr>
 </tbody>
 </table>
-<p>Simulation also provides evidence about the behaviour of statistical
-methods. The three-step estimator of covariate effects, implemented by
-<code><a href="../reference/r3step.html">r3step()</a></code> and corresponding to R3STEP in Mplus, produced
-confidence intervals for the class intercepts that covered the true
-values in 84% and 88% of replicates. The estimator treats the
-classification from the first step as fixed, and its standard errors
-therefore omit the uncertainty of that step (Bakk, Oberski and Vermunt
-2014). The standard errors produced by latents agree with those of Mplus
-to every printed digit. The coverage shortfall is consequently reported
-as a property of the method. Verification establishes that a method has
-been implemented consistently, and validation can then reveal a
-limitation of the method itself.</p>
 </div>
 <div class="section level3">
 <h3 id="metamorphic-testing">5. Metamorphic testing<a class="anchor" aria-label="anchor" href="#metamorphic-testing"></a>
@@ -1052,7 +1264,7 @@ to
 Further transformations duplicate every unit or add groups of zero
 weight. The output tables of the refitted model must equal the original
 output carried through the same transformation. These tests contribute
-875 checks.</p>
+885 checks.</p>
 </div>
 <div class="section level3">
 <h3 id="adversarial-testing">6. Adversarial testing<a class="anchor" aria-label="anchor" href="#adversarial-testing"></a>
@@ -1068,14 +1280,14 @@ at that maximum. Initialized by its own search, it must reach a maximum
 at least as high as the reference’s. The likelihood, its gradient and
 its information matrix are also reconstructed from the fitted tables
 with independent code and numerical differentiation. These tests
-contribute 1,321 checks.</p>
+contribute 1,906 checks.</p>
 </div>
 <div class="section level3">
 <h3 id="invalid-input-testing">7. Invalid-input testing<a class="anchor" aria-label="anchor" href="#invalid-input-testing"></a>
 </h3>
 <p>Invalid inputs are rejected through classed conditions, of which
-latents defines 108. Of the 1,830 assertions in the test suites that
-require an input to be rejected, 1,613 specify the expected class, so a
+latents defines 136. Of the 2,979 assertions in the test suites that
+require an input to be rejected, 2,729 specify the expected class, so a
 rejection for the wrong reason fails the assertion. The tests therefore
 verify that an invalid input is refused and that the software identifies
 the nature of the failure.</p>
@@ -1086,7 +1298,7 @@ the nature of the failure.</p>
 <p>The argument sweep fits every function at each option of each
 argument, on several datasets. Every combination is checked against a
 reference that does not use the likelihood code of latents. The sweep
-comprises 12 modules and 8,312 current checks.</p>
+comprises 12 modules and 8,312 checks.</p>
 </div>
 <div class="section level3">
 <h3 id="composite-functions">9. Composite functions<a class="anchor" aria-label="anchor" href="#composite-functions"></a>
@@ -1098,7 +1310,7 @@ the evidence for the core function also applies to the composite
 procedure. Their additional computations are compared with independent
 implementations. Information criteria and classification statistics are
 compared with Latent GOLD, Mplus, mclust and poLCA, and Rubin’s rules
-with mice, mitools and mitml.</p>
+(Rubin 1987) with mice, mitools and mitml.</p>
 </div>
 <div class="section level3">
 <h3 id="manual-verification-by-researchers">10. Manual verification by researchers<a class="anchor" aria-label="anchor" href="#manual-verification-by-researchers"></a>
@@ -1118,21 +1330,24 @@ from the files of its case.</p>
 </h2>
 <p>The table reports, for each function family, the number of datasets
 on which each required reference agrees with latents, the number of
-independent sources, the number of current checks and the number of
-failed checks. Composite functions satisfy the R, Mplus and Latent GOLD
-requirements through their core functions.</p>
+independent sources, the number of checks that agree and the number that
+failed. A check fails when a value lies outside the tolerance and no
+cause is identified, or when the test stops with an error; differences
+with an identified cause are described under Scope and limits. Composite
+functions satisfy the R, Mplus and Latent GOLD requirements through
+their core functions.</p>
 <table class="table">
 <caption>Required references by function: datasets on which each
 agrees.</caption>
 <colgroup>
 <col width="29%">
-<col width="3%">
-<col width="16%">
-<col width="16%">
-<col width="14%">
 <col width="6%">
-<col width="5%">
-<col width="5%">
+<col width="12%">
+<col width="12%">
+<col width="11%">
+<col width="9%">
+<col width="9%">
+<col width="8%">
 </colgroup>
 <thead><tr class="header">
 <th align="left">Function</th>
@@ -1147,109 +1362,109 @@ agrees.</caption>
 <tbody>
 <tr class="odd">
 <td align="left"><code><a href="../reference/lpa.html">lpa()</a></code></td>
-<td align="right">103</td>
-<td align="right">388</td>
-<td align="right">286</td>
-<td align="right">470</td>
-<td align="right">11</td>
-<td align="right">16,383</td>
+<td align="right">152</td>
+<td align="right">448</td>
+<td align="right">340</td>
+<td align="right">1,334</td>
+<td align="right">24</td>
+<td align="right">18,204</td>
 <td align="right">0</td>
 </tr>
 <tr class="even">
 <td align="left"><code><a href="../reference/multilpa.html">multilpa()</a></code></td>
-<td align="right">12</td>
-<td align="right">198</td>
-<td align="right">218</td>
-<td align="right">44</td>
-<td align="right">6</td>
-<td align="right">8,067</td>
+<td align="right">16</td>
+<td align="right">214</td>
+<td align="right">225</td>
+<td align="right">54</td>
+<td align="right">7</td>
+<td align="right">9,146</td>
 <td align="right">0</td>
 </tr>
 <tr class="odd">
 <td align="left"><code><a href="../reference/lca.html">lca()</a></code></td>
-<td align="right">96</td>
-<td align="right">no</td>
-<td align="right">206</td>
-<td align="right">303</td>
-<td align="right">10</td>
-<td align="right">7,684</td>
+<td align="right">130</td>
+<td align="right">352</td>
+<td align="right">260</td>
+<td align="right">1,032</td>
+<td align="right">13</td>
+<td align="right">9,054</td>
 <td align="right">0</td>
 </tr>
 <tr class="even">
 <td align="left"><code><a href="../reference/multilca.html">multilca()</a></code></td>
-<td align="right">16</td>
-<td align="right">147</td>
-<td align="right">130</td>
-<td align="right">40</td>
-<td align="right">4</td>
-<td align="right">5,448</td>
+<td align="right">22</td>
+<td align="right">167</td>
+<td align="right">135</td>
+<td align="right">46</td>
+<td align="right">5</td>
+<td align="right">6,277</td>
 <td align="right">0</td>
 </tr>
 <tr class="odd">
 <td align="left"><code><a href="../reference/lta.html">lta()</a></code></td>
-<td align="right">67</td>
-<td align="right">117</td>
-<td align="right">48</td>
-<td align="right">153</td>
-<td align="right">5</td>
-<td align="right">3,363</td>
+<td align="right">101</td>
+<td align="right">172</td>
+<td align="right">84</td>
+<td align="right">193</td>
+<td align="right">11</td>
+<td align="right">4,456</td>
 <td align="right">0</td>
 </tr>
 <tr class="even">
 <td align="left"><code><a href="../reference/mixture_regression.html">mixture_regression()</a></code></td>
-<td align="right">36</td>
-<td align="right">72</td>
-<td align="right">20</td>
-<td align="right">905</td>
-<td align="right">10</td>
-<td align="right">1,272</td>
+<td align="right">65</td>
+<td align="right">120</td>
+<td align="right">53</td>
+<td align="right">914</td>
+<td align="right">17</td>
+<td align="right">3,277</td>
 <td align="right">0</td>
 </tr>
 <tr class="odd">
 <td align="left"><code>mixture_regression(random =)</code></td>
-<td align="right">24</td>
-<td align="right">54</td>
-<td align="right">24</td>
-<td align="right">152</td>
-<td align="right">4</td>
-<td align="right">1,163</td>
+<td align="right">45</td>
+<td align="right">101</td>
+<td align="right">48</td>
+<td align="right">160</td>
+<td align="right">7</td>
+<td align="right">3,043</td>
 <td align="right">0</td>
 </tr>
 <tr class="even">
 <td align="left"><code>three_step() / r3step()</code></td>
-<td align="right">3</td>
-<td align="right">132</td>
-<td align="right">84</td>
-<td align="right">100</td>
-<td align="right">4</td>
-<td align="right">2,967</td>
+<td align="right">10</td>
+<td align="right">141</td>
+<td align="right">90</td>
+<td align="right">6</td>
+<td align="right">9</td>
+<td align="right">3,426</td>
 <td align="right">0</td>
 </tr>
 <tr class="odd">
 <td align="left"><code>bootstrap_lrt() / VLMR</code></td>
 <td align="right">5</td>
-<td align="right">no</td>
+<td align="right">98</td>
 <td align="right">63</td>
 <td align="right">30</td>
-<td align="right">3</td>
-<td align="right">5,495</td>
+<td align="right">4</td>
+<td align="right">5,503</td>
 <td align="right">0</td>
 </tr>
 <tr class="even">
 <td align="left"><code>enumerate_*() / compare_models()</code></td>
-<td align="right">15</td>
-<td align="right">5</td>
-<td align="right">2</td>
-<td align="right">60</td>
-<td align="right">10</td>
-<td align="right">341</td>
+<td align="right">18</td>
+<td align="right">39</td>
+<td align="right">9</td>
+<td align="right">146</td>
+<td align="right">13</td>
+<td align="right">494</td>
 <td align="right">0</td>
 </tr>
 <tr class="odd">
 <td align="left"><code><a href="../reference/pool_imputations.html">pool_imputations()</a></code></td>
 <td align="right">7</td>
-<td align="right">via core fits (198)</td>
-<td align="right">via core fits (218)</td>
+<td align="right">via core fits (214)</td>
+<td align="right">via core fits (225)</td>
 <td align="right">30</td>
 <td align="right">3</td>
 <td align="right">766</td>
@@ -1257,19 +1472,19 @@ agrees.</caption>
 </tr>
 <tr class="even">
 <td align="left"><code>fmm() / enumerate_fmm()</code></td>
-<td align="right">8</td>
-<td align="right">no</td>
-<td align="right">no</td>
-<td align="right">no</td>
-<td align="right">2</td>
-<td align="right">405</td>
+<td align="right">28</td>
+<td align="right">96</td>
+<td align="right">31</td>
+<td align="right">207</td>
+<td align="right">7</td>
+<td align="right">1,486</td>
 <td align="right">0</td>
 </tr>
 </tbody>
 </table>
-<p>Across function families the evidence covers 956 distinct datasets,
-2,185 simulated datasets from 101 simulation designs and seed sets, and
-69,578 replicate datasets of the simulation studies; 67 datasets serve
+<p>Across function families the evidence covers 2,615 distinct datasets,
+3,635 simulated datasets from 226 simulation designs and seed sets, and
+81,283 replicate datasets of the simulation studies; 79 datasets serve
 both comparison and recovery. The table also shows the depth of the
 evidence. Some functions are compared on many datasets, and others have
 fewer direct comparisons and rely on their verified core functions.</p>
@@ -1404,22 +1619,25 @@ mixtools and lcmm.</p>
 <p>The verification covers every exported function that estimates a
 model or computes a statistic from a model. Plots, printed summaries and
 argument handling are covered by the unit tests in
-<code>tests/testthat/</code>, which comprise 304 files and examine the
+<code>tests/testthat/</code>, which comprise 447 files and examine the
 structure of the output and the refusal of invalid inputs.</p>
-<p>Several limits qualify the results. The Mplus comparisons use the
-demonstration version, which permits at most six dependent variables, so
-larger models are compared with Mplus through its published examples.
-The Stata and SAS comparisons are based on printed output, which
-restricts them to the datasets and models of their documentation.
-Agreement is established at the precision each program prints, three
-decimal places for Mplus and four for Latent GOLD. The comparisons with
-commercial programs run from listings retained in a private repository,
-outside the checks of the package on CRAN, and the package depends on
-none of these programs.</p>
+<p>Several limits qualify the results. The Stata and SAS comparisons are
+based on printed output, which restricts them to the datasets and models
+of their documentation. Agreement is established at the precision each
+program prints, three decimal places for Mplus and four for Latent GOLD.
+The comparisons with commercial programs run from listings retained in a
+private repository, outside the checks of the package on CRAN, and the
+package depends on none of these programs.</p>
 <p>Verification and validation do not establish that every possible
 model, dataset or numerical configuration has been tested. The evidence
 applies to the functions, datasets, simulation designs, conventions and
-source-code version documented here.</p>
+versions documented here.</p>
+<p>Programs that fit the same model can make different computational
+choices: when the search stops, how many starting values it tries,
+whether a probability may reach exactly 0 or 1, and how the last digit
+is rounded. In 42 models such implementation differences led to
+different values. In many of these cases latents reaches a better
+solution, with a higher likelihood than the reference.</p>
 <p>All comparisons are documented in Prova and listed side by side. Each
 is retained as a case that contains the code of both implementations,
 the data, the raw output of both programs, and every compared number
@@ -1427,44 +1645,451 @@ with its tolerance. Each reported figure can therefore be traced to the
 two values behind it.</p>
 </div>
 <div class="section level2">
+<h2 id="appendix-the-verification-matrix">Appendix: the verification matrix<a class="anchor" aria-label="anchor" href="#appendix-the-verification-matrix"></a>
+</h2>
+<p>The matrix was built on 2026-12-27 from the saved evidence of latents
+1.8.3 and 1.8.18: 39,850 checks (3,366,280 values) against other
+programs, packages and papers.</p>
+<div class="section level3">
+<h3 id="verification-by-function">Verification by function<a class="anchor" aria-label="anchor" href="#verification-by-function"></a>
+</h3>
+<table style="width:100%;" class="table">
+<colgroup>
+<col width="30%">
+<col width="6%">
+<col width="6%">
+<col width="6%">
+<col width="7%">
+<col width="12%">
+<col width="7%">
+<col width="6%">
+<col width="7%">
+<col width="6%">
+</colgroup>
+<thead><tr class="header">
+<th>function</th>
+<th>R</th>
+<th>Mplus</th>
+<th>Latent GOLD</th>
+<th>simulab recovery</th>
+<th>strength</th>
+<th>sources</th>
+<th>papers</th>
+<th>datasets</th>
+<th>checks</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code><a href="../reference/lpa.html">lpa()</a></code></td>
+<td>yes (152)</td>
+<td>yes (448)</td>
+<td>yes (340)</td>
+<td>yes (1,334)</td>
+<td>++++++​++++++​++++++​++++++ PPP</td>
+<td>24</td>
+<td>3</td>
+<td>509</td>
+<td>18,204</td>
+</tr>
+<tr class="even">
+<td><code><a href="../reference/multilpa.html">multilpa()</a></code></td>
+<td>yes (16)</td>
+<td>yes (214)</td>
+<td>yes (225)</td>
+<td>yes (54)</td>
+<td>++++++​+ P</td>
+<td>7</td>
+<td>1</td>
+<td>287</td>
+<td>9,146</td>
+</tr>
+<tr class="odd">
+<td><code><a href="../reference/lca.html">lca()</a></code></td>
+<td>yes (130)</td>
+<td>yes (352)</td>
+<td>yes (260)</td>
+<td>yes (1,032)</td>
+<td>++++++​++++++​+ PPPPPP​PPP</td>
+<td>13</td>
+<td>9</td>
+<td>421</td>
+<td>9,054</td>
+</tr>
+<tr class="even">
+<td><code><a href="../reference/multilca.html">multilca()</a></code></td>
+<td>yes (22)</td>
+<td>yes (167)</td>
+<td>yes (135)</td>
+<td>yes (46)</td>
+<td>+++++ P</td>
+<td>5</td>
+<td>1</td>
+<td>192</td>
+<td>6,277</td>
+</tr>
+<tr class="odd">
+<td><code><a href="../reference/lta.html">lta()</a></code></td>
+<td>yes (101)</td>
+<td>yes (172)</td>
+<td>yes (84)</td>
+<td>yes (193)</td>
+<td>++++++​+++++ PPP</td>
+<td>11</td>
+<td>3</td>
+<td>245</td>
+<td>4,456</td>
+</tr>
+<tr class="even">
+<td><code><a href="../reference/mixture_regression.html">mixture_regression()</a></code></td>
+<td>yes (65)</td>
+<td>yes (120)</td>
+<td>yes (53)</td>
+<td>yes (914)</td>
+<td>++++++​++++++​+++++ PPPP</td>
+<td>17</td>
+<td>4</td>
+<td>173</td>
+<td>3,277</td>
+</tr>
+<tr class="odd">
+<td><code>mixture_regression(random =)</code></td>
+<td>yes (45)</td>
+<td>yes (101)</td>
+<td>yes (48)</td>
+<td>yes (160)</td>
+<td>++++++​+ P</td>
+<td>7</td>
+<td>1</td>
+<td>137</td>
+<td>3,043</td>
+</tr>
+<tr class="even">
+<td><code>three_step() / r3step()</code></td>
+<td>yes (10)</td>
+<td>yes (141)</td>
+<td>yes (90)</td>
+<td>yes (6)</td>
+<td>++++++​+++ P</td>
+<td>9</td>
+<td>1</td>
+<td>1,455</td>
+<td>3,426</td>
+</tr>
+<tr class="odd">
+<td><code>bootstrap_lrt() / VLMR</code></td>
+<td>yes (5)</td>
+<td>yes (98)</td>
+<td>yes (63)</td>
+<td>yes (30)</td>
+<td>++++</td>
+<td>4</td>
+<td>0</td>
+<td>104</td>
+<td>5,503</td>
+</tr>
+<tr class="even">
+<td><code>enumerate_*() / compare_models()</code></td>
+<td>yes (18)</td>
+<td>yes (39)</td>
+<td>yes (9)</td>
+<td>yes (146)</td>
+<td>++++++​++++++​+</td>
+<td>13</td>
+<td>0</td>
+<td>62</td>
+<td>494</td>
+</tr>
+<tr class="odd">
+<td><code><a href="../reference/pool_imputations.html">pool_imputations()</a></code></td>
+<td>yes (7)</td>
+<td>via core fits (214)</td>
+<td>via core fits (225)</td>
+<td>yes (30)</td>
+<td>+++</td>
+<td>3</td>
+<td>0</td>
+<td>7</td>
+<td>766</td>
+</tr>
+<tr class="even">
+<td><code>fmm() / enumerate_fmm()</code></td>
+<td>yes (28)</td>
+<td>yes (96)</td>
+<td>yes (31)</td>
+<td>yes (207)</td>
+<td>++++++​+ P</td>
+<td>7</td>
+<td>1</td>
+<td>108</td>
+<td>1,486</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="section level3">
+<h3 id="legend">Legend<a class="anchor" aria-label="anchor" href="#legend"></a>
+</h3>
+<ul>
+<li>
+<strong>Required references</strong>: every function needs an R
+package, Mplus and Latent GOLD that agree with it on the same models and
+data, and recovery of known parameters from data simulated with simulab.
+Each cell is <em>yes</em> with the number of datasets (none shown when
+the checks use inline data), or <em>no</em>; recovery counts the
+simulated datasets (the replicates of every simulab design). Published
+papers, Stata and SAS add sources but are not required. <em>Via core
+fits</em>: a composite function (the enumeration functions;
+pool_imputations()) runs core functions and adds a layer; with a current
+check that every fit inside it is the direct core fit, it meets the R,
+Mplus and Latent GOLD requirements through the core functions, and its
+layer is checked against independent references of its own.</li>
+<li>
+<strong>Strength</strong>: one <code>+</code> per <em>source</em>,
+an independent program or package (another R package, Mplus, Latent
+GOLD, Stata, Python) whose results agree for a model with two or more
+classes; one <code>P</code> per published paper whose printed numbers
+are reproduced. <code>++++ PP</code> is four sources and two
+papers.</li>
+<li>
+<strong>Not counted</strong>: agreement on one-class reductions only
+(marked “(1 class)”), our own independent code, component checks and
+internal checks.</li>
+<li>
+<strong>Datasets</strong>: distinct datasets on which the function
+was compared with a source or a paper, for models with two or more
+classes (the harness, the sweep, the kits and the testthat simulation
+kits that the other program ran). A dataset used by several kits counts
+once; tests with small inline data are not counted, so this is a lower
+bound.</li>
+<li>
+<strong>Checks</strong>: harness quantities, kit quantities,
+argument-sweep checks and passed testthat expectations that agree with a
+reference other than latents itself.</li>
+</ul>
+</div>
+</div>
+<div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
-<p>Bakk, Z., Oberski, D. L., &amp; Vermunt, J. K. (2014). Relating
-latent class assignments to external variables: Standard errors for
-correct inference. <em>Political Analysis</em>, 22(4), 520–540. <a href="https://doi.org/10.1093/pan/mpu003" class="external-link uri">https://doi.org/10.1093/pan/mpu003</a></p>
+<p>Agresti, A., &amp; Lang, J. B. (1993). Quasi-Symmetric Latent Class
+Models, with Application to Rater Agreement. <em>Biometrics</em>, 49(1),
+131. <a href="https://doi.org/10.2307/2532608" class="external-link uri">https://doi.org/10.2307/2532608</a></p>
+<p>Andrews, J. L., Wickins, J. R., Boers, N. M., &amp; McNicholas, P. D.
+(2018). teigen: An R Package for Model-Based Clustering and
+Classification via the Multivariate t Distribution. <em>Journal of
+Statistical Software</em>, 83(7). <a href="https://doi.org/10.18637/jss.v083.i07" class="external-link uri">https://doi.org/10.18637/jss.v083.i07</a></p>
+<p>Andruff, H., Carraro, N., Thompson, A., Gaudreau, P., &amp; Louvet,
+B. (2009). Latent Class Growth Modelling: A Tutorial. <em>Tutorials in
+Quantitative Methods for Psychology</em>, 5(1), 11–24. <a href="https://doi.org/10.20982/tqmp.05.1.p011" class="external-link uri">https://doi.org/10.20982/tqmp.05.1.p011</a></p>
+<p>Arel-Bundock, V., Greifer, N., &amp; Heiss, A. (2024). How to
+Interpret Statistical Models Using marginaleffects for R and Python.
+<em>Journal of Statistical Software</em>, 111(9). <a href="https://doi.org/10.18637/jss.v111.i09" class="external-link uri">https://doi.org/10.18637/jss.v111.i09</a></p>
+<p>Asparouhov, T., &amp; Muthén, B. (2014). Auxiliary Variables in
+Mixture Modeling: Three-Step Approaches Using Mplus. <em>Structural
+Equation Modeling: A Multidisciplinary Journal</em>, 21(3), 329–341. <a href="https://doi.org/10.1080/10705511.2014.915181" class="external-link uri">https://doi.org/10.1080/10705511.2014.915181</a></p>
+<p>Bartolucci, F., Pandolfi, S., &amp; Pennoni, F. (2017). LMest: An R
+Package for Latent Markov Models for Longitudinal Categorical Data.
+<em>Journal of Statistical Software</em>, 81(4). <a href="https://doi.org/10.18637/jss.v081.i04" class="external-link uri">https://doi.org/10.18637/jss.v081.i04</a></p>
+<p>Bates, D., Mächler, M., Bolker, B., &amp; Walker, S. (2015). Fitting
+Linear Mixed-Effects Models Using lme4. <em>Journal of Statistical
+Software</em>, 67(1). <a href="https://doi.org/10.18637/jss.v067.i01" class="external-link uri">https://doi.org/10.18637/jss.v067.i01</a></p>
+<p>Beath, K. J. (2017). randomLCA: An R Package for Latent Class with
+Random Effects Analysis. <em>Journal of Statistical Software</em>,
+81(13). <a href="https://doi.org/10.18637/jss.v081.i13" class="external-link uri">https://doi.org/10.18637/jss.v081.i13</a></p>
+<p>Benaglia, T., Chauveau, D., Hunter, D. R., &amp; Young, D. (2009).
+mixtools: An R Package for Analyzing Finite Mixture Models. <em>Journal
+of Statistical Software</em>, 32(6). <a href="https://doi.org/10.18637/jss.v032.i06" class="external-link uri">https://doi.org/10.18637/jss.v032.i06</a></p>
+<p>Ben-Shachar, M., Lüdecke, D., &amp; Makowski, D. (2020). effectsize:
+Estimation of Effect Size Indices and Standardized Parameters.
+<em>Journal of Open Source Software</em>, 5(56), 2815. <a href="https://doi.org/10.21105/joss.02815" class="external-link uri">https://doi.org/10.21105/joss.02815</a></p>
+<p>Brooks, M., Kristensen, K., van Benthem, K. J., Magnusson, A., Berg,
+C., Nielsen, A., Skaug, H., Mächler, M., &amp; Bolker, B. (2017).
+glmmTMB Balances Speed and Flexibility Among Packages for Zero-inflated
+Generalized Linear Mixed Modeling. <em>The R Journal</em>, 9(2), 378. <a href="https://doi.org/10.32614/RJ-2017-066" class="external-link uri">https://doi.org/10.32614/RJ-2017-066</a></p>
+<p>Carpenter, B., Gelman, A., Hoffman, M. D., Lee, D., Goodrich, B.,
+Betancourt, M., Brubaker, M., Guo, J., Li, P., &amp; Riddell, A. (2017).
+Stan: A Probabilistic Programming Language. <em>Journal of Statistical
+Software</em>, 76(1). <a href="https://doi.org/10.18637/jss.v076.i01" class="external-link uri">https://doi.org/10.18637/jss.v076.i01</a></p>
+<p>Chalmers, R. P. (2012). mirt: A Multidimensional Item Response Theory
+Package for the R Environment. <em>Journal of Statistical Software</em>,
+48(6). <a href="https://doi.org/10.18637/jss.v048.i06" class="external-link uri">https://doi.org/10.18637/jss.v048.i06</a></p>
+<p>Chen, W.-C., &amp; Maitra, R. (2012). <em>EMCluster: EM Algorithm for
+Model-Based Clustering of Finite Mixture Gaussian Distribution</em>. R
+package. <a href="https://doi.org/10.32614/CRAN.package.EMCluster" class="external-link uri">https://doi.org/10.32614/CRAN.package.EMCluster</a></p>
+<p>Christensen, R. H. B. (2010). <em>ordinal: Regression Models for
+Ordinal Data</em>. R package. <a href="https://doi.org/10.32614/CRAN.package.ordinal" class="external-link uri">https://doi.org/10.32614/CRAN.package.ordinal</a></p>
 <p>Cook, S. R., Gelman, A., &amp; Rubin, D. B. (2006). Validation of
 software for Bayesian models using posterior quantiles. <em>Journal of
 Computational and Graphical Statistics</em>, 15(3), 675–692. <a href="https://doi.org/10.1198/106186006X136976" class="external-link uri">https://doi.org/10.1198/106186006X136976</a></p>
+<p>Cribari-Neto, F., &amp; Zeileis, A. (2010). Beta Regression in R.
+<em>Journal of Statistical Software</em>, 34(2). <a href="https://doi.org/10.18637/jss.v034.i02" class="external-link uri">https://doi.org/10.18637/jss.v034.i02</a></p>
+<p>Dayton, C. (1998). <em>Latent Class Scaling Analysis</em>. SAGE
+Publications. <a href="https://doi.org/10.4135/9781412984720" class="external-link uri">https://doi.org/10.4135/9781412984720</a></p>
+<p>Di Mari, R., &amp; Lyrvall, J. (2023). <em>multilevLCA: Estimates and
+Plots Single-Level and Multilevel Latent Class Models</em>. R package.
+<a href="https://doi.org/10.32614/CRAN.package.multilevLCA" class="external-link uri">https://doi.org/10.32614/CRAN.package.multilevLCA</a></p>
+<p>Friedman, J., Hastie, T., &amp; Tibshirani, R. (2010). Regularization
+Paths for Generalized Linear Models via Coordinate Descent. <em>Journal
+of Statistical Software</em>, 33(1). <a href="https://doi.org/10.18637/jss.v033.i01" class="external-link uri">https://doi.org/10.18637/jss.v033.i01</a></p>
+<p>Goodman, L. A. (1974). Exploratory latent structure analysis using
+both identifiable and unidentifiable models. <em>Biometrika</em>, 61(2),
+215–231. <a href="https://doi.org/10.1093/biomet/61.2.215" class="external-link uri">https://doi.org/10.1093/biomet/61.2.215</a></p>
+<p>Goodman, L. A. (2002). Latent Class Analysis: The Empirical Study of
+Latent Types, Latent Variables, and Latent Structures. In J. A.
+Hagenaars &amp; A. L. McCutcheon (Eds.), <em>Applied Latent Class
+Analysis</em> (pp. 3–55). Cambridge University Press. <a href="https://doi.org/10.1017/CBO9780511499531.002" class="external-link uri">https://doi.org/10.1017/CBO9780511499531.002</a></p>
+<p>Grün, B., &amp; Leisch, F. (2008). FlexMix Version 2: Finite Mixtures
+with Concomitant Variables and Varying and Constant Parameters.
+<em>Journal of Statistical Software</em>, 28(4). <a href="https://doi.org/10.18637/jss.v028.i04" class="external-link uri">https://doi.org/10.18637/jss.v028.i04</a></p>
+<p>Grund, S., Robitzsch, A., &amp; Luedtke, O. (2015). <em>mitml: Tools
+for multiple imputation in multilevel modeling</em>. R package. <a href="https://doi.org/10.32614/CRAN.package.mitml" class="external-link uri">https://doi.org/10.32614/CRAN.package.mitml</a></p>
 <p>Haughton, D., Legrand, P., &amp; Woolford, S. (2009). Review of three
 latent class cluster analysis packages: Latent Gold, poLCA, and MCLUST.
 <em>The American Statistician</em>, 63(1), 81–91. <a href="https://doi.org/10.1198/tast.2009.0016" class="external-link uri">https://doi.org/10.1198/tast.2009.0016</a></p>
+<p>Helske, S., &amp; Helske, J. (2019). Mixture Hidden Markov Models for
+Sequence Data: The seqHMM Package in R. <em>Journal of Statistical
+Software</em>, 88(3). <a href="https://doi.org/10.18637/jss.v088.i03" class="external-link uri">https://doi.org/10.18637/jss.v088.i03</a></p>
+<p>Hennig, C. (2003). <em>fpc: Flexible Procedures for Clustering</em>.
+R package. <a href="https://doi.org/10.32614/CRAN.package.fpc" class="external-link uri">https://doi.org/10.32614/CRAN.package.fpc</a></p>
+<p>Henningsen, A. (2010). <em>censReg: Censored Regression (Tobit)
+Models</em>. R package. <a href="https://doi.org/10.32614/CRAN.package.censReg" class="external-link uri">https://doi.org/10.32614/CRAN.package.censReg</a></p>
+<p>Jackson, C. (2016). flexsurv: A Platform for Parametric Survival
+Modeling in R. <em>Journal of Statistical Software</em>, 70(8). <a href="https://doi.org/10.18637/jss.v070.i08" class="external-link uri">https://doi.org/10.18637/jss.v070.i08</a></p>
+<p>Jackson, C. H. (2011). Multi-State Models for Panel Data: The msm
+Package for R. <em>Journal of Statistical Software</em>, 38(8). <a href="https://doi.org/10.18637/jss.v038.i08" class="external-link uri">https://doi.org/10.18637/jss.v038.i08</a></p>
+<p>Kim, Y., Jeon, S., Chang, C., &amp; Chung, H. (2022). glca: An R
+Package for Multiple-Group Latent Class Analysis. <em>Applied
+Psychological Measurement</em>, 46(5), 439–441. <a href="https://doi.org/10.1177/01466216221084197" class="external-link uri">https://doi.org/10.1177/01466216221084197</a></p>
+<p>Kleiber, C., &amp; Zeileis, A. (2008). <em>Applied Econometrics with
+R</em>. Springer New York. <a href="https://doi.org/10.1007/978-0-387-77318-6" class="external-link uri">https://doi.org/10.1007/978-0-387-77318-6</a></p>
+<p>Lebret, R., Iovleff, S., Langrognet, F., Biernacki, C., Celeux, G.,
+&amp; Govaert, G. (2015). Rmixmod: The R Package of the Model-Based
+Unsupervised, Supervised, and Semi-Supervised Classification Mixmod
+Library. <em>Journal of Statistical Software</em>, 67(6). <a href="https://doi.org/10.18637/jss.v067.i06" class="external-link uri">https://doi.org/10.18637/jss.v067.i06</a></p>
+<p>Linzer, D. A., &amp; Lewis, J. B. (2011). poLCA: An R Package for
+Polytomous Variable Latent Class Analysis. <em>Journal of Statistical
+Software</em>, 42(10). <a href="https://doi.org/10.18637/jss.v042.i10" class="external-link uri">https://doi.org/10.18637/jss.v042.i10</a></p>
+<p>Lumley, T. (2004a). Analysis of Complex Survey Samples. <em>Journal
+of Statistical Software</em>, 9(8). <a href="https://doi.org/10.18637/jss.v009.i08" class="external-link uri">https://doi.org/10.18637/jss.v009.i08</a></p>
+<p>Lumley, T. (2004b). <em>mitools: Tools for Multiple Imputation of
+Missing Data</em>. R package. <a href="https://doi.org/10.32614/CRAN.package.mitools" class="external-link uri">https://doi.org/10.32614/CRAN.package.mitools</a></p>
+<p>Maechler, M., Dutang, C., &amp; Goulet, V. (2010). <em>expm: Matrix
+Exponential, Log, ‘etc’</em>. R package. <a href="https://doi.org/10.32614/CRAN.package.expm" class="external-link uri">https://doi.org/10.32614/CRAN.package.expm</a></p>
+<p>Masyn, K. E. (2013). Latent Class Analysis and Finite Mixture
+Modeling. In T. D. Little (Ed.), <em>The Oxford handbook of quantitative
+methods</em>. Oxford University Press. <a href="https://doi.org/10.1093/oxfordhb/9780199934898.013.0025" class="external-link uri">https://doi.org/10.1093/oxfordhb/9780199934898.013.0025</a></p>
+<p>McCutcheon, A. (1987). <em>Latent Class Analysis</em>. SAGE
+Publications. <a href="https://doi.org/10.4135/9781412984713" class="external-link uri">https://doi.org/10.4135/9781412984713</a></p>
 <p>McLachlan, G. J., &amp; Peel, D. (2000). <em>Finite mixture
 models</em>. Wiley. <a href="https://doi.org/10.1002/0471721182" class="external-link uri">https://doi.org/10.1002/0471721182</a></p>
+<p>McNicholas, P. D., ElSherbiny, A., McDaid, A. F., &amp; Murphy, T. B.
+(2011). <em>pgmm: Parsimonious Gaussian Mixture Models</em>. R package.
+<a href="https://doi.org/10.32614/CRAN.package.pgmm" class="external-link uri">https://doi.org/10.32614/CRAN.package.pgmm</a></p>
 <p>Morris, T. P., White, I. R., &amp; Crowther, M. J. (2019). Using
 simulation studies to evaluate statistical methods. <em>Statistics in
 Medicine</em>, 38(11), 2074–2102. <a href="https://doi.org/10.1002/sim.8086" class="external-link uri">https://doi.org/10.1002/sim.8086</a></p>
+<p>Murphy, K., &amp; Murphy, T. B. (2020). Gaussian parsimonious
+clustering models with covariates and a noise component. <em>Advances in
+Data Analysis and Classification</em>, 14(2), 293–325. <a href="https://doi.org/10.1007/s11634-019-00373-8" class="external-link uri">https://doi.org/10.1007/s11634-019-00373-8</a></p>
+<p>Muthén, B., &amp; Asparouhov, T. (2022). Latent transition analysis
+with random intercepts (RI-LTA). <em>Psychological Methods</em>, 27(1),
+1–16. <a href="https://doi.org/10.1037/met0000370" class="external-link uri">https://doi.org/10.1037/met0000370</a></p>
 <p>Muthén, L. K., &amp; Muthén, B. O. (1998–2017). <em>Mplus user’s
 guide</em> (8th ed.). Los Angeles, CA: Muthén &amp; Muthén.</p>
+<p>Neale, M. C., Hunter, M. D., Pritikin, J. N., Zahery, M., Brick, T.
+R., Kirkpatrick, R. M., Estabrook, R., Bates, T. C., Maes, H. H., &amp;
+Boker, S. M. (2016). OpenMx 2.0: Extended Structural Equation and
+Statistical Modeling. <em>Psychometrika</em>, 81(2), 535–549. <a href="https://doi.org/10.1007/s11336-014-9435-8" class="external-link uri">https://doi.org/10.1007/s11336-014-9435-8</a></p>
+<p>Nielsen, J. D. (2011). <em>crimCV: Group-based modelling of
+longitudinal data</em>. R package. <a href="https://doi.org/10.32614/CRAN.package.crimCV" class="external-link uri">https://doi.org/10.32614/CRAN.package.crimCV</a></p>
 <p>Oberkampf, W. L., &amp; Roy, C. J. (2010). <em>Verification and
 validation in scientific computing</em>. Cambridge University Press. <a href="https://doi.org/10.1017/CBO9780511760396" class="external-link uri">https://doi.org/10.1017/CBO9780511760396</a></p>
-<p>Saqr, M., &amp; López-Pernas, S. (2026). CarmNote: A portable,
+<p>Pastore, M. (2018). Overlapping: a R package for Estimating
+Overlapping in Empirical Distributions. <em>Journal of Open Source
+Software</em>, 3(32), 1023. <a href="https://doi.org/10.21105/joss.01023" class="external-link uri">https://doi.org/10.21105/joss.01023</a></p>
+<p>Pennoni, F., Pandolfi, S., &amp; Bartolucci, F. (2024). LMest: An R
+Package for Estimating Generalized Latent Markov Models. <em>The R
+Journal</em>, 16(4), 74–101. <a href="https://doi.org/10.32614/RJ-2024-036" class="external-link uri">https://doi.org/10.32614/RJ-2024-036</a></p>
+<p>Pinheiro, J. C., &amp; Bates, D. M. (2000). <em>Mixed-Effects Models
+in S and S-PLUS</em>. Springer-Verlag. <a href="https://doi.org/10.1007/b98882" class="external-link uri">https://doi.org/10.1007/b98882</a></p>
+<p>Prates, M. O., Cabral, C. R. B., &amp; Lachos, V. H. (2013). mixsmsn:
+Fitting Finite Mixture of Scale Mixture of Skew-Normal Distributions.
+<em>Journal of Statistical Software</em>, 54(12). <a href="https://doi.org/10.18637/jss.v054.i12" class="external-link uri">https://doi.org/10.18637/jss.v054.i12</a></p>
+<p>Proust-Lima, C., Philipps, V., &amp; Liquet, B. (2017). Estimation of
+Extended Mixed Models Using Latent Classes and Latent Processes: The R
+Package lcmm. <em>Journal of Statistical Software</em>, 78(2). <a href="https://doi.org/10.18637/jss.v078.i02" class="external-link uri">https://doi.org/10.18637/jss.v078.i02</a></p>
+<p>R Core Team. (2025). <em>R: A language and environment for
+statistical computing</em>. R Foundation for Statistical Computing. <a href="https://www.R-project.org/" class="external-link uri">https://www.R-project.org/</a></p>
+<p>Revelle, W. (2007). <em>psych: Procedures for Psychological,
+Psychometric, and Personality Research</em>. R package. <a href="https://doi.org/10.32614/CRAN.package.psych" class="external-link uri">https://doi.org/10.32614/CRAN.package.psych</a></p>
+<p>Rizopoulos, D. (2018). <em>GLMMadaptive: Generalized Linear Mixed
+Models using Adaptive Gaussian Quadrature</em>. R package. <a href="https://doi.org/10.32614/CRAN.package.GLMMadaptive" class="external-link uri">https://doi.org/10.32614/CRAN.package.GLMMadaptive</a></p>
+<p>Rosseel, Y. (2012). lavaan: An R Package for Structural Equation
+Modeling. <em>Journal of Statistical Software</em>, 48(2). <a href="https://doi.org/10.18637/jss.v048.i02" class="external-link uri">https://doi.org/10.18637/jss.v048.i02</a></p>
+<p>Rubin, D. B. (1987). <em>Multiple Imputation for Nonresponse in
+Surveys</em>. Wiley. <a href="https://doi.org/10.1002/9780470316696" class="external-link uri">https://doi.org/10.1002/9780470316696</a></p>
+<p>Saqr, M., &amp; López-Pernas, S. (2026a). CarmNote: A portable,
 reproducible, single-file computational software purely in JavaScript.
 In <em>Proceedings of the 26th International Symposium on Computers in
 Education (SIIE 2026)</em>.</p>
+<p>Saqr, M., &amp; López-Pernas, S. (2026b). <em>simulab: Simulates a
+wide variety of data shapes, sizes and distributions</em>. R package. <a href="https://pak.dynasite.org/simulab/" class="external-link uri">https://pak.dynasite.org/simulab/</a></p>
 <p>Saqr, M., López-Pernas, S., &amp; Misiejuk, K. (2026). Dynalytics:
 The birth of a framework for rigorous analytics of dynamical systems. In
 M. Saqr, K. Misiejuk, &amp; S. López-Pernas (Eds.), <em>Innovations in
 analytics of learning dynamics</em> (pp. 3–17). Communications in
 Computer and Information Science. Springer. <a href="https://doi.org/10.1007/978-3-032-34157-0_1" class="external-link uri">https://doi.org/10.1007/978-3-032-34157-0_1</a></p>
+<p>Saqr, M., López-Pernas, S., Tetzlaff, L., &amp; Vogelsmeier, L. V. D.
+E. (2026). latents: An R package for multilevel latent profile, latent
+class, and latent transition analysis. <em>Applied Psychological
+Measurement</em>. Advance online publication. <a href="https://doi.org/10.1177/01466216261519788" class="external-link uri">https://doi.org/10.1177/01466216261519788</a></p>
+<p>Scrucca, L., Fraley, C., Murphy, T. B., &amp; Raftery, A. E. (2023).
+<em>Model-Based Clustering, Classification, and Density Estimation Using
+mclust in R</em>. Chapman and Hall/CRC. <a href="https://doi.org/10.1201/9781003277965" class="external-link uri">https://doi.org/10.1201/9781003277965</a></p>
 <p>Segura, S., Fraser, G., Sánchez, A. B., &amp; Ruiz-Cortés, A. (2016).
 A survey on metamorphic testing. <em>IEEE Transactions on Software
 Engineering</em>, 42(9), 805–824. <a href="https://doi.org/10.1109/TSE.2016.2532875" class="external-link uri">https://doi.org/10.1109/TSE.2016.2532875</a></p>
+<p>Therneau, T. M., &amp; Grambsch, P. M. (2000). <em>Modeling Survival
+Data: Extending the Cox Model</em>. Springer New York. <a href="https://doi.org/10.1007/978-1-4757-3294-8" class="external-link uri">https://doi.org/10.1007/978-1-4757-3294-8</a></p>
+<p>Tikka, S., López-Pernas, S., &amp; Saqr, M. (2025). tna: An R Package
+for Transition Network Analysis. <em>Applied Psychological
+Measurement</em>, 49(6), 326–328. <a href="https://doi.org/10.1177/01466216251348840" class="external-link uri">https://doi.org/10.1177/01466216251348840</a></p>
+<p>van Buuren, S., &amp; Groothuis-Oudshoorn, K. (2011). mice:
+Multivariate Imputation by Chained Equations in R. <em>Journal of
+Statistical Software</em>, 45(3). <a href="https://doi.org/10.18637/jss.v045.i03" class="external-link uri">https://doi.org/10.18637/jss.v045.i03</a></p>
+<p>Van Lissa, C. J. (2020). <em>tidySEM: Tidy Structural Equation
+Modeling</em>. R package. <a href="https://doi.org/10.32614/CRAN.package.tidySEM" class="external-link uri">https://doi.org/10.32614/CRAN.package.tidySEM</a></p>
+<p>Venables, W. N., &amp; Ripley, B. D. (2002). <em>Modern Applied
+Statistics with S</em>. Springer New York. <a href="https://doi.org/10.1007/978-0-387-21706-2" class="external-link uri">https://doi.org/10.1007/978-0-387-21706-2</a></p>
 <p>Vermunt, J. K., &amp; Magidson, J. (2016). <em>Technical guide for
 Latent GOLD 5.1: Basic, advanced, and syntax</em>. Belmont, MA:
 Statistical Innovations Inc.</p>
 <p>Vermunt, J. K. (2010). Latent class modeling with covariates: Two
 improved three-step approaches. <em>Political Analysis</em>, 18(4),
 450–469. <a href="https://doi.org/10.1093/pan/mpq025" class="external-link uri">https://doi.org/10.1093/pan/mpq025</a></p>
+<p>Visser, I., &amp; Speekenbrink, M. (2010). depmixS4: An R Package for
+Hidden Markov Models. <em>Journal of Statistical Software</em>, 36(7).
+<a href="https://doi.org/10.18637/jss.v036.i07" class="external-link uri">https://doi.org/10.18637/jss.v036.i07</a></p>
+<p>White, A., &amp; Murphy, T. B. (2014). BayesLCA: An R Package for
+Bayesian Latent Class Analysis. <em>Journal of Statistical
+Software</em>, 61(13). <a href="https://doi.org/10.18637/jss.v061.i13" class="external-link uri">https://doi.org/10.18637/jss.v061.i13</a></p>
+<p>Yee, T. W. (2010). The VGAM Package for Categorical Data Analysis.
+<em>Journal of Statistical Software</em>, 32(10). <a href="https://doi.org/10.18637/jss.v032.i10" class="external-link uri">https://doi.org/10.18637/jss.v032.i10</a></p>
+<p>Zeileis, A., Kleiber, C., &amp; Jackman, S. (2008). Regression Models
+for Count Data in R. <em>Journal of Statistical Software</em>, 27(8). <a href="https://doi.org/10.18637/jss.v027.i08" class="external-link uri">https://doi.org/10.18637/jss.v027.i08</a></p>
+<p>Zeileis, A., Köll, S., &amp; Graham, N. (2020). Various Versatile
+Variances: An Object-Oriented Implementation of Clustered Covariances in
+R. <em>Journal of Statistical Software</em>, 95(1). <a href="https://doi.org/10.18637/jss.v095.i01" class="external-link uri">https://doi.org/10.18637/jss.v095.i01</a></p>
+<p>Zhou, H., &amp; Lange, K. L. (2010). On the Bumpy Road to the
+Dominant Mode. <em>Scandinavian Journal of Statistics</em>, 37(4),
+612–631. <a href="https://doi.org/10.1111/j.1467-9469.2009.00681.x" class="external-link uri">https://doi.org/10.1111/j.1467-9469.2009.00681.x</a></p>
+</div>
+<div class="section level2">
+<h2 id="how-to-cite-this-article">How to cite this article<a class="anchor" aria-label="anchor" href="#how-to-cite-this-article"></a>
+</h2>
+<p>Saqr, M., &amp; López-Pernas, S. (2026). <em>Verification and
+validation of finite mixture models within the latents R package</em>.
+latents. <a href="https://doi.org/10.5281/zenodo.24726159" class="external-link uri">https://doi.org/10.5281/zenodo.24726159</a></p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>
