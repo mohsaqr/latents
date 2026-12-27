@@ -33,7 +33,7 @@ jobs:
           repository: mohsaqr/equivalence
           # The evidence of the 1.5 line (recorded on 1.5.18). The newest evidence
           # is that of the features branch, and counts functions this version lacks.
-          ref: 23cd04f180c33b4ad465772ab6958894af502910
+          ref: c8ff1d792d0f30a3cebc0172e89efcc0e305f23e
           ssh-key: ${{ secrets.EQUIVALENCE_DEPLOY_KEY }}
           path: .equivalence-repo
           sparse-checkout: latents/local/equivalence
