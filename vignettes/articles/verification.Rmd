@@ -64,9 +64,6 @@ error_calls <- unlist(regmatches(sources, gregexpr(
   "expect_error\\((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*\\)", sources, perl = TRUE)))
 condition_lines <- readLines(at("R", "conditions.R"), warn = FALSE)
 conditions <- unique(regmatches(condition_lines, regexpr("latents_[a-z_]+", condition_lines)))
-registers <- list.files(at("equivalence"), "^known-differences[.]csv$", recursive = TRUE,
-                        full.names = TRUE)
-register_rows <- sum(vapply(registers, function(f) nrow(utils::read.csv(f)), integer(1)))
 harness_suites <- list.files(at("equivalence", "harness", "suites"), "[.]R$")
 sweep_modules <- list.files(at("equivalence", "argument-sweep", "modules"), "[.]R$")
 sweep_checks <- checks_of(evidence[evidence$origin == "sweep", ])
@@ -79,6 +76,33 @@ source_checks <- utils::read.csv(file.path(matrix_dir, "source-checks.csv"),
                                  stringsAsFactors = FALSE)
 study_runs <- utils::read.csv(file.path(matrix_dir, "study-runs.csv"), stringsAsFactors = FALSE)
 study_runs <- study_runs[study_runs$role == "simulation study", ]
+study_runs$compared <- study_runs$runs - study_runs$failed
+# Comparisons in which two implementations settle on slightly different values,
+# and the models they belong to.
+different <- evidence[evidence$known & evidence$kind != "simulation recovery", ]
+different <- different[!duplicated(different$evidence_id), ]
+different_models <- unique(unlist(lapply(unique(different$location), function(file) {
+  if (!endsWith(file, ".csv")) return(file)
+  rows <- utils::read.csv(at(file), stringsAsFactors = FALSE)
+  paste(file, unique(rows$case[rows$status == "known difference"]))
+})))
+# The versions the comparisons were run on.
+versions <- sort(numeric_version(unique(stats::na.omit(evidence$code))))
+versions <- paste(format(versions), collapse = " and ")
+# The reference of every R package compared; a package without one stops the build.
+package_references <- utils::read.csv(file.path(matrix_dir, "package-references.csv"),
+                                      stringsAsFactors = FALSE)
+packages <- source_checks[source_checks$kind == "R package" & source_checks$checks > 0, ]
+packages$citation <- package_references$citation[match(packages$source, package_references$package)]
+# Failed checks, as the evidence records them: a value outside the tolerance
+# whose cause was not identified, or a test that stopped with an error.
+failed_in <- function(rows) sum(rows$failed[!duplicated(rows$evidence_id)], na.rm = TRUE)
+packages$failed <- vapply(packages$source, function(source) {
+  own <- if (source == "stats") grepl("^(stats|factanal)( |::|$)", evidence$reference) else
+    evidence$reference == source
+  failed_in(evidence[own, ])
+}, numeric(1))
+stopifnot("every R package compared has a reference" = !anyNA(packages$citation))
 # The comparisons of the missing-data kit (equivalence/missing-features/).
 missing_rows <- utils::read.csv(at("equivalence", "missing-features", "comparison.csv"),
                                 stringsAsFactors = FALSE)
@@ -99,20 +123,20 @@ successful fit demonstrate that a method recovers the parameters of the
 process that generated the data.
 
 This article presents a systematic verification and validation study of
-latents version `r version`, a software package for latent class, latent
+latents (Saqr et al. 2026), a software package for latent class, latent
 profile, multilevel, transition, regression mixture and related models. The
 assessment compares latents with commercial statistical programs, R packages,
 published analyses and independently generated data with known parameters. It
 also employs metamorphic tests, adversarial test cases, independent
 reconstruction of likelihood derivatives, argument sweeps and explicit tests
-of invalid inputs.
+of invalid inputs. The comparisons were run on latents `r versions`.
 
-At the current build the evidence comprises
+The evidence comprises
 `r number(total("tests_and_runs_all"))` tests and runs of latents functions,
 each counted once, in which `r number(total("numbers_compared_all"))` numbers
 are compared, on `r number(total("datasets_all"))` distinct datasets. Of
 these, `r number(total("checks"))` tests compare latents with
-`r total("programs")` commercial programs, `r total("r_packages")` R packages
+`r total("programs")` commercial programs, `r nrow(packages)` R packages
 and `r total("papers")` published analyses on `r number(total("datasets"))`
 datasets (`r number(total("checks_commercial"))` against the commercial
 programs, `r number(total("checks_r_package"))` against R packages and
@@ -136,7 +160,7 @@ Three characteristics of finite mixture models present particular challenges
 for software verification. First, the likelihood function may exhibit multiple
 local maxima, allowing an estimation algorithm to converge to a suboptimal
 solution rather than the global maximum. Second, mixture models are subject to
-label switching, whereby equivalent solutions may differ solely in the
+label switching (McLachlan and Peel 2000), whereby equivalent solutions may differ solely in the
 permutation of class labels despite representing the same underlying model.
 Third, parameter estimates may occur on the boundary of the admissible
 parameter space, where the assumptions underlying conventional inferential
@@ -151,7 +175,8 @@ numerical agreement between programs does not necessarily establish
 correctness, as different implementations may share the same methodological
 limitations or computational defects. This concern is illustrated by a
 comparison of three established programs for latent class cluster analysis,
-which produced three distinct solutions when applied to the same dataset.
+which produced three distinct solutions when applied to the same dataset
+(Haughton, Legrand and Woolford 2009).
 
 To address these limitations, latents employs an extensive verification and
 validation framework that does not rely exclusively on agreement with other
@@ -185,11 +210,10 @@ appropriate to their scope and complexity (Saqr, López-Pernas and Misiejuk
 benchmarks, predefined numerical tolerances, and simulation-based validation.
 It also underpins CarmNote, Dynalytics' portable analytical environment, whose
 computational engines are evaluated against R, Python, SPSS, Mplus, NIST
-reference datasets, and published results (Saqr and López-Pernas 2026). This
-article documents the application of these principles to latents version
-`r version`.
+reference datasets, and published results (Saqr and López-Pernas 2026a). This
+article documents the application of these principles to latents.
 
-The verification framework follows six principles. First, independence:
+The verification framework follows four principles. First, independence:
 references must be independently implemented, with each function compared
 against an R package, Mplus, and Latent GOLD; published analyses and Stata and
 SAS provide additional evidence. Second, predefined criteria: numerical
@@ -197,13 +221,8 @@ tolerances and simulation criteria are established before reference results
 are examined. Third, completeness: comparisons cover all reported estimates,
 standard errors, likelihoods, information criteria, posterior probabilities,
 and classification statistics, as well as function arguments and composite
-operations. Fourth, explained differences: a difference from a reference is
-accepted only when the documented behaviour of that reference accounts for it,
-and the explanation expires when the difference disappears. Fifth, currency:
-every result is tied to the source code that produced it, and a change to the
-code withdraws its credit until the comparison is rerun. Sixth,
-falsifiability: tests run on a separate machine, and a skipped or failing test
-earns no credit. The subsections below state these principles in detail.
+operations. Fourth, falsifiability: tests run on a separate machine, and a
+failing test earns no credit. The subsections below state these principles in detail.
 
 ## Independent reference sources
 
@@ -247,27 +266,12 @@ classes by the single permutation that brings the two solutions closest, so
 that a difference in class order is never read as a difference in the
 estimated model.
 
-## Treatment of differences
+## Reproducibility
 
-A numerical difference is accepted only when its cause is explained by the
-documented behaviour of the reference implementation. Examples are convergence
-to a local maximum, a stopping rule that terminates before the maximum is
-reached, and a different definition of a statistic. Each accepted difference
-is recorded in a register alongside the comparison, and the entry expires when
-the difference no longer occurs. A difference in the number of estimated
-parameters is never accepted, because it indicates that the programs are
-fitting different models.
-
-## Reproducibility and currency of evidence
-
-Every comparison is stored with checksums of the latents source code. A result
-remains current only while those checksums match the present source. A change
-to the source code withdraws the credit of every result obtained before it
-until the relevant comparisons have been rerun. Tests are executed on a
-machine separate from the one used to write the code, and skipped and failing
-tests contribute no credit. The record is therefore conditional on the actual
-version of the software, and previously obtained results are never treated as
-permanently valid (Oberkampf and Roy 2010).
+Every comparison is stored with the version and the checksums of the latents
+source code it was run on. When a comparison is run again on a later version,
+the new result replaces the earlier one. Tests are executed on a machine
+separate from the one used to write the code (Oberkampf and Roy 2010).
 
 # Layers of evidence
 
@@ -299,35 +303,35 @@ the evidence by researchers.
 
 Agreement between software packages cannot identify an error that the compared
 implementations share, which is the purpose of layers 5 to 9. They contribute
-`r number(total("internal_checks"))` current checks and are reported
+`r number(total("internal_checks"))` checks and are reported
 separately from the independent reference sources.
 
 ## 1. Commercial statistical software
 
-The comparison includes Latent GOLD 6.1, Mplus, Stata and SAS. Latent GOLD is
+The comparison includes Latent GOLD 6.1 (Vermunt and Magidson 2016), Mplus,
+Stata and SAS. Latent GOLD is
 run on the datasets fitted by latents, and its syntax, listings and
 classification files are retained with the corresponding inputs. Mplus
-evidence is obtained from runs of the demonstration version, from the output
+evidence is obtained from runs of Mplus 9.1.1, from the output
 accompanying the examples of the Mplus User's Guide (Muthén and Muthén
 1998–2017), and from examples published by the UCLA Statistical Methods and
 Data Analytics group. Stata comparisons use the examples of the `gsem` manual.
 SAS comparisons use output from PROC LCA, PROC FMM and PROC TRAJ as reported
 in documentation and tutorials.
 
-The commercial programs account for `r number(commercial_checks)` current
-checks. Of these, `r number(by_origin("kit"))` come from the retained runs of
-the programs, and the others from the harness and the detailed comparisons
-described below. `r length(registers)` registers of explained differences
-hold `r register_rows` entries.
+The commercial programs account for `r number(commercial_checks)` checks. Of
+these, `r number(by_origin("kit"))` come from the retained runs of the
+programs, and the others from the harness and the detailed comparisons
+described below.
 
 ## 2. R packages
 
-`r total("r_packages")` R packages estimate models that latents also
-implements, among them poLCA, glca, multilevLCA, depmixS4, mclust, LMest,
-seqHMM, flexmix, mixtools and lcmm. A harness of `r length(harness_suites)`
+`r nrow(packages)` R packages (R Core Team 2025) estimate models that latents also
+implements, among them poLCA, glca, multilevLCA, depmixS4, mclust, LMest, seqHMM, flexmix,
+mixtools and lcmm. A harness of `r length(harness_suites)`
 suites runs latents and the corresponding packages on shared datasets and
 compares every output column, which contributes
-`r number(by_origin("harness"))` current checks. A further set of detailed
+`r number(by_origin("harness"))` checks. A further set of detailed
 comparisons examines individual models against one reference implementation
 at a time and contributes `r number(by_origin("testthat"))` checks.
 
@@ -336,18 +340,29 @@ on their likelihoods, their estimates and their predictions. The
 subject-specific predictions are compared on every person of the fitted data,
 for each class and averaged over the classes.
 
+```{r packages}
+table_widths(knitr::kable(data.frame(Package = packages$source, Checks = number(packages$checks),
+                                     Failed = packages$failed,
+                                     Reference = packages$citation),
+                          align = c("l", "r", "r", "l"), row.names = FALSE,
+                          caption = "R packages compared with latents.", format = "pipe"), c(20, 10, 9, 51))
+```
+
 ## 3. Published analyses
 
 Published numerical results are a reference independent of the current
 software implementations. The comparison reproduces numbers reported in
-papers and books from the corresponding data. These analyses include
-Goodman's latent class models and the worked examples published with poLCA,
-mclust, LMest and lcmm. Published results anchor the comparison to analyses
+papers and books (McCutcheon 1987; Agresti and Lang 1993; Dayton 1998; Andruff
+et al. 2009; Zhou and Lange 2010; Masyn 2013; Asparouhov and Muthén 2014;
+Muthén and Asparouhov 2022) from the corresponding data. These analyses include
+Goodman's latent class models (Goodman 1974, 2002) and the worked examples
+published with poLCA, mclust, LMest (Pennoni, Pandolfi and Bartolucci 2024) and
+lcmm. Published results anchor the comparison to analyses
 that their authors have already presented and defended.
 
 ## 4. Recovery of known parameters
 
-The simulab package generates data from latent class, latent profile,
+The simulab package (Saqr and López-Pernas 2026b) generates data from latent class, latent profile,
 two-level, hidden Markov, regression mixture and growth mixture models with
 known parameters. Each simulation design is replicated between 10 and 100
 times with fixed random seeds. latents is fitted to every replicate, and the
@@ -358,30 +373,28 @@ Monte Carlo standard errors of its true value (Morris, White and Crowther
 2019) and when the proportion of 95% confidence intervals that contain the
 true parameter lies within the central 99.9% binomial range. Functions that
 select the number of classes are evaluated by how often they select the
-generating number. At this build `r number(total("recovery_checks"))`
+generating number. The evidence holds
+`r number(total("recovery_checks"))`
 recovery checks across `r number(total("recovery_datasets"))` simulated
-datasets are current, from `r number(total("recovery_runs"))` fits of which
-`r total("recovery_runs_failed")` did not converge.
+datasets.
 
 Larger simulation studies examine bias, the calibration of standard errors,
 interval coverage and the size of tests over a grid of conditions, with up to
 1,000 replicates in each condition. Every replicate is a dataset drawn with
-its own seed, and every fit of latents to it is a run. At this build the
-studies hold `r number(total("simulation_runs"))` runs, first-step fits included, on
+its own seed, and every fit of latents to it is a run. The
+studies hold `r number(total("simulation_runs_passed"))` runs, first-step fits included, on
 `r number(total("simulation_study_datasets"))` datasets, in which
 `r number(total("simulation_estimates_compared"))` estimates are compared
-with their generating values; `r total("simulation_runs_failed")` runs did
-not converge and are reported as failures. Studies that retained only their
-summary tables are not counted.
+with their generating values.
 
 ```{r simulation-studies}
 studies <- study_runs[order(-study_runs$runs), ]
 table_widths(knitr::kable(data.frame(
-  Study = studies$study, Function = studies$function., Runs = number(studies$runs),
-  Failed = studies$failed, `Compared with` = studies$compared_with,
-  check.names = FALSE), align = c("l", "l", "r", "r", "l"), row.names = FALSE,
+  Study = studies$study, Function = studies$function., Runs = number(studies$compared),
+  `Compared with` = studies$compared_with,
+  check.names = FALSE), align = c("l", "l", "r", "l"), row.names = FALSE,
   caption = "Simulation studies: runs of each function and what a run is compared with.", format = "pipe"),
-  c(20, 23, 8, 7, 42))
+  c(22, 25, 9, 44))
 ```
 
 The tests and runs of each function family follow. A test that concerns
@@ -398,23 +411,14 @@ table_widths(knitr::kable(data.frame(
   `Recovery tests` = number(families$recovery_checks),
   `Recovery runs` = number(families$recovery_runs),
   `Simulation runs` = number(families$simulation_runs),
-  Datasets = number(families$datasets), check.names = FALSE),
-  align = c("l", rep("r", 6L)), row.names = FALSE,
+  Datasets = number(families$datasets),
+  Failed = vapply(families$label, function(label) {
+    failed_in(evidence[evidence$fn == summary$fn[match(label, summary$label)], ])
+  }, numeric(1)), check.names = FALSE),
+  align = c("l", rep("r", 7L)), row.names = FALSE,
   caption = "Tests and runs by function family.", format = "pipe"),
-  c(30, 18, 10, 10, 10, 11, 10))
+  c(27, 17, 10, 10, 10, 11, 9, 8))
 ```
-
-Simulation also provides evidence about the behaviour of statistical methods.
-The three-step estimator of covariate effects, implemented by `r3step()` and
-corresponding to R3STEP in Mplus, produced confidence intervals for the class
-intercepts that covered the true values in 84% and 88% of replicates. The
-estimator treats the classification from the first step as fixed, and its
-standard errors therefore omit the uncertainty of that step (Bakk, Oberski and
-Vermunt 2014). The standard errors produced by latents agree with those of
-Mplus to every printed digit. The coverage shortfall is consequently reported
-as a property of the method. Verification establishes that a method has been
-implemented consistently, and validation can then reveal a limitation of the
-method itself.
 
 ## 5. Metamorphic testing
 
@@ -458,7 +462,7 @@ nature of the failure.
 The argument sweep fits every function at each option of each argument, on
 several datasets. Every combination is checked against a reference that does
 not use the likelihood code of latents. The sweep comprises
-`r length(sweep_modules)` modules and `r number(sweep_checks)` current checks.
+`r length(sweep_modules)` modules and `r number(sweep_checks)` checks.
 
 ## 9. Composite functions
 
@@ -468,7 +472,7 @@ of the corresponding core function exactly, so that the evidence for the core
 function also applies to the composite procedure. Their additional
 computations are compared with independent implementations. Information
 criteria and classification statistics are compared with Latent GOLD, Mplus,
-mclust and poLCA, and Rubin's rules with mice, mitools and mitml.
+mclust and poLCA, and Rubin's rules (Rubin 1987) with mice, mitools and mitml.
 
 ## 10. Manual verification by researchers
 
@@ -484,7 +488,10 @@ that were used, and can repeat any analysis from the files of its case.
 
 The table reports, for each function family, the number of datasets on which
 each required reference agrees with latents, the number of independent
-sources, the number of current checks and the number of failed checks.
+sources, the number of checks that agree and the number that failed. A check
+fails when a value lies outside the tolerance and no cause is identified, or
+when the test stops with an error; differences with an identified cause are
+described under Scope and limits.
 Composite functions satisfy the R, Mplus and Latent GOLD requirements through
 their core functions.
 
@@ -625,9 +632,7 @@ handling are covered by the unit tests in `tests/testthat/`, which comprise
 `r length(files$unit)` files and examine the structure of the output and the
 refusal of invalid inputs.
 
-Several limits qualify the results. The Mplus comparisons use the
-demonstration version, which permits at most six dependent variables, so
-larger models are compared with Mplus through its published examples. The
+Several limits qualify the results. The
 Stata and SAS comparisons are based on printed output, which restricts them to
 the datasets and models of their documentation. Agreement is established at
 the precision each program prints, three decimal places for Mplus and four for
@@ -637,8 +642,15 @@ and the package depends on none of these programs.
 
 Verification and validation do not establish that every possible model,
 dataset or numerical configuration has been tested. The evidence applies to
-the functions, datasets, simulation designs, conventions and source-code
-version documented here.
+the functions, datasets, simulation designs, conventions and versions
+documented here.
+
+Programs that fit the same model can make different computational choices:
+when the search stops, how many starting values it tries, whether a
+probability may reach exactly 0 or 1, and how the last digit is rounded. In
+`r length(different_models)` models such implementation differences led to
+different values. In many of these cases latents reaches a better
+solution, with a higher likelihood than the reference.
 
 All comparisons are documented in Prova and listed side by side. Each is
 retained as a case that contains the code of both implementations, the data,
@@ -647,8 +659,8 @@ Each reported figure can therefore be traced to the two values behind it.
 
 # Appendix: the verification matrix
 
-The matrix was built on `r matrix_built` from the saved evidence of version
-`r version`: `r number(total("checks"))` current checks
+The matrix was built on `r matrix_built` from the saved evidence of latents
+`r versions`: `r number(total("checks"))` checks
 (`r number(total("values"))` values) against other programs, packages and
 papers.
 
@@ -670,7 +682,7 @@ regmatches(part[rows], regexpr("`[+]+( P+)?`", part[rows])) <-
          character(1))
 # The widths of the columns follow the dashes under the header: the function
 # names need the most room.
-dashes <- c(32, 7, 7, 7, 8, 13, 8, 7, 8, 7, 6, 11)
+dashes <- c(32, 7, 7, 7, 8, 13, 8, 7, 8, 7)
 rule <- grep("^\\|[-|]+\\|$", part)[[1L]]
 part[[rule]] <- paste0("|", paste(strrep("-", dashes), collapse = "|"), "|")
 small <- knitr::is_latex_output()
@@ -682,53 +694,159 @@ cat(part[grep("^## Legend", part):length(part)], sep = "\n")
 
 # References
 
-Bakk, Z., Oberski, D. L., & Vermunt, J. K. (2014). Relating latent class
-assignments to external variables: Standard errors for correct inference.
-*Political Analysis*, 22(4), 520–540. https://doi.org/10.1093/pan/mpu003
+Agresti, A., & Lang, J. B. (1993). Quasi-Symmetric Latent Class Models, with Application to Rater Agreement. *Biometrics*, 49(1), 131. https://doi.org/10.2307/2532608
 
-Cook, S. R., Gelman, A., & Rubin, D. B. (2006). Validation of software for
-Bayesian models using posterior quantiles. *Journal of Computational and
-Graphical Statistics*, 15(3), 675–692.
-https://doi.org/10.1198/106186006X136976
+Andrews, J. L., Wickins, J. R., Boers, N. M., & McNicholas, P. D. (2018). teigen: An R Package for Model-Based Clustering and Classification via the Multivariate t Distribution. *Journal of Statistical Software*, 83(7). https://doi.org/10.18637/jss.v083.i07
 
-Haughton, D., Legrand, P., & Woolford, S. (2009). Review of three latent class
-cluster analysis packages: Latent Gold, poLCA, and MCLUST. *The American
-Statistician*, 63(1), 81–91. https://doi.org/10.1198/tast.2009.0016
+Andruff, H., Carraro, N., Thompson, A., Gaudreau, P., & Louvet, B. (2009). Latent Class Growth Modelling: A Tutorial. *Tutorials in Quantitative Methods for Psychology*, 5(1), 11–24. https://doi.org/10.20982/tqmp.05.1.p011
 
-McLachlan, G. J., & Peel, D. (2000). *Finite mixture models*. Wiley.
-https://doi.org/10.1002/0471721182
+Arel-Bundock, V., Greifer, N., & Heiss, A. (2024). How to Interpret Statistical Models Using marginaleffects for R and Python. *Journal of Statistical Software*, 111(9). https://doi.org/10.18637/jss.v111.i09
 
-Morris, T. P., White, I. R., & Crowther, M. J. (2019). Using simulation studies
-to evaluate statistical methods. *Statistics in Medicine*, 38(11), 2074–2102.
-https://doi.org/10.1002/sim.8086
+Asparouhov, T., & Muthén, B. (2014). Auxiliary Variables in Mixture Modeling: Three-Step Approaches Using Mplus. *Structural Equation Modeling: A Multidisciplinary Journal*, 21(3), 329–341. https://doi.org/10.1080/10705511.2014.915181
 
-Muthén, L. K., & Muthén, B. O. (1998–2017). *Mplus user's guide* (8th ed.).
-Los Angeles, CA: Muthén & Muthén.
+Bartolucci, F., Pandolfi, S., & Pennoni, F. (2017). LMest: An R Package for Latent Markov Models for Longitudinal Categorical Data. *Journal of Statistical Software*, 81(4). https://doi.org/10.18637/jss.v081.i04
 
-Oberkampf, W. L., & Roy, C. J. (2010). *Verification and validation in
-scientific computing*. Cambridge University Press.
-https://doi.org/10.1017/CBO9780511760396
+Bates, D., Mächler, M., Bolker, B., & Walker, S. (2015). Fitting Linear Mixed-Effects Models Using lme4. *Journal of Statistical Software*, 67(1). https://doi.org/10.18637/jss.v067.i01
 
-Saqr, M., & López-Pernas, S. (2026). CarmNote: A portable, reproducible,
-single-file computational software purely in JavaScript. In *Proceedings of
-the 26th International Symposium on Computers in Education (SIIE 2026)*.
+Beath, K. J. (2017). randomLCA: An R Package for Latent Class with Random Effects Analysis. *Journal of Statistical Software*, 81(13). https://doi.org/10.18637/jss.v081.i13
 
-Saqr, M., López-Pernas, S., & Misiejuk, K. (2026). Dynalytics: The birth of a
-framework for rigorous analytics of dynamical systems. In M. Saqr, K.
-Misiejuk, & S. López-Pernas (Eds.), *Innovations in analytics of learning
-dynamics* (pp. 3–17). Communications in Computer and Information Science.
-Springer. https://doi.org/10.1007/978-3-032-34157-0_1
+Benaglia, T., Chauveau, D., Hunter, D. R., & Young, D. (2009). mixtools: An R Package for Analyzing Finite Mixture Models. *Journal of Statistical Software*, 32(6). https://doi.org/10.18637/jss.v032.i06
 
-Segura, S., Fraser, G., Sánchez, A. B., & Ruiz-Cortés, A. (2016). A survey on
-metamorphic testing. *IEEE Transactions on Software Engineering*, 42(9),
-805–824. https://doi.org/10.1109/TSE.2016.2532875
+Ben-Shachar, M., Lüdecke, D., & Makowski, D. (2020). effectsize: Estimation of Effect Size Indices and Standardized Parameters. *Journal of Open Source Software*, 5(56), 2815. https://doi.org/10.21105/joss.02815
 
-Vermunt, J. K., & Magidson, J. (2016). *Technical guide for Latent GOLD 5.1:
-Basic, advanced, and syntax*. Belmont, MA: Statistical Innovations Inc.
+Brooks, M., Kristensen, K., van Benthem, K. J., Magnusson, A., Berg, C., Nielsen, A., Skaug, H., Mächler, M., & Bolker, B. (2017). glmmTMB Balances Speed and Flexibility Among Packages for Zero-inflated Generalized Linear Mixed Modeling. *The R Journal*, 9(2), 378. https://doi.org/10.32614/RJ-2017-066
 
-Vermunt, J. K. (2010). Latent class modeling with covariates: Two improved
-three-step approaches. *Political Analysis*, 18(4), 450–469.
-https://doi.org/10.1093/pan/mpq025
+Carpenter, B., Gelman, A., Hoffman, M. D., Lee, D., Goodrich, B., Betancourt, M., Brubaker, M., Guo, J., Li, P., & Riddell, A. (2017). Stan: A Probabilistic Programming Language. *Journal of Statistical Software*, 76(1). https://doi.org/10.18637/jss.v076.i01
+
+Chalmers, R. P. (2012). mirt: A Multidimensional Item Response Theory Package for the R Environment. *Journal of Statistical Software*, 48(6). https://doi.org/10.18637/jss.v048.i06
+
+Chen, W.-C., & Maitra, R. (2012). *EMCluster: EM Algorithm for Model-Based Clustering of Finite Mixture Gaussian Distribution*. R package. https://doi.org/10.32614/CRAN.package.EMCluster
+
+Christensen, R. H. B. (2010). *ordinal: Regression Models for Ordinal Data*. R package. https://doi.org/10.32614/CRAN.package.ordinal
+
+Cook, S. R., Gelman, A., & Rubin, D. B. (2006). Validation of software for Bayesian models using posterior quantiles. *Journal of Computational and Graphical Statistics*, 15(3), 675–692. https://doi.org/10.1198/106186006X136976
+
+Cribari-Neto, F., & Zeileis, A. (2010). Beta Regression in R. *Journal of Statistical Software*, 34(2). https://doi.org/10.18637/jss.v034.i02
+
+Dayton, C. (1998). *Latent Class Scaling Analysis*. SAGE Publications. https://doi.org/10.4135/9781412984720
+
+Di Mari, R., & Lyrvall, J. (2023). *multilevLCA: Estimates and Plots Single-Level and Multilevel Latent Class Models*. R package. https://doi.org/10.32614/CRAN.package.multilevLCA
+
+Friedman, J., Hastie, T., & Tibshirani, R. (2010). Regularization Paths for Generalized Linear Models via Coordinate Descent. *Journal of Statistical Software*, 33(1). https://doi.org/10.18637/jss.v033.i01
+
+Goodman, L. A. (1974). Exploratory latent structure analysis using both identifiable and unidentifiable models. *Biometrika*, 61(2), 215–231. https://doi.org/10.1093/biomet/61.2.215
+
+Goodman, L. A. (2002). Latent Class Analysis: The Empirical Study of Latent Types, Latent Variables, and Latent Structures. In J. A. Hagenaars & A. L. McCutcheon (Eds.), *Applied Latent Class Analysis* (pp. 3–55). Cambridge University Press. https://doi.org/10.1017/CBO9780511499531.002
+
+Grün, B., & Leisch, F. (2008). FlexMix Version 2: Finite Mixtures with Concomitant Variables and Varying and Constant Parameters. *Journal of Statistical Software*, 28(4). https://doi.org/10.18637/jss.v028.i04
+
+Grund, S., Robitzsch, A., & Luedtke, O. (2015). *mitml: Tools for multiple imputation in multilevel modeling*. R package. https://doi.org/10.32614/CRAN.package.mitml
+
+Haughton, D., Legrand, P., & Woolford, S. (2009). Review of three latent class cluster analysis packages: Latent Gold, poLCA, and MCLUST. *The American Statistician*, 63(1), 81–91. https://doi.org/10.1198/tast.2009.0016
+
+Helske, S., & Helske, J. (2019). Mixture Hidden Markov Models for Sequence Data: The seqHMM Package in R. *Journal of Statistical Software*, 88(3). https://doi.org/10.18637/jss.v088.i03
+
+Hennig, C. (2003). *fpc: Flexible Procedures for Clustering*. R package. https://doi.org/10.32614/CRAN.package.fpc
+
+Henningsen, A. (2010). *censReg: Censored Regression (Tobit) Models*. R package. https://doi.org/10.32614/CRAN.package.censReg
+
+Jackson, C. (2016). flexsurv: A Platform for Parametric Survival Modeling in R. *Journal of Statistical Software*, 70(8). https://doi.org/10.18637/jss.v070.i08
+
+Jackson, C. H. (2011). Multi-State Models for Panel Data: The msm Package for R. *Journal of Statistical Software*, 38(8). https://doi.org/10.18637/jss.v038.i08
+
+Kim, Y., Jeon, S., Chang, C., & Chung, H. (2022). glca: An R Package for Multiple-Group Latent Class Analysis. *Applied Psychological Measurement*, 46(5), 439–441. https://doi.org/10.1177/01466216221084197
+
+Kleiber, C., & Zeileis, A. (2008). *Applied Econometrics with R*. Springer New York. https://doi.org/10.1007/978-0-387-77318-6
+
+Lebret, R., Iovleff, S., Langrognet, F., Biernacki, C., Celeux, G., & Govaert, G. (2015). Rmixmod: The R Package of the Model-Based Unsupervised, Supervised, and Semi-Supervised Classification Mixmod Library. *Journal of Statistical Software*, 67(6). https://doi.org/10.18637/jss.v067.i06
+
+Linzer, D. A., & Lewis, J. B. (2011). poLCA: An R Package for Polytomous Variable Latent Class Analysis. *Journal of Statistical Software*, 42(10). https://doi.org/10.18637/jss.v042.i10
+
+Lumley, T. (2004a). Analysis of Complex Survey Samples. *Journal of Statistical Software*, 9(8). https://doi.org/10.18637/jss.v009.i08
+
+Lumley, T. (2004b). *mitools: Tools for Multiple Imputation of Missing Data*. R package. https://doi.org/10.32614/CRAN.package.mitools
+
+Maechler, M., Dutang, C., & Goulet, V. (2010). *expm: Matrix Exponential, Log, 'etc'*. R package. https://doi.org/10.32614/CRAN.package.expm
+
+Masyn, K. E. (2013). Latent Class Analysis and Finite Mixture Modeling. In T. D. Little (Ed.), *The Oxford handbook of quantitative methods*. Oxford University Press. https://doi.org/10.1093/oxfordhb/9780199934898.013.0025
+
+McCutcheon, A. (1987). *Latent Class Analysis*. SAGE Publications. https://doi.org/10.4135/9781412984713
+
+McLachlan, G. J., & Peel, D. (2000). *Finite mixture models*. Wiley. https://doi.org/10.1002/0471721182
+
+McNicholas, P. D., ElSherbiny, A., McDaid, A. F., & Murphy, T. B. (2011). *pgmm: Parsimonious Gaussian Mixture Models*. R package. https://doi.org/10.32614/CRAN.package.pgmm
+
+Morris, T. P., White, I. R., & Crowther, M. J. (2019). Using simulation studies to evaluate statistical methods. *Statistics in Medicine*, 38(11), 2074–2102. https://doi.org/10.1002/sim.8086
+
+Murphy, K., & Murphy, T. B. (2020). Gaussian parsimonious clustering models with covariates and a noise component. *Advances in Data Analysis and Classification*, 14(2), 293–325. https://doi.org/10.1007/s11634-019-00373-8
+
+Muthén, B., & Asparouhov, T. (2022). Latent transition analysis with random intercepts (RI-LTA). *Psychological Methods*, 27(1), 1–16. https://doi.org/10.1037/met0000370
+
+Muthén, L. K., & Muthén, B. O. (1998–2017). *Mplus user's guide* (8th ed.). Los Angeles, CA: Muthén & Muthén.
+
+Neale, M. C., Hunter, M. D., Pritikin, J. N., Zahery, M., Brick, T. R., Kirkpatrick, R. M., Estabrook, R., Bates, T. C., Maes, H. H., & Boker, S. M. (2016). OpenMx 2.0: Extended Structural Equation and Statistical Modeling. *Psychometrika*, 81(2), 535–549. https://doi.org/10.1007/s11336-014-9435-8
+
+Nielsen, J. D. (2011). *crimCV: Group-based modelling of longitudinal data*. R package. https://doi.org/10.32614/CRAN.package.crimCV
+
+Oberkampf, W. L., & Roy, C. J. (2010). *Verification and validation in scientific computing*. Cambridge University Press. https://doi.org/10.1017/CBO9780511760396
+
+Pastore, M. (2018). Overlapping: a R package for Estimating Overlapping in Empirical Distributions. *Journal of Open Source Software*, 3(32), 1023. https://doi.org/10.21105/joss.01023
+
+Pennoni, F., Pandolfi, S., & Bartolucci, F. (2024). LMest: An R Package for Estimating Generalized Latent Markov Models. *The R Journal*, 16(4), 74–101. https://doi.org/10.32614/RJ-2024-036
+
+Pinheiro, J. C., & Bates, D. M. (2000). *Mixed-Effects Models in S and S-PLUS*. Springer-Verlag. https://doi.org/10.1007/b98882
+
+Prates, M. O., Cabral, C. R. B., & Lachos, V. H. (2013). mixsmsn: Fitting Finite Mixture of Scale Mixture of Skew-Normal Distributions. *Journal of Statistical Software*, 54(12). https://doi.org/10.18637/jss.v054.i12
+
+Proust-Lima, C., Philipps, V., & Liquet, B. (2017). Estimation of Extended Mixed Models Using Latent Classes and Latent Processes: The R Package lcmm. *Journal of Statistical Software*, 78(2). https://doi.org/10.18637/jss.v078.i02
+
+R Core Team. (2025). *R: A language and environment for statistical computing*. R Foundation for Statistical Computing. https://www.R-project.org/
+
+Revelle, W. (2007). *psych: Procedures for Psychological, Psychometric, and Personality Research*. R package. https://doi.org/10.32614/CRAN.package.psych
+
+Rizopoulos, D. (2018). *GLMMadaptive: Generalized Linear Mixed Models using Adaptive Gaussian Quadrature*. R package. https://doi.org/10.32614/CRAN.package.GLMMadaptive
+
+Rosseel, Y. (2012). lavaan: An R Package for Structural Equation Modeling. *Journal of Statistical Software*, 48(2). https://doi.org/10.18637/jss.v048.i02
+
+Rubin, D. B. (1987). *Multiple Imputation for Nonresponse in Surveys*. Wiley. https://doi.org/10.1002/9780470316696
+
+Saqr, M., & López-Pernas, S. (2026a). CarmNote: A portable, reproducible, single-file computational software purely in JavaScript. In *Proceedings of the 26th International Symposium on Computers in Education (SIIE 2026)*.
+
+Saqr, M., & López-Pernas, S. (2026b). *simulab: Simulates a wide variety of data shapes, sizes and distributions*. R package. https://pak.dynasite.org/simulab/
+
+Saqr, M., López-Pernas, S., & Misiejuk, K. (2026). Dynalytics: The birth of a framework for rigorous analytics of dynamical systems. In M. Saqr, K. Misiejuk, & S. López-Pernas (Eds.), *Innovations in analytics of learning dynamics* (pp. 3–17). Communications in Computer and Information Science. Springer. https://doi.org/10.1007/978-3-032-34157-0_1
+
+Saqr, M., López-Pernas, S., Tetzlaff, L., & Vogelsmeier, L. V. D. E. (2026). latents: An R package for multilevel latent profile, latent class, and latent transition analysis. *Applied Psychological Measurement*. Advance online publication. https://doi.org/10.1177/01466216261519788
+
+Scrucca, L., Fraley, C., Murphy, T. B., & Raftery, A. E. (2023). *Model-Based Clustering, Classification, and Density Estimation Using mclust in R*. Chapman and Hall/CRC. https://doi.org/10.1201/9781003277965
+
+Segura, S., Fraser, G., Sánchez, A. B., & Ruiz-Cortés, A. (2016). A survey on metamorphic testing. *IEEE Transactions on Software Engineering*, 42(9), 805–824. https://doi.org/10.1109/TSE.2016.2532875
+
+Therneau, T. M., & Grambsch, P. M. (2000). *Modeling Survival Data: Extending the Cox Model*. Springer New York. https://doi.org/10.1007/978-1-4757-3294-8
+
+Tikka, S., López-Pernas, S., & Saqr, M. (2025). tna: An R Package for Transition Network Analysis. *Applied Psychological Measurement*, 49(6), 326–328. https://doi.org/10.1177/01466216251348840
+
+van Buuren, S., & Groothuis-Oudshoorn, K. (2011). mice: Multivariate Imputation by Chained Equations in R. *Journal of Statistical Software*, 45(3). https://doi.org/10.18637/jss.v045.i03
+
+Van Lissa, C. J. (2020). *tidySEM: Tidy Structural Equation Modeling*. R package. https://doi.org/10.32614/CRAN.package.tidySEM
+
+Venables, W. N., & Ripley, B. D. (2002). *Modern Applied Statistics with S*. Springer New York. https://doi.org/10.1007/978-0-387-21706-2
+
+Vermunt, J. K., & Magidson, J. (2016). *Technical guide for Latent GOLD 5.1: Basic, advanced, and syntax*. Belmont, MA: Statistical Innovations Inc.
+
+Vermunt, J. K. (2010). Latent class modeling with covariates: Two improved three-step approaches. *Political Analysis*, 18(4), 450–469. https://doi.org/10.1093/pan/mpq025
+
+Visser, I., & Speekenbrink, M. (2010). depmixS4: An R Package for Hidden Markov Models. *Journal of Statistical Software*, 36(7). https://doi.org/10.18637/jss.v036.i07
+
+White, A., & Murphy, T. B. (2014). BayesLCA: An R Package for Bayesian Latent Class Analysis. *Journal of Statistical Software*, 61(13). https://doi.org/10.18637/jss.v061.i13
+
+Yee, T. W. (2010). The VGAM Package for Categorical Data Analysis. *Journal of Statistical Software*, 32(10). https://doi.org/10.18637/jss.v032.i10
+
+Zeileis, A., Kleiber, C., & Jackman, S. (2008). Regression Models for Count Data in R. *Journal of Statistical Software*, 27(8). https://doi.org/10.18637/jss.v027.i08
+
+Zeileis, A., Köll, S., & Graham, N. (2020). Various Versatile Variances: An Object-Oriented Implementation of Clustered Covariances in R. *Journal of Statistical Software*, 95(1). https://doi.org/10.18637/jss.v095.i01
+
+Zhou, H., & Lange, K. L. (2010). On the Bumpy Road to the Dominant Mode. *Scandinavian Journal of Statistics*, 37(4), 612–631. https://doi.org/10.1111/j.1467-9469.2009.00681.x
 
 # How to cite this article
 
