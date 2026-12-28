@@ -6,187 +6,261 @@
 # data, so each block is a difference between a posterior count and its
 # expectation under the parameters. The clusters are the independent units.
 
-#' Profiles and classes with three levels
+#' Fit profiles or latent classes of rows nested in groups nested in clusters
 #'
 #' @description
-#' `multilpa()` and `multilca()` with `cluster` fit a model for rows nested in
-#' groups that are themselves nested in clusters, such as moments within days
-#' within students, or students within classrooms within schools. The model
-#' has a class at every level: each row has a profile, each group a group
-#' class and each cluster a cluster class.
+#' `multilpa()` and `multilca()` with `cluster` fit a mixture model to data
+#' with three levels, such as moments within days within students. Each row
+#' belongs to a profile, each group to a group class and each cluster to a
+#' cluster class. A group class gives the probability of each profile for the
+#' rows of a group, and a cluster class gives the probability of each group
+#' class for the groups of a cluster.
 #'
-#' @section When to use it:
-#' The two-level model of [multilpa()] describes groups by how often their
-#' rows are in each profile. With a third level, the groups of one cluster are
-#' not independent: clusters differ in which kinds of groups they hold. A
-#' cluster class says how likely each group class is for the groups of a
-#' cluster, in the same way as a group class says how likely each profile is
-#' for the rows of a group.
+#' The two-level model of [multilpa()] treats all groups as independent. With
+#' a third level they are not: the days of one student resemble each other
+#' more than the days of different students. The cluster classes carry that
+#' resemblance, so the class of a group is estimated from its own rows and
+#' from the other groups of its cluster.
 #'
-#' With `n_cluster_classes = 1` the clusters do not differ, and the model is
-#' the two-level model of [multilpa()] with the groups as its units.
+#' The classes describe how clusters and groups differ. They do not show that
+#' distinct types of cluster or group exist, because a few classes can also
+#' stand for differences of degree. The numbers of classes are set in the
+#' call and are not tested by the fit.
 #'
-#' @section How to ask for it:
-#' Name the group column in `id` and the cluster column in `cluster`:
+#' @usage
+#' \special{multilpa(data, vars, id, n_profiles, n_group_classes = 2,
+#'          cluster, n_cluster_classes = 2, categorical = character(),
+#'          variance_model = c("varying", "equal"),
+#'          missing = c("error", "fiml"), n_starts = 10, seed = NULL, ...)}
 #'
-#' ```
-#' multilpa(student_esm, c("happy", "relaxed", "worried"), id = "day",
-#'          cluster = "student", n_profiles = 2, n_group_classes = 2,
-#'          n_cluster_classes = 2)
-#' ```
+#' \special{multilca(data, vars, id, n_profiles, n_group_classes = 2,
+#'          cluster, n_cluster_classes = 2, ...)}
 #'
-#' * `n_profiles`, `n_group_classes` (default `2`) and `n_cluster_classes`
-#'   (default `2`) give the number of classes at the three levels.
-#' * `categorical` names the indicators that are categories. [multilca()]
-#'   treats every indicator as categorical.
-#' * `variance_model = "equal"` gives each continuous indicator one variance
-#'   for all profiles; the default, `"varying"`, gives each profile its own.
-#' * `missing = "fiml"` uses every observed value of a row with missing
-#'   indicators. Without it, missing indicators are refused.
-#' * `n_starts`, `seed`, `max_iter`, `tol`, `min_variance`,
-#'   `min_probability`, `search`, `n_screen` and `screen_iter` work as in
-#'   [multilpa()].
+#' @param data A data frame with one row for each observation of the lowest
+#'   level, holding the indicators and the `id` and `cluster` columns.
+#' @param vars Names of the indicator columns, as a character vector.
+#' @param id Name of the group column, the second level. A group is one value
+#'   of `id` within one value of `cluster`, so the same value in two clusters
+#'   names two groups, and groups may be numbered from one in every cluster.
+#'   It is required: for rows in clusters alone, fit the two-level model with
+#'   the clusters in `id`.
+#' @param n_profiles Number of profiles of rows. It has no default.
+#' @param n_group_classes Number of classes of groups (default `2`). With `1`,
+#'   every group has the same profile probabilities.
+#' @param cluster Name of the cluster column, the third level. Give it by
+#'   name, as in `cluster = "student"`, because it is not the next argument of
+#'   `multilpa()` after `n_group_classes`. The `id` and `cluster` columns may
+#'   be character, factor or numeric, and a missing value in either is
+#'   refused.
+#' @param n_cluster_classes Number of classes of clusters (default `2`). With
+#'   `1`, clusters do not differ and the model is the two-level model of
+#'   [multilpa()] with the groups as its units, at the same log likelihood.
+#' @param categorical Names of the indicators in `vars` that are categories
+#'   (default none). The other indicators are continuous. [multilca()] treats
+#'   every indicator as categorical.
+#' @param variance_model How the variances of the continuous indicators
+#'   differ between profiles.
 #'
-#' No other argument of [multilpa()] applies: covariates, weights, survey
-#' designs, `family`, `constraints`, `random_membership` and
-#' `estimator = "bayes"` are refused with `cluster`.
+#'   * `"varying"` (default): Each profile has its own variance of each
+#'     indicator. A profile can then narrow onto rows with one repeated value
+#'     until a variance reaches `min_variance`; the fit warns and has no
+#'     standard errors.
+#'   * `"equal"`: All profiles share one variance of each indicator. Choose
+#'     it when a variance reaches its bound, or when the profiles are meant
+#'     to differ in their means alone.
+#' @param missing What to do with missing values of the indicators.
 #'
-#' @section Reading the result:
-#' [get_results()] returns one table by name, or all of them with `"all"`:
+#'   * `"error"` (default): The fit stops and names the problem.
+#'   * `"fiml"`: Every observed value is used, and a missing value leaves the
+#'     likelihood of its row. This assumes the values are missing at random
+#'     given the observed ones.
+#' @param n_starts Number of sets of starting values (default `10`). More
+#'   starts make it more likely that the highest log likelihood is found; the
+#'   `"starts"` table shows how many reached it.
+#' @param seed Optional integer seed that reproduces the starting values.
+#' @param ... Further arguments of [multilpa()], with the meaning they have
+#'   there: the stopping rules `max_iter` and `tol`, the bounds `min_variance`
+#'   and `min_probability`, and the search of starting values `search`,
+#'   `n_screen` and `screen_iter`. Every other argument is refused with
+#'   `cluster`: membership covariates, weights and sampling designs,
+#'   centering and scaling, ordinal and count indicators, covariances within
+#'   profiles, `family`, `constraints`, `random_membership` and
+#'   `estimator = "bayes"`.
 #'
-#' * `"profiles"`: the mean and variance of each continuous indicator in each
-#'   profile, with the profile's share of the rows. `"responses"`: the
-#'   probability of each category of each categorical indicator in each
-#'   profile.
-#' * `"profile_probabilities"`: for each group class, the probability that a
-#'   row of such a group is in each profile.
-#' * `"group_class_probabilities"`: for each cluster class, the probability
-#'   that a group of such a cluster is in each group class.
-#' * `"cluster_classes"`: the share of the clusters in each cluster class.
-#' * `"clusters"` and `"groups"`: one row for each cluster and group, with
-#'   its most likely class and the probabilities of all classes given the
-#'   data. `"assignments"`: one row for each row of the data, with its most
-#'   likely profile, the probability of that profile, and the classes of its
-#'   group and cluster.
-#' * `"fit"`: the log likelihood, the number of parameters, AIC, three BICs
-#'   and one entropy for each level. `"starts"`: the log likelihood of every
-#'   start.
+#' @details
+#' [enumerate_classes()] does not take `cluster`. Fit each candidate with
+#' `multilpa()` and set them side by side with [compare_models()].
 #'
-#' [parameter_inference()] gives every estimate with its standard error and
-#' interval. `coef()`, `vcov()` and `confint()` return the same parameters by
-#' name; `scale = "unconstrained"` in `coef()` and `vcov()` gives means, log
-#' variances and logits against the last class or category.
+#' ## Identification
 #'
-#' [compare_models()] sets several three-level fits of the same data side by
-#' side. [label_profiles()] and [label_groups()] name the profiles and the
-#' group classes in every table.
+#' A model is refused when the data cannot tell its classes apart:
 #'
-#' @section Requirements:
-#' `id` and `cluster` are two different columns without missing values. A
-#' group is one value of `id` within one value of `cluster`, so the same `id`
-#' value in two clusters names two groups.
+#' * more cluster classes than clusters, or more group classes than groups;
+#' * several group classes with one profile, or with one row in every group,
+#'   because group classes differ only in the profiles of their rows;
+#' * several cluster classes with one group class, or with one group in every
+#'   cluster, because cluster classes differ only in the classes of their
+#'   groups.
 #'
-#' There must be at least as many clusters as cluster classes and as many
-#' groups as group classes. More than one cluster class needs more than one
-#' group class, since cluster classes differ only in the classes of their
-#' groups, and a cluster with more than one group. More than one group class
-#' needs more than one profile and a group with more than one row.
-#'
-#' @section Technical details:
 #' ## The model
 #'
-#' For cluster `c` with groups `j` and rows `i`, with cluster class
-#' probabilities `omega_m`, group class probabilities `tau_hm` given the
-#' cluster class, profile probabilities `pi_kh` given the group class and the
-#' density `f_k` of a row's indicators in profile `k`, the likelihood is
+#' For cluster `c` with groups `j` and rows `i`, write `omega_m` for the
+#' probability of cluster class `m`, `tau_hm` for the probability of group
+#' class `h` in a cluster of class `m`, `pi_kh` for the probability of
+#' profile `k` in a group of class `h`, and `f_k` for the density of a row's
+#' indicators in profile `k`. The likelihood of the cluster is
 #'
 #' ```
 #' L_c = sum_m omega_m prod_j sum_h tau_hm prod_i sum_k pi_kh f_k(y_i)
 #' ```
 #'
-#' The indicators are independent within a profile: a continuous indicator is
-#' normal and a categorical one has a probability for each category. A
-#' missing value contributes no factor. This is the nonparametric multilevel
-#' latent class model of Vermunt (2003, 2008) with one more level. With `K`
-#' profiles, `G` group classes and `H` cluster classes there are
-#' `(H - 1) + H (G - 1) + G (K - 1)` class probabilities besides the means,
+#' Within a profile the indicators are independent. A continuous indicator
+#' is normal with the mean and variance of the profile, and a categorical
+#' indicator has one probability for each category. With `K` profiles, `G`
+#' group classes and `H` cluster classes, the class probabilities take
+#' `(H - 1) + H (G - 1) + G (K - 1)` parameters; the others are the means,
 #' variances and response probabilities.
+#'
+#' This is the multilevel latent class model of Vermunt (2003, 2008) with
+#' classes at two higher levels. The classes take the place of a random
+#' effect and need no assumption about its distribution.
 #'
 #' ## Estimation
 #'
-#' Each start runs the EM algorithm, whose expectation step passes once up
-#' and once down the levels, with SQUAREM acceleration. The best start is
-#' finished with Newton steps on the exact scores, unless an estimate is on a
-#' bound. `tol` is the tolerance for each observed indicator value, as in
-#' [multilpa()].
-#'
-#' ## Fit statistics
-#'
-#' `bic_clusters` counts the clusters, `bic_groups` the groups and
-#' `bic_individual` the rows. `nobs()` returns the number of clusters, the
-#' independent units, so `stats::BIC()` is `bic_clusters`. Each entropy is
-#' one minus the mean uncertainty of the classification at its level,
-#' relative to its maximum.
+#' The estimates maximize the likelihood. Each set of starting values is
+#' improved by the EM algorithm, which alternates between the class
+#' probabilities of every row, group and cluster under the current estimates
+#' and new estimates under those probabilities, with the acceleration of
+#' Varadhan and Roland (2008). The start with the highest log likelihood is
+#' kept and finished with Newton steps, unless one of its estimates lies on a
+#' bound. When no other start reached the same log likelihood, fit again
+#' with more starts.
 #'
 #' ## Standard errors
 #'
-#' Standard errors come from the observed information: central differences
-#' of the exact score. `vcov_type = "robust"` in [parameter_inference()],
-#' `vcov()` and `confint()` gives the sandwich covariance with clusters as
+#' [parameter_inference()], `vcov()` and `confint()` use the observed
+#' information, the curvature of the log likelihood at the estimates.
+#' `vcov_type = "robust"` gives the sandwich estimate with the clusters as
 #' the independent units, and `"opg"` the outer product of the clusters'
-#' scores. Intervals of probabilities are formed on the logit scale and
-#' those of variances on the log scale. A fit that did not converge has no
+#' scores. Both need more clusters than parameters.
+#'
+#' Intervals of probabilities are formed on the logit scale and intervals of
+#' variances on the log scale, so they stay inside the range of the
+#' parameter. Only the means have a test statistic and a p-value, against
+#' zero. A fit that did not converge, or with an estimate on a bound, has no
 #' standard errors.
 #'
-#' ## Methods and simulation
-#'
-#' `print()`, `summary()`, `plot()`, `coef()`, `vcov()`, `confint()`,
-#' `logLik()`, `nobs()`, `predict()`, `simulate()`, `update()` and
-#' `as.data.frame()` are supported. `predict()` returns the classification of
-#' the fitted rows, or of `newdata` with the indicators, `id` and `cluster`
-#' columns; `type = "posterior"` adds the probability of each profile.
-#' `simulate()` draws new classes and indicators for the fitted clusters, or
-#' for `n` clusters sampled from them with their numbers of groups and rows.
-#' The classes are in `true_class`, `true_group_class` and
-#' `true_cluster_class`, and `nsim` draws are stacked under `sim`.
-#'
-#' Likelihood-ratio tests between three-level models, class enumeration,
-#' three-step analysis and the diagnostics of the two-level model are not
-#' available for this model.
-#'
 #' @return
-#' The fitting functions return a list with the estimates (`means`,
-#' `variances`, `response_probabilities`, `profile_probabilities`,
-#' `group_class_probabilities`, `cluster_probabilities`), the log likelihood
-#' and the fit statistics, and the probabilities of the classes for every
-#' row, group and cluster (`subject_posteriors`, `group_posteriors`,
-#' `cluster_posteriors`). The tables above are read with [get_results()].
+#' A fitted three-level model. Printing it shows the numbers of rows, groups
+#' and clusters, the log likelihood, the sizes of the classes at each level
+#' and the means or response probabilities of the profiles.
+#' `get_results(fit, name)` returns one table, and `"all"` a list of every
+#' table:
+#'
+#' * `"profiles"`: One row for each profile and continuous indicator, with
+#'   the `mean` and `variance` of the indicator in the profile and the
+#'   `prevalence` of the profile, the estimated share of rows in it.
+#' * `"responses"`: One row for each profile, categorical indicator and
+#'   `category`, with the `probability` of the category in the profile.
+#' * `"profile_probabilities"`: One row for each group class and profile.
+#'   `probability` is the chance that a row of a group of that class is in
+#'   the profile; it sums to one within a group class.
+#' * `"group_class_probabilities"`: One row for each cluster class and group
+#'   class. `probability` is the chance that a group of a cluster of that
+#'   class is in the group class.
+#' * `"cluster_classes"`: One row for each cluster class, with its
+#'   `probability` (the estimated share of clusters), `count` (the sum of the
+#'   clusters' probabilities of the class) and `n_assigned` (the number of
+#'   clusters for which it is the most likely class).
+#' * `"clusters"`: One row for each cluster, with its number of groups
+#'   (`n_groups`), its part of the log likelihood, its most likely
+#'   `cluster_class`, the probability of that class (`posterior`) and the
+#'   probability of every class (`probability_cluster_class_1`, ...). These
+#'   probabilities take the estimates as known, so they understate the
+#'   uncertainty of a class in a small sample.
+#' * `"groups"`: One row for each group, with its cluster, its number of
+#'   rows (`n`), its most likely `group_class`, `posterior` and the
+#'   probability of every group class.
+#' * `"assignments"`: One row for each row of the data, with its most likely
+#'   `profile`, the probability of that profile (`posterior`) and the most
+#'   likely classes of its group and its cluster.
+#' * `"fit"`: One row, with the numbers of classes, `log_likelihood`,
+#'   `n_parameters`, `aic` and three BICs that differ in the sample size:
+#'   `bic_clusters` counts the clusters and is what `BIC()` returns,
+#'   `bic_groups` the groups and `bic_individual` the rows. Lower is better.
+#'   `entropy_profiles`, `entropy_groups` and `entropy_clusters` run from 0
+#'   to 1 and are 1 when every unit of that level is assigned with
+#'   certainty: `1 + sum(p * log(p)) / (n * log(C))` for the probabilities
+#'   `p` of `n` units over `C` classes, and `NA` with one class. A high
+#'   entropy shows a clear assignment, not a correct number of classes.
+#'   `converged` and `boundary` say whether the search converged and whether
+#'   a variance lies on its bound.
+#' * `"starts"`: One row for each start, with its `log_likelihood`, whether
+#'   it `converged`, the `error` of a start that failed and which start was
+#'   `selected`.
+#' * `"data"`: The data the model was fitted to.
+#'
+#' Other functions read the fit:
+#'
+#' * [parameter_inference()] gives every estimate with its standard error
+#'   and interval. `coef()`, `vcov()` and `confint()` return the same
+#'   parameters by name; `scale = "unconstrained"` in `coef()` and `vcov()`
+#'   gives means, log variances and logits against the last class or
+#'   category.
+#' * `predict()` returns the `"assignments"` table of the fitted rows, or of
+#'   `newdata` with the indicator, `id` and `cluster` columns, where each
+#'   cluster is classified from its own rows. `type = "posterior"` adds the
+#'   probability of every profile.
+#' * `simulate()` draws new classes and indicators for the fitted clusters,
+#'   or for `n` clusters sampled from them with their numbers of groups and
+#'   rows. The drawn classes are in `true_class`, `true_group_class` and
+#'   `true_cluster_class`, and `nsim` draws are stacked under `sim`.
+#' * [compare_models()] sets several three-level fits of the same data side
+#'   by side with their criteria. It gives no test between them: a model
+#'   with fewer classes lies on the edge of the larger one, where the
+#'   likelihood ratio has no chi-squared distribution.
+#' * [label_profiles()] and [label_groups()] name the profiles and the group
+#'   classes in every table.
+#' * `plot()` draws the means of the profiles, or the response probabilities
+#'   when no indicator is continuous. `summary()` returns every table,
+#'   `nobs()` the number of clusters, and `logLik()`, `AIC()` and `update()`
+#'   work as for other fits.
+#'
+#' Three-step analysis, diagnostics and the other functions for two-level
+#' fits do not take a three-level fit.
 #' @references
-#' Vermunt, J. K. (2003). Multilevel latent class models. Sociological
-#' Methodology, 33(1), 213-239.
+#' Varadhan, R., & Roland, C. (2008). Simple and globally convergent methods
+#' for accelerating the convergence of any EM algorithm. *Scandinavian
+#' Journal of Statistics, 35*(2), 335-353.
+#' \doi{10.1111/j.1467-9469.2007.00585.x}
+#'
+#' Vermunt, J. K. (2003). Multilevel latent class models. *Sociological
+#' Methodology, 33*(1), 213-239.
+#' \doi{10.1111/j.0081-1750.2003.t01-1-00131.x}
 #'
 #' Vermunt, J. K. (2008). Latent class and finite mixture models for
-#' multilevel data sets. Statistical Methods in Medical Research, 17(1),
-#' 33-51.
-#'
-#' Varadhan, R., & Roland, C. (2008). Simple and globally convergent methods
-#' for accelerating the convergence of any EM algorithm. Scandinavian Journal
-#' of Statistics, 35(2), 335-353.
+#' multilevel data sets. *Statistical Methods in Medical Research, 17*(1),
+#' 33-51. \doi{10.1177/0962280207081238}
 #' @seealso
-#' [multilpa()] and [multilca()] for two levels; multilevel-random for groups
-#' that differ by a continuous random effect in place of classes.
+#' [multilpa()] and [multilca()] for the two-level model and the arguments
+#' shared with it; multilevel-random for groups that differ by a continuous
+#' random effect in place of classes; [compare_models()] to set fits with
+#' different numbers of classes side by side.
 #' @examples
 #' \donttest{
-#' # Moments within days within students: two moods of a moment, two kinds of
+#' # Moments within days within students. Two moods of a moment, two kinds of
 #' # day that differ in how often each mood occurs, and two kinds of student
 #' # that differ in how often they have each kind of day.
 #' fit <- multilpa(student_esm, c("happy", "relaxed", "worried"), id = "day",
-#'                 cluster = "student", n_profiles = 2, n_group_classes = 2,
+#'                 n_profiles = 2, n_group_classes = 2, cluster = "student",
 #'                 n_cluster_classes = 2, variance_model = "equal",
 #'                 n_starts = 2, seed = 1)
 #' fit
+#' # How often each mood occurs on each kind of day:
 #' get_results(fit, "profile_probabilities")
+#' # How often each kind of day occurs for each kind of student:
 #' get_results(fit, "group_class_probabilities")
+#' # The most likely class of the first students:
 #' head(get_results(fit, "clusters"))
 #' parameter_inference(fit)
 #' }

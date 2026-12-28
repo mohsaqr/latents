@@ -3,205 +3,284 @@
 \name{three-level}
 \alias{three-level}
 \alias{multilpa_three_level}
-\title{Profiles and classes with three levels}
+\title{Fit profiles or latent classes of rows nested in groups nested in clusters}
+\usage{
+\special{multilpa(data, vars, id, n_profiles, n_group_classes = 2,
+         cluster, n_cluster_classes = 2, categorical = character(),
+         variance_model = c("varying", "equal"),
+         missing = c("error", "fiml"), n_starts = 10, seed = NULL, ...)}
+
+\special{multilca(data, vars, id, n_profiles, n_group_classes = 2,
+         cluster, n_cluster_classes = 2, ...)}
+}
+\arguments{
+\item{data}{A data frame with one row for each observation of the lowest
+level, holding the indicators and the \code{id} and \code{cluster} columns.}
+
+\item{vars}{Names of the indicator columns, as a character vector.}
+
+\item{id}{Name of the group column, the second level. A group is one value
+of \code{id} within one value of \code{cluster}, so the same value in two clusters
+names two groups, and groups may be numbered from one in every cluster.
+It is required: for rows in clusters alone, fit the two-level model with
+the clusters in \code{id}.}
+
+\item{n_profiles}{Number of profiles of rows. It has no default.}
+
+\item{n_group_classes}{Number of classes of groups (default \code{2}). With \code{1},
+every group has the same profile probabilities.}
+
+\item{cluster}{Name of the cluster column, the third level. Give it by
+name, as in \code{cluster = "student"}, because it is not the next argument of
+\code{multilpa()} after \code{n_group_classes}. The \code{id} and \code{cluster} columns may
+be character, factor or numeric, and a missing value in either is
+refused.}
+
+\item{n_cluster_classes}{Number of classes of clusters (default \code{2}). With
+\code{1}, clusters do not differ and the model is the two-level model of
+\code{\link[=multilpa]{multilpa()}} with the groups as its units, at the same log likelihood.}
+
+\item{categorical}{Names of the indicators in \code{vars} that are categories
+(default none). The other indicators are continuous. \code{\link[=multilca]{multilca()}} treats
+every indicator as categorical.}
+
+\item{variance_model}{How the variances of the continuous indicators
+differ between profiles.
+\itemize{
+\item \code{"varying"} (default): Each profile has its own variance of each
+indicator. A profile can then narrow onto rows with one repeated value
+until a variance reaches \code{min_variance}; the fit warns and has no
+standard errors.
+\item \code{"equal"}: All profiles share one variance of each indicator. Choose
+it when a variance reaches its bound, or when the profiles are meant
+to differ in their means alone.
+}}
+
+\item{missing}{What to do with missing values of the indicators.
+\itemize{
+\item \code{"error"} (default): The fit stops and names the problem.
+\item \code{"fiml"}: Every observed value is used, and a missing value leaves the
+likelihood of its row. This assumes the values are missing at random
+given the observed ones.
+}}
+
+\item{n_starts}{Number of sets of starting values (default \code{10}). More
+starts make it more likely that the highest log likelihood is found; the
+\code{"starts"} table shows how many reached it.}
+
+\item{seed}{Optional integer seed that reproduces the starting values.}
+
+\item{...}{Further arguments of \code{\link[=multilpa]{multilpa()}}, with the meaning they have
+there: the stopping rules \code{max_iter} and \code{tol}, the bounds \code{min_variance}
+and \code{min_probability}, and the search of starting values \code{search},
+\code{n_screen} and \code{screen_iter}. Every other argument is refused with
+\code{cluster}: membership covariates, weights and sampling designs,
+centering and scaling, ordinal and count indicators, covariances within
+profiles, \code{family}, \code{constraints}, \code{random_membership} and
+\code{estimator = "bayes"}.}
+}
 \value{
-The fitting functions return a list with the estimates (\code{means},
-\code{variances}, \code{response_probabilities}, \code{profile_probabilities},
-\code{group_class_probabilities}, \code{cluster_probabilities}), the log likelihood
-and the fit statistics, and the probabilities of the classes for every
-row, group and cluster (\code{subject_posteriors}, \code{group_posteriors},
-\code{cluster_posteriors}). The tables above are read with \code{\link[=get_results]{get_results()}}.
+A fitted three-level model. Printing it shows the numbers of rows, groups
+and clusters, the log likelihood, the sizes of the classes at each level
+and the means or response probabilities of the profiles.
+\code{get_results(fit, name)} returns one table, and \code{"all"} a list of every
+table:
+\itemize{
+\item \code{"profiles"}: One row for each profile and continuous indicator, with
+the \code{mean} and \code{variance} of the indicator in the profile and the
+\code{prevalence} of the profile, the estimated share of rows in it.
+\item \code{"responses"}: One row for each profile, categorical indicator and
+\code{category}, with the \code{probability} of the category in the profile.
+\item \code{"profile_probabilities"}: One row for each group class and profile.
+\code{probability} is the chance that a row of a group of that class is in
+the profile; it sums to one within a group class.
+\item \code{"group_class_probabilities"}: One row for each cluster class and group
+class. \code{probability} is the chance that a group of a cluster of that
+class is in the group class.
+\item \code{"cluster_classes"}: One row for each cluster class, with its
+\code{probability} (the estimated share of clusters), \code{count} (the sum of the
+clusters' probabilities of the class) and \code{n_assigned} (the number of
+clusters for which it is the most likely class).
+\item \code{"clusters"}: One row for each cluster, with its number of groups
+(\code{n_groups}), its part of the log likelihood, its most likely
+\code{cluster_class}, the probability of that class (\code{posterior}) and the
+probability of every class (\code{probability_cluster_class_1}, ...). These
+probabilities take the estimates as known, so they understate the
+uncertainty of a class in a small sample.
+\item \code{"groups"}: One row for each group, with its cluster, its number of
+rows (\code{n}), its most likely \code{group_class}, \code{posterior} and the
+probability of every group class.
+\item \code{"assignments"}: One row for each row of the data, with its most likely
+\code{profile}, the probability of that profile (\code{posterior}) and the most
+likely classes of its group and its cluster.
+\item \code{"fit"}: One row, with the numbers of classes, \code{log_likelihood},
+\code{n_parameters}, \code{aic} and three BICs that differ in the sample size:
+\code{bic_clusters} counts the clusters and is what \code{BIC()} returns,
+\code{bic_groups} the groups and \code{bic_individual} the rows. Lower is better.
+\code{entropy_profiles}, \code{entropy_groups} and \code{entropy_clusters} run from 0
+to 1 and are 1 when every unit of that level is assigned with
+certainty: \code{1 + sum(p * log(p)) / (n * log(C))} for the probabilities
+\code{p} of \code{n} units over \code{C} classes, and \code{NA} with one class. A high
+entropy shows a clear assignment, not a correct number of classes.
+\code{converged} and \code{boundary} say whether the search converged and whether
+a variance lies on its bound.
+\item \code{"starts"}: One row for each start, with its \code{log_likelihood}, whether
+it \code{converged}, the \code{error} of a start that failed and which start was
+\code{selected}.
+\item \code{"data"}: The data the model was fitted to.
+}
+
+Other functions read the fit:
+\itemize{
+\item \code{\link[=parameter_inference]{parameter_inference()}} gives every estimate with its standard error
+and interval. \code{coef()}, \code{vcov()} and \code{confint()} return the same
+parameters by name; \code{scale = "unconstrained"} in \code{coef()} and \code{vcov()}
+gives means, log variances and logits against the last class or
+category.
+\item \code{predict()} returns the \code{"assignments"} table of the fitted rows, or of
+\code{newdata} with the indicator, \code{id} and \code{cluster} columns, where each
+cluster is classified from its own rows. \code{type = "posterior"} adds the
+probability of every profile.
+\item \code{simulate()} draws new classes and indicators for the fitted clusters,
+or for \code{n} clusters sampled from them with their numbers of groups and
+rows. The drawn classes are in \code{true_class}, \code{true_group_class} and
+\code{true_cluster_class}, and \code{nsim} draws are stacked under \code{sim}.
+\item \code{\link[=compare_models]{compare_models()}} sets several three-level fits of the same data side
+by side with their criteria. It gives no test between them: a model
+with fewer classes lies on the edge of the larger one, where the
+likelihood ratio has no chi-squared distribution.
+\item \code{\link[=label_profiles]{label_profiles()}} and \code{\link[=label_groups]{label_groups()}} name the profiles and the group
+classes in every table.
+\item \code{plot()} draws the means of the profiles, or the response probabilities
+when no indicator is continuous. \code{summary()} returns every table,
+\code{nobs()} the number of clusters, and \code{logLik()}, \code{AIC()} and \code{update()}
+work as for other fits.
+}
+
+Three-step analysis, diagnostics and the other functions for two-level
+fits do not take a three-level fit.
 }
 \description{
-\code{multilpa()} and \code{multilca()} with \code{cluster} fit a model for rows nested in
-groups that are themselves nested in clusters, such as moments within days
-within students, or students within classrooms within schools. The model
-has a class at every level: each row has a profile, each group a group
-class and each cluster a cluster class.
+\code{multilpa()} and \code{multilca()} with \code{cluster} fit a mixture model to data
+with three levels, such as moments within days within students. Each row
+belongs to a profile, each group to a group class and each cluster to a
+cluster class. A group class gives the probability of each profile for the
+rows of a group, and a cluster class gives the probability of each group
+class for the groups of a cluster.
+
+The two-level model of \code{\link[=multilpa]{multilpa()}} treats all groups as independent. With
+a third level they are not: the days of one student resemble each other
+more than the days of different students. The cluster classes carry that
+resemblance, so the class of a group is estimated from its own rows and
+from the other groups of its cluster.
+
+The classes describe how clusters and groups differ. They do not show that
+distinct types of cluster or group exist, because a few classes can also
+stand for differences of degree. The numbers of classes are set in the
+call and are not tested by the fit.
 }
-\section{When to use it}{
+\details{
+\code{\link[=enumerate_classes]{enumerate_classes()}} does not take \code{cluster}. Fit each candidate with
+\code{multilpa()} and set them side by side with \code{\link[=compare_models]{compare_models()}}.
+\subsection{Identification}{
 
-The two-level model of \code{\link[=multilpa]{multilpa()}} describes groups by how often their
-rows are in each profile. With a third level, the groups of one cluster are
-not independent: clusters differ in which kinds of groups they hold. A
-cluster class says how likely each group class is for the groups of a
-cluster, in the same way as a group class says how likely each profile is
-for the rows of a group.
-
-With \code{n_cluster_classes = 1} the clusters do not differ, and the model is
-the two-level model of \code{\link[=multilpa]{multilpa()}} with the groups as its units.
-}
-
-\section{How to ask for it}{
-
-Name the group column in \code{id} and the cluster column in \code{cluster}:
-
-\if{html}{\out{<div class="sourceCode">}}\preformatted{multilpa(student_esm, c("happy", "relaxed", "worried"), id = "day",
-         cluster = "student", n_profiles = 2, n_group_classes = 2,
-         n_cluster_classes = 2)
-}\if{html}{\out{</div>}}
+A model is refused when the data cannot tell its classes apart:
 \itemize{
-\item \code{n_profiles}, \code{n_group_classes} (default \code{2}) and \code{n_cluster_classes}
-(default \code{2}) give the number of classes at the three levels.
-\item \code{categorical} names the indicators that are categories. \code{\link[=multilca]{multilca()}}
-treats every indicator as categorical.
-\item \code{variance_model = "equal"} gives each continuous indicator one variance
-for all profiles; the default, \code{"varying"}, gives each profile its own.
-\item \code{missing = "fiml"} uses every observed value of a row with missing
-indicators. Without it, missing indicators are refused.
-\item \code{n_starts}, \code{seed}, \code{max_iter}, \code{tol}, \code{min_variance},
-\code{min_probability}, \code{search}, \code{n_screen} and \code{screen_iter} work as in
-\code{\link[=multilpa]{multilpa()}}.
+\item more cluster classes than clusters, or more group classes than groups;
+\item several group classes with one profile, or with one row in every group,
+because group classes differ only in the profiles of their rows;
+\item several cluster classes with one group class, or with one group in every
+cluster, because cluster classes differ only in the classes of their
+groups.
 }
-
-No other argument of \code{\link[=multilpa]{multilpa()}} applies: covariates, weights, survey
-designs, \code{family}, \code{constraints}, \code{random_membership} and
-\code{estimator = "bayes"} are refused with \code{cluster}.
 }
-
-\section{Reading the result}{
-
-\code{\link[=get_results]{get_results()}} returns one table by name, or all of them with \code{"all"}:
-\itemize{
-\item \code{"profiles"}: the mean and variance of each continuous indicator in each
-profile, with the profile's share of the rows. \code{"responses"}: the
-probability of each category of each categorical indicator in each
-profile.
-\item \code{"profile_probabilities"}: for each group class, the probability that a
-row of such a group is in each profile.
-\item \code{"group_class_probabilities"}: for each cluster class, the probability
-that a group of such a cluster is in each group class.
-\item \code{"cluster_classes"}: the share of the clusters in each cluster class.
-\item \code{"clusters"} and \code{"groups"}: one row for each cluster and group, with
-its most likely class and the probabilities of all classes given the
-data. \code{"assignments"}: one row for each row of the data, with its most
-likely profile, the probability of that profile, and the classes of its
-group and cluster.
-\item \code{"fit"}: the log likelihood, the number of parameters, AIC, three BICs
-and one entropy for each level. \code{"starts"}: the log likelihood of every
-start.
-}
-
-\code{\link[=parameter_inference]{parameter_inference()}} gives every estimate with its standard error and
-interval. \code{coef()}, \code{vcov()} and \code{confint()} return the same parameters by
-name; \code{scale = "unconstrained"} in \code{coef()} and \code{vcov()} gives means, log
-variances and logits against the last class or category.
-
-\code{\link[=compare_models]{compare_models()}} sets several three-level fits of the same data side by
-side. \code{\link[=label_profiles]{label_profiles()}} and \code{\link[=label_groups]{label_groups()}} name the profiles and the
-group classes in every table.
-}
-
-\section{Requirements}{
-
-\code{id} and \code{cluster} are two different columns without missing values. A
-group is one value of \code{id} within one value of \code{cluster}, so the same \code{id}
-value in two clusters names two groups.
-
-There must be at least as many clusters as cluster classes and as many
-groups as group classes. More than one cluster class needs more than one
-group class, since cluster classes differ only in the classes of their
-groups, and a cluster with more than one group. More than one group class
-needs more than one profile and a group with more than one row.
-}
-
-\section{Technical details}{
 
 \subsection{The model}{
 
-For cluster \code{c} with groups \code{j} and rows \code{i}, with cluster class
-probabilities \code{omega_m}, group class probabilities \code{tau_hm} given the
-cluster class, profile probabilities \code{pi_kh} given the group class and the
-density \code{f_k} of a row's indicators in profile \code{k}, the likelihood is
+For cluster \code{c} with groups \code{j} and rows \code{i}, write \code{omega_m} for the
+probability of cluster class \code{m}, \code{tau_hm} for the probability of group
+class \code{h} in a cluster of class \code{m}, \code{pi_kh} for the probability of
+profile \code{k} in a group of class \code{h}, and \code{f_k} for the density of a row's
+indicators in profile \code{k}. The likelihood of the cluster is
 
 \if{html}{\out{<div class="sourceCode">}}\preformatted{L_c = sum_m omega_m prod_j sum_h tau_hm prod_i sum_k pi_kh f_k(y_i)
 }\if{html}{\out{</div>}}
 
-The indicators are independent within a profile: a continuous indicator is
-normal and a categorical one has a probability for each category. A
-missing value contributes no factor. This is the nonparametric multilevel
-latent class model of Vermunt (2003, 2008) with one more level. With \code{K}
-profiles, \code{G} group classes and \code{H} cluster classes there are
-\code{(H - 1) + H (G - 1) + G (K - 1)} class probabilities besides the means,
+Within a profile the indicators are independent. A continuous indicator
+is normal with the mean and variance of the profile, and a categorical
+indicator has one probability for each category. With \code{K} profiles, \code{G}
+group classes and \code{H} cluster classes, the class probabilities take
+\code{(H - 1) + H (G - 1) + G (K - 1)} parameters; the others are the means,
 variances and response probabilities.
+
+This is the multilevel latent class model of Vermunt (2003, 2008) with
+classes at two higher levels. The classes take the place of a random
+effect and need no assumption about its distribution.
 }
 
 \subsection{Estimation}{
 
-Each start runs the EM algorithm, whose expectation step passes once up
-and once down the levels, with SQUAREM acceleration. The best start is
-finished with Newton steps on the exact scores, unless an estimate is on a
-bound. \code{tol} is the tolerance for each observed indicator value, as in
-\code{\link[=multilpa]{multilpa()}}.
-}
-
-\subsection{Fit statistics}{
-
-\code{bic_clusters} counts the clusters, \code{bic_groups} the groups and
-\code{bic_individual} the rows. \code{nobs()} returns the number of clusters, the
-independent units, so \code{stats::BIC()} is \code{bic_clusters}. Each entropy is
-one minus the mean uncertainty of the classification at its level,
-relative to its maximum.
+The estimates maximize the likelihood. Each set of starting values is
+improved by the EM algorithm, which alternates between the class
+probabilities of every row, group and cluster under the current estimates
+and new estimates under those probabilities, with the acceleration of
+Varadhan and Roland (2008). The start with the highest log likelihood is
+kept and finished with Newton steps, unless one of its estimates lies on a
+bound. When no other start reached the same log likelihood, fit again
+with more starts.
 }
 
 \subsection{Standard errors}{
 
-Standard errors come from the observed information: central differences
-of the exact score. \code{vcov_type = "robust"} in \code{\link[=parameter_inference]{parameter_inference()}},
-\code{vcov()} and \code{confint()} gives the sandwich covariance with clusters as
+\code{\link[=parameter_inference]{parameter_inference()}}, \code{vcov()} and \code{confint()} use the observed
+information, the curvature of the log likelihood at the estimates.
+\code{vcov_type = "robust"} gives the sandwich estimate with the clusters as
 the independent units, and \code{"opg"} the outer product of the clusters'
-scores. Intervals of probabilities are formed on the logit scale and
-those of variances on the log scale. A fit that did not converge has no
+scores. Both need more clusters than parameters.
+
+Intervals of probabilities are formed on the logit scale and intervals of
+variances on the log scale, so they stay inside the range of the
+parameter. Only the means have a test statistic and a p-value, against
+zero. A fit that did not converge, or with an estimate on a bound, has no
 standard errors.
 }
-
-\subsection{Methods and simulation}{
-
-\code{print()}, \code{summary()}, \code{plot()}, \code{coef()}, \code{vcov()}, \code{confint()},
-\code{logLik()}, \code{nobs()}, \code{predict()}, \code{simulate()}, \code{update()} and
-\code{as.data.frame()} are supported. \code{predict()} returns the classification of
-the fitted rows, or of \code{newdata} with the indicators, \code{id} and \code{cluster}
-columns; \code{type = "posterior"} adds the probability of each profile.
-\code{simulate()} draws new classes and indicators for the fitted clusters, or
-for \code{n} clusters sampled from them with their numbers of groups and rows.
-The classes are in \code{true_class}, \code{true_group_class} and
-\code{true_cluster_class}, and \code{nsim} draws are stacked under \code{sim}.
-
-Likelihood-ratio tests between three-level models, class enumeration,
-three-step analysis and the diagnostics of the two-level model are not
-available for this model.
 }
-}
-
 \examples{
 \donttest{
-# Moments within days within students: two moods of a moment, two kinds of
+# Moments within days within students. Two moods of a moment, two kinds of
 # day that differ in how often each mood occurs, and two kinds of student
 # that differ in how often they have each kind of day.
 fit <- multilpa(student_esm, c("happy", "relaxed", "worried"), id = "day",
-                cluster = "student", n_profiles = 2, n_group_classes = 2,
+                n_profiles = 2, n_group_classes = 2, cluster = "student",
                 n_cluster_classes = 2, variance_model = "equal",
                 n_starts = 2, seed = 1)
 fit
+# How often each mood occurs on each kind of day:
 get_results(fit, "profile_probabilities")
+# How often each kind of day occurs for each kind of student:
 get_results(fit, "group_class_probabilities")
+# The most likely class of the first students:
 head(get_results(fit, "clusters"))
 parameter_inference(fit)
 }
 }
 \references{
-Vermunt, J. K. (2003). Multilevel latent class models. Sociological
-Methodology, 33(1), 213-239.
+Varadhan, R., & Roland, C. (2008). Simple and globally convergent methods
+for accelerating the convergence of any EM algorithm. \emph{Scandinavian
+Journal of Statistics, 35}(2), 335-353.
+\doi{10.1111/j.1467-9469.2007.00585.x}
+
+Vermunt, J. K. (2003). Multilevel latent class models. \emph{Sociological
+Methodology, 33}(1), 213-239.
+\doi{10.1111/j.0081-1750.2003.t01-1-00131.x}
 
 Vermunt, J. K. (2008). Latent class and finite mixture models for
-multilevel data sets. Statistical Methods in Medical Research, 17(1),
-33-51.
-
-Varadhan, R., & Roland, C. (2008). Simple and globally convergent methods
-for accelerating the convergence of any EM algorithm. Scandinavian Journal
-of Statistics, 35(2), 335-353.
+multilevel data sets. \emph{Statistical Methods in Medical Research, 17}(1),
+33-51. \doi{10.1177/0962280207081238}
 }
 \seealso{
-\code{\link[=multilpa]{multilpa()}} and \code{\link[=multilca]{multilca()}} for two levels; multilevel-random for groups
-that differ by a continuous random effect in place of classes.
+\code{\link[=multilpa]{multilpa()}} and \code{\link[=multilca]{multilca()}} for the two-level model and the arguments
+shared with it; multilevel-random for groups that differ by a continuous
+random effect in place of classes; \code{\link[=compare_models]{compare_models()}} to set fits with
+different numbers of classes side by side.
 }

@@ -1490,12 +1490,12 @@
 #' @param estimator Estimation engine, either `"ml"` (default) for maximum
 #'   likelihood or `"bayes"` for Gibbs sampling of the two-level profile model.
 #'   See Bayesian estimation.
-#' @param cluster,n_cluster_classes Name of a column that groups the `id`
-#'   groups into clusters, a third level above them, and the number of classes
-#'   of clusters (default `2`). Each cluster then belongs to one cluster class,
-#'   which sets how likely each group class is for its groups. An `id` value
-#'   names a group within its cluster, so groups may be numbered from one in
-#'   every cluster. See three-level, which lists the arguments this model takes.
+#' @param cluster,n_cluster_classes Name of a column that nests the `id` groups
+#'   in clusters, a third level, and the number of classes of clusters (default
+#'   `2`). `cluster = NULL` (default) fits the two-level model. With `cluster`,
+#'   each cluster belongs to one cluster class, which gives the probability of
+#'   each group class for its groups, and a group is one value of `id` within
+#'   one cluster. See three-level for the model and the arguments it takes.
 #' @param ... Additional sampler settings accepted only when
 #'   `estimator = "bayes"`, including `n_chains`, `n_iter`, `burn_in`, `thin`,
 #'   `class_prior`, `group_prior`, `item_prior`, `mean_prior`, `variance_prior`,

@@ -143,7 +143,7 @@ test_that("continuous and categorical indicators mix, with one variance an indic
   expect_true(any(grepl("variance.shared", names(coef(fit)), fixed = TRUE)))
 })
 
-test_that("missing values are left out of the likelihood when asked, and refused otherwise", {
+test_that("missing values are left out of the likelihood with missing = \"fiml\", and refused otherwise", {
   holes <- three_level_example
   holes$y1[c(3L, 40L, 700L)] <- NA
   holes$u1[c(8L, 90L)] <- NA

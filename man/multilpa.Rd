@@ -476,12 +476,12 @@ per replicate and has no default. See Sampling design and replicate weights.}
 likelihood or \code{"bayes"} for Gibbs sampling of the two-level profile model.
 See Bayesian estimation.}
 
-\item{cluster, n_cluster_classes}{Name of a column that groups the \code{id}
-groups into clusters, a third level above them, and the number of classes
-of clusters (default \code{2}). Each cluster then belongs to one cluster class,
-which sets how likely each group class is for its groups. An \code{id} value
-names a group within its cluster, so groups may be numbered from one in
-every cluster. See three-level, which lists the arguments this model takes.}
+\item{cluster, n_cluster_classes}{Name of a column that nests the \code{id} groups
+in clusters, a third level, and the number of classes of clusters (default
+\code{2}). \code{cluster = NULL} (default) fits the two-level model. With \code{cluster},
+each cluster belongs to one cluster class, which gives the probability of
+each group class for its groups, and a group is one value of \code{id} within
+one cluster. See three-level for the model and the arguments it takes.}
 
 \item{...}{Additional sampler settings accepted only when
 \code{estimator = "bayes"}, including \code{n_chains}, \code{n_iter}, \code{burn_in}, \code{thin},
