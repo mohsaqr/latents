@@ -828,7 +828,7 @@
 "test-review-1026-multilevel.R","one group class is the single-level mixture, at least as high as mclust",4,4,0,0,0
 "test-review-1026-multilevel.R","the covariate likelihood equals an independent two-level computation",4,4,0,0,0
 "test-review-1026-multilevel.R","the membership Newton step reaches an independent optimizer's minimum",3,3,0,0,0
-"test-review-1026-multilevel.R","the membership Newton step with two categories is glm's weighted logit",2,1,0,0,0
+"test-review-1026-multilevel.R","the membership Newton step with two categories is glm's weighted logit",1,1,0,0,0
 "test-review-1026-multilevel.R","the nested likelihood and both posteriors equal brute-force enumeration",3,3,0,0,0
 "test-review-1026-selection.R","every information criterion equals its definition (Nylund et al. 2007; Masyn 2013)",4,4,0,0,0
 "test-review-1026-selection.R","ICC(1) equals the one-way ANOVA estimator with n0 for unbalanced groups",6,6,0,0,0
