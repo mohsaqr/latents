@@ -72,9 +72,11 @@ row of such a group is in each profile.
 \item \code{"group_class_probabilities"}: for each cluster class, the probability
 that a group of such a cluster is in each group class.
 \item \code{"cluster_classes"}: the share of the clusters in each cluster class.
-\item \code{"clusters"}, \code{"groups"} and \code{"assignments"}: one row for each cluster,
-group and row of the data, with its most likely class and the
-probabilities of all classes given the data.
+\item \code{"clusters"} and \code{"groups"}: one row for each cluster and group, with
+its most likely class and the probabilities of all classes given the
+data. \code{"assignments"}: one row for each row of the data, with its most
+likely profile, the probability of that profile, and the classes of its
+group and cluster.
 \item \code{"fit"}: the log likelihood, the number of parameters, AIC, three BICs
 and one entropy for each level. \code{"starts"}: the log likelihood of every
 start.

@@ -63,9 +63,11 @@
 #' * `"group_class_probabilities"`: for each cluster class, the probability
 #'   that a group of such a cluster is in each group class.
 #' * `"cluster_classes"`: the share of the clusters in each cluster class.
-#' * `"clusters"`, `"groups"` and `"assignments"`: one row for each cluster,
-#'   group and row of the data, with its most likely class and the
-#'   probabilities of all classes given the data.
+#' * `"clusters"` and `"groups"`: one row for each cluster and group, with
+#'   its most likely class and the probabilities of all classes given the
+#'   data. `"assignments"`: one row for each row of the data, with its most
+#'   likely profile, the probability of that profile, and the classes of its
+#'   group and cluster.
 #' * `"fit"`: the log likelihood, the number of parameters, AIC, three BICs
 #'   and one entropy for each level. `"starts"`: the log likelihood of every
 #'   start.
