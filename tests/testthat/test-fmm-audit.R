@@ -215,6 +215,16 @@ test_that("parameter_inference() is the coefficient table, and refuses resamplin
     expect_error(parameter_inference(fit, level = 2), class = "latents_bad_argument")
     expect_error(parameter_inference(fit, vcov_type = "opg"), class = "latents_bad_argument")
     expect_warning(parameter_inference(fit, iter = 10L), class = "latents_unused_argument")
+    # `step` and `adjust` are arguments of the method, at the generic's
+    # positions, and are reported like the others this table does not use.
+    expect_warning(parameter_inference(fit, step = 1e-3), regexp = "`step`",
+                   class = "latents_unused_argument")
+    expect_warning(parameter_inference(fit, adjust = "holm"), regexp = "`adjust`",
+                   class = "latents_unused_argument")
+    expect_warning(parameter_inference(fit, iter = 10L, adjust = "holm", step = 1e-3),
+                   regexp = "`step`, `adjust`, `iter`", class = "latents_unused_argument")
+    expect_equal(suppressWarnings(parameter_inference(fit, step = 1e-3, adjust = "holm")),
+                 table)
   }))
 })
 

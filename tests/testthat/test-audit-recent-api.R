@@ -153,3 +153,20 @@ test_that("categorical transition comparisons ignore absent Gaussian storage typ
   expect_true(all(is.na(compared$structure)))
   expect_identical(nrow(get_results(compared, "classification")), 4L)
 })
+
+test_that("every parameter_inference() method has the generic's arguments in its order", {
+  # R CMD check compares a registered method with the function of its name:
+  # up to the method's `...`, the arguments stand at the same positions, and
+  # the method has no argument the generic lacks.
+  namespace <- asNamespace("latents")
+  generic <- names(formals(parameter_inference))
+  methods <- grep("^parameter_inference\\.", ls(namespace, all.names = TRUE), value = TRUE)
+  expect_gt(length(methods), 10L)
+  agrees <- vapply(methods, \(name) {
+    own <- names(formals(namespace[[name]]))
+    before_dots <- seq_len(min(match("...", own, nomatch = length(own) + 1L) - 1L,
+                               length(generic)))
+    identical(own[before_dots], generic[before_dots]) && all(own %in% c("...", generic))
+  }, logical(1))
+  expect_identical(names(agrees)[!agrees], character())
+})

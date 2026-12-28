@@ -301,6 +301,10 @@ confint.latents_fmm_two_level <- confint.latents_fmm_structural
 #' @param x A fit of one of `.fmm_own_classes()`.
 #' @param data Unused: the fit carries its data.
 #' @param level The confidence level.
+#' @param step,adjust Unused, and reported with the other arguments this
+#'   table does not use when given. They stand where the generic has them, so
+#'   that the method's arguments are in the generic's order, which R CMD check
+#'   compares.
 #' @param vcov_type `"observed"` or `"robust"`; the fit's default when
 #'   missing.
 #' @param method `"wald"`.
@@ -309,9 +313,9 @@ confint.latents_fmm_two_level <- confint.latents_fmm_structural
 #' @return The `"coefficients"` table of the fit.
 #' @noRd
 #' @export
-parameter_inference.latents_fmm_structural <- function(x, data = NULL, level = 0.95,
-                                                       vcov_type = NULL, method = "wald",
-                                                       ...) {
+parameter_inference.latents_fmm_structural <- function(
+    x, data = NULL, level = 0.95, step = 1e-4, vcov_type = NULL,
+    adjust = .multilpa_p_adjust_methods, method = "wald", ...) {
   method <- .latents_match_arg(method, c("wald", "bootstrap", "jackknife"), "method")
   if (!identical(method, "wald")) {
     stop(errorCondition(sprintf(paste(
@@ -319,7 +323,11 @@ parameter_inference.latents_fmm_structural <- function(x, data = NULL, level = 0
       "errors are Wald errors (`method = \"wald\"`), with `vcov_type = \"robust\"` for",
       "the sandwich."), method), class = "latents_unsupported_inference", call = NULL))
   }
-  extra <- c(list(...), if (!is.null(data)) list(data = data))
+  # `step` and `adjust` come first, as in the generic, whose order the
+  # arguments of `...` already have.
+  extra <- c(if (!missing(step)) list(step = step),
+             if (!missing(adjust)) list(adjust = adjust),
+             list(...), if (!is.null(data)) list(data = data))
   .latents_warn_unused_arguments(
     extra, "parameter_inference()",
     "For this factor mixture it takes `level` and `vcov_type`; the fit carries its data.")
