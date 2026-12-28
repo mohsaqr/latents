@@ -17,7 +17,7 @@ student and week, no missing values) and 10 columns:
 student.}
 \item{score}{Numeric quiz score, 28.1 to 97.6.}
 \item{passed}{Integer 0/1: passed the weekly check.}
-\item{questions}{Integer count of questions the student asked that
+\item{questions}{Integer count of questions the student posed that
 week, 0 to 12.}
 \item{strategy}{Factor, \code{"deep"} or \code{"surface"}: the week's generating
 strategy; retained for assessing class recovery.}

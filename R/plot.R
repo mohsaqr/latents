@@ -271,7 +271,7 @@ plot.multilpa_enumeration <-function(x, what = c("enumeration", "tree"),
     c("what", "criterion"))
   if ("tree" %in% what) {
     stop(errorCondition(
-      "`what = \"tree\"` draws the tree on its own; ask for criteria separately.",
+      "`what = \"tree\"` draws the tree on its own; plot criteria in a separate call.",
       class = "latents_bad_argument", call = NULL))
   }
   # The view's name before criteria were chosen through `what`.
@@ -468,7 +468,7 @@ plot_enumeration <- function(x, what = c("aic", "bic_groups",
   if ("tree" %in% what) {
     if (!identical(what, "tree")) {
       stop(errorCondition(
-        "`what = \"tree\"` draws the tree on its own; ask for other views separately.",
+        "`what = \"tree\"` draws the tree on its own; plot other views in a separate call.",
         class = "latents_bad_argument", call = NULL))
     }
     return(do.call(plot_tree, c(list(x), tree_arguments,

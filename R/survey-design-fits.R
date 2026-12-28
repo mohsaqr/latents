@@ -106,7 +106,7 @@
     if (identical(vcov_type, "none")) {
       stop(errorCondition(paste(
         "`replicate_weights` are given for the covariance of the estimates;",
-        "`vcov_type = \"none\"` asks for none. Leave one of them out."),
+        "`vcov_type = \"none\"` requests none. Leave one of them out."),
         class = "latents_bad_argument", call = NULL))
     }
   }

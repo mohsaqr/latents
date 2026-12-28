@@ -147,7 +147,7 @@ Changed
     Monte Carlo integration; with eight or nine factors the check of the
     integration error no longer builds a rule of millions of nodes.
   * Two profiles are compared by log variances and factor correlations when
-    the fit asks whether they coincide, and a profile that is another with
+    the fit checks whether they coincide, and a profile that is another with
     its factors reversed in sign is recognised as the same profile.
   * Factors correlated at exactly one give a fit marked at the edge of its
     range in place of an error.

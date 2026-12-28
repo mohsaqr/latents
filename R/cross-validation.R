@@ -50,7 +50,7 @@
 .latents_cv_folds <- function(n_units, folds, seed = NULL) {
   if (folds > n_units) {
     stop(errorCondition(sprintf(paste(
-      "`cv = %d` asks for more folds than there are units (%d). The largest",
+      "`cv = %d` is more folds than there are units (%d). The largest",
       "value is the number of units, which is leave-one-out."), folds, n_units),
       class = "latents_bad_argument", call = NULL))
   }

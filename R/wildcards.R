@@ -1765,7 +1765,7 @@ plot_all <- function(x) {
 #' containing these columns:
 #'
 #' * `item`: Item number in the guideline.
-#' * `guideline`: Description of what the guideline asks to report.
+#' * `guideline`: Description of what the guideline requires to be reported.
 #' * `answered`: Whether the fit provides the answer (`"yes"`, `"no"`, or
 #'   `"not determinable"`).
 #' * `value`: Text answer read from the fit tables, or for non-determinable

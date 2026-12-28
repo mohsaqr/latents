@@ -1917,7 +1917,7 @@ mixture_regression <- function(formula, data, n_classes,
     # intercept stayed class-specific without a word (REG-8).
     stop(errorCondition(paste(
       "`common` names no predictor term. An intercept shared by every class",
-      "is not supported (`\"intercept\"` and `~ 1` ask for one); give the",
+      "is not supported (`\"intercept\"` and `~ 1` request one); give the",
       "predictor terms whose coefficients the classes share, or leave",
       "`common = NULL`."), class = "latents_bad_argument", call = NULL))
   }

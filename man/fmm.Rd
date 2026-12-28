@@ -406,7 +406,7 @@ that differs across profiles:\tabular{lllll}{
 }
 
 
-FMM-1 asks whether the profiles are points on a continuum; FMM-2 and FMM-2E
+FMM-1 examines whether the profiles are points on a continuum; FMM-2 and FMM-2E
 whether people also vary around those points; FMM-3 and FMM-4 whether the
 indicators themselves work differently in each profile. FMM-2E is FMM-2 with
 factor covariances equal across profiles, a model Clark et al. describe

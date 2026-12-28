@@ -39,7 +39,7 @@ Calling \code{\link[=mixture_regression]{mixture_regression()}} with a list of f
 latent classes to several dependent variables at once. Each outcome keeps
 its own formula, family, and class-specific or class-invariant coefficients.
 For example, a researcher might group students by their trajectories of test
-scores and questions asked across weeks. With repeated measures (\code{id} and
+scores and questions posed across weeks. With repeated measures (\code{id} and
 \code{class_level = "group"}) and a time predictor, the classes represent sets of
 trajectories, one per outcome. This covers the group-based multi-trajectory
 model of Nagin, Jones, Passos, and Tremblay (2018), and the parallel-process
@@ -47,7 +47,7 @@ growth mixture model when random effects are included.
 }
 \section{When to use it}{
 
-Use this setup when your research question asks whether people or groups
+Use this setup when your research question is whether people or groups
 share unobserved profiles across several outcomes at once. It fits both
 longitudinal trajectories and distal outcomes measured once per person.
 Unlike a single-outcome model, it links the outcomes through shared latent
@@ -324,7 +324,7 @@ of a discrete outcome is empty in a class or its counts there are all zero.
 
 \examples{
 # Two classes of students, each with a score trajectory and a trajectory
-# of the number of questions asked:
+# of the number of questions posed:
 fit <- mixture_regression(list(score ~ week, questions ~ week),
                           data = study_hours, n_classes = 2,
                           family = c("gaussian", "poisson"), id = "student",

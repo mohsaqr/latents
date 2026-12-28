@@ -117,8 +117,8 @@ candidate, so \code{model} must be omitted.
 
 Exploratory models other than \code{"FMM-1"} and \code{"FMM-1R"} cannot include more
 factors than the indicators identify. For \code{d} indicators and \code{q} exploratory
-factors, identification requires \code{(d - q)^2 >= d + q}, and a call that asks
-for more factors is refused. In \code{"FMM-1"}, \code{q} factors require at least
+factors, identification requires \code{(d - q)^2 >= d + q}, and a call with
+more factors is refused. In \code{"FMM-1"}, \code{q} factors require at least
 \code{q + 1} profiles (or two profiles when \code{n_factors} is a named list assigning
 each indicator to one factor). Candidates with fewer profiles, and others
 that cannot be fitted, retain their row in the summary table with \code{NA}
@@ -151,7 +151,7 @@ within-profile factor variance equal across profiles, whereas \code{"FMM-2"}
 allows it to vary. Both \code{"FMM-2E"} and \code{"FMM-2"} keep loadings and
 intercepts equal across profiles so profiles sit on a common factor scale,
 \code{"FMM-3"} lets intercepts vary across profiles, and \code{"FMM-4"} lets both
-intercepts and loadings vary. Use these to ask whether people differ in
+intercepts and loadings vary. Use these to examine whether people differ in
 degree, in kind, or in both.
 \item \code{"FMM-1R"}, \code{"FMM-2ER"}, \code{"FMM-2R"}, \code{"FMM-3R"}, and \code{"FMM-4R"}:
 Counterparts of the structures above whose unique variances differ across

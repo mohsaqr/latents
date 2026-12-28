@@ -388,7 +388,7 @@
 #' @noRd
 .latents_warn_memory_limited <- function(requested, used, available) {
   warning(warningCondition(sprintf(paste(
-    "%d workers were asked for; the %.1f GB of memory left allow %d.",
+    "%d workers were requested; the %.1f GB of memory left allow %d.",
     "Removing large objects from the session leaves room for more."),
     requested, available / 2^30, used),
     class = "latents_memory_limited", requested = as.integer(requested),

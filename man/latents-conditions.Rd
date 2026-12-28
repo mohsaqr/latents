@@ -111,7 +111,7 @@ enough for the requested three-step correction.}
 \item{\code{latents_too_many_cores}}{\code{cores} exceeds the machine's core count;
 the fit uses the machine's count instead.}
 \item{\code{latents_memory_limited}}{On Linux, the memory left allows fewer
-workers than \code{cores} asks for; the fit uses the number that fits (fields
+workers than \code{cores} requests; the fit uses the number that fits (fields
 \code{requested}, \code{used} and \code{available}, in bytes). Results are unchanged.}
 \item{\code{latents_memory_required}}{\code{\link[=fmm]{fmm()}} with categorical indicators
 needs more memory for its response patterns than the option
@@ -255,11 +255,11 @@ has a lower likelihood than the null beyond numerical roundoff. The
 comparison table retains its row with unavailable statistics and the
 reason in \code{note}; improve the alternative's fit before comparing.}
 \item{\code{latents_no_tree}}{A tree would have fewer than two rows, or the
-group level of a grid with one group class was asked for. Also of
+group level of a grid with one group class was requested. Also of
 class \code{latents_nothing_to_plot}; \code{get_results(x, "all")} leaves the
 \code{"tree"} table out.}
 \item{\code{latents_unsupported_view}}{A grid function (\code{\link[=plot_enumeration]{plot_enumeration()}},
-\code{\link[=plot_selection]{plot_selection()}}, \code{\link[=plot_tree]{plot_tree()}} or \code{plot()} of a grid) was asked for
+\code{\link[=plot_selection]{plot_selection()}}, \code{\link[=plot_tree]{plot_tree()}} or \code{plot()} of a grid) was called for
 a view that this kind of grid cannot draw, such as the tree of a
 group-class family or regression grid. The message gives the reason
 and the views the grid offers; \code{plot_views(x)} lists them. Also of
@@ -503,12 +503,12 @@ indicator values, \code{known_class}, \code{defaults}), or a grid of
 structure those fits do not take. Also inherits from
 \code{latents_bad_argument}.}
 \item{\code{latents_unsupported_guideline}}{\code{get_checks(guideline = )} was
-asked for a guideline that does not apply to the fit, such as GRoLTS
+given a guideline that does not apply to the fit, such as GRoLTS
 for a model that is not a trajectory model, or the list of Weller et
 al. for one that is no latent class or profile model. Also inherits from
 \code{latents_bad_argument}.}
 \item{\code{latents_no_flagged_effects}}{A refit of the flagged direct
-effects was asked for, and the screen flags none.}
+effects was requested, and the screen flags none.}
 \item{\code{latents_refit_failed}}{The refit with the flagged direct effects
 stopped; the message carries the cause, whose classes it also has.}
 \item{\code{latents_nothing_to_impute}}{\code{\link[=impute_from]{impute_from()}} was given a fit whose

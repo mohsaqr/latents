@@ -557,8 +557,8 @@ lpa <- function(data, vars, n_profiles, ..., known_class = NULL,
 #' patterns on categorical indicators. Each latent class has its own
 #' probabilities for each response category. The model estimates class
 #' proportions, class-specific response probabilities, and posterior membership
-#' probabilities for each observation. For example, a researcher might ask
-#' students several times a day what they are doing, and group these moments by
+#' probabilities for each observation. For example, a researcher might prompt
+#' students several times a day to report what they are doing, and group these moments by
 #' which of four activities they report.
 #'
 #' Indicators are treated as independent within a class unless you specify

@@ -56,7 +56,7 @@ also be included as indicators in a mixed measurement model.
 }
 \details{
 In the original study students answered six prompts a day for fourteen
-days; the activity items were asked only at prompts where the student had
+days; the activity items were presented only at prompts where the student had
 not studied since the previous prompt. The dataset contains 100 students,
 drawn with a fixed seed from those with at least 15 complete non-study
 reports, retaining every such report: 15 to 51 per student (median 24). The eight

@@ -226,9 +226,9 @@ names predictors whose coefficient is the same in every class; for the
 Gaussian family `variance = "equal"` shares one residual standard deviation.
 
 ```{r counts}
-asked <- mixture_regression(questions ~ hours + sleep, data = study_hours, n_classes = 2,
-                            family = "poisson", common = ~ sleep, n_starts = 5, seed = 1)
-get_results(asked, "coefficients")
+questions_fit <- mixture_regression(questions ~ hours + sleep, data = study_hours, n_classes = 2,
+                                    family = "poisson", common = ~ sleep, n_starts = 5, seed = 1)
+get_results(questions_fit, "coefficients")
 ```
 
 The `Rate ratio` column (`exp_estimate` in the data frame) is the

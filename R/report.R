@@ -154,7 +154,7 @@ diagnostics <- function(x, data = NULL, plots = TRUE,
   .multilpa_reject_extra_arguments(
     list(...), "diagnostics()",
     paste("The only argument of a gathered table it forwards is `by`;",
-          "ask get_results() for that table directly for anything else."))
+          "call get_results() for that table directly for anything else."))
   by <- .latents_match_arg(by, c("profile", "overall"), "by")
   # A profile, class or transition fit has every classification table; the
   # other families have their own classification and fit tables, from which

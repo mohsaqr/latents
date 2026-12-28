@@ -21,7 +21,7 @@
   .multilpa_reject_extra_arguments(
     extra, "diagnostics()",
     paste("The only argument of a gathered table it forwards is `by`;",
-          "ask get_results() for that table directly for anything else."))
+          "call get_results() for that table directly for anything else."))
   if (!is.null(data)) {
     stop(errorCondition(paste(
       "A fit with known classes carries its data; call diagnostics(x) without",

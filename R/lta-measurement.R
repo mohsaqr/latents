@@ -47,7 +47,7 @@
 #' or group-class structure. By default, the indicators measure the profiles in
 #' the same way at every occasion, and every group class has its own initial
 #' and transition logits. You use these options when your research question
-#' asks whether an item drifts, when you already observe the state directly,
+#' is whether an item drifts, when you already observe the state directly,
 #' when background traits predict group membership, or when clusters share a
 #' higher-level class.
 #'

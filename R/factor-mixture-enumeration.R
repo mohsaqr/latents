@@ -35,8 +35,8 @@
 #'
 #' Exploratory models other than `"FMM-1"` and `"FMM-1R"` cannot include more
 #' factors than the indicators identify. For `d` indicators and `q` exploratory
-#' factors, identification requires `(d - q)^2 >= d + q`, and a call that asks
-#' for more factors is refused. In `"FMM-1"`, `q` factors require at least
+#' factors, identification requires `(d - q)^2 >= d + q`, and a call with
+#' more factors is refused. In `"FMM-1"`, `q` factors require at least
 #' `q + 1` profiles (or two profiles when `n_factors` is a named list assigning
 #' each indicator to one factor). Candidates with fewer profiles, and others
 #' that cannot be fitted, retain their row in the summary table with `NA`
@@ -65,7 +65,7 @@
 #'   allows it to vary. Both `"FMM-2E"` and `"FMM-2"` keep loadings and
 #'   intercepts equal across profiles so profiles sit on a common factor scale,
 #'   `"FMM-3"` lets intercepts vary across profiles, and `"FMM-4"` lets both
-#'   intercepts and loadings vary. Use these to ask whether people differ in
+#'   intercepts and loadings vary. Use these to examine whether people differ in
 #'   degree, in kind, or in both.
 #' * `"FMM-1R"`, `"FMM-2ER"`, `"FMM-2R"`, `"FMM-3R"`, and `"FMM-4R"`:
 #'   Counterparts of the structures above whose unique variances differ across

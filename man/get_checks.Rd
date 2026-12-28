@@ -60,7 +60,7 @@ When \code{guideline} is supplied, a data frame with one row per guideline item
 containing these columns:
 \itemize{
 \item \code{item}: Item number in the guideline.
-\item \code{guideline}: Description of what the guideline asks to report.
+\item \code{guideline}: Description of what the guideline requires to be reported.
 \item \code{answered}: Whether the fit provides the answer (\code{"yes"}, \code{"no"}, or
 \code{"not determinable"}).
 \item \code{value}: Text answer read from the fit tables, or for non-determinable

@@ -551,7 +551,7 @@
 #'
 #' @section When to use it:
 #' Use `lta()` when you have longitudinal data on the same units across
-#' repeated occasions and want to ask how people move between unobserved
+#' repeated occasions and want to examine how people move between unobserved
 #' profiles over time. Cross-sectional latent class or latent profile analysis
 #' fits one snapshot at a time, so it cannot estimate the probability of moving
 #' from one profile to another.

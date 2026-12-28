@@ -100,7 +100,7 @@
 #'   \item{`latents_too_many_cores`}{`cores` exceeds the machine's core count;
 #'     the fit uses the machine's count instead.}
 #'   \item{`latents_memory_limited`}{On Linux, the memory left allows fewer
-#'     workers than `cores` asks for; the fit uses the number that fits (fields
+#'     workers than `cores` requests; the fit uses the number that fits (fields
 #'     `requested`, `used` and `available`, in bytes). Results are unchanged.}
 #'   \item{`latents_memory_required`}{[fmm()] with categorical indicators
 #'     needs more memory for its response patterns than the option
@@ -237,11 +237,11 @@
 #'     comparison table retains its row with unavailable statistics and the
 #'     reason in `note`; improve the alternative's fit before comparing.}
 #'   \item{`latents_no_tree`}{A tree would have fewer than two rows, or the
-#'     group level of a grid with one group class was asked for. Also of
+#'     group level of a grid with one group class was requested. Also of
 #'     class `latents_nothing_to_plot`; `get_results(x, "all")` leaves the
 #'     `"tree"` table out.}
 #'   \item{`latents_unsupported_view`}{A grid function ([plot_enumeration()],
-#'     [plot_selection()], [plot_tree()] or `plot()` of a grid) was asked for
+#'     [plot_selection()], [plot_tree()] or `plot()` of a grid) was called for
 #'     a view that this kind of grid cannot draw, such as the tree of a
 #'     group-class family or regression grid. The message gives the reason
 #'     and the views the grid offers; `plot_views(x)` lists them. Also of
@@ -485,12 +485,12 @@
 #'     structure those fits do not take. Also inherits from
 #'     `latents_bad_argument`.}
 #'   \item{`latents_unsupported_guideline`}{`get_checks(guideline = )` was
-#'     asked for a guideline that does not apply to the fit, such as GRoLTS
+#'     given a guideline that does not apply to the fit, such as GRoLTS
 #'     for a model that is not a trajectory model, or the list of Weller et
 #'     al. for one that is no latent class or profile model. Also inherits from
 #'     `latents_bad_argument`.}
 #'   \item{`latents_no_flagged_effects`}{A refit of the flagged direct
-#'     effects was asked for, and the screen flags none.}
+#'     effects was requested, and the screen flags none.}
 #'   \item{`latents_refit_failed`}{The refit with the flagged direct effects
 #'     stopped; the message carries the cause, whose classes it also has.}
 #'   \item{`latents_nothing_to_impute`}{[impute_from()] was given a fit whose
@@ -536,7 +536,7 @@ NULL
 #'
 #' @description
 #' The condition classes latents raises when a model, an argument or a verb
-#' does not cover what was asked. They follow the contract of [latents-
+#' does not cover what the call requests. They follow the contract of [latents-
 #' conditions].
 #'
 #' @section Unsupported requests:

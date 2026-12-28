@@ -25,7 +25,7 @@ often students start in a given reading profile.
 \section{When to use it}{
 
 Use this model with longitudinal data where units belong to higher-level
-clusters, such as students within schools. You want to ask whether clusters
+clusters, such as students within schools. You want to examine whether clusters
 vary continuously in their starting profiles, their transition rates, or
 their destination preferences.
 

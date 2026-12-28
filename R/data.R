@@ -191,7 +191,7 @@
 #'
 #' @details
 #' In the original study students answered six prompts a day for fourteen
-#' days; the activity items were asked only at prompts where the student had
+#' days; the activity items were presented only at prompts where the student had
 #' not studied since the previous prompt. The dataset contains 100 students,
 #' drawn with a fixed seed from those with at least 15 complete non-study
 #' reports, retaining every such report: 15 to 51 per student (median 24). The eight
@@ -295,7 +295,7 @@
 #'     student.}
 #'   \item{score}{Numeric quiz score, 28.1 to 97.6.}
 #'   \item{passed}{Integer 0/1: passed the weekly check.}
-#'   \item{questions}{Integer count of questions the student asked that
+#'   \item{questions}{Integer count of questions the student posed that
 #'     week, 0 to 12.}
 #'   \item{strategy}{Factor, `"deep"` or `"surface"`: the week's generating
 #'     strategy; retained for assessing class recovery.}

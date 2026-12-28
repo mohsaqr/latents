@@ -8,7 +8,7 @@ Nothing; this page documents \link{latents-conditions}.
 }
 \description{
 The condition classes latents raises when a model, an argument or a verb
-does not cover what was asked. They follow the contract of [latents-
+does not cover what the call requests. They follow the contract of [latents-
 conditions].
 }
 \section{Unsupported requests}{
