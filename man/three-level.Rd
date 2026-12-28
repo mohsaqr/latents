@@ -101,7 +101,8 @@ value in two clusters names two groups.
 There must be at least as many clusters as cluster classes and as many
 groups as group classes. More than one cluster class needs more than one
 group class, since cluster classes differ only in the classes of their
-groups.
+groups, and a cluster with more than one group. More than one group class
+needs more than one profile and a group with more than one row.
 }
 
 \section{Technical details}{

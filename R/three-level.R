@@ -56,15 +56,20 @@ utils::globalVariables(c("cluster_class", "probability"))
 #'   and `nested_ids` (the number of `id` values found in several clusters).
 #' @noRd
 .three_level_levels <- function(data, id, cluster) {
-  clusters <- .multilpa_prepare_groups(data[[cluster]])
   raw_groups <- data[[id]]
-  if (!(is.character(raw_groups) || is.factor(raw_groups) || is.numeric(raw_groups)) ||
-      !is.null(dim(raw_groups)) || anyNA(raw_groups) ||
-      (is.numeric(raw_groups) && any(!is.finite(raw_groups)))) {
-    stop(errorCondition(
-      "group must contain nonmissing, finite numeric, factor, or character identifiers.",
+  usable <- function(values) {
+    (is.character(values) || is.factor(values) || is.numeric(values)) &&
+      is.null(dim(values)) && !anyNA(values) &&
+      !(is.numeric(values) && any(!is.finite(values)))
+  }
+  unusable <- c(id, cluster)[!c(usable(raw_groups), usable(data[[cluster]]))]
+  if (length(unusable) > 0L) {
+    stop(errorCondition(sprintf(
+      "%s must contain nonmissing, finite numeric, factor, or character identifiers.",
+      paste(sprintf("`%s`", unusable), collapse = " and ")),
       class = "latents_bad_data", call = NULL))
   }
+  clusters <- .multilpa_prepare_groups(data[[cluster]])
   # Match the native keys of both columns: pasted keys can collapse numeric
   # identifiers that print alike.
   id_index <- match(raw_groups, unique(raw_groups))
@@ -353,6 +358,22 @@ utils::globalVariables(c("cluster_class", "probability"))
     stop(errorCondition(paste(
       "Cluster classes differ in the classes of their groups, so more than one",
       "cluster class needs more than one group class (`n_group_classes`)."),
+      class = "latents_unidentified", call = NULL))
+  }
+  # As in the two-level model: group classes differ in the profiles of their
+  # rows, so they need two profiles and a group of more than one row; and
+  # cluster classes differ in the classes of their groups, so they need a
+  # cluster of more than one group.
+  if (spec$n_group_classes > 1L &&
+      (spec$n_profiles == 1L || all(levels$group_sizes == 1L))) {
+    stop(errorCondition(
+      "Multiple group classes are not identifiable with one profile or only singleton groups.",
+      class = "latents_unidentified", call = NULL))
+  }
+  if (spec$n_cluster_classes > 1L && all(levels$cluster_sizes == 1L)) {
+    stop(errorCondition(paste(
+      "Multiple cluster classes are not identifiable when every cluster has one",
+      "group: the groups are then the clusters (leave `cluster` out)."),
       class = "latents_unidentified", call = NULL))
   }
   prepared <- .multilpa_prepare_indicators(data, vars, categorical, missing,

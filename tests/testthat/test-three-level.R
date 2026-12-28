@@ -172,6 +172,11 @@ test_that("arguments the three-level model does not take are refused by class", 
   expect_error(multilpa(three_level_example, c("y1", "y2"), id = "class", cluster = "class",
                         n_profiles = 2), class = "latents_bad_data")
   expect_error(refuse(n_cluster_classes = 0), class = "latents_bad_argument")
+  # A missing identifier is refused with the name of its column.
+  holes <- three_level_example
+  holes$school[[7L]] <- NA
+  expect_error(multilpa(holes, c("y1", "y2"), id = "class", cluster = "school", n_profiles = 2),
+               regexp = "`school`", class = "latents_bad_data")
 })
 
 test_that("models the data cannot identify are refused by class", {
@@ -181,6 +186,33 @@ test_that("models the data cannot identify are refused by class", {
   expect_error(multilpa(three_level_example, c("y1", "y2"), id = "class", cluster = "school",
                         n_profiles = 2, n_group_classes = 1, n_cluster_classes = 2),
                class = "latents_unidentified")
+  # One profile leaves the group classes nothing to differ in, as in the
+  # two-level model.
+  expect_error(multilpa(three_level_example, c("y1", "y2"), id = "class", cluster = "school",
+                        n_profiles = 1, n_group_classes = 2), class = "latents_unidentified")
+  # Groups of one row each: a group class is then a profile under another name.
+  rows_as_groups <- transform(three_level_example, class = seq_along(class))
+  expect_error(multilpa(rows_as_groups, c("y1", "y2"), id = "class", cluster = "school",
+                        n_profiles = 2, n_group_classes = 2), class = "latents_unidentified")
+  # Clusters of one group each: the groups are the clusters.
+  groups_as_clusters <- transform(three_level_example, school = (school - 1L) * 5L + class)
+  expect_error(multilpa(groups_as_clusters, c("y1", "y2"), id = "class", cluster = "school",
+                        n_profiles = 2, n_group_classes = 2, n_cluster_classes = 2),
+               class = "latents_unidentified")
+})
+
+test_that("one class at every level is the one-profile model", {
+  one <- multilpa(three_level_example, c("y1", "y2"), id = "class", cluster = "school",
+                  n_profiles = 1, n_group_classes = 1, n_cluster_classes = 1, n_starts = 1,
+                  seed = 1)
+  expect_identical(one$n_parameters, 4L)
+  expect_equal(one$log_likelihood,
+               sum(stats::dnorm(three_level_example$y1, mean(three_level_example$y1),
+                                sqrt(mean((three_level_example$y1 - mean(three_level_example$y1))^2)),
+                                log = TRUE)) +
+                 sum(stats::dnorm(three_level_example$y2, mean(three_level_example$y2),
+                                  sqrt(mean((three_level_example$y2 - mean(three_level_example$y2))^2)),
+                                  log = TRUE)), tolerance = 1e-10)
 })
 
 test_that("the tables carry the three levels", {
