@@ -1,0 +1,332 @@
+{
+  "fit": [
+    {
+      "case": "p222",
+      "log_likelihood": -3900.629,
+      "n_parameters": 11
+    },
+    {
+      "case": "c222",
+      "log_likelihood": -2654.655,
+      "n_parameters": 9
+    },
+    {
+      "case": "single",
+      "log_likelihood": -3918.313,
+      "n_parameters": 11
+    },
+    {
+      "case": "free14",
+      "log_likelihood": -3900.548,
+      "n_parameters": 14
+    }
+  ],
+  "parameters": [
+    {
+      "case": "p222",
+      "key": "mean y1 | k1",
+      "estimate": -0.002,
+      "se": 0.041
+    },
+    {
+      "case": "p222",
+      "key": "mean y2 | k1",
+      "estimate": 1.001,
+      "se": 0.033
+    },
+    {
+      "case": "p222",
+      "key": "variance y1 | k1",
+      "estimate": 0.938,
+      "se": 0.057
+    },
+    {
+      "case": "p222",
+      "key": "variance y2 | k1",
+      "estimate": 0.627,
+      "se": 0.038
+    },
+    {
+      "case": "p222",
+      "key": "mean y1 | k2",
+      "estimate": 2.504,
+      "se": 0.052
+    },
+    {
+      "case": "p222",
+      "key": "mean y2 | k2",
+      "estimate": -1.475,
+      "se": 0.046
+    },
+    {
+      "case": "p222",
+      "key": "variance y1 | k2",
+      "estimate": 1.271,
+      "se": 0.083
+    },
+    {
+      "case": "p222",
+      "key": "variance y2 | k2",
+      "estimate": 0.925,
+      "se": 0.063
+    },
+    {
+      "case": "p222",
+      "key": "k#1 on cg#1",
+      "estimate": 3.027,
+      "se": null
+    },
+    {
+      "case": "p222",
+      "key": "k#1 intercept",
+      "estimate": -1.001,
+      "se": null
+    },
+    {
+      "case": "p222",
+      "key": "cg#1 intercept",
+      "estimate": -1.695,
+      "se": 0.384
+    },
+    {
+      "case": "p222",
+      "key": "cg#1 on cb#1",
+      "estimate": 2.995,
+      "se": 0.412
+    },
+    {
+      "case": "p222",
+      "key": "cb#1 mean",
+      "estimate": -0.092,
+      "se": 0.345
+    },
+    {
+      "case": "c222",
+      "key": "threshold u1 | k1",
+      "estimate": 1.843,
+      "se": 0.136
+    },
+    {
+      "case": "c222",
+      "key": "threshold u2 | k1",
+      "estimate": 1.504,
+      "se": 0.116
+    },
+    {
+      "case": "c222",
+      "key": "threshold u3 | k1",
+      "estimate": 2.153,
+      "se": 0.155
+    },
+    {
+      "case": "c222",
+      "key": "threshold u1 | k2",
+      "estimate": -1.954,
+      "se": 0.127
+    },
+    {
+      "case": "c222",
+      "key": "threshold u2 | k2",
+      "estimate": -1.806,
+      "se": 0.113
+    },
+    {
+      "case": "c222",
+      "key": "threshold u3 | k2",
+      "estimate": -1.552,
+      "se": 0.106
+    },
+    {
+      "case": "c222",
+      "key": "k#1 on cg#1",
+      "estimate": 3.254,
+      "se": null
+    },
+    {
+      "case": "c222",
+      "key": "k#1 intercept",
+      "estimate": -2.038,
+      "se": null
+    },
+    {
+      "case": "c222",
+      "key": "cg#1 intercept",
+      "estimate": -2.457,
+      "se": 0.762
+    },
+    {
+      "case": "c222",
+      "key": "cg#1 on cb#1",
+      "estimate": 3.66,
+      "se": 0.659
+    },
+    {
+      "case": "c222",
+      "key": "cb#1 mean",
+      "estimate": 0.552,
+      "se": 0.326
+    },
+    {
+      "case": "single",
+      "key": "mean y1 | k1",
+      "estimate": 2.506,
+      "se": 0.052
+    },
+    {
+      "case": "single",
+      "key": "mean y2 | k1",
+      "estimate": -1.478,
+      "se": 0.046
+    },
+    {
+      "case": "single",
+      "key": "variance y1 | k1",
+      "estimate": 1.271,
+      "se": 0.083
+    },
+    {
+      "case": "single",
+      "key": "variance y2 | k1",
+      "estimate": 0.921,
+      "se": 0.064
+    },
+    {
+      "case": "single",
+      "key": "mean y1 | k2",
+      "estimate": 0.001,
+      "se": 0.041
+    },
+    {
+      "case": "single",
+      "key": "mean y2 | k2",
+      "estimate": 0.999,
+      "se": 0.033
+    },
+    {
+      "case": "single",
+      "key": "variance y1 | k2",
+      "estimate": 0.941,
+      "se": 0.058
+    },
+    {
+      "case": "single",
+      "key": "variance y2 | k2",
+      "estimate": 0.627,
+      "se": 0.038
+    },
+    {
+      "case": "single",
+      "key": "k#1 on cg#1",
+      "estimate": -3.131,
+      "se": 0.235
+    },
+    {
+      "case": "single",
+      "key": "k#1 intercept",
+      "estimate": 0.949,
+      "se": 0.142
+    },
+    {
+      "case": "single",
+      "key": "cg#1 mean",
+      "estimate": -0.253,
+      "se": 0.177
+    },
+    {
+      "case": "free14",
+      "key": "mean y1 | k1",
+      "estimate": 2.503,
+      "se": 0.052
+    },
+    {
+      "case": "free14",
+      "key": "mean y2 | k1",
+      "estimate": -1.474,
+      "se": 0.046
+    },
+    {
+      "case": "free14",
+      "key": "variance y1 | k1",
+      "estimate": 1.272,
+      "se": 0.083
+    },
+    {
+      "case": "free14",
+      "key": "variance y2 | k1",
+      "estimate": 0.926,
+      "se": 0.064
+    },
+    {
+      "case": "free14",
+      "key": "mean y1 | k2",
+      "estimate": -0.002,
+      "se": 0.041
+    },
+    {
+      "case": "free14",
+      "key": "mean y2 | k2",
+      "estimate": 1.001,
+      "se": 0.033
+    },
+    {
+      "case": "free14",
+      "key": "variance y1 | k2",
+      "estimate": 0.938,
+      "se": 0.057
+    },
+    {
+      "case": "free14",
+      "key": "variance y2 | k2",
+      "estimate": 0.626,
+      "se": 0.038
+    },
+    {
+      "case": "free14",
+      "key": "k#1 on cg#1",
+      "estimate": -2.907,
+      "se": 0.351
+    },
+    {
+      "case": "free14",
+      "key": "k#1 intercept",
+      "estimate": 1.007,
+      "se": 0.141
+    },
+    {
+      "case": "free14",
+      "key": "cg#1 intercept",
+      "estimate": -1.695,
+      "se": 0.403
+    },
+    {
+      "case": "free14",
+      "key": "cg#1 on cb#1",
+      "estimate": 2.996,
+      "se": 0.418
+    },
+    {
+      "case": "free14",
+      "key": "cb#1 mean",
+      "estimate": -0.082,
+      "se": 0.347
+    }
+  ],
+  "refusal": "TYPE=MIXTURE cannot be used in conjunction with TYPE=THREELEVEL.",
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-three-level-mplus.R",
+    "generated_at": "2026-12-28T01:03:01+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/three-level-p222.csv",
+        "sha256": "c36a8a8fadf98c3d83ec0b2069897eefbef40b16f8b524d4a2a61e3c2ab55723"
+      },
+      {
+        "path": "tests/equivalence/data/three-level-c222.csv",
+        "sha256": "e101ac8484b516806c3270dd4420c02f85afc270f597e7db9c654c21ebbd2b4c"
+      }
+    ],
+    "source": "equivalence/three-level/mplus/*.out: Mplus 9.1.1 (Mac), TYPE = TWOLEVEL MIXTURE on wide data (a group a record, a class variable a row, the cluster's class a between-level class), ESTIMATOR = ML, 40 random starts; in p222 and c222 the rows' class probabilities are held at latents' estimates; single is TYPE = MIXTURE, every parameter estimated"
+  }
+}

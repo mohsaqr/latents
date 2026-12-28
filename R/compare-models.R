@@ -322,6 +322,18 @@ compare_models <- function(..., n_profiles = NULL, n_group_classes = NULL,
       "two at a time with bootstrap_lrt()."),
       class = "latents_bad_argument", call = NULL))
   }
+  # Three-level fits (multilpa(cluster = )) have their own table, with the
+  # classes of the three levels (R/three-level-methods.R).
+  three_level <- vapply(fits, inherits, logical(1), "multilpa_three_level")
+  if (any(three_level)) {
+    if (!all(three_level)) {
+      stop(errorCondition(paste(
+        "A three-level model (multilpa(cluster = )) is compared with other",
+        "three-level models only. A model without cluster classes is",
+        "`n_cluster_classes = 1`."), class = "latents_bad_argument", call = NULL))
+    }
+    return(.three_level_compare(fits, labels, test))
+  }
   if (length(fits) >= 1L && .latents_is_grid(fits[[1L]])) {
     return(tested(.multilpa_compare_candidates(fits[[1L]], fits[-1L], labels[-1L],
                                                n_profiles, n_group_classes, cutoff)))

@@ -1062,6 +1062,12 @@ starting_values <- function(x, covariance = c("auto", "drop", "keep"),
       "`get_results()` for its estimates."),
       class = "latents_bad_start", call = NULL))
   }
+  if (inherits(x, "multilpa_three_level")) {
+    stop(errorCondition(paste(
+      "`starting_values()` does not read a three-level fit: `multilpa(cluster = )`",
+      "takes no `start`. Use `get_results()` for its estimates."),
+      class = "latents_bad_start", call = NULL))
+  }
   covariance <- .latents_match_arg(covariance, c("auto", "drop", "keep"),
                                   "covariance")
   what <- .latents_match_arg(what, c("all", "measurement"), "what")

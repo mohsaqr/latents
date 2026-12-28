@@ -38,12 +38,14 @@ test_that("0.9.21 formal positions are retained", {
   # `random_membership` and `integration_points`, then the level-1 weights
   # `weights_within`, `weight_scale` and `weight_scale_between`, then (1.8.6)
   # `subpopulation`, `replicate_weights` and `replicate_scale`, then
-  # `estimator` and the sampler's settings in `...`.
-  expect_identical(tail(names(formals(multilpa)), 15L),
+  # `estimator`, then (1.8.29) `cluster` and `n_cluster_classes`, and the
+  # sampler's settings in `...`.
+  expect_identical(tail(names(formals(multilpa)), 17L),
                    c("boundary", "constraints", "screen_iter", "strata", "fpc",
                      "random_membership", "integration_points", "weights_within",
                      "weight_scale", "weight_scale_between", "subpopulation",
-                     "replicate_weights", "replicate_scale", "estimator", "..."))
+                     "replicate_weights", "replicate_scale", "estimator", "cluster",
+                     "n_cluster_classes", "..."))
   expect_identical(eval(formals(plot.multilpa_enumeration)$what),
                    c("enumeration", "tree"))
   expect_identical(eval(formals(plot.multilpa_enumeration)$criterion),

@@ -275,7 +275,8 @@ test_that("estimator = \"ml\" is the fit without the argument", {
                                      categorical = binary, n_starts = 2, seed = 1))
   expect_identical(named$log_likelihood, plain$log_likelihood)
   expect_identical(named$profile_probabilities, plain$profile_probabilities)
-  # The formals after the released ones: `estimator`, then the sampler's
-  # settings in `...`.
-  expect_identical(tail(names(formals(multilpa)), 2L), c("estimator", "..."))
+  # The formals after the released ones: `estimator`, the third level's
+  # `cluster` and `n_cluster_classes`, then the sampler's settings in `...`.
+  expect_identical(tail(names(formals(multilpa)), 4L),
+                   c("estimator", "cluster", "n_cluster_classes", "..."))
 })

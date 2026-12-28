@@ -74,6 +74,8 @@ multilpa(
   replicate_weights = NULL,
   replicate_scale = NULL,
   estimator = c("ml", "bayes"),
+  cluster = NULL,
+  n_cluster_classes = 2L,
   ...
 )
 }
@@ -437,26 +439,6 @@ population sizes. Each stratum's sandwich contribution is multiplied by
 \code{1 - f}, with \code{f} the sampling fraction (Mplus \code{FINITE}, whose default \code{FPC}
 holds \code{1 - f}).}
 
-\item{subpopulation}{Column marking rows in the target domain (\code{TRUE} or
-\code{1}) for complex-sample analysis. Rows outside the domain remain in the
-design with zero score so strata retain all their units in the between-unit
-variance and the sampling fraction. The standard errors are therefore not
-those of a fit of the subset alone.}
-
-\item{replicate_weights, replicate_scale}{Replicate weight columns and
-scaling factors for complex-sample variance estimation alongside full-sample
-\code{weights}, which are then required. \code{replicate_scale} is one number or one
-per replicate and has no default. See Sampling design and replicate weights.}
-
-\item{estimator}{Estimation engine, either \code{"ml"} (default) for maximum
-likelihood or \code{"bayes"} for Gibbs sampling of the two-level profile model.
-See Bayesian estimation.}
-
-\item{...}{Additional sampler settings accepted only when
-\code{estimator = "bayes"}, including \code{n_chains}, \code{n_iter}, \code{burn_in}, \code{thin},
-\code{class_prior}, \code{group_prior}, \code{item_prior}, \code{mean_prior}, \code{variance_prior},
-and \code{pivot}, as in \code{\link[=lca]{lca()}} and \code{\link[=lpa]{lpa()}}.}
-
 \item{random_membership, integration_points}{When \code{random_membership = TRUE},
 groups receive a normal random effect on profile logits using adaptive
 quadrature with \code{integration_points} (default \code{15}). Under this
@@ -478,6 +460,33 @@ within \code{id} groups, for two-level models with at least two group classes.
 
 \item{weight_scale_between}{How the group weights are scaled: \code{"sample"}
 (default), \code{"unscaled"}, or \code{"sample_size"}. See Observation-level weights.}
+
+\item{subpopulation}{Column marking rows in the target domain (\code{TRUE} or
+\code{1}) for complex-sample analysis. Rows outside the domain remain in the
+design with zero score so strata retain all their units in the between-unit
+variance and the sampling fraction. The standard errors are therefore not
+those of a fit of the subset alone.}
+
+\item{replicate_weights, replicate_scale}{Replicate weight columns and
+scaling factors for complex-sample variance estimation alongside full-sample
+\code{weights}, which are then required. \code{replicate_scale} is one number or one
+per replicate and has no default. See Sampling design and replicate weights.}
+
+\item{estimator}{Estimation engine, either \code{"ml"} (default) for maximum
+likelihood or \code{"bayes"} for Gibbs sampling of the two-level profile model.
+See Bayesian estimation.}
+
+\item{cluster, n_cluster_classes}{Name of a column that groups the \code{id}
+groups into clusters, a third level above them, and the number of classes
+of clusters (default \code{2}). Each cluster then belongs to one cluster class,
+which sets how likely each group class is for its groups. An \code{id} value
+names a group within its cluster, so groups may be numbered from one in
+every cluster. See three-level, which lists the arguments this model takes.}
+
+\item{...}{Additional sampler settings accepted only when
+\code{estimator = "bayes"}, including \code{n_chains}, \code{n_iter}, \code{burn_in}, \code{thin},
+\code{class_prior}, \code{group_prior}, \code{item_prior}, \code{mean_prior}, \code{variance_prior},
+and \code{pivot}, as in \code{\link[=lca]{lca()}} and \code{\link[=lpa]{lpa()}}.}
 }
 \value{
 Returns a fitted model object. Its kind depends on the specification:

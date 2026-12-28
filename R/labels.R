@@ -136,7 +136,8 @@ label_groups <- function(x, labels = NULL, colours = NULL) {
   .latents_require(
     "`x` must be a fitted model of this package" =
       inherits(x, c(.latents_model_classes, "multilpa_known_class",
-                    "latents_survival_mixture", "latents_joint_survival")))
+                    "latents_survival_mixture", "latents_joint_survival",
+                    "multilpa_three_level")))
   if (inherits(x, "multilpa_known_class")) .latents_known_labelling(x, level)
   if (inherits(x, "multilpa_known_transitions") && identical(level, "groups")) {
     stop(errorCondition(paste(

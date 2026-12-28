@@ -1,3 +1,26 @@
+# latents 1.8.29
+
+New
+
+* `multilpa()` and `multilca()` have two new arguments after `estimator`,
+  `cluster` and `n_cluster_classes`: a third level above the `id` groups, as
+  in moments within days within students or students within classrooms
+  within schools. Each cluster belongs to one cluster class, which sets how
+  likely each group class is for its groups (the multilevel latent class
+  model of Vermunt, 2003, 2008, with one more level; in Latent GOLD a group
+  class, a case class and a dynamic class). Indicators are continuous,
+  categorical or both, with `variance_model` and `missing = "fiml"`;
+  `n_cluster_classes = 1` is the two-level model. The fit has
+  `get_results()`, `parameter_inference()`, `coef()`, `vcov()` and
+  `confint()` with observed, robust and outer-product standard errors,
+  `predict()`, `simulate()`, `plot()`, `compare_models()`,
+  `label_profiles()` and `label_groups()`. Covariates, weights, class
+  enumeration and tests between models are not available for it, and the
+  other arguments of `multilpa()` are refused with `cluster`. See
+  `?"three-level"`.
+
+This option is not in the CRAN release 1.1.9.
+
 # latents 1.8.26
 
 Fixed

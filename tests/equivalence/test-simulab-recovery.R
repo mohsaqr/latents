@@ -29,15 +29,16 @@ recovery_seeds <- 100L + seq_len(100L)
 # The replicates of a design, one per seed. They run on LATENTS_RECOVERY_CORES
 # cores (every core on GitHub's machines, one elsewhere when it is not set);
 # each draws and fits from its own seed, so the result does not depend on the
-# number of cores.
-recovery_replicates <- function(one) {
+# number of cores. A design may ask for more datasets than the 100 of
+# `recovery_seeds`; its limits then tighten with their number.
+recovery_replicates <- function(one, seeds = recovery_seeds) {
   set <- Sys.getenv("LATENTS_RECOVERY_CORES")
   cores <- if (nzchar(set)) {
     as.integer(set)
   } else if (nzchar(Sys.getenv("GITHUB_ACTIONS"))) parallel::detectCores() else 1L
-  if (is.na(cores) || cores < 2L || .Platform$OS.type != "unix") return(lapply(recovery_seeds, one))
+  if (is.na(cores) || cores < 2L || .Platform$OS.type != "unix") return(lapply(seeds, one))
   # An error is caught with its seed: mclapply() would return it for every seed of its core.
-  results <- parallel::mclapply(recovery_seeds, mc.cores = cores, FUN = \(seed) {
+  results <- parallel::mclapply(seeds, mc.cores = cores, FUN = \(seed) {
     tryCatch(one(seed), error = \(e) sprintf("seed %d: %s", seed, conditionMessage(e)))
   })
   lost <- which(!vapply(results, is.list, logical(1)))
@@ -251,4 +252,130 @@ test_that("mixture_regression() recovers the parameters of simulab::simulate_reg
   })
   expect_recovered(replicates, names(truth_for(1:2)),
                    c("mixture_regression()", "coef.latents_mixture_regression()"), design)
+})
+
+# ---- Three levels: rows in groups in clusters, a class at every level ------
+# simulab draws two levels; the third is drawn here. The clusters' classes are
+# drawn with sample(); for the clusters of one class simulab draws their
+# groups (each with its group class, at the shares of that cluster class) and
+# the rows of the groups.
+
+# The 95% intervals of a three-level fit, named as coef() names them.
+three_level_intervals <- function(fit) {
+  bounds <- confint(fit)
+  list(lower = bounds[, 1L], upper = bounds[, 2L])
+}
+
+# The clusters' classes of one dataset and, for a cluster class, the clusters
+# and group numbers of its groups in the order simulab draws them.
+three_level_layout <- function(design, seed) {
+  set.seed(seed)
+  cluster_class <- sample(seq_along(design$cluster_proportions), design$clusters, replace = TRUE,
+                          prob = design$cluster_proportions)
+  list(cluster_class = cluster_class, groups_of = \(class) {
+    clusters <- which(cluster_class == class)
+    data.frame(school = rep(clusters, each = design$groups), group = rep(seq_len(design$groups), length(clusters)))
+  })
+}
+
+# The truth of the two upper levels under an order of the classes: `g[c]` and
+# `h[m]` are the fitted labels of generating group class c and cluster class m.
+three_level_upper_truth <- function(design, g, h) {
+  c(unlist(lapply(seq_along(h), \(m) stats::setNames(
+      design$group_probabilities[m, ],
+      sprintf("group.probability.group_class_%d.cluster_class_%d", g, h[m])))),
+    stats::setNames(design$cluster_proportions, sprintf("cluster.probability.cluster_class_%d", h)))
+}
+
+# 300 datasets (seeds 101 to 400). With the first 100 one mean of 24 averaged
+# 0.0055 where 3.5 Monte Carlo errors were 0.0054; the rows drawn in that
+# profile themselves averaged 0.0049 over those seeds, and the estimates
+# differed from them by 0.0007 (Monte Carlo error 0.0005). The 200 further
+# datasets were added to tell a bias from the draws: a bias stays, and fails
+# the narrower limit of 300 datasets (equivalence/three-level/probe-recovery.R).
+three_level_lpa_design <- list(
+  generator = "simulate_ml_lpa()",
+  label = "multilpa(cluster = ), 2 cluster classes, 2 group classes, 3 profiles, 120 clusters of 8 groups of 10",
+  datasets = 300L,
+  clusters = 120L, groups = 8L, rows = 10L, cluster_proportions = c(0.5, 0.5),
+  group_probabilities = rbind(c(0.8, 0.2), c(0.2, 0.8)),
+  means = rbind(c(0, 0, 0), c(3, 3, 0), c(0, 3, 3)),
+  profile_probabilities = rbind(c(0.7, 0.2, 0.1), c(0.1, 0.3, 0.6)))
+
+test_that("multilpa(cluster = ) recovers the parameters of three levels drawn with simulab::simulate_ml_lpa()", {
+  design <- three_level_lpa_design
+  vars <- sprintf("indicator_%d", 1:3)
+  orders <- do.call(c, lapply(all_orders(3L), \(p) do.call(c, lapply(all_orders(2L), \(g) {
+    lapply(all_orders(2L), \(h) list(p = p, g = g, h = h))
+  }))))
+  truth_for <- \(order) c(
+    unlist(lapply(1:3, \(k) stats::setNames(design$means[k, ], sprintf("measurement.mean.profile_%d.%s", order$p[k], vars)))),
+    stats::setNames(rep(1, 3), sprintf("measurement.variance.shared.%s", vars)),
+    unlist(lapply(1:2, \(c) stats::setNames(design$profile_probabilities[c, ],
+                                            sprintf("profile.probability.profile_%d.group_class_%d", order$p, order$g[c])))),
+    three_level_upper_truth(design, order$g, order$h))
+  replicates <- recovery_replicates(\(seed) {
+    layout <- three_level_layout(design, seed)
+    data <- do.call(rbind, lapply(1:2, \(class) {
+      groups <- layout$groups_of(class)
+      drawn <- as.data.frame(simulab::simulate_ml_lpa(
+        clusters = nrow(groups), cluster_size = design$rows, means = design$means,
+        profile_probabilities = design$profile_probabilities,
+        cluster_class_proportions = design$group_probabilities[class, ], seed = seed * 10L + class))
+      cbind(groups[drawn$cluster, ], drawn[vars])
+    }))
+    fit <- multilpa(data, vars, id = "group", cluster = "school", n_profiles = 3, n_group_classes = 2,
+                    n_cluster_classes = 2, variance_model = "equal", n_starts = 10, seed = 1)
+    estimates <- coef(fit)
+    recovery_replicate(estimates, three_level_intervals(fit), best_truth(estimates, truth_for, orders))
+  }, seeds = 100L + seq_len(design$datasets))
+  expect_recovered(replicates, names(truth_for(list(p = 1:3, g = 1:2, h = 1:2))),
+                   c("multilpa()", "coef.multilpa_three_level()", "confint.multilpa_three_level()"), design)
+})
+
+three_level_lca_design <- list(
+  generator = "simulate_lca()",
+  label = "multilca(cluster = ), 2 cluster classes, 2 group classes, 2 classes, 4 binary items, 150 clusters of 6 groups of 8",
+  clusters = 150L, groups = 6L, rows = 8L, cluster_proportions = c(0.5, 0.5),
+  group_probabilities = rbind(c(0.8, 0.2), c(0.25, 0.75)),
+  yes = rbind(c(0.85, 0.8, 0.9, 0.75), c(0.15, 0.2, 0.1, 0.3)),
+  profile_probabilities = rbind(c(0.85, 0.15), c(0.2, 0.8)))
+
+test_that("multilca(cluster = ) recovers the parameters of three levels drawn with simulab::simulate_lca()", {
+  design <- three_level_lca_design
+  probabilities <- array(0, c(2L, 4L, 2L))
+  probabilities[, , 1L] <- design$yes
+  probabilities[, , 2L] <- 1 - design$yes
+  items <- sprintf("item_%d", 1:4)
+  orders <- do.call(c, lapply(all_orders(2L), \(p) do.call(c, lapply(all_orders(2L), \(g) {
+    lapply(all_orders(2L), \(h) list(p = p, g = g, h = h))
+  }))))
+  truth_for <- \(order) c(
+    unlist(lapply(1:2, \(k) stats::setNames(design$yes[k, ], sprintf("measurement.response.profile_%d.%s:1", order$p[k], items)))),
+    unlist(lapply(1:2, \(c) stats::setNames(design$profile_probabilities[c, ],
+                                            sprintf("profile.probability.profile_%d.group_class_%d", order$p, order$g[c])))),
+    three_level_upper_truth(design, order$g, order$h))
+  replicates <- recovery_replicates(\(seed) {
+    # The classes of the clusters and of their groups are drawn here; simulab
+    # draws the rows of the groups of one class, at that class's shares.
+    layout <- three_level_layout(design, seed)
+    groups <- do.call(rbind, lapply(1:2, \(class) {
+      of_class <- layout$groups_of(class)
+      of_class$group_class <- sample(1:2, nrow(of_class), replace = TRUE, prob = design$group_probabilities[class, ])
+      of_class
+    }))
+    data <- do.call(rbind, lapply(1:2, \(class) {
+      rows <- groups[rep(which(groups$group_class == class), each = design$rows), c("school", "group")]
+      drawn <- as.data.frame(simulab::simulate_lca(nrow(rows), probabilities = probabilities,
+                                                   proportions = design$profile_probabilities[class, ],
+                                                   seed = seed * 10L + class))
+      cbind(rows, drawn[items])
+    }))
+    fit <- multilca(data, items, id = "group", cluster = "school", n_profiles = 2, n_group_classes = 2,
+                    n_cluster_classes = 2, n_starts = 10, seed = 1)
+    estimates <- coef(fit)
+    recovery_replicate(estimates, three_level_intervals(fit), best_truth(estimates, truth_for, orders))
+  })
+  expect_recovered(replicates, names(truth_for(list(p = 1:2, g = 1:2, h = 1:2))),
+                   c("multilca()", "coef.multilpa_three_level()", "confint.multilpa_three_level()"), design)
 })

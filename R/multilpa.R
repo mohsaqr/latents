@@ -1490,6 +1490,12 @@
 #' @param estimator Estimation engine, either `"ml"` (default) for maximum
 #'   likelihood or `"bayes"` for Gibbs sampling of the two-level profile model.
 #'   See Bayesian estimation.
+#' @param cluster,n_cluster_classes Name of a column that groups the `id`
+#'   groups into clusters, a third level above them, and the number of classes
+#'   of clusters (default `2`). Each cluster then belongs to one cluster class,
+#'   which sets how likely each group class is for its groups. An `id` value
+#'   names a group within its cluster, so groups may be numbered from one in
+#'   every cluster. See three-level, which lists the arguments this model takes.
 #' @param ... Additional sampler settings accepted only when
 #'   `estimator = "bayes"`, including `n_chains`, `n_iter`, `burn_in`, `thin`,
 #'   `class_prior`, `group_prior`, `item_prior`, `mean_prior`, `variance_prior`,
@@ -1629,7 +1635,8 @@ multilpa <- function(data, vars, id, n_profiles,
                                                 "sample_size"),
                        subpopulation = NULL, replicate_weights = NULL,
                        replicate_scale = NULL,
-                       estimator = c("ml", "bayes"), ...) {
+                       estimator = c("ml", "bayes"),
+                       cluster = NULL, n_cluster_classes = 2L, ...) {
   if (identical(.latents_match_arg(estimator, c("ml", "bayes"), "estimator"), "bayes")) {
     # Gibbs sampling of the two-level model (R/bayes-gibbs-two-level.R). The
     # arguments the sampler shares with the maximum likelihood engine are
@@ -1656,6 +1663,12 @@ multilpa <- function(data, vars, id, n_profiles,
   # `estimator` chooses the engine above and is no argument of the setup.
   fitting_call <- match.call()
   fitting_call$estimator <- NULL
+  # A third level (R/three-level.R) is fitted by its own engine; the arguments
+  # that engine does not take are refused here, before the sampling design
+  # below reads any of them.
+  if (!is.null(cluster) || !missing(n_cluster_classes)) {
+    .three_level_check_supplied(names(fitting_call)[-1L])
+  }
   # The setup runs as a call of symbols: its head is the function's name and
   # any argument that arrived as a value (through do.call()) is bound to a
   # name first, so a condition raised while validating the input never
@@ -1792,8 +1805,19 @@ multilpa <- function(data, vars, id, n_profiles,
                        weight_scale = c("cluster", "ecluster", "unscaled"),
                        weight_scale_between = c("sample", "unscaled",
                                                 "sample_size"),
-                       .factor_finish = TRUE, .factor_second_pool = FALSE) {
+                       .factor_finish = TRUE, .factor_second_pool = FALSE,
+                       cluster = NULL, n_cluster_classes = 2L) {
   .call <- .call %||% match.call()
+  # Groups in clusters, with a class variable for the clusters
+  # (R/three-level.R): its own engine, with the arguments that engine takes.
+  if (!is.null(cluster)) {
+    .three_level_check_supplied(setdiff(names(.call)[-1L], ".call"))
+    return(.three_level_fit(
+      data, vars, id, cluster, n_profiles, n_group_classes, n_cluster_classes,
+      .latents_match_formal(variance_model), n_starts, max_iter, tol, min_variance,
+      seed, .latents_match_formal(missing), categorical, min_probability,
+      .latents_check_search(search) %||% "kmeans", n_screen, screen_iter, .call))
+  }
   # Observation-level weights and the scaling of the level weights
   # (R/within-weights.R) belong to the two-level profile model; the options
   # that change that model or fit it by another engine are refused first.

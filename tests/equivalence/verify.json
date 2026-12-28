@@ -775,7 +775,18 @@
       "as.data.frame.summary_latents_joint_survival()",
       "get_results.summary_latents_joint_survival()",
       "nobs.latents_survival_mixture()",
-      "simulate.multilpa_known_class()"
+      "simulate.multilpa_known_class()",
+      "as.data.frame.multilpa_three_level()",
+      "coef.multilpa_three_level()",
+      "confint.multilpa_three_level()",
+      "get_results.multilpa_three_level()",
+      "logLik.multilpa_three_level()",
+      "nobs.multilpa_three_level()",
+      "parameter_inference.multilpa_three_level()",
+      "predict.multilpa_three_level()",
+      "simulate.multilpa_three_level()",
+      "summary.multilpa_three_level()",
+      "vcov.multilpa_three_level()"
     ],
     "not_numeric": {
       "simulate.multilpa_cross_level()": "refuses every fit with latents_unsupported_simulation (tests/testthat/test-simulate.R); it returns no numbers",

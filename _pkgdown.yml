@@ -42,6 +42,7 @@ reference:
   - multilpa-options
   - multilca
   - multilevel-random
+  - three-level
   - lta
   - lta-options
   - lta-random-intercept
