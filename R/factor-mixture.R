@@ -1807,7 +1807,7 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
 #' single-group factor or item response model, it lets thresholds, factor
 #' means, loadings, or factor variances differ across profiles.
 #'
-#' @section How to ask for it:
+#' @section Usage:
 #' ```
 #' irt <- fmm(answers, questions, n_profiles = 2, loadings = "equal",
 #'            categorical = questions, seed = 1)

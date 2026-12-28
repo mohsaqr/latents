@@ -19,7 +19,7 @@
 #' assignments agree with known labels, or which candidate model has the lowest
 #' criterion.
 #'
-#' @section How to ask for it:
+#' @section Basic usage:
 #' ```
 #' get_results(fit)
 #' get_results(fit, what = "profile_probabilities")

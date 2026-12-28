@@ -60,7 +60,7 @@
 #' predictors, observed classes, cluster-level membership, or cross-class
 #' equalities.
 #'
-#' @section How to ask for it:
+#' @section Usage:
 #' You turn these options on by passing them to [lta()], as in
 #' `lta(..., measurement = list(occasion = c("y1", "y2")))`.
 #'

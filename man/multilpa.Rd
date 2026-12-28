@@ -544,7 +544,7 @@ independent. You can also choose another two-level model through \code{family},
 or set \code{id = NULL} for a single-level fit.
 }
 
-\section{How to ask for it}{
+\section{Basic usage}{
 
 
 \if{html}{\out{<div class="sourceCode">}}\preformatted{fit <- multilpa(course_engagement, activity, "student",

@@ -47,7 +47,7 @@ utils::globalVariables(c("population", "average", "parameter_label", "low", "hig
 #' Unlike a single fit on one sample, it repeats simulation and refitting
 #' across many draws.
 #'
-#' @section How to ask for it:
+#' @section Basic usage:
 #' Pass a fitted model as `population`, set `reps`, and optionally pass
 #' `n_classes` for enumeration:
 #'

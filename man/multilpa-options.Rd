@@ -25,7 +25,7 @@ within-group and between-group variation, handle non-Gaussian indicators,
 and account for sampling weights or prior constraints.
 }
 
-\section{How to ask for it}{
+\section{Usage}{
 
 Pass the relevant arguments to \code{\link[=multilpa]{multilpa()}}.
 \itemize{

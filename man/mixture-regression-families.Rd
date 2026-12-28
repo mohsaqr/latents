@@ -29,7 +29,7 @@ class model that ignores covariates, these families let class responses
 depend on predictors, longitudinal trajectories, or random effects.
 }
 
-\section{How to ask for it}{
+\section{Usage}{
 
 Pass a family name to \code{family} inside \code{\link[=mixture_regression]{mixture_regression()}}, for example
 \code{mixture_regression(..., family = "binomial")}.

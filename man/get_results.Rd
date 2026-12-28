@@ -57,7 +57,7 @@ assignments agree with known labels, or which candidate model has the lowest
 criterion.
 }
 
-\section{How to ask for it}{
+\section{Basic usage}{
 
 
 \if{html}{\out{<div class="sourceCode">}}\preformatted{get_results(fit)

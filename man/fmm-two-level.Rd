@@ -68,7 +68,7 @@ when clusters fall into distinct classes with their own profile-by-class
 intercepts or thresholds.
 }
 
-\section{How to ask for it}{
+\section{Usage}{
 
 
 \if{html}{\out{<div class="sourceCode">}}\preformatted{fit <- fmm(course_engagement, activity, n_profiles = 2, cluster = "student",

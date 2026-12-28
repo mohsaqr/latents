@@ -26,7 +26,7 @@ single-group factor or item response model, it lets thresholds, factor
 means, loadings, or factor variances differ across profiles.
 }
 
-\section{How to ask for it}{
+\section{Usage}{
 
 
 \if{html}{\out{<div class="sourceCode">}}\preformatted{irt <- fmm(answers, questions, n_profiles = 2, loadings = "equal",

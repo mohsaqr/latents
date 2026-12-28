@@ -29,7 +29,7 @@ probabilities with an equality label, or link an initial and a transition
 probability in one equality set.
 }
 
-\section{How to ask for it}{
+\section{Usage}{
 
 Pass a data frame to \code{constraints} when calling \code{\link[=lca]{lca()}}, \code{\link[=lpa]{lpa()}},
 \code{\link[=mixture_regression]{mixture_regression()}}, or \code{\link[=lta]{lta()}}, as in this example for

@@ -315,7 +315,7 @@
 #' included as an indicator, because here the outcome cannot shift class
 #' definitions.
 #'
-#' @section How to ask for it:
+#' @section Basic usage:
 #' Pass the fitted model `x`, `data`, and `outcome` to `three_step()`, adding
 #' options such as `contrast = "pairs"` when needed:
 #'

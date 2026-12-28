@@ -52,7 +52,7 @@ latent class survival model lets each class have its own regression, and it
 also supports discrete time periods via \code{"discrete_survival"}.
 }
 
-\section{How to ask for it}{
+\section{Usage}{
 
 You switch on a survival mixture by passing a survival \code{family} to
 \code{\link[=mixture_regression]{mixture_regression()}}, as in this example call:

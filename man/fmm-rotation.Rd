@@ -64,7 +64,7 @@ while the single cluster-level factor is not. Exploratory models with
 support rotation.
 }
 
-\section{How to ask for it}{
+\section{Usage}{
 
 Pass a method name or a list with \code{method} and settings to \code{rotation}, as in
 these calls from the Examples:

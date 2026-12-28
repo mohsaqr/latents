@@ -26,7 +26,7 @@
 #' classes of clusters, use `n_group_classes` with `cluster` as described in
 #' [lta-options].
 #'
-#' @section How to ask for it:
+#' @section Usage:
 #' ```
 #' fit <- lta(growth_schools, "score", id = "student", n_profiles = 2, time = "wave",
 #'            variance_model = "equal", cluster = "school",

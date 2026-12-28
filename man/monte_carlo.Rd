@@ -215,7 +215,7 @@ Unlike a single fit on one sample, it repeats simulation and refitting
 across many draws.
 }
 
-\section{How to ask for it}{
+\section{Basic usage}{
 
 Pass a fitted model as \code{population}, set \code{reps}, and optionally pass
 \code{n_classes} for enumeration:

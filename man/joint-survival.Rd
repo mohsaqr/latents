@@ -54,7 +54,7 @@ plain survival mixture, it uses repeated outcome trajectories to form the
 classes.
 }
 
-\section{How to ask for it}{
+\section{Usage}{
 
 
 \if{html}{\out{<div class="sourceCode">}}\preformatted{fit <- mixture_regression(

@@ -568,7 +568,7 @@
 #' Options relax each of these assumptions. They also add covariate effects, a
 #' mover-stayer class, complex survey designs, and Bayesian estimation.
 #'
-#' @section How to ask for it:
+#' @section Basic usage:
 #' Call `lta()` with your indicator columns, unit ID, profile count, and
 #' occasion column:
 #'
@@ -2052,7 +2052,7 @@ plot.multilpa_transitions <-function(x, what = c("transitions", "profiles",
 #' offset. Compared with the simpler model without the intercept, it adds one
 #' person-level random intercept `eta` and free indicator loadings `lambda_d`.
 #'
-#' @section How to ask for it:
+#' @section Usage:
 #' Turn the model on in [lta()] with `random_intercept = TRUE`.
 #'
 #' ```

@@ -25,7 +25,7 @@
 #' simpler model without known classes because you can test whether class
 #' sizes, trajectories, or residual variances stay the same across groups.
 #'
-#' @section How to ask for it:
+#' @section Usage:
 #' Pass `known_class` to [mixture_regression()] together with `id` and
 #' `class_level = "group"`:
 #'

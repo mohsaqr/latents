@@ -161,7 +161,7 @@ ordinal and count indicators using the structured measurement options
 documented in \code{\link[=multilpa]{multilpa()}}.
 }
 
-\section{How to ask for it}{
+\section{Basic usage}{
 
 
 \if{html}{\out{<div class="sourceCode">}}\preformatted{fit <- lca(student_esm, c("time_with_friends", "on_social_media",

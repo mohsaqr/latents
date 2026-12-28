@@ -2007,7 +2007,7 @@
 #' classes, covariances of random effects, residual covariances, or a second
 #' class variable regressed on the first.
 #'
-#' @section How to ask for it:
+#' @section Usage:
 #' ```
 #' fit <- mixture_regression(list(score ~ week, questions ~ week),
 #'                           data = study_hours, n_classes = 2,

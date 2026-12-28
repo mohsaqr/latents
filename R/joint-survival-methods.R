@@ -22,7 +22,7 @@
 #' plain survival mixture, it uses repeated outcome trajectories to form the
 #' classes.
 #'
-#' @section How to ask for it:
+#' @section Usage:
 #' ```
 #' fit <- mixture_regression(
 #'   list(score = score ~ visit, event = Surv(years, died) ~ 1),

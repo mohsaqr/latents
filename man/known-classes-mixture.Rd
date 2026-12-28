@@ -34,7 +34,7 @@ simpler model without known classes because you can test whether class
 sizes, trajectories, or residual variances stay the same across groups.
 }
 
-\section{How to ask for it}{
+\section{Usage}{
 
 Pass \code{known_class} to \code{\link[=mixture_regression]{mixture_regression()}} together with \code{id} and
 \code{class_level = "group"}:

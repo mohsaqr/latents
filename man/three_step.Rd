@@ -290,7 +290,7 @@ included as an indicator, because here the outcome cannot shift class
 definitions.
 }
 
-\section{How to ask for it}{
+\section{Basic usage}{
 
 Pass the fitted model \code{x}, \code{data}, and \code{outcome} to \code{three_step()}, adding
 options such as \code{contrast = "pairs"} when needed:

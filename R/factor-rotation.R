@@ -1546,7 +1546,7 @@
 #' `categorical`, `ordinal`, or `count` indicators and two or more factors also
 #' support rotation.
 #'
-#' @section How to ask for it:
+#' @section Usage:
 #' Pass a method name or a list with `method` and settings to `rotation`, as in
 #' these calls from the Examples:
 #'

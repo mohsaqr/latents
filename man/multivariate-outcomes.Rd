@@ -55,7 +55,7 @@ classes, covariances of random effects, residual covariances, or a second
 class variable regressed on the first.
 }
 
-\section{How to ask for it}{
+\section{Usage}{
 
 
 \if{html}{\out{<div class="sourceCode">}}\preformatted{fit <- mixture_regression(list(score ~ week, questions ~ week),

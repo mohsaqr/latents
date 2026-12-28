@@ -44,7 +44,7 @@ a Gaussian growth mixture, it does not integrate random effects in closed
 form, so it uses numerical integration instead.
 }
 
-\section{How to ask for it}{
+\section{Usage}{
 
 
 \if{html}{\out{<div class="sourceCode">}}\preformatted{fit <- mixture_regression(passed ~ wave, data = passed, n_classes = 2,

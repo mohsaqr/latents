@@ -34,7 +34,7 @@
 #' The model treats observations as independent. For observations nested within
 #' groups, use [multilpa()].
 #'
-#' @section How to ask for it:
+#' @section Basic usage:
 #' ```
 #' fit <- lpa(srl, c("cognitive_strategies", "intrinsic_value",
 #'                   "self_efficacy", "self_regulation", "test_anxiety"),
@@ -575,7 +575,7 @@ lpa <- function(data, vars, n_profiles, ..., known_class = NULL,
 #' ordinal and count indicators using the structured measurement options
 #' documented in [multilpa()].
 #'
-#' @section How to ask for it:
+#' @section Basic usage:
 #' ```
 #' fit <- lca(student_esm, c("time_with_friends", "on_social_media",
 #'                            "tv_video_games", "sports"),

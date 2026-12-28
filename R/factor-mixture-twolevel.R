@@ -2019,7 +2019,7 @@ plot.latents_fmm_two_level <- function(x, main = NULL, subtitle = NULL, ...) {
 #' when clusters fall into distinct classes with their own profile-by-class
 #' intercepts or thresholds.
 #'
-#' @section How to ask for it:
+#' @section Usage:
 #' ```
 #' fit <- fmm(course_engagement, activity, n_profiles = 2, cluster = "student",
 #'            n_group_classes = 2, profile_covariates = "previous_grade",

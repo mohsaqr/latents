@@ -478,7 +478,7 @@ Options relax each of these assumptions. They also add covariate effects, a
 mover-stayer class, complex survey designs, and Bayesian estimation.
 }
 
-\section{How to ask for it}{
+\section{Basic usage}{
 
 Call \code{lta()} with your indicator columns, unit ID, profile count, and
 occasion column:

@@ -32,7 +32,7 @@
 #'   `cluster` for clusters of persons, and `random_membership = TRUE` for a
 #'   two-level latent class growth model.
 #'
-#' @section How to ask for it:
+#' @section Usage:
 #' ```
 #' fit <- multilpa(course_engagement, activity, "student", n_profiles = 2,
 #'                 random_membership = TRUE, n_starts = 2, seed = 1)

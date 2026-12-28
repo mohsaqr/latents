@@ -60,7 +60,7 @@
 #' probabilities for any interval length, including intervals that never appear
 #' directly in the data.
 #'
-#' @section How to ask for it:
+#' @section Usage:
 #' Turn the model on by setting `time_model = "continuous"` and naming the time
 #' column in `time`, as in this example:
 #'

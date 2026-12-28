@@ -959,7 +959,7 @@
 #' independent. You can also choose another two-level model through `family`,
 #' or set `id = NULL` for a single-level fit.
 #'
-#' @section How to ask for it:
+#' @section Basic usage:
 #' ```
 #' fit <- multilpa(course_engagement, activity, "student",
 #'                 n_profiles = 2, n_group_classes = 2, n_starts = 4,
@@ -3126,7 +3126,7 @@ multilpa <- function(data, vars, id, n_profiles,
 #' within-group and between-group variation, handle non-Gaussian indicators,
 #' and account for sampling weights or prior constraints.
 #'
-#' @section How to ask for it:
+#' @section Usage:
 #' Pass the relevant arguments to [multilpa()].
 #'
 #' * `categorical`, `ordinal`, `count`, `local_dependence`, and

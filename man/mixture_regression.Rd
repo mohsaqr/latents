@@ -450,7 +450,7 @@ classes with \code{common}, or attach membership to a whole unit instead of each
 row using \code{class_level}.
 }
 
-\section{How to ask for it}{
+\section{Basic usage}{
 
 
 \if{html}{\out{<div class="sourceCode">}}\preformatted{fit <- mixture_regression(score ~ hours, data = study_hours, n_classes = 2,

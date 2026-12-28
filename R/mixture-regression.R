@@ -24,7 +24,7 @@
 #' classes with `common`, or attach membership to a whole unit instead of each
 #' row using `class_level`.
 #'
-#' @section How to ask for it:
+#' @section Basic usage:
 #' ```
 #' fit <- mixture_regression(score ~ hours, data = study_hours, n_classes = 2,
 #'                           n_starts = 3, seed = 1)
@@ -2107,7 +2107,7 @@ mixture_regression <- function(formula, data, n_classes,
 #' class model that ignores covariates, these families let class responses
 #' depend on predictors, longitudinal trajectories, or random effects.
 #'
-#' @section How to ask for it:
+#' @section Usage:
 #' Pass a family name to `family` inside [mixture_regression()], for example
 #' `mixture_regression(..., family = "binomial")`.
 #'

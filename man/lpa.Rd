@@ -154,7 +154,7 @@ The model treats observations as independent. For observations nested within
 groups, use \code{\link[=multilpa]{multilpa()}}.
 }
 
-\section{How to ask for it}{
+\section{Basic usage}{
 
 
 \if{html}{\out{<div class="sourceCode">}}\preformatted{fit <- lpa(srl, c("cognitive_strategies", "intrinsic_value",

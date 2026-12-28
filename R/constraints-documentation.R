@@ -21,7 +21,7 @@
 #' probabilities with an equality label, or link an initial and a transition
 #' probability in one equality set.
 #'
-#' @section How to ask for it:
+#' @section Usage:
 #' Pass a data frame to `constraints` when calling [lca()], [lpa()],
 #' [mixture_regression()], or [lta()], as in this example for
 #' [mixture_regression()]:

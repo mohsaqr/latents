@@ -60,7 +60,7 @@ it separates the zero-versus-positive process from the positive amounts, and
 it lets person-level deviations correlate across the two parts.
 }
 
-\section{How to ask for it}{
+\section{Usage}{
 
 
 \if{html}{\out{<div class="sourceCode">}}\preformatted{fit <- mixture_regression(hours ~ week, data = use, n_classes = 2,

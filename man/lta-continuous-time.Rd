@@ -48,7 +48,7 @@ probabilities for any interval length, including intervals that never appear
 directly in the data.
 }
 
-\section{How to ask for it}{
+\section{Usage}{
 
 Turn the model on by setting \code{time_model = "continuous"} and naming the time
 column in \code{time}, as in this example:

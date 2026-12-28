@@ -41,7 +41,7 @@ two-level latent class growth model.
 }
 }
 
-\section{How to ask for it}{
+\section{Usage}{
 
 
 \if{html}{\out{<div class="sourceCode">}}\preformatted{fit <- multilpa(course_engagement, activity, "student", n_profiles = 2,

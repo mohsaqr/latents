@@ -24,7 +24,7 @@ offset. Compared with the simpler model without the intercept, it adds one
 person-level random intercept \code{eta} and free indicator loadings \code{lambda_d}.
 }
 
-\section{How to ask for it}{
+\section{Usage}{
 
 Turn the model on in \code{\link[=lta]{lta()}} with \code{random_intercept = TRUE}.
 
