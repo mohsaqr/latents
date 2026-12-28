@@ -306,6 +306,12 @@ utils::globalVariables(c("cluster_class", "probability"))
                              tol, min_variance, seed, missing, categorical,
                              min_probability, search, n_screen, screen_iter, call) {
   .latents_check_data_frame(data, call[["data"]])
+  if (is.null(id)) {
+    stop(errorCondition(paste(
+      "`cluster` names a third level above the `id` groups, and this call has no",
+      "`id`. For rows in groups alone, name the groups in `id` of `multilpa()` or",
+      "`multilca()`."), class = "latents_bad_argument", call = NULL))
+  }
   .latents_require(
     "`vars` must be a character vector of column names" = is.character(vars),
     "`id` must be a single column name" = is.character(id) && length(id) == 1L,

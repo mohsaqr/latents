@@ -741,14 +741,17 @@ confint.multilpa_three_level <- function(object, parm, level = 0.95,
 }
 
 #' @noRd
+#' @param data Unused: the fit carries its data. It stands second, as in the
+#'   generic, so that arguments given by position mean what they mean there.
 #' @return A data frame with one row a natural parameter: its estimate,
 #'   standard error, interval and, for a mean, its statistic and p-value.
 #' @export
 parameter_inference.multilpa_three_level <- function(
-    x, level = 0.95, step = 1e-4, vcov_type = c("observed", "robust", "opg"),
+    x, data = NULL, level = 0.95, step = 1e-4,
+    vcov_type = c("observed", "robust", "opg"),
     adjust = .multilpa_p_adjust_methods, ...) {
   .multilpa_reject_extra_arguments(
-    list(...), "parameter_inference()",
+    c(if (!is.null(data)) list(data = data), list(...)), "parameter_inference()",
     "A three-level model takes `level`, `step`, `vcov_type` and `adjust`.")
   .mixture_require_level(level)
   vcov_type <- .latents_match_formal(vcov_type)

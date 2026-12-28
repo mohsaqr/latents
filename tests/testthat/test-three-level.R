@@ -172,6 +172,11 @@ test_that("arguments the three-level model does not take are refused by class", 
   expect_error(multilpa(three_level_example, c("y1", "y2"), id = "class", cluster = "class",
                         n_profiles = 2), class = "latents_bad_data")
   expect_error(refuse(n_cluster_classes = 0), class = "latents_bad_argument")
+  # Without groups there is no third level: lpa() and lca() say what to do.
+  expect_error(lpa(three_level_example, c("y1", "y2"), n_profiles = 2, cluster = "school"),
+               regexp = "no\\s+`id`", class = "latents_bad_argument")
+  expect_error(multilpa(three_level_example, c("y1", "y2"), id = NULL, n_profiles = 2,
+                        cluster = "school"), class = "latents_bad_argument")
   # A missing identifier is refused with the name of its column.
   holes <- three_level_example
   holes$school[[7L]] <- NA
@@ -280,6 +285,14 @@ test_that("parameter_inference() gives the table of the other models, three ways
   # The three agree in size on data drawn from the model.
   expect_lt(max(abs(log(robust$standard_error / table$standard_error))), log(1.6))
   expect_error(parameter_inference(fit, boundary = "fix"), class = "latents_bad_argument")
+  # The method's arguments stand where the generic has them, so R CMD check
+  # finds them consistent and a second argument by position is `data`.
+  generic <- names(formals(parameter_inference))
+  method <- names(formals(
+    asNamespace("latents")[["parameter_inference.multilpa_three_level"]]))
+  shared <- seq_len(which(method == "...") - 1L)
+  expect_identical(method[shared], generic[shared])
+  expect_error(parameter_inference(fit, three_level_example), class = "latents_bad_argument")
 })
 
 test_that("inference is refused for a fit that did not converge", {
