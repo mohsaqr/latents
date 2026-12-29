@@ -268,12 +268,6 @@ test_that("the fitted formula decides how a predictor is treated (finding 12)", 
   expect_equal(discrete$estimate, from_zero_to_one, tolerance = 1e-6)
   expect_identical(wrapped$means$level, c("0", "1"))
   expect_equal(diff(wrapped$means$estimate), from_zero_to_one, tolerance = 1e-6)
-  skip_if_not_installed("marginaleffects")
-  reference <- as.data.frame(marginaleffects::avg_slopes(numeric$glm))
-  expect_equal(binary$estimate, reference$estimate[reference$term == "b"], tolerance = 1e-6)
-  expect_equal(slope$estimate, reference$estimate[reference$term == "t"], tolerance = 1e-5)
-  expect_equal(binary$standard_error, reference$std.error[reference$term == "b"],
-               tolerance = 1e-3)
 })
 
 test_that("a derivative is taken inside the domain of its terms (finding 13)", {

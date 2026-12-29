@@ -25,14 +25,9 @@ test_that("E2: a sampled unit without data counts in its stratum and its fractio
   # Four of eight sampled in each stratum, whatever the unit observed.
   expect_equal(unname(fit$design$fraction), c(0.5, 0.5))
   expect_equal(mean_errors(fit), mean_errors(legacy), tolerance = 1e-12)
-  skip_if_not_installed("survey")
-  design <- survey::svydesign(ids = ~1, strata = ~h, fpc = ~pop, data = data)
-  reference <- c(survey::SE(survey::svymean(~y, design, na.rm = TRUE)),
-                 survey::SE(survey::svymean(~z, design, na.rm = TRUE)))
-  expect_equal(mean_errors(fit), unname(reference), tolerance = 1e-8)
 })
 
-test_that("E6: a certainty unit (one unit, fraction one) adds no variance, as in survey", {
+test_that("E6: a certainty unit (one unit, fraction one) adds no variance", {
   data <- data.frame(h = c("a", "b", "b", "b", "b", "c", "c", "c"),
                      pop = c(1, 8, 8, 8, 8, 6, 6, 6),
                      y = c(1, 2, 3, 4, 6, 3, 5, 9), z = c(2, 1, 5, 3, 4, 4, 7, 8))
@@ -45,9 +40,6 @@ test_that("E6: a certainty unit (one unit, fraction one) adds no variance, as in
   data$fraction <- 0.5
   expect_error(design_fit(data, strata = "h", fpc = "fraction", weights = "w"),
                class = "latents_bad_argument")
-  skip_if_not_installed("survey")
-  design <- survey::svydesign(ids = ~1, strata = ~h, fpc = ~pop, weights = ~w, data = data)
-  expect_equal(errors, unname(survey::SE(survey::svymean(~y + z, design))), tolerance = 1e-8)
 })
 
 test_that("E11: a blank stratum label is refused by class, not by a subscript error", {

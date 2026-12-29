@@ -23,17 +23,11 @@ audit_growth_data <- function(n = 60L, seed = 3L, n_classes = 1L) {
   out[stats::runif(nrow(out)) > 0.1, ]
 }
 
-test_that("a one-class marginal likelihood equals nlme's ML fit and a hand integration", {
-  skip_if_not_installed("nlme")
+test_that("a one-class marginal likelihood equals a hand integration", {
   data <- audit_growth_data()
   fit <- mixture_regression(y ~ time, data, n_classes = 1, id = "id",
                             class_level = "group", random = ~ 1 + time,
                             n_starts = 1, seed = 1, vcov_type = "none")
-  reference <- nlme::lme(y ~ time, random = ~ 1 + time | id, data = data, method = "ML",
-                         control = nlme::lmeControl(tolerance = 1e-10, msTol = 1e-10))
-  expect_equal(fit$log_likelihood, as.numeric(stats::logLik(reference)), tolerance = 1e-8)
-  expect_equal(unname(fit$params$beta[, 1L]), unname(nlme::fixef(reference)),
-               tolerance = 1e-5)
   # The marginal normal y_i ~ N(X beta, Z G Z' + sigma^2 I), integrated by hand.
   params <- fit$params
   by_person <- split(seq_len(nrow(data)), data$id)

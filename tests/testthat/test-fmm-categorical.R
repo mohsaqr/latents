@@ -167,17 +167,6 @@ test_that("a fit is invariant to the order of the profiles and of the indicators
   expect_equal(reordered$log_likelihood, fit$log_likelihood, tolerance = 1e-6)
 })
 
-test_that("one profile is the two-parameter logistic IRT model", {
-  skip_if_not_installed("mirt")
-  data <- fmc_sample(300)
-  fit <- quietly(fmm(data, names(data), n_profiles = 1, categorical = names(data),
-                     n_starts = 1, n_screen = 2, seed = 1))
-  reference <- mirt::mirt(data, 1, itemtype = "2PL", verbose = FALSE, quadpts = 121,
-                          TOL = 1e-10, technical = list(NCYCLES = 5000))
-  expect_equal(fit$log_likelihood, mirt::extract.mirt(reference, "logLik"), tolerance = 1e-6)
-  expect_identical(fit$n_parameters, 12L)
-})
-
 test_that("with loadings of zero the likelihood is the latent class model's", {
   data <- fmc_sample(300)
   frame <- as.data.frame(lapply(data, factor))

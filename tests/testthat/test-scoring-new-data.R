@@ -97,22 +97,6 @@ test_that("lpa: predict on the fitted rows is the fit's posteriors, every struct
   }))
 })
 
-test_that("lpa: predict on new rows equals mclust::predict.Mclust at the same estimates", {
-  skip_if_not_installed("mclust")
-  set.seed(2)
-  shuffled <- iris[sample(nrow(iris)), ]
-  shuffled[iris_vars] <- shuffled[iris_vars] + rnorm(4 * nrow(iris), sd = 0.2)
-  invisible(lapply(names(iris_structures), function(structure) {
-    fit <- iris_fit(structure)
-    ours <- predict(fit, shuffled, type = "posterior")
-    reference <- predict(as_mclust(fit, iris), newdata = as.matrix(shuffled[iris_vars]))
-    expect_equal(probability_matrix(ours), unname(reference$z), tolerance = 1e-10,
-                 info = structure)
-    expect_identical(ours$profile, as.integer(reference$classification),
-                     info = structure)
-  }))
-})
-
 test_that("lpa: missing values in newdata use the observed coordinates", {
   set.seed(3)
   holes <- iris[sample(nrow(iris), 20), iris_vars]

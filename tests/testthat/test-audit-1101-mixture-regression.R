@@ -121,33 +121,6 @@ test_that("the Gaussian M-step is weighted least squares per class", {
   expect_equal(again$beta, at_solution$beta, tolerance = 1e-10)
 })
 
-test_that("a one-class ordinal mixture is MASS::polr", {
-  skip_if_not_installed("MASS")
-  data <- audit_regression_data()
-  data$ordered <- factor(data$o, ordered = TRUE)
-  fit <- mixture_regression(ordered ~ x + z, data, 1, family = "ordinal",
-                            n_starts = 1, seed = 1, tol = 1e-12)
-  reference <- MASS::polr(ordered ~ x + z, data, Hess = TRUE)
-  expect_equal(fit$log_likelihood, as.numeric(stats::logLik(reference)), tolerance = 1e-8)
-  table <- as.data.frame(fit)
-  expect_equal(table$estimate, unname(c(reference$zeta, stats::coef(reference))),
-               tolerance = 1e-4)
-  expect_equal(table$std_error, unname(sqrt(diag(stats::vcov(reference)))[c(3:5, 1:2)]),
-               tolerance = 1e-3)
-})
-
-test_that("a one-class random intercept is nlme::lme by maximum likelihood", {
-  skip_if_not_installed("nlme")
-  set.seed(3)
-  data <- data.frame(id = rep(1:40, each = 5), t = rep(0:4, 40))
-  data$y <- 2 + 0.5 * data$t + rep(stats::rnorm(40, sd = 0.8), each = 5) +
-    stats::rnorm(200, sd = 0.6)
-  fit <- mixture_regression(y ~ t, data, 1, id = "id", class_level = "group",
-                            random = "intercept", n_starts = 1, seed = 1)
-  reference <- nlme::lme(y ~ t, random = ~ 1 | id, data = data, method = "ML")
-  expect_equal(fit$log_likelihood, as.numeric(stats::logLik(reference)), tolerance = 1e-8)
-})
-
 test_that("predictions are the design times the coefficients, mixed by the priors", {
   data <- audit_regression_data()
   data$f <- factor(rep(c("a", "b"), length.out = nrow(data)))

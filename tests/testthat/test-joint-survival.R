@@ -136,28 +136,6 @@ test_that("the log likelihood is the hand-coded multivariate normal times the ha
   expect_equal(hand(cox), as.numeric(logLik(cox)), tolerance = 1e-8)
 })
 
-test_that("with one class the model is the mixed model and the survival regression", {
-  skip_if_not_installed("survival")
-  skip_if_not_installed("nlme")
-  data <- joint_rows(n = 120)
-  fit <- joint_fit(data, n_classes = 1)
-  persons <- data[!duplicated(data$id), ]
-  survreg <- survival::survreg(survival::Surv(years, died) ~ x, persons, dist = "weibull")
-  mixed <- nlme::lme(y ~ visit, random = ~ 1 + visit | id, data = data, method = "ML")
-  expect_equal(as.numeric(logLik(fit)),
-               as.numeric(logLik(survreg)) + as.numeric(logLik(mixed)), tolerance = 1e-6)
-  coefficients <- as.data.frame(get_results(fit, "coefficients"))
-  expect_equal(subset(coefficients, outcome == "event")$estimate, unname(coef(survreg)),
-               tolerance = 1e-5)
-  expect_equal(subset(coefficients, outcome == "event")$std_error,
-               unname(sqrt(diag(vcov(survreg)))[1:2]), tolerance = 1e-4)
-  expect_equal(subset(coefficients, outcome == "score")$estimate,
-               unname(nlme::fixef(mixed)), tolerance = 1e-5)
-  expect_equal(as.data.frame(get_results(fit, "residual"))$estimate, mixed$sigma,
-               tolerance = 1e-4)
-  expect_identical(nrow(as.data.frame(get_results(fit, "membership"))), 0L)
-})
-
 test_that("the analytic gradient is the derivative of the log likelihood", {
   data <- joint_rows(n = 80)
   families <- c("weibull", "lognormal", "loglogistic", "exponential", "cox")

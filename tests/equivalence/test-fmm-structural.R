@@ -786,7 +786,7 @@ test_that("nobs() is the number of observations Mplus counts", {
 # does not declare, so it stands here, outside the built package.
 
 test_that("a data.table is read as the plain data frame of the same rows", {
-  skip_if_not_installed("data.table")
+  skip_without_reference("data.table")
   covers <- "fmm()"
   same_call <- "independent: the same call on the plain data frame (self-consistency)"
   fit <- fmm(data.table::as.data.table(fs_mimic), fs_vars, n_profiles = 2, n_starts = 9,

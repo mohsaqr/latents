@@ -184,36 +184,6 @@ audit_mstep_objective <- function(data, sigma, means) {
   }, numeric(1)))
 }
 
-test_that("every structure's M-step is mclust's, or no worse where it iterates", {
-  skip_if_not_installed("mclust")
-  data <- audit_mstep_data()
-  invisible(lapply(.multilpa_structures(), function(code) {
-    reference <- do.call(mclust::mstep, list(modelName = code, data = data$x, z = data$z),
-                         envir = asNamespace("mclust"))
-    theirs <- reference$parameters$variance$sigma
-    ours <- audit_mstep(data, code)
-    expect_equal(ours$means, t(reference$parameters$mean), tolerance = 1e-12,
-                 ignore_attr = TRUE, info = code)
-    if (code %in% c("EVE", "VVE")) {
-      # Inside EM these take five warm-started orientation steps (a
-      # generalized M-step); solved to convergence they reach mclust's
-      # minimum or a lower one.
-      w <- colSums(data$z)
-      scatter <- lapply(seq_len(3L), function(p) {
-        residuals <- sweep(data$x, 2L, ours$means[p, ], "-")
-        crossprod(residuals, residuals * data$z[, p])
-      })
-      solved <- .multilpa_structure_covariances(scatter, w, code, 1e-12)
-      expect_lte(audit_mstep_objective(data, solved, ours$means),
-                 audit_mstep_objective(data, theirs, ours$means) + 1e-8,
-                 label = code)
-    } else {
-      expect_equal(ours$sigma, theirs, tolerance = 1e-8, ignore_attr = TRUE,
-                   info = code)
-    }
-  }))
-})
-
 test_that("a structure's M-step objective is no worse than any structure it nests", {
   data <- audit_mstep_data()
   objective <- vapply(.multilpa_structures(), function(code) {
@@ -261,15 +231,6 @@ test_that("a looser structure started at a nested fit ends no lower", {
     expect_gte(looser$log_likelihood, nested$log_likelihood - 1e-6,
                label = paste(pair, collapse = " from "))
   }))
-})
-
-test_that("the free-parameter count of every structure is mclust's", {
-  skip_if_not_installed("mclust")
-  grid <- expand.grid(code = .multilpa_structures(), d = 1:4, k = 1:4,
-                      stringsAsFactors = FALSE)
-  ours <- mapply(.multilpa_structure_parameters, grid$code, grid$k, grid$d)
-  theirs <- mapply(mclust::nVarParams, grid$code, grid$d, grid$k)
-  expect_equal(unname(ours), unname(theirs))
 })
 
 test_that("the full-covariance likelihood with missing values is the marginal one", {

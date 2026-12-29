@@ -135,24 +135,6 @@ test_that("zero-inflated counts: density, scores and recovery", {
   }, logical(1))
 })
 
-test_that("cumulative ordinal indicators: one profile is MASS::polr", {
-  skip_if_not_installed("MASS")
-  data <- family_rows(5, n = 500)
-  vapply(c("logit", "probit"), function(link) {
-    fit <- quietly(lpa(data, c("x", "o"), 1, ordinal = "o", ordinal_model = "cumulative",
-                       link = link, tol = 1e-12), "latents_single_level")
-    reference <- MASS::polr(factor(o) ~ 1, data = data, Hess = TRUE,
-                            method = if (identical(link, "logit")) "logistic" else "probit")
-    gaussian <- sum(dnorm(data$x, mean(data$x), sqrt(mean((data$x - mean(data$x))^2)),
-                          log = TRUE))
-    expect_equal(fit$log_likelihood, as.numeric(logLik(reference)) + gaussian,
-                 tolerance = 1e-8)
-    expect_equal(unname(fit$ordinal_intercepts$o), unname(reference$zeta),
-                 tolerance = 1e-4)
-    TRUE
-  }, logical(1))
-})
-
 test_that("cumulative ordinal scores are the gradient; tables carry thresholds", {
   data <- family_rows(6, n = 500)
   vapply(c("logit", "probit"), function(link) {

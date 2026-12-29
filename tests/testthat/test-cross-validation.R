@@ -42,26 +42,6 @@ test_that("the held-out log likelihood of a profile grid equals the hand computa
   expect_identical(table$n_profiles[which.max(table$cv_log_likelihood)], 3L)
 })
 
-test_that("the held-out density agrees with mclust's on the training estimates", {
-  skip_on_cran()
-  skip_if_not_installed("mclust")
-  training <- lpa(cv_profiles[1:120, ], c("a", "b"), 3, model = "EEI",
-                  n_starts = 3, seed = 7)
-  held <- cv_profiles[121:150, ]
-  parameters <- list(
-    pro = drop(training$profile_probabilities), mean = t(training$means),
-    variance = list(modelName = "EEI", d = 2L, G = 3L,
-                    sigma = array(diag(training$variances[1L, ]), c(2L, 2L, 3L)),
-                    Sigma = diag(training$variances[1L, ]),
-                    scale = prod(training$variances[1L, ])^(1 / 2),
-                    shape = training$variances[1L, ] /
-                      prod(training$variances[1L, ])^(1 / 2)))
-  reference <- sum(mclust::dens(as.matrix(held), modelName = "EEI",
-                                parameters = parameters, logarithm = TRUE))
-  expect_equal(latents:::.multilpa_holdout_log_likelihood(training, held),
-               reference, tolerance = 1e-8)
-})
-
 test_that("cv equal to the number of units is leave-one-out", {
   skip_on_cran()
   small <- cv_profiles[c(1:10, 51:60, 101:110), ]

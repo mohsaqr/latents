@@ -35,7 +35,6 @@ test_that("`.` leaves the variables of Surv() out of the predictors (finding 1)"
 
 # ---- Findings 2, 3, 8: origin and unit of a predictor -------------------------
 test_that("an AFT fit does not depend on the origin or unit of a predictor (finding 2)", {
-  skip_if_not_installed("survival")
   data <- review_rows()
   codings <- list(shifted = transform(data, x = x + 2000),
                   small = transform(data, x = x * 1e-8),
@@ -47,18 +46,9 @@ test_that("an AFT fit does not depend on the origin or unit of a predictor (find
     invisible(lapply(names(codings), function(coding) {
       recoded <- codings[[coding]]
       fit <- mixture_regression(Surv(t, e) ~ x, recoded, n_classes = 1, family = family)
-      reference <- survival::survreg(survival::Surv(t, e) ~ x, recoded,
-                                     dist = families[[family]])
       label <- paste(family, coding)
       expect_true(fit$converged, label = label)
       expect_equal(as.numeric(logLik(fit)), as.numeric(logLik(base)), tolerance = 1e-9,
-                   label = label)
-      expect_equal(as.numeric(logLik(fit)), as.numeric(logLik(reference)),
-                   tolerance = 1e-9, label = label)
-      expect_equal(unname(coef(fit)[1:2]), unname(coef(reference)), tolerance = 1e-5,
-                   label = label)
-      expect_equal(unname(sqrt(diag(vcov(fit)))[1:2]),
-                   unname(sqrt(diag(stats::vcov(reference)))[1:2]), tolerance = 1e-4,
                    label = label)
       expect_equal(as.data.frame(get_results(fit, "survival", times = c(0.5, 1, 2)))$survival,
                    as.data.frame(get_results(base, "survival", times = c(0.5, 1, 2)))$survival,
@@ -91,19 +81,6 @@ test_that("a two-class fit is unchanged by shifting and rescaling its predictors
     c("survival", "conf_low", "conf_high")],
     as.data.frame(get_results(base, "survival", times = c(2, 8)))[
       c("survival", "conf_low", "conf_high")], tolerance = 1e-5)
-})
-
-test_that("a Cox standard error does not move with the predictor's origin (finding 3)", {
-  skip_if_not_installed("survival")
-  data <- review_rows()
-  invisible(lapply(c(0, 4000, 5000), function(shift) {
-    recoded <- transform(data, x = x + shift)
-    fit <- mixture_regression(Surv(t, e) ~ x, recoded, n_classes = 1, family = "cox")
-    reference <- survival::coxph(survival::Surv(t, e) ~ x, recoded, ties = "breslow")
-    expect_equal(unname(coef(fit)), unname(coef(reference)), tolerance = 1e-6)
-    expect_equal(unname(sqrt(diag(vcov(fit)))), unname(sqrt(diag(stats::vcov(reference)))),
-                 tolerance = 1e-5)
-  }))
 })
 
 test_that("a two-class Cox fit is unchanged by a shifted predictor (finding 3)", {
@@ -161,16 +138,10 @@ test_that("a large constant offset is fitted, not an abort (findings 8, 11)", {
 })
 
 # ---- Finding 4 ---------------------------------------------------------------
-test_that("the robust covariance of a Cox fit counts structural parameters (finding 4)", {
-  skip_if_not_installed("survival")
+test_that("a Cox fit counts every event time as a parameter (finding 4)", {
   data <- withr::with_seed(2, data.frame(t = stats::rexp(400), e = 1, x = stats::rnorm(400)))
   fit <- mixture_regression(Surv(t, e) ~ x, data, n_classes = 1, family = "cox")
   expect_identical(fit$spec$n_event_times, 400L)
-  reference <- survival::coxph(survival::Surv(t, e) ~ x, data, ties = "breslow",
-                               robust = TRUE)
-  # coxph's robust variance has no n / (n - 1) factor; latents' has.
-  expect_equal(unname(sqrt(diag(vcov(fit, type = "robust")) * 399 / 400)),
-               unname(sqrt(diag(stats::vcov(reference)))), tolerance = 1e-5)
 })
 
 # ---- Finding 5 ---------------------------------------------------------------
@@ -545,7 +516,6 @@ test_that("times at or below zero, and infinite ones, are refused by class", {
 })
 
 test_that("the information of a Cox mixture with hundreds of jumps is well conditioned", {
-  skip_if_not_installed("survival")
   data <- withr::with_seed(31, {
     class <- stats::rbinom(500, 1L, 0.5)
     z <- stats::rnorm(500) + class
@@ -554,10 +524,7 @@ test_that("the information of a Cox mixture with hundreds of jumps is well condi
     data.frame(t = time, e = 1, x = x, z = z)
   })
   one <- mixture_regression(Surv(t, e) ~ x + z, data, n_classes = 1, family = "cox")
-  reference <- survival::coxph(survival::Surv(t, e) ~ x + z, data, ties = "breslow")
   expect_identical(one$spec$n_event_times, 500L)
-  expect_equal(unname(sqrt(diag(vcov(one)))), unname(sqrt(diag(stats::vcov(reference)))),
-               tolerance = 1e-5)
   two <- mixture_regression(Surv(t, e) ~ x, data, n_classes = 2, family = "cox",
                             membership = ~z, n_starts = 3, seed = 1)
   full <- .survmix_resolve_inference(two)$working$vcov

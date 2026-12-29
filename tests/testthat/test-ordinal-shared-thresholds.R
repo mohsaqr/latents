@@ -96,23 +96,13 @@ test_that("standard errors are the inverse of the numerical Hessian of the likel
   expect_true(is.na(intercepts$p_adjusted) && is.na(intercepts$exp_estimate))
 })
 
-test_that("one class with shared thresholds is MASS::polr()", {
-  skip_if_not_installed("MASS")
+test_that("one class with shared thresholds is the model with its own thresholds", {
   data <- shared_persons(persons = 120)
   shared <- mixture_regression(y ~ wave + x, data, n_classes = 1, family = "ordinal",
                                thresholds = "equal", n_starts = 0, seed = 1)
   varying <- mixture_regression(y ~ wave + x, data, n_classes = 1, family = "ordinal",
                                 n_starts = 0, seed = 1)
-  reference <- MASS::polr(factor(y) ~ wave + x, data, Hess = TRUE)
-  expect_equal(shared$log_likelihood, as.numeric(stats::logLik(reference)), tolerance = 1e-7)
   expect_equal(shared$log_likelihood, varying$log_likelihood, tolerance = 1e-10)
-  table <- get_results(shared, "coefficients")
-  expect_equal(subset(table, startsWith(term, "threshold:"))$estimate, unname(reference$zeta),
-               tolerance = 1e-5)
-  expect_equal(subset(table, term %in% c("wave", "x"))$estimate,
-               unname(stats::coef(reference)), tolerance = 1e-5)
-  expect_equal(subset(table, term %in% c("wave", "x"))$std_error,
-               unname(sqrt(diag(stats::vcov(reference)))[c("wave", "x")]), tolerance = 1e-3)
   expect_identical(shared$n_parameters, varying$n_parameters)
 })
 

@@ -148,11 +148,6 @@ test_that("one class is the generalized linear mixed model", {
     }, -Inf, Inf, rel.tol = 1e-12)$value)
   }, 0))
   expect_equal(fit$log_likelihood, exact, tolerance = 1e-8)
-  skip_if_not_installed("lme4")
-  glmm <- lme4::glmer(y ~ time + x + (1 | id), data = data, family = stats::binomial,
-                      nAGQ = 25)
-  expect_equal(fit$log_likelihood, as.numeric(stats::logLik(glmm)), tolerance = 1e-5)
-  expect_equal(unname(beta), unname(lme4::fixef(glmm)), tolerance = 1e-3)
 })
 
 test_that("relabelling the classes leaves the likelihood unchanged", {

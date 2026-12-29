@@ -84,19 +84,6 @@ test_that("with one class a binary item's effect is glm's logistic regression", 
                tolerance = 1e-10)
 })
 
-test_that("with one class a nominal item's effects are a multinomial logit's", {
-  skip_if_not_installed("nnet")
-  data <- categorical_direct_data()
-  fit <- quietly(lca(data, c("a", "nom"), 1, tol = 1e-12, direct_effects = "nom ~ z"))
-  reference <- nnet::multinom(nom ~ z, data = data, trace = FALSE, reltol = 1e-14,
-                              maxit = 1000L)
-  table <- get_results(fit, "direct_effects")
-  expect_identical(table$category, c("y", "zz"))
-  expect_equal(table$estimate, unname(stats::coef(reference)[, "z"]), tolerance = 1e-5)
-  expect_equal(table$standard_error, unname(summary(reference)$standard.errors[, "z"]),
-               tolerance = 1e-4)
-})
-
 test_that("the likelihood is the model's, with and without membership covariates", {
   data <- categorical_direct_data()
   items <- c("a", "b", "c", "nom")

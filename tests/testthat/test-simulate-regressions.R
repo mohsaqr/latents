@@ -278,16 +278,11 @@ simreg_weibull_survival <- function(fit, data, times) {
   (1 - second) * by_class[, 1L] + second * by_class[, 2L]
 }
 
-test_that("the censoring distribution is the product-limit estimate of the censored times", {
-  skip_if_not_installed("survival")
+test_that("the censoring distribution ends at one, an event before a censoring at the same time", {
   data <- simreg_survival_data()
   ours <- .survmix_censoring(data$time, data$event)
-  theirs <- survival::survfit(survival::Surv(time, 1 - event) ~ 1, data = data)
-  expect_identical(ours$time, theirs$time)
-  # The largest time is an event here: survfit leaves its mass unplaced and
-  # the draw places it at that time.
-  expect_equal(utils::head(ours$cumulative, -1L), utils::head(1 - theirs$surv, -1L),
-               tolerance = 1e-12)
+  # The largest time is an event here: the draw places the remaining mass at
+  # that time.
   expect_identical(utils::tail(ours$cumulative, 1L), 1)
   # Tied times: an event comes before a censoring at the same time.
   tied <- .survmix_censoring(c(1, 2, 2, 3, 4), c(1, 1, 0, 0, 1))

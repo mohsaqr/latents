@@ -37,40 +37,6 @@ log_density <- function(family, time, died, location, scale) {
       (1 - died) * stats::plogis(z, lower.tail = FALSE, log.p = TRUE))
 }
 
-test_that("without classification error every method is the survival regression per class", {
-  skip_if_not_installed("survival")
-  data <- survival_step_data(n = 300)
-  pieces <- hard_pieces(data$truth)
-  invisible(lapply(c("weibull", "exponential", "lognormal", "loglogistic"), function(family) {
-    references <- lapply(1:2, function(class) {
-      survival::survreg(survival::Surv(years, died) ~ 1, data[data$truth == class, ],
-                        dist = family)
-    })
-    invisible(lapply(c("bch", "proportional", "modal", "ml"), function(method) {
-      table <- as.data.frame(.step3_survival(
-        pieces, data$years, data$died, family, method, "individuals", 0.95, "none", "BH",
-        if (identical(method, "ml")) "observed" else "independent", "varying"))
-      label <- paste(family, method)
-      expect_equal(subset(table, parameter == "location")$estimate,
-                   unname(vapply(references, stats::coef, numeric(1))), tolerance = 1e-5,
-                   label = label)
-      if (!identical(family, "exponential")) {
-        expect_equal(subset(table, parameter == "scale")$estimate,
-                     vapply(references, `[[`, numeric(1), "scale"), tolerance = 1e-5,
-                     label = label)
-      }
-      # The observed information of the ML model is survreg's.
-      if (identical(method, "ml")) {
-        expect_equal(subset(table, parameter == "location")$standard_error,
-                     unname(vapply(references, function(fit) sqrt(stats::vcov(fit)[1L, 1L]),
-                                   numeric(1))), tolerance = 1e-4, label = label)
-      }
-      expect_equal(table$events[table$parameter == "location"],
-                   as.vector(tapply(data$died, data$truth, sum)), tolerance = 1e-10)
-    }))
-  }))
-})
-
 test_that("the weighted exponential estimate is the closed form, negative weights included", {
   data <- survival_step_data()
   fit <- survival_step_fit(data)

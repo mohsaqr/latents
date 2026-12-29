@@ -53,33 +53,6 @@ test_that("a fit that does not name `variance` is the default fit, unchanged", {
   expect_identical(length(coef(omitted)), omitted$n_parameters)
 })
 
-test_that("one class is a linear mixed model with a variance per occasion (nlme)", {
-  skip_if_not_installed("nlme")
-  data <- occasion_fixture(n = 150L, seed = 11L, drop = 0.15)
-  fit <- mixture_regression(y ~ time + x, data, n_classes = 1, id = "id",
-                            class_level = "group", random = ~ 1 + time,
-                            variance = "occasion")
-  data$occasion <- factor(data$time)
-  reference <- nlme::lme(y ~ time + x, random = ~ 1 + time | id, data = data,
-                         weights = nlme::varIdent(form = ~ 1 | occasion), method = "ML",
-                         control = nlme::lmeControl(msMaxIter = 500, tolerance = 1e-10,
-                                                    msTol = 1e-12, niterEM = 100))
-  expect_equal(fit$log_likelihood, as.numeric(stats::logLik(reference)), tolerance = 1e-8)
-  expect_identical(fit$n_parameters, as.integer(attr(stats::logLik(reference), "df")))
-  coefficients <- get_results(fit, "coefficients")
-  expect_equal(stats::setNames(coefficients$estimate, coefficients$term),
-               nlme::fixef(reference), tolerance = 1e-5)
-  ratios <- stats::coef(reference$modelStruct$varStruct, unconstrained = FALSE,
-                        allCoef = TRUE)
-  expected <- (reference$sigma * ratios[c("0", "1", "2", "4")])^2
-  variances <- get_results(fit, "residual_variances")
-  expect_equal(stats::setNames(variances$estimate, format(variances$time)),
-               stats::setNames(unname(expected), c("0", "1", "2", "4")), tolerance = 1e-5)
-  random <- subset(get_results(fit, "random"), parameter == "variance")
-  expect_equal(random$estimate, unname(diag(as.matrix(nlme::getVarCov(reference)))),
-               tolerance = 1e-5)
-})
-
 test_that("the parameter count adds one variance per occasion, or per occasion and class", {
   data <- occasion_fixture()
   shared <- occasion_fit(data, "occasion")

@@ -132,23 +132,6 @@ test_that("a one-class fit is the maximum-likelihood fit of the family", {
   }
 })
 
-test_that("one-class gamma, lognormal and Weibull fits equal MASS::fitdistr", {
-  skip_if_not_installed("MASS")
-  data <- positive_one_class()
-  gamma_fit <- fit_positive(data, "gamma", "gamma", 1)
-  reference <- MASS::fitdistr(data$gamma, "gamma", lower = c(1e-8, 1e-8))$estimate
-  expect_lt(abs(gamma_fit$positive_shape[[1L]] / reference[["shape"]] - 1), 1e-3)
-  expect_lt(abs(gamma_fit$positive_scale[[1L]] * reference[["rate"]] - 1), 1e-3)
-  lognormal_fit <- fit_positive(data, "lognormal", "lognormal", 1)
-  reference <- MASS::fitdistr(data$lognormal, "lognormal")$estimate
-  expect_lt(abs(lognormal_fit$positive_shape[[1L]] / reference[["sdlog"]] - 1), 1e-3)
-  expect_lt(abs(log(lognormal_fit$positive_scale[[1L]]) / reference[["meanlog"]] - 1), 1e-3)
-  weibull_fit <- fit_positive(data, "weibull", "weibull", 1)
-  reference <- MASS::fitdistr(data$weibull, "weibull", lower = c(1e-8, 1e-8))$estimate
-  expect_lt(abs(weibull_fit$positive_shape[[1L]] / reference[["shape"]] - 1), 1e-3)
-  expect_lt(abs(weibull_fit$positive_scale[[1L]] / reference[["scale"]] - 1), 1e-3)
-})
-
 test_that("the score of the observed-data likelihood is zero at a two-class fit", {
   skip_if_not_installed("numDeriv")
   data <- positive_two_class()

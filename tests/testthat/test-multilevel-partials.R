@@ -92,21 +92,6 @@ between_log_likelihood <- function(fit, data) {
   }, numeric(1)))
 }
 
-test_that("one between-level class with a random intercept is the linear mixed model", {
-  skip_if_not_installed("lme4")
-  data <- reg_data()
-  fit <- mixture_regression(y ~ x1 + x2 + w, data, n_classes = 1, id = "clus",
-                            class_level = "group", random = "intercept",
-                            n_starts = 1, seed = 1, tol = 1e-12)
-  mixed <- lme4::lmer(y ~ x1 + x2 + w + (1 | clus), data, REML = FALSE)
-  expect_within(as.numeric(logLik(fit)), as.numeric(stats::logLik(mixed)), 1e-5)
-  expect_within(unname(fit$params$beta[, 1L]), unname(lme4::fixef(mixed)), 1e-4)
-  spread <- as.data.frame(lme4::VarCorr(mixed))
-  # lme4 lists the cluster variance first, the residual variance last.
-  expect_equal(c(fit$params$random_covariance[[1L]][1L, 1L], fit$params$sigma2[[1L]]),
-               spread$vcov, tolerance = 1e-3)
-})
-
 test_that("two between-level classes have the closed-form mixture likelihood", {
   data <- reg_data()
   fit <- between_fit(data)

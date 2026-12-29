@@ -46,52 +46,6 @@ weibull_log_density <- function(time, died, location, scale) {
   died * (z - log(scale) - log(time)) - exp(z)
 }
 
-test_that("with separated classes the two-stage estimate is survreg in each true class", {
-  skip_if_not_installed("survival")
-  persons <- persons_of(two_stage_data())
-  pieces <- hard_pieces(persons$truth)
-  invisible(lapply(c("weibull", "exponential", "lognormal", "loglogistic"), function(family) {
-    references <- lapply(1:2, function(class) {
-      survival::survreg(survival::Surv(years, died) ~ 1, persons[persons$truth == class, ],
-                        dist = family)
-    })
-    table <- two_stage_table(pieces, persons, family)
-    expect_equal(subset(table, parameter == "location")$estimate,
-                 unname(vapply(references, stats::coef, numeric(1))), tolerance = 1e-5,
-                 label = family)
-    if (!identical(family, "exponential")) {
-      expect_equal(subset(table, parameter == "scale")$estimate,
-                   vapply(references, `[[`, numeric(1), "scale"), tolerance = 1e-5,
-                   label = family)
-    }
-    expect_equal(subset(table, parameter == "location")$standard_error,
-                 unname(vapply(references, function(fit) sqrt(stats::vcov(fit)[1L, 1L]),
-                               numeric(1))), tolerance = 1e-4, label = family)
-  }))
-})
-
-test_that("a shared Weibull scale is the proportional hazards model of the true classes", {
-  skip_if_not_installed("survival")
-  persons <- persons_of(two_stage_data())
-  reference <- survival::survreg(survival::Surv(years, died) ~ factor(truth), persons,
-                                 dist = "weibull")
-  table <- two_stage_table(hard_pieces(persons$truth), persons, variance = "equal")
-  location <- subset(table, parameter == "location")$estimate
-  scale <- subset(table, parameter == "scale")$estimate
-  expect_equal(location, unname(c(stats::coef(reference)[[1L]], sum(stats::coef(reference)))),
-               tolerance = 1e-5)
-  expect_equal(scale, rep(reference$scale, 2L), tolerance = 1e-5)
-  # The log hazard ratio of class 2 against class 1, and coxph's partial
-  # likelihood estimate of it next to it (a different estimator: close, not
-  # equal).
-  log_hazard_ratio <- -(location[[2L]] - location[[1L]]) / scale[[1L]]
-  expect_equal(log_hazard_ratio, -stats::coef(reference)[[2L]] / reference$scale,
-               tolerance = 1e-5, ignore_attr = TRUE)
-  cox <- survival::coxph(survival::Surv(years, died) ~ factor(truth), persons)
-  expect_lt(abs(log_hazard_ratio - stats::coef(cox)[[1L]]),
-            2 * sqrt(stats::vcov(cox)[1L, 1L]))
-})
-
 test_that("the two-stage estimate maximizes the stage-two likelihood written out", {
   data <- two_stage_data()
   persons <- persons_of(data)

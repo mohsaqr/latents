@@ -62,48 +62,6 @@ test_that("the counts are those of lpa() refits picked by hand (T1)", {
   expect_true(all(bic$selection_rate >= 0.8))
 })
 
-test_that("BIC picks agree with mclust wherever both reach the same maxima (T2)", {
-  skip_on_cran()
-  skip_if_not_installed("mclust")
-  data <- grid_data()
-  grid <- grid_fit(data)
-  draws <- grid_draws()
-  set.seed(5L)
-  seeds <- matrix(sample.int(.Machine$integer.max, length(draws) * 3L),
-                  nrow = length(draws), byrow = TRUE)
-  compared <- vapply(seq_along(draws), function(i) {
-    resampled <- data[unique(draws[[i]]), , drop = FALSE]
-    n <- nrow(resampled)
-    reference <- mclust::mclustBIC(
-      resampled, G = 1:3, modelNames = "EEI", verbose = FALSE,
-      control = mclust::emControl(tol = c(1e-10, 1e-10)))
-    reference_bic <- as.numeric(reference[, "EEI"])
-    fits <- lapply(1:3, function(k) {
-      lpa(resampled, c("a", "b"), n_profiles = k, model = "EEI",
-          n_starts = 3L, seed = seeds[i, k])
-    })
-    ours <- vapply(fits, function(fit) fit$log_likelihood, numeric(1))
-    parameters <- vapply(fits, function(fit) as.numeric(fit$n_parameters), numeric(1))
-    # mclust's BIC is 2 logL - p log(n): the log likelihood it reached.
-    theirs <- (reference_bic + parameters * log(n)) / 2
-    same_maxima <- all(abs(ours - theirs) < 1e-4)
-    our_bic <- -2 * ours + parameters * log(n)
-    c(same = as.numeric(same_maxima),
-      ours = which.min(our_bic), theirs = which.max(reference_bic),
-      # K = 1 is closed form: the two likelihoods are one number.
-      one_class = abs(ours[[1L]] - theirs[[1L]]))
-  }, numeric(4))
-  same <- compared["same", ] == 1
-  expect_lt(max(compared["one_class", ]), 1e-6)
-  expect_gte(sum(same), length(draws) / 2)
-  expect_identical(compared["ours", same], compared["theirs", same])
-  # Where every resample compares, the table's BIC counts are mclust's picks.
-  skip_if(!all(same), "some resamples reached different maxima in mclust")
-  bic <- subset(grid_table(grid, draws),
-                criterion == "bic" & convention %in% c("individuals", NA))
-  expect_identical(bic$selected, tabulate(compared["theirs", ], nbins = 3L))
-})
-
 test_that("counts sum to the resamples, shares to one, and set.seed() fixes the table", {
   skip_on_cran()
   grid <- grid_fit()

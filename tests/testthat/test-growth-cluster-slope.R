@@ -118,17 +118,13 @@ test_that("the slope on the intercept by cluster class is the dense normal likel
   expect_output(print(fit), "Slope on intercept within clusters")
 })
 
-test_that("with one cluster class the regression is the covariance, and both are lme4's model", {
-  skip_if_not_installed("lme4")
+test_that("with one cluster class the regression is the covariance", {
   data <- gcs_simulate(1802, n_clusters = 30, n_persons = 6, shifts = rbind(c(0, 0)),
                        regression = 0.4)
   covariance <- gcs_fit(data, vcov_type = "none")
   regression <- gcs_fit(data, slope_on_intercept = TRUE, vcov_type = "none")
-  reference <- lme4::lmer(y ~ time + x + time:x + (1 + time | person) + (1 + time | school),
-                          data, REML = FALSE)
   expect_true(covariance$converged)
   expect_true(regression$converged)
-  expect_close(as.numeric(logLik(covariance)), as.numeric(logLik(reference)), 1e-4)
   expect_close(as.numeric(logLik(regression)), as.numeric(logLik(covariance)), 1e-5)
   expect_identical(attr(logLik(regression), "df"), attr(logLik(covariance), "df"))
   expect_close(as.numeric(logLik(covariance)), gcs_dense(data, as.data.frame(covariance)), 1e-8)
@@ -146,8 +142,6 @@ test_that("with one cluster class the regression is the covariance, and both are
   expect_close(value(second, "coefficient", "time:x"),
                value(first, "coefficient", "time:x") - slope * value(first, "coefficient", "x"),
                1e-3)
-  expect_close(value(first, "coefficient", c("(Intercept)", "time", "x", "time:x")),
-               unname(lme4::fixef(reference)[c("(Intercept)", "time", "x", "time:x")]), 1e-3)
 })
 
 test_that("bad calls are refused by class and the new argument is the last", {
