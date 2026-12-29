@@ -778,3 +778,24 @@ test_that("nobs() is the number of observations Mplus counts", {
                      quantity = sprintf("observations against the rows with an observed indicator, %s", model))
   }
 })
+
+# ---- Data given as a data.table ----------------------------------------------
+# The same call on the same rows, once as a data.table and once as the plain
+# data frame of `fs_fits$m1`: fmm() with covariates turns the table into a data
+# frame before it reads a column. The test names a package that DESCRIPTION
+# does not declare, so it stands here, outside the built package.
+
+test_that("a data.table is read as the plain data frame of the same rows", {
+  skip_if_not_installed("data.table")
+  covers <- "fmm()"
+  same_call <- "independent: the same call on the plain data frame (self-consistency)"
+  fit <- fmm(data.table::as.data.table(fs_mimic), fs_vars, n_profiles = 2, n_starts = 9,
+             seed = 1, intercepts = "equal", profile_covariates = c("x1", "x2"))
+  expect_s3_class(fit, "latents_fmm_structural")
+  expect_reference(as.numeric(logLik(fit)), as.numeric(logLik(fs_fits$m1)),
+                   reference = same_call, covers = covers, tolerance = 1e-10,
+                   quantity = "log likelihood, data given as a data.table, m1")
+  expect_reference(coef(fit), coef(fs_fits$m1), reference = same_call, covers = covers,
+                   tolerance = 1e-10,
+                   quantity = "estimates, data given as a data.table, m1")
+})

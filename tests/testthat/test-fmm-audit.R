@@ -306,16 +306,6 @@ test_that("the printed summary of every class of fit has no `what =` wording", {
                      fixed = TRUE))
 })
 
-test_that("a data.table is read as a data frame by the model with covariates", {
-  skip_if_not_installed("data.table")
-  table <- data.table::as.data.table(audit_d)
-  fit <- quietly(fmm(table, audit_y, intercepts = "equal", profile_covariates = "x1",
-                     n_starts = 3, seed = 1))
-  expect_s3_class(fit, "latents_fmm_structural")
-  expect_equal(fit$log_likelihood, audit_fits$structural$log_likelihood)
-  expect_equal(coef(fit), coef(audit_fits$structural))
-})
-
 test_that("a two-level model refuses a cluster column that is not a vector", {
   listed <- audit_t
   listed$school <- as.list(listed$school)
